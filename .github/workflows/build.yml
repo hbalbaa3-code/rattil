@@ -20,6 +20,9 @@ jobs:
   # commit message, or running this workflow by hand, checks everything.
   scope:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     outputs:
       bot: ${{ steps.scope.outputs.bot }}
       journey: ${{ steps.scope.outputs.journey }}
