@@ -142,6 +142,13 @@ fun IntroScreen(
     val status by mushaf.status.collectAsState()
     val ready = status == MushafData.Status.Ready
     LaunchedEffect(Unit) { onDownload() }
+    // No network yet (a phone just set up): try again quietly while the questions are answered.
+    LaunchedEffect(status) {
+        if ((status as? MushafData.Status.Failed)?.reason == MushafData.Reason.Network) {
+            delay(10_000)
+            onDownload()
+        }
+    }
 
     val month = remember(day, hijriShift) { Ramadan.of(day, hijriShift) }
     val ramadanNow = month.isNow(day)

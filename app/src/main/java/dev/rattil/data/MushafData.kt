@@ -123,11 +123,23 @@ class MushafData(private val context: Context) {
             id = -1
         }
         if (id < 0) {
-            val text = URL(BuildConfig.MUSHAF_DATA_URL + "mushaf-v$version.json").openConnection().run {
-                connectTimeout = 20_000
-                readTimeout = 30_000
-                getInputStream().use { it.readBytes().decodeToString() }
+            // The intro starts this at the first launch, often before the phone's network is up:
+            // a few tries, further apart, before it is called a network failure.
+            var text: String? = null
+            for (wait in longArrayOf(3_000, 6_000, 12_000, 0)) {
+                try {
+                    text = URL(BuildConfig.MUSHAF_DATA_URL + "mushaf-v$version.json").openConnection().run {
+                        connectTimeout = 20_000
+                        readTimeout = 30_000
+                        getInputStream().use { it.readBytes().decodeToString() }
+                    }
+                    break
+                } catch (e: IOException) {
+                    if (wait == 0L) throw e
+                    delay(wait)
+                }
             }
+            text!!
             val manifest = DataManifest.parse(text)
             val external = context.getExternalFilesDir(null) ?: return Status.Failed(Reason.Storage)
             if (external.usableSpace < manifest.size + SPARE_BYTES || root.usableSpace < manifest.unpacked + SPARE_BYTES) {
