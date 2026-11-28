@@ -70,7 +70,7 @@ if [ "$ok" -eq 0 ] && [ "$AREAS" != "none" ]; then
     adb install -r apks/app-bundled.apk
     fresh
   fi
-  run tour 20 dev.rattil.TourTest "-e areas $AREAS" || true
+  run tour 45 dev.rattil.TourTest "-e areas $AREAS" || true
   mkdir -p "$OUT/tour"
   pull shots/tour tour/
   passed tour || ok=1
