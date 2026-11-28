@@ -27,9 +27,9 @@ Play Console → Grow → Store presence → **Main store listing**.
 ```
 رتّل تطبيق لختم القرآن الكريم، صُنع ليكون هادئًا: لا إعلانات، ولا اشتراكات، ولا تبرعات، ولا تتبّع، ولا شيء يشغلك عن القراءة.
 
-اختر كيف تختم: في عدد أيام تحدّده، أو بعدد صفحات كل يوم، أو جزءًا يوميًا. ويسألك رتّل «أين وصلت؟» فتبدأ من حيث أنت: من البداية، أو جزء، أو سورة، أو صفحة. يحفظ رتّل موضعك، وإن فاتك يوم وزّع ما فاتك على الأيام الباقية دون عتاب.
+اختر كيف تختم: في شهر، أو في تاريخ تختاره، أو بعدد صفحات كل يوم (أو أرباع أو أحزاب أو أجزاء)، وفي رمضان تختار عدد الختمات فتنتهي آخرها مع آخر الشهر. ويسألك رتّل «أين وصلت؟» فتبدأ من حيث أنت: من البداية، أو جزء، أو سورة، أو صفحة. يحفظ رتّل موضعك، وإن فاتتك أيام سألك مرة واحدة: توزّعها على الأيام الباقية أم تضيفها إلى آخر الختمة، دون عتاب.
 
-وِردك على مدار اليوم: يُقسَّم وِرد اليوم على خمس جلسات، جلسةٌ بعد كل صلاة، بحسب مواقيت مدينتك (تُحسب على هاتفك دون إذن الموقع)، ونجمة صغيرة في هامش الصفحة تدلّك أين تنتهي جلستك.
+وِردك على مدار اليوم: يُقسَّم وِرد اليوم على جلسات بعد الصلوات التي تختارها، بحسب مواقيت مدينتك (تُحسب على هاتفك دون إذن الموقع)، ونجمة صغيرة في هامش الصفحة تدلّك أين تنتهي جلستك.
 
 مصحف المدينة النبوية كما هو مطبوع: بخطوط مجمع الملك فهد لطباعة المصحف الشريف، صفحةً بصفحة وسطرًا بسطر، بعلامات أرباع الأحزاب في الهامش.
 
@@ -37,7 +37,7 @@ Play Console → Grow → Store presence → **Main store listing**.
 
 أهداف صغيرة تعينك على المداومة: بطاقة هادئة عند إتمام الجلسة والجزء والوِرد، بلا ضجيج.
 
-ويضمّ أيضًا: بحثًا عن الآية بما تتذكّره من كلماتها، وتذكيرًا هادئًا بالجلسات (اختياري)، وأداة لشاشتك الرئيسية، ورسالة مختومة عند إتمام كل ختمة وسجلًّا للختمات التامّة، ونسخًا احتياطيًا إلى ملف، والعربية والإنجليزية.
+ويضمّ أيضًا: بحثًا عن الآية بما تتذكّره من كلماتها، وتذكيرًا هادئًا بالجلسات (اختياري)، وأداة لشاشتك الرئيسية، ورسالة مختومة باسمك عند إتمام كل ختمة وسجلًّا للختمات التامّة، ونسخًا احتياطيًا إلى ملف، والعربية والإنجليزية.
 
 المصحف كاملًا داخل التطبيق، فيعمل رتّل دون إنترنت من أول فتح.
 
@@ -65,9 +65,9 @@ A calm Khatma through your day, on the Madinah Mushaf as printed. No ads.
 ```
 رتّل (Rattil) is a Quran Khatma app made to be calm: no ads, no subscriptions, no donations, no tracking, nothing between you and the page.
 
-Choose how you finish: in a number of days, a number of pages a day, or a juz' a day. Rattil asks "Where are you now?" so you can start from where you actually are: the beginning, a juz', a surah or a page. It keeps your place, and if you miss a day it spreads what was missed over the days left, without guilt.
+Choose how you finish: in a month, by a date you pick, or a number of pages a day (or quarters, hizbs or juz'); in Ramadan, choose how many Khatmas, the last one sealed on the month's last day. Rattil asks "Where are you now?" so you can start from where you actually are: the beginning, a juz', a surah or a page. It keeps your place, and if you miss days it asks once: share them over the days left, or add them to the end. No guilt.
 
-Your reading, through the day: today's portion is shared into five sittings, one after each prayer, from your city's prayer times (worked out on your phone, no location permission), and a small star in the page's margin shows where your sitting ends.
+Your reading, through the day: today's portion is shared into sittings after the prayers you choose, from your city's prayer times (worked out on your phone, no location permission), and a small star in the page's margin shows where your sitting ends.
 
 The Madinah Mushaf as printed: in the King Fahd Complex's own page fonts, page for page and line for line, with the quarter-hizb marks in the margin.
 
@@ -75,7 +75,7 @@ Easy on the eyes: full screen, pages turned at the edges or with the volume keys
 
 Small goals to keep you going: a quiet card when you finish a sitting, a juz' or the day's portion. No confetti.
 
-Also: search for an ayah by the words you remember, gentle sitting reminders (optional), a home-screen widget, a sealed letter when you finish each Khatma and a record of completed Khatmas, backup to a file, Arabic and English.
+Also: search for an ayah by the words you remember, gentle sitting reminders (optional), a home-screen widget, a sealed letter with your name when you finish each Khatma and a record of completed Khatmas, backup to a file, Arabic and English.
 
 The whole Mushaf comes with the app, so Rattil works offline from the first time you open it.
 
@@ -93,7 +93,7 @@ Rattil is an independent app, not affiliated with the King Fahd Complex for the 
 | Category | Books & Reference |
 | Tags | اختر من قائمة Console (الأقرب: Reading / Religion إن وُجدت) |
 | Contact email | بريدك (يظهر للجمهور) |
-| Website | اختياري — ممكن https://github.com/hbalbaa3-code/rattil-data |
+| Website | https://github.com/hbalbaa3-code/rattil |
 | Privacy policy | https://github.com/hbalbaa3-code/rattil-data/blob/main/PRIVACY.md |
 
 ## الصور (في المجلد ده)
