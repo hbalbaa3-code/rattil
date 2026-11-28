@@ -316,7 +316,7 @@ private fun Question(text: String) {
 @Composable
 private fun Downloading(status: MushafData.Status) {
     val digits = rememberNumberFormat()
-    val line = (status as? MushafData.Status.Downloading)?.takeIf { it.total > 0 }?.let {
+    val line = (status as? MushafData.Status.Downloading)?.takeIf { it.total > 0 && it.done > 0 }?.let {
         stringResource(R.string.intro_mushaf_coming, digits((it.done * 100 / it.total).toInt()))
     }
     Text(

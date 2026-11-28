@@ -167,7 +167,15 @@ class MushafData(private val context: Context) {
     private fun install(id: Long): Status {
         state.value = Status.Installing
         val manifest = DataManifest.parse(prefs.getString(KEY_MANIFEST, null) ?: throw IOException("no manifest"))
-        val zip = File(context.getExternalFilesDir(null), zipName)
+        // Where DownloadManager actually wrote it: when a halted first try left a file behind, a
+        // retry writes "mushaf-vN-1.zip" beside it (seen on a fresh phone in the bot, build 103).
+        val written = downloads.query(DownloadManager.Query().setFilterById(id))?.use { c ->
+            if (c.moveToFirst()) c.getString(c.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_URI)) else null
+        }?.let { Uri.parse(it).path }?.let(::File)?.takeIf { it.isFile }
+        val zip = written ?: File(context.getExternalFilesDir(null), zipName)
+        // Leftovers of earlier tries are never read; they go with this one.
+        context.getExternalFilesDir(null)?.listFiles { f -> f.name.startsWith("mushaf-v") && f.name.endsWith(".zip") && f != zip }
+            ?.forEach { it.delete() }
         val ok = zip.length() == manifest.size &&
             MushafInstaller.sha256(zip) == manifest.sha256 &&
             MushafInstaller.install(zip, manifest, dir)

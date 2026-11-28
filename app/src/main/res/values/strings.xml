@@ -356,7 +356,6 @@
     <string name="settings_reminder_time">Reminder time</string>
     <string name="settings_reminder_after_asr">After Asr</string>
     <string name="settings_reminder_reset">Back to after Asr</string>
-    <string name="download_meanwhile">Meanwhile, you can start your Khatma, choose how the page looks, and add your name.</string>
     <string name="plan_mode_ramadan">Ramadan</string>
     <string name="plan_mode_ramadan_hint">One Khatma or more in Ramadan, the last by its final day. Each begins the day after the one before is sealed.</string>
     <plurals name="ramadan_khatmas">

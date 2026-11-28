@@ -418,7 +418,6 @@
     <string name="settings_reminder_time">موعد التذكير</string>
     <string name="settings_reminder_after_asr">بعد العصر</string>
     <string name="settings_reminder_reset">العودة إلى ما بعد العصر</string>
-    <string name="download_meanwhile">وإلى أن يكتمل، يمكنك أن تبدأ ختمتك، وتختار مظهر الصفحة، وتكتب اسمك.</string>
     <string name="plan_mode_ramadan">رمضان</string>
     <string name="plan_mode_ramadan_hint">ختمة أو أكثر في رمضان، آخرها في آخر يوم منه. وتبدأ كل ختمة في اليوم التالي لختم سابقتها.</string>
     <plurals name="ramadan_khatmas">
