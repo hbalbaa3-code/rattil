@@ -180,6 +180,9 @@ class TourTest {
 
         // No Khatma yet, then starting one: every way to say where you are.
         step("section 3", "plan") {
+            // No Khatma yet, whichever parts ran before (the other language ends with one).
+            set { it.copy(khatma = null) }
+            home()
             shot("home-start")
             scrollTo(R.string.index)
             shot("home-start-bottom")

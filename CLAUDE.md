@@ -22,7 +22,8 @@ Jetpack Compose, Arabic and English. See README.md for features and the project 
   home, plan, record, widgets, index, search, reader, settings, notify`; `TourTest` steps carry
   their area and skip the others), page-turn timing (reader only) and the Play install. Without
   the journey the tour runs on the Play install (Mushaf inside, nothing to download). A tour
-  part that stops now fails the bot. Pushes touching only `*.md`/`store/` build nothing; a run
+  part that stops now fails the bot. Changes are counted from the last run that passed, so a
+  failed or overtaken push is checked by the next one. Pushes touching only `*.md`/`store/` build nothing; a run
   overtaken by a newer push cancels itself; changes to `ci/` or the workflows, "[full]" in the
   commit message, or a hand run check everything. The "Bot scope" notice says what ran.
 - After a passing journey the bot measures page turns (`SmoothnessTest`: sixteen volume-key

@@ -33,7 +33,12 @@ jobs:
       - id: scope
         env:
           FULL: ${{ (github.event_name != 'push' || contains(github.event.head_commit.message, '[full]')) && '1' || '' }}
-        run: bash ci/scope.sh "${{ github.event.before }}" "${{ github.sha }}"
+          GH_TOKEN: ${{ github.token }}
+        # Measured from the last run that passed, not the push before: a push whose run failed or
+        # was overtaken would otherwise leave its changes unchecked.
+        run: |
+          base=$(gh run list -R "${{ github.repository }}" --workflow build.yml --branch main --status success --limit 1 --json headSha --jq '.[0].headSha' || true)
+          bash ci/scope.sh "${base:-${{ github.event.before }}}" "${{ github.sha }}"
 
   build:
     runs-on: ubuntu-latest
