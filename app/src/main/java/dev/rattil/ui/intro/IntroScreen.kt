@@ -257,9 +257,8 @@ fun IntroScreen(
                     )
                     Frame.Letter -> {
                         Question(stringResource(if (shown.isEmpty()) R.string.intro_letter else R.string.intro_letter_named))
-                        Box(Modifier.widthIn(max = 320.dp)) {
-                            LetterPreview(shown, icon, day, planned.targetDay, mushaf, ready)
-                        }
+                        // The letter at the size the ceremony gives it: smaller, its last line is cut.
+                        LetterPreview(shown, icon, day, planned.targetDay, mushaf, ready)
                     }
                 }
             }
