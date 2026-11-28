@@ -16,10 +16,10 @@ Play Console → Grow → Store presence → **Main store listing**.
 
 > لو حبيت العنوان العربي الصافي بدل ده: `رتّل — ختمة على مُكث` (٢٠). اخترت عنوانك لأنه اللي كتبته.
 
-**الوصف المختصر** (٧٦)
+**الوصف المختصر** (٥٥)
 
 ```
-ختمة هادئة على مدار يومك، بمصحف المدينة كما هو مطبوع. بلا إعلانات ولا تتبّع.
+ختمة هادئة على مدار يومك، بمصحف المدينة كما هو مطبوع.
 ```
 
 **الوصف الكامل**
@@ -54,10 +54,10 @@ Play Console → Grow → Store presence → **Main store listing**.
 رتّل — Rattil: Quran Khatma
 ```
 
-**Short description** (73)
+**Short description** (65)
 
 ```
-A calm Khatma through your day, on the Madinah Mushaf as printed. No ads.
+A calm Khatma through your day, on the Madinah Mushaf as printed.
 ```
 
 **Full description**
