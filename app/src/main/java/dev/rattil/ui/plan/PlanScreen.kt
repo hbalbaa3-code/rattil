@@ -307,7 +307,7 @@ private enum class Where { Start, Juz, Surah, Page }
  * counts only what is left, and a line says exactly where it starts.
  */
 @Composable
-internal fun WherePanel(index: QuranIndex, startPage: Int, editing: Boolean, onChange: (Int) -> Unit, titled: Boolean = true) {
+internal fun WherePanel(index: QuranIndex, startPage: Int, editing: Boolean, titled: Boolean = true, onChange: (Int) -> Unit) {
     val p = LocalPalette.current
     val digits = rememberNumberFormat()
     val arabic = isArabicUi()
