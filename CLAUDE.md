@@ -157,7 +157,7 @@ a release with `rattil.apk` exists for it.
   الله فيكم يا {name}، لقد منّ الله عليكم بختم كتابه الكريم», from the second Khatma on «وهذه
   ختمتكم {ordinal}» (`model/Ordinals.kt`, feminine words to thirty), with 38:29; it folds and
   the seal, in the wax of the chosen icon, is pressed on it with the date (E-Ink: still). The
-  name is optional, only in Settings, kept on the phone (`Settings.readerName`, in backups);
+  name is optional, asked once in the intro and kept in Settings, on the phone (`Settings.readerName`, in backups);
   each `CompletedKhatma` keeps the name and wax it was sealed with. Dates there carry the Hijri
   date too (`model/Hijri.kt`, Umm al-Qura from java.time, tested). The record shows sealed
   letters that open again (`Screen.Letter`). Reminders carry a hadith in their expanded text
@@ -209,7 +209,19 @@ a release with `rattil.apk` exists for it.
   night dimmer slid along either edge (`Settings.dim`, not on E-Ink); an optional page-turn
   sound (`res/raw/page_turn.ogg`, off by default): a real recording, "10 Book Page Flips" by
   StarNinjas on OpenGameArt, CC0, flip 5. Never a synthesised one (owner tried it: no).
-- Moments: a first-launch introduction (`ui/intro`, once, `Settings.introSeen`); the Khatma's
+- The introduction (`ui/intro/IntroScreen.kt`, `model/Intro.kt`, tested; once,
+  `Settings.introSeen`) is how a new reader starts: the name written in with its verse and what
+  Rattil is, then «بماذا نناديك؟» (optional, «لاحقًا»), «أين وصلت في ختمتك يا {name}؟»
+  (`WherePanel`), «متى تحب أن تختم؟» (a month, a date, pages a day; Ramadan only during it),
+  «بعد أي صلاة تقرأ؟» (today's portion shared out live), and the letter that waits at the end,
+  written to them, folded, the seal pressed on its back (never on the words). «ابدأ» makes the
+  Khatma, name and sittings; «تخطَّ» on every frame makes a month from page 1. A real button on
+  every frame, never "tap to continue". The Mushaf download starts at the first frame (GitHub
+  APK), a quiet line shows it. E-Ink: still frames, the letter open with the seal below.
+- Ramadan is offered (plan screen and intro) only while it is Ramadan (`Ramadan.Month.isNow`,
+  Hijri shift included), or while a Ramadan series is running (owner: asking about it the rest
+  of the year makes no sense).
+- Moments: a first-launch introduction (above); the Khatma's
   sealed letter and the record of completed Khatmas (`ui/khatma`). Starting a Khatma asks
   "Where are you now?" (from the start, a juz', a surah or a page) since most people install a
   Khatma app partway through one; editing the plan offers the same choice (`WherePanel`,

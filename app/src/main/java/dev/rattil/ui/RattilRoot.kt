@@ -81,7 +81,15 @@ fun RattilRoot(vm: MainViewModel) {
                 ) { screen ->
                     ReadingWidth(enabled = screen !is Screen.Reader && screen != Screen.Home) {
                     when (screen) {
-                        null -> IntroScreen(mushaf = vm.mushaf, onBegin = vm::finishIntro)
+                        null -> IntroScreen(
+                            mushaf = vm.mushaf,
+                            index = vm.index,
+                            icon = state.settings.icon,
+                            day = day,
+                            hijriShift = state.settings.hijriShift,
+                            onDownload = vm::downloadMushaf,
+                            onFinish = vm::finishIntro,
+                        )
 
                         Screen.Home -> HomeScreen(
                             state = state,

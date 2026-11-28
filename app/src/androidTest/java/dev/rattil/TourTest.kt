@@ -39,6 +39,8 @@ import dev.rattil.model.DayMark
 import dev.rattil.model.Khatma
 import dev.rattil.model.Look
 import dev.rattil.model.PlanMode
+import dev.rattil.model.isNow
+import dev.rattil.ui.nameRes
 import dev.rattil.notify.SittingReminders
 import dev.rattil.widget.WidgetModel
 import kotlinx.coroutines.flow.first
@@ -95,12 +97,66 @@ class TourTest {
         }
         // The first launch.
         step("section 1", "intro") {
+            // Skipped: a month from the first page.
+            set { AppState(settings = it.settings.copy(introSeen = false, readerName = "")) }
+            home()
+            waitFor { has("intro-skip") }
+            compose.onNodeWithTag("intro-skip").performClick()
+            waitFor { !has("intro") }
+            check(runBlocking { app.container.store.state.first() }.khatma?.targetDay == today + 29) { "skipping the intro makes a month from page 1" }
+            shot("intro-skipped")
+
+            // Every frame, as a reader who gives their name.
             set { AppState(settings = it.settings.copy(introSeen = false, readerName = "")) }
             home()
             waitFor { has("intro") }
             compose.mainClock.advanceTimeBy(6_000)
+            compose.waitForIdle()
             shot("intro")
+            introNext()
+            waitFor { has("intro-name") }
+            shot("intro-name")
+            compose.onNodeWithTag("intro-name").performTextInput(if (lang == "ar") "عبد الله" else "Abdullah")
+            shot("intro-name-typed")
+            introNext()
+            waitFor { shown(R.string.plan_by_juz) }
+            compose.onNodeWithText(text(R.string.plan_by_juz)).performClick()
+            shot("intro-where")
+            compose.onNodeWithText(text(R.string.plan_from_start)).performClick()
+            introNext()
+            waitFor { has("intro-finish-summary") }
+            shot("intro-finish")
+            // Ramadan is offered only during the month.
+            if (!dev.rattil.model.Ramadan.of(today).isNow(today)) {
+                check(compose.onAllNodesWithText(text(R.string.intro_ramadan)).fetchSemanticsNodes().isEmpty()) { "Ramadan offered outside Ramadan" }
+            }
+            compose.onNodeWithText(text(R.string.intro_pages)).performClick()
+            shot("intro-finish-pages")
+            compose.onNodeWithText(text(R.string.intro_in_month)).performClick()
+            introNext()
+            waitFor { has("intro-split") }
+            shot("intro-day")
+            val dhuhr = text(dev.rattil.model.Prayer.Dhuhr.nameRes())
+            compose.onAllNodesWithText(dhuhr)[0].performClick()
+            compose.waitForIdle()
+            shot("intro-day-four")
+            compose.onAllNodesWithText(dhuhr)[0].performClick()
+            introNext()
+            waitFor { has("intro-letter") }
+            compose.mainClock.advanceTimeBy(1_500)
+            compose.waitForIdle()
+            shot("intro-letter-open")
+            compose.mainClock.advanceTimeBy(6_000)
+            compose.waitForIdle()
+            shot("intro-letter")
             compose.onNodeWithTag("intro-begin").performClick()
+            waitFor { !has("intro") }
+            compose.mainClock.advanceTimeBy(1_000)
+            shot("intro-home")
+            check(runBlocking { app.container.store.state.first() }.settings.readerName.isNotEmpty()) { "the name was not kept" }
+            // The parts after begin as before: no Khatma yet, no name.
+            set { it.copy(khatma = null, settings = it.settings.copy(readerName = "")) }
+            home()
         }
 
         // The Mushaf panel in each state (the files stay; only the panel is shown).
@@ -205,8 +261,20 @@ class TourTest {
             set { it.copy(khatma = null) }
             open(Screen.Plan)
             waitFor { shown(R.string.plan_where) }
-            compose.onNodeWithText(text(R.string.plan_mode_ramadan)).performScrollTo().performClick()
-            compose.onNodeWithText(text(R.string.plan_start)).performScrollTo()
+            // Outside the month, a new plan does not offer it at all.
+            if (!month.isNow(today)) {
+                check(compose.onAllNodesWithText(text(R.string.plan_mode_ramadan)).fetchSemanticsNodes().isEmpty()) { "Ramadan offered outside Ramadan" }
+                shot("plan-no-ramadan")
+                back()
+                // A Ramadan plan already made keeps its panel, to be changed.
+                set { it.copy(khatma = dev.rattil.model.Ramadan.first(month, 3, today)) }
+                open(Screen.Plan)
+                waitFor { shown(R.string.plan_where) }
+                compose.onNodeWithText(text(R.string.plan_save)).performScrollTo()
+            } else {
+                compose.onNodeWithText(text(R.string.plan_mode_ramadan)).performScrollTo().performClick()
+                compose.onNodeWithText(text(R.string.plan_start)).performScrollTo()
+            }
             shot("plan-ramadan")
             // The month a day later, where the moon is sighted apart from Umm al-Qura.
             compose.onNodeWithText(text(R.string.ramadan_shift_later)).performScrollTo().performClick()
@@ -637,6 +705,12 @@ class TourTest {
 
     private fun set(change: (AppState) -> AppState) {
         runBlocking { store().update(change) }
+        compose.waitForIdle()
+    }
+
+    private fun introNext() {
+        compose.onNodeWithTag("intro-next").performClick()
+        compose.mainClock.advanceTimeBy(600)
         compose.waitForIdle()
     }
 

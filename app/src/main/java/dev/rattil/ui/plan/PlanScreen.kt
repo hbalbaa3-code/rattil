@@ -2,6 +2,7 @@
 
 package dev.rattil.ui.plan
 
+import dev.rattil.model.isNow
 import androidx.compose.foundation.background
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.selectable
@@ -111,7 +112,10 @@ fun PlanScreen(
 
     var mode by rememberSaveable { mutableStateOf(khatma?.mode ?: PlanMode.FinishBy) }
     val month = remember(day, hijriShift) { Ramadan.of(day, hijriShift) }
-    var ramadan by rememberSaveable { mutableStateOf(khatma?.series != null && month != null) }
+    // Ramadan is offered only during the month (owner: asking about it the rest of the year makes
+    // no sense), or while a Ramadan plan is running, so it can still be changed.
+    val ramadanOffered = month.isNow(day) || (khatma?.series != null && month != null)
+    var ramadan by rememberSaveable { mutableStateOf(khatma?.series != null && ramadanOffered) }
     var total by rememberSaveable { mutableIntStateOf(khatma?.series?.total ?: 1) }
     var unit by rememberSaveable { mutableStateOf(khatma?.paceUnit ?: PaceUnit.Page) }
     var target by rememberSaveable {
@@ -157,7 +161,7 @@ fun PlanScreen(
                             mode = PlanMode.DailyPortion
                         },
                     )
-                    if (month != null) {
+                    if (ramadanOffered) {
                         OptionChip(stringResource(R.string.plan_mode_ramadan), ramadan, { ramadan = true })
                     }
                 }
@@ -303,20 +307,23 @@ private enum class Where { Start, Juz, Surah, Page }
  * counts only what is left, and a line says exactly where it starts.
  */
 @Composable
-private fun WherePanel(index: QuranIndex, startPage: Int, editing: Boolean, onChange: (Int) -> Unit) {
+internal fun WherePanel(index: QuranIndex, startPage: Int, editing: Boolean, onChange: (Int) -> Unit, titled: Boolean = true) {
     val p = LocalPalette.current
     val digits = rememberNumberFormat()
     val arabic = isArabicUi()
     var where by rememberSaveable { mutableStateOf(if (startPage == 1) Where.Start else Where.Page) }
     var pickSurah by remember { mutableStateOf(false) }
     Panel {
-        SectionLabel(stringResource(R.string.plan_where))
-        Text(
-            stringResource(if (editing) R.string.plan_position_hint else R.string.plan_where_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = p.muted,
-            modifier = Modifier.padding(bottom = 12.dp),
-        )
+        // The intro asks the question in its own words, above the panel.
+        if (titled) {
+            SectionLabel(stringResource(R.string.plan_where))
+            Text(
+                stringResource(if (editing) R.string.plan_position_hint else R.string.plan_where_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = p.muted,
+                modifier = Modifier.padding(bottom = 12.dp),
+            )
+        }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OptionChip(stringResource(R.string.plan_from_start), where == Where.Start, {
                 where = Where.Start
@@ -429,7 +436,7 @@ private fun PageField(value: Int, onChange: (Int) -> Unit, modifier: Modifier = 
 
 /** − and + around the value in large Naskh numerals, with its unit underneath. */
 @Composable
-private fun Stepper(value: Int, range: IntRange, unit: String, onChange: (Int) -> Unit) {
+internal fun Stepper(value: Int, range: IntRange, unit: String, onChange: (Int) -> Unit) {
     val p = LocalPalette.current
     val number = rememberNumberFormat()
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -458,7 +465,7 @@ private fun StepButton(symbol: String, enabled: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun FinishDateDialog(day: Long, initial: Long, onPick: (Long) -> Unit, onDismiss: () -> Unit) {
+internal fun FinishDateDialog(day: Long, initial: Long, onPick: (Long) -> Unit, onDismiss: () -> Unit) {
     val selectable = remember(day) {
         object : SelectableDates {
             override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis / MILLIS_PER_DAY >= day

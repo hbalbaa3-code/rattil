@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -38,7 +39,6 @@ import dev.rattil.model.AppIcon
 import dev.rattil.model.CompletedKhatma
 import dev.rattil.ui.today
 import dev.rattil.model.Look
-import dev.rattil.ui.download.TAG_BUTTON
 import dev.rattil.ui.download.TAG_PANEL
 import dev.rattil.ui.settings.label
 import dev.rattil.widget.WidgetModel
@@ -72,41 +72,43 @@ class JourneyTest {
 
     @Test
     fun firstLaunchToReading() {
-        // 0. The introduction, once: the name written in, its verse, one line.
+        // 0. The introduction, once: the name written in, its verse and what Rattil is; then
+        // the questions, as a new reader answers them; the Mushaf download starts at once.
         waitFor { has("intro") }
         // Its pauses are coroutine delays on the test's clock, which idling does not move.
         compose.mainClock.advanceTimeBy(6_000)
         compose.waitForIdle()
         shot("00-intro")
+        compose.onNodeWithTag("intro-next").performClick()
+        waitFor { has("intro-name") }
+        shot("00a-intro-name")
+        compose.onNodeWithTag("intro-later").performClick()
+        waitFor { shown(R.string.intro_where) }
+        shot("00b-intro-where")
+        compose.onNodeWithTag("intro-next").performClick()
+        // A month: 604 pages over thirty days, 21 a day.
+        waitFor { shown(R.string.intro_finish) }
+        compose.onNodeWithTag("intro-finish-summary").assertTextContains(compose.activity.resources.getQuantityString(R.plurals.intro_pages_daily, 21, digits(21)), substring = true)
+        shot("00c-intro-finish")
+        compose.onNodeWithTag("intro-next").performClick()
+        waitFor { has("intro-split") }
+        shot("00d-intro-day")
+        compose.onNodeWithTag("intro-next").performClick()
+        waitFor { has("intro-letter") }
+        compose.mainClock.advanceTimeBy(6_000)
+        compose.waitForIdle()
+        shot("00e-intro-letter")
         compose.onNodeWithTag("intro-begin").performClick()
 
-        // 1. First launch: the Mushaf is not here yet.
-        waitFor { shown(R.string.start_title) }
-        compose.onNodeWithText(text(R.string.start_title)).assertIsDisplayed()
-        compose.onNodeWithTag(TAG_PANEL).assertIsDisplayed()
+        // 1. Home, the Khatma made, while the Mushaf comes down.
+        waitFor { has(TAG_PANEL) || shown(R.string.continue_reading) }
         compose.mainClock.advanceTimeBy(1_000)
         compose.waitForIdle()
         shot("01-first-launch")
-
-        // 2. Download it, as a user would.
-        compose.onNodeWithTag(TAG_BUTTON).performClick()
-        Thread.sleep(5_000)
-        shot("02-downloading")
         val status = waitForMushaf()
         shot("03-mushaf-ready")
         assertTrue("the Mushaf download ended as $status", status == MushafData.Status.Ready)
         assertFalse(has(TAG_PANEL))
-
-        // 3. Start a 30-day Khatma: 21 pages a day.
-        compose.onNodeWithText(text(R.string.start_button)).performClick()
-        compose.onNodeWithText(plural(R.plurals.days, 30)).performClick()
-        shot("04-plan")
-        // Where the reader is now: a juz', a surah or a page; this run starts from the start.
-        compose.onNodeWithText(text(R.string.plan_by_juz)).performClick()
-        waitFor { has("plan-juz") }
-        shot("04a-plan-where")
-        compose.onNodeWithText(text(R.string.plan_from_start)).performClick()
-        compose.onNodeWithText(text(R.string.plan_start)).performScrollTo().performClick()
         // 21 pages a day over five sittings: the first sitting is 5 pages.
         compose.onNodeWithText(text(R.string.today_read, 0, 5), substring = true).performScrollTo().assertIsDisplayed()
         shot("05-khatma-started")
@@ -408,6 +410,9 @@ class JourneyTest {
     private fun text(id: Int, vararg args: Any): String = compose.activity.getString(id, *args)
 
     private fun plural(id: Int, n: Int): String = compose.activity.resources.getQuantityString(id, n, n)
+
+    /** Digits as the app writes them (Arabic-Indic in Arabic). */
+    private fun digits(n: Int): String = java.text.NumberFormat.getIntegerInstance(compose.activity.resources.configuration.locales[0]).apply { isGroupingUsed = false }.format(n)
 
     private fun has(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
 

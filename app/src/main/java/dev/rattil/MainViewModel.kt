@@ -1,5 +1,8 @@
 package dev.rattil
 
+import dev.rattil.model.khatma
+import dev.rattil.model.IntroPlan
+import dev.rattil.model.IntroChoice
 import android.app.Application
 import android.net.Uri
 import androidx.compose.runtime.mutableStateListOf
@@ -435,10 +438,28 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setReaderName(name: String) = updateSettings { it.copy(readerName = name.take(40)) }
 
-    /** The introduction is shown once, on the very first launch. */
-    fun finishIntro() {
-        updateSettings { it.copy(introSeen = true) }
-        replace(Screen.Home)
+    /**
+     * The introduction is shown once, on the very first launch. Its answers make the Khatma, the
+     * name and the sittings; skipped ([choice] null), a month from the first page.
+     */
+    fun finishIntro(choice: IntroChoice?) {
+        viewModelScope.launch {
+            container.store.update { s ->
+                val day = today()
+                val c = choice ?: IntroChoice("", 1, IntroPlan.Month, s.settings.sittingsAfter)
+                val month = Ramadan.of(day, s.settings.hijriShift)
+                s.copy(
+                    khatma = s.khatma ?: c.plan.khatma(day, c.startPage, month),
+                    settings = s.settings.copy(
+                        introSeen = true,
+                        readerName = c.name.trim().take(40).ifEmpty { s.settings.readerName },
+                        sittingPrayers = c.prayers.distinct().sorted().ifEmpty { s.settings.sittingPrayers },
+                    ),
+                )
+            }
+            refreshWidgets()
+            replace(Screen.Home)
+        }
     }
 
     /** The Khatma's last page is read: its ceremony, in place of the reader. */

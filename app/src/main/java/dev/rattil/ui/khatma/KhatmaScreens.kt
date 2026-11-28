@@ -688,3 +688,35 @@ private fun ReadingPanel(stats: Stats.View, titled: Boolean) {
     }
     HorizontalDivider(color = p.line)
 }
+
+/**
+ * The letter that waits at the end of the Khatma, as the intro shows it: written to [name] and
+ * dated the day the plan finishes. It is read a moment, then folds and the seal is pressed on its
+ * blank back, never on its words. E-Ink: open and still, the seal below the words.
+ */
+@Composable
+internal fun LetterPreview(name: String, icon: AppIcon, startDay: Long, finishDay: Long, mushaf: MushafData, ready: Boolean) {
+    val p = LocalPalette.current
+    val record = CompletedKhatma(startDay, finishDay, name, icon.current)
+    if (p.eink) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            OpenLetter(record, number = 1, icon = icon, mushaf = mushaf, ready = ready, sealed = true)
+        }
+        return
+    }
+    val view = LocalView.current
+    val rise = remember { Animatable(0f) }
+    val fold = remember { Animatable(0f) }
+    val press = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        rise.animateTo(1f, tween(900, easing = FastOutSlowInEasing))
+        delay(2_600) // time to read it
+        fold.animateTo(1f, tween(950, easing = FastOutSlowInEasing))
+        delay(250)
+        press.animateTo(1f, tween(320, easing = FastOutLinearInEasing))
+        view.tick()
+    }
+    Box(Modifier.testTag("intro-letter")) {
+        FoldingLetter(record, 1, icon, mushaf, ready, rise.value, fold.value, press.value)
+    }
+}
