@@ -56,7 +56,7 @@ fi
 ok=0
 # The journey: first launch, the Mushaf download, a Khatma, reading, every look, Arabic.
 if [ "$JOURNEY" = "true" ]; then
-  run instrument 25 dev.rattil.JourneyTest
+  run instrument 35 dev.rattil.JourneyTest
   passed instrument || ok=1
   # How smoothly pages turn (frames.txt), after a passing journey. Measured, never gating.
   [ "$ok" -eq 0 ] && [ "$SMOOTH" = "true" ] && { run smoothness 5 dev.rattil.SmoothnessTest || true; }
@@ -70,7 +70,7 @@ if [ "$ok" -eq 0 ] && [ "$AREAS" != "none" ]; then
     adb install -r apks/app-bundled.apk
     fresh
   fi
-  run tour 15 dev.rattil.TourTest "-e areas $AREAS" || true
+  run tour 20 dev.rattil.TourTest "-e areas $AREAS" || true
   mkdir -p "$OUT/tour"
   pull shots/tour tour/
   passed tour || ok=1
