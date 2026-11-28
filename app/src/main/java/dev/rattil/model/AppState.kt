@@ -1,0 +1,127 @@
+package dev.rattil.model
+
+import kotlinx.serialization.Serializable
+
+/** Reading looks. Every screen, the Mushaf page included, follows the chosen one. */
+@Serializable
+enum class Look {
+    Paper, Sepia, Night, Amoled, EInk,
+
+    /** Paper through the day, Night from Isha until Fajr. */
+    Auto;
+
+    /** The look to draw with while it is [now]'s prayer time. */
+    fun at(now: Prayer): Look = when {
+        this != Auto -> this
+        now == Prayer.Isha -> Night
+        else -> Paper
+    }
+}
+
+/**
+ * The home-screen icon: a wax seal with «وَرَتِّلِ» engraved, in one of five waxes, with a dark
+ * frame or without. Framed is an adaptive icon on the matte black it was photographed on: the
+ * same on every launcher. Frameless is a plain picture: some launchers draw it straight on the
+ * wallpaper (One UI on the owner's A56, Console), others put it on a white plate (One UI on an
+ * S26 Ultra). Each colour and frame is an activity-alias in the manifest; one is enabled.
+ */
+@Serializable
+enum class AppIcon {
+    Emerald, Oxblood, Sapphire, Gold, Pearl,
+
+    /**
+     * Retired: the "No frame" test of builds 29 and 30, stored by a phone that chose it. It reads
+     * as frameless emerald (see Settings.iconFramedNow).
+     */
+    EmeraldPlain;
+
+    /** No longer offered in Settings. */
+    val retired: Boolean get() = this == EmeraldPlain
+
+    /** The colour this choice stands for now. */
+    val current: AppIcon get() = if (retired) Emerald else this
+
+    /** The alias's class name, relative to the app's namespace (as in the manifest). */
+    fun alias(framed: Boolean): String = ".Icon${current.name}" + if (framed) "" else "Plain"
+
+    companion object {
+        val Default = Emerald
+
+        /** The colours Settings offers. */
+        val choices: List<AppIcon> get() = entries.filterNot { it.retired }
+
+        /** Every launcher alias in the manifest. */
+        val aliases: List<String> get() = choices.flatMap { listOf(it.alias(framed = true), it.alias(framed = false)) }
+
+        /**
+         * Which aliases to switch, in order: the chosen one is enabled before any other is
+         * disabled, so the app never has no launcher entry, even for a moment.
+         */
+        fun switchTo(alias: String): List<Pair<String, Boolean>> =
+            listOf(alias to true) + aliases.filter { it != alias }.map { it to false }
+    }
+}
+
+@Serializable
+data class Settings(
+    val look: Look = Look.Paper,
+    /** Volume down turns to the next page, volume up to the previous one. */
+    val volumeKeys: Boolean = true,
+    val keepScreenOn: Boolean = true,
+    /** Share today's portion out after the five prayers. */
+    val sittings: Boolean = true,
+    /** City for prayer times (see Cities); null follows the phone's time zone. */
+    val city: String? = null,
+    /** How much the reader dims the page below the screen's own brightness, 0 to 1. */
+    val dim: Float = 0f,
+    /** A soft paper sound on each page turn. */
+    val pageSound: Boolean = false,
+    /** A quiet reminder after each prayer whose sitting is still unread. */
+    val reminders: Boolean = false,
+    /** The first-launch introduction has been shown. */
+    val introSeen: Boolean = false,
+    /** The home-screen icon's colour; it changes when the reader leaves the app (see AppIcons). */
+    val icon: AppIcon = AppIcon.Default,
+    /** The dark frame behind the seal (the same on every launcher); off for the seal alone. */
+    val iconFramed: Boolean = true,
+    /** The reader's name, for the letter that seals each Khatma; kept only on the phone. */
+    val readerName: String = "",
+    /** The prayers after which a sitting is read (one to five), in the order of the day. */
+    val sittingPrayers: List<Prayer> = Prayer.entries,
+    /** Without sittings, when the one reminder comes (minutes after midnight); null: after Asr. */
+    val reminderMinute: Int? = null,
+    /** Home has asked once which city is right, the phone's zone having none of its own. */
+    val cityAsked: Boolean = false,
+    /** The Hijri month here begins this many days after Umm al-Qura's (-1, 0 or 1; Ramadan.of). */
+    val hijriShift: Int = 0,
+) {
+    /** The prayers chosen for sittings, never none, in the order of the day. */
+    val sittingsAfter: List<Prayer> get() = sittingPrayers.distinct().sorted().ifEmpty { Prayer.entries }
+
+    /** Today's [portion] as these settings share it out, or null without sittings. */
+    fun sittingsOf(portion: DayPortion?): List<Sitting>? = if (sittings && portion != null) portion.sittings(sittingsAfter) else null
+
+    /** Whether the icon has its frame, the retired "No frame" test counting as frameless. */
+    val iconFramedNow: Boolean get() = iconFramed && !icon.retired
+
+    /** The launcher alias these settings ask for. */
+    val iconAlias: String get() = icon.alias(iconFramedNow)
+}
+
+/** Everything Rattil remembers, stored as one JSON document (see AppStore). */
+@Serializable
+data class AppState(
+    val settings: Settings = Settings(),
+    val khatma: Khatma? = null,
+    val completed: List<CompletedKhatma> = emptyList(),
+    /** The last Mushaf page shown, for "open the Mushaf where I stopped". */
+    val lastPage: Int = 1,
+    /** Seconds a page takes this reader, learnt from their turns (model/Habits.kt Pace); null: not yet. */
+    val secondsPerPage: Float? = null,
+    /** Minutes of the day reading sessions began, by epoch day, the last two weeks (Habits). */
+    val readingTimes: Map<Long, List<Int>> = emptyMap(),
+    /** The day a reminder or sitting suggestion was last answered (Habits.hint). */
+    val hintAnswered: Long? = null,
+    /** The shape this state was written in (StateRepair.VERSION); files from before versions are 1. */
+    val version: Int = 1,
+)

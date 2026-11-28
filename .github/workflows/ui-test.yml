@@ -1,0 +1,200 @@
+name: Test bot
+
+# Runs on every build (called from build.yml, which publishes only if it passes) and can be
+# run by hand (Actions -> Test bot -> Run workflow). Downloads the Mushaf from the public
+# rattil-data release, like a user would.
+# On a push it checks only what changed (ci/scope.sh, from build.yml): GitHub minutes are
+# limited. A hand run checks everything.
+on:
+  workflow_call:
+    inputs:
+      journey: { type: boolean, default: true }
+      areas: { type: string, default: all }
+      smooth: { type: boolean, default: true }
+      bundled: { type: boolean, default: true }
+  workflow_dispatch:
+    inputs:
+      proof:
+        description: "Draw all 604 pages for proofreading (published as the mushaf-proof pre-release)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  # The test bot: a fresh emulator, a first launch, the Mushaf download, a Khatma, reading,
+  # every look and both languages.
+  ui-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 85
+    steps:
+      # The emulator needs ~7.5 GB free for its data partition; a stock runner has ~6 GB left,
+      # so without this it dies at launch ("Not enough space to create userdata partition").
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/share/swift /opt/ghc /usr/local/.ghcup \
+            /usr/local/share/boost /usr/local/share/powershell /usr/local/share/chromium \
+            /opt/hostedtoolcache/CodeQL /opt/hostedtoolcache/go /opt/hostedtoolcache/PyPy \
+            /usr/local/lib/android/sdk/ndk /usr/local/lib/node_modules /opt/microsoft /opt/google
+          sudo docker image prune --all --force > /dev/null 2>&1 || true
+          df -h /
+
+      # A newer push is already on its way: its run checks and publishes; this one stops.
+      - name: Still the latest push?
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh api "repos/${{ github.repository }}/commits/main" --jq .sha || echo "$GITHUB_SHA")
+          if [ "$latest" != "$GITHUB_SHA" ]; then
+            echo "::notice title=Test bot::a newer push is on its way; this run stops here"
+            gh run cancel ${{ github.run_id }} -R "${{ github.repository }}"
+            sleep 120
+          fi
+
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+
+      - name: Signing key
+        env:
+          KEYSTORE: ${{ secrets.RATTIL_KEYSTORE }}
+          KEY_PASSWORD: ${{ secrets.RATTIL_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/rattil.jks"
+            echo "RATTIL_KEYSTORE_FILE=$RUNNER_TEMP/rattil.jks" >> "$GITHUB_ENV"
+            echo "RATTIL_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo "::notice title=Signing::the key from the repository's secrets"
+          else
+            # Never published unsigned by the owner's key: without it, no update could install.
+            echo "::error title=Signing::the secrets RATTIL_KEYSTORE and RATTIL_KEY_PASSWORD are not set"
+            exit 1
+          fi
+
+      - name: Build the app and the bot
+        env:
+          # The Play install is built when it is checked, or when the tour runs on it
+          # (without the journey, which downloads the Mushaf).
+          NEED_BUNDLE: ${{ inputs.proof != true && (inputs.bundled != false || inputs.journey == false) }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest 2>&1 | tee build.log
+          test "${PIPESTATUS[0]}" -eq 0
+          mkdir -p apks
+          cp app/build/outputs/apk/debug/app-debug.apk apks/
+          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk apks/
+          # The Play install, too: the bundle with the Mushaf's asset pack, as one universal
+          # APK (bundletool), for BundledTest. Skipped for the proof.
+          if [ "$NEED_BUNDLE" = "true" ]; then
+            ci/fill-mushaf-pack.sh
+            ./gradlew --no-daemon :app:bundleDebug
+            curl -fsSL https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar -o /tmp/bundletool.jar
+            java -jar /tmp/bundletool.jar build-apks --mode=universal \
+              --bundle=app/build/outputs/bundle/debug/app-debug.aab --output=/tmp/bundled.apks \
+              --ks="$RATTIL_KEYSTORE_FILE" --ks-key-alias=rattil --ks-pass="pass:$RATTIL_KEY_PASSWORD" --key-pass="pass:$RATTIL_KEY_PASSWORD"
+            unzip -p /tmp/bundled.apks universal.apk > apks/app-bundled.apk
+            ls -la apks
+            rm -rf /tmp/bundled.apks mushaf/src/main/assets/mushaf/v*
+          fi
+          # Give the emulator the room the build used.
+          ./gradlew --stop > /dev/null 2>&1 || true
+          pkill -f KotlinCompileDaemon || true
+          rm -rf ~/.gradle/caches ~/.gradle/wrapper app/build build
+          df -h /
+
+
+      - name: Report build errors
+        if: failure()
+        run: |
+          msg=$(grep -E '^e: |error:|What went wrong' build.log 2>/dev/null | head -40 | python3 -c "import sys;print(sys.stdin.read().replace('%','%25').replace('\r','%0D').replace('\n','%0A'))")
+          echo "::error title=Bot build errors::${msg:-no build log}"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run the test bot
+        timeout-minutes: 60
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          # Android 15, as on the owner's A56.
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disk-size: 4096M
+          emulator-boot-timeout: 600
+          emulator-options: -timezone Africa/Cairo -no-snapshot -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: PROOF=${{ inputs.proof && '1' || '' }} JOURNEY=${{ inputs.journey != false }} AREAS=${{ inputs.areas || 'all' }} SMOOTH=${{ inputs.smooth != false }} BUNDLED=${{ inputs.bundled != false }} bash ci/ui-test.sh
+
+      - name: Test bot summary
+        if: always()
+        run: |
+          cd ui-shots 2>/dev/null || { echo "::error title=Test bot::no screenshots"; exit 0; }
+          verdict() { grep -q "^OK (" "$1" 2>/dev/null && echo passed || echo FAILED; }
+          [ -f instrument.log ] && echo "::notice title=Journey::$(verdict instrument.log), $(ls *.png *.jpg 2>/dev/null | wc -l) images"
+          if [ -f tour.log ]; then
+            echo "::notice title=Tour::$(verdict tour.log), $(ls tour/*.jpg 2>/dev/null | wc -l) screens$( [ -s tour/errors.txt ] && echo "; stopped parts: $(tr '\n' ';' < tour/errors.txt | head -c 700)")"
+          fi
+          [ -f bundled.log ] && echo "::notice title=Play install::$(grep -q '^OK (' bundled.log && echo 'the Mushaf comes with the app, pages drawn, nothing downloaded' || echo 'FAILED, see bundled.log')"
+          [ -f frames.txt ] && echo "::notice title=Page turns::$(cat frames.txt)"
+          if [ -f a11y.txt ]; then echo "::warning title=TalkBack::$(cut -f2 a11y.txt | sort | uniq -c | sort -rn | tr '\n' ';' | head -c 900) (unnamed tappable things, by test tag; full list in a11y.txt)"; else echo "::notice title=TalkBack::every tappable thing shot has a name"; fi
+          for log in instrument tour bundled; do
+            [ -f $log.log ] && ! grep -q "^OK (" $log.log || continue
+            python3 - "$log.log" <<'PY'
+          import sys
+          text = open(sys.argv[1]).read()
+          lines = [l for l in text.splitlines() if "Exception" in l or "Error" in l or "at dev.rattil" in l or "FAIL" in l]
+          msg = "\n".join(lines[:60]) or text[-4000:]
+          esc = msg.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+          print(f"::error title=Test bot failed ({sys.argv[1]})::{esc}")
+          PY
+          done
+
+      # Screenshots of the latest run, on a rolling pre-release (and as a run artifact).
+      - name: Publish screenshots
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -d ui-shots ] || exit 0
+          if [ "${{ inputs.proof && '1' || '' }}" = "1" ]; then
+            (cd ui-shots && zip -qr ../mushaf-proof.zip *.jpg)
+            gh release delete mushaf-proof --cleanup-tag -y > /dev/null 2>&1 || true
+            gh release create mushaf-proof mushaf-proof.zip --prerelease --target "$GITHUB_SHA" \
+              --title "Mushaf proof: all 604 pages (run ${{ github.run_number }})" \
+              --notes "Every page as the reader draws it, to look through once. Not an app release."
+            exit 0
+          fi
+          (cd ui-shots && zip -qr ../ui-shots.zip .)
+          gh release delete ui-shots --cleanup-tag -y > /dev/null 2>&1 || true
+          # The tag can take a moment to go after a delete: try again rather than lose the shots.
+          for i in 1 2 3 4; do
+            gh release create ui-shots ui-shots.zip --prerelease --target "$GITHUB_SHA" \
+              --title "Test bot screenshots (run ${{ github.run_number }})" \
+              --notes "What the test bot saw on a fresh emulator. Not an app release." && exit 0
+            sleep $((i * 10))
+          done
+          exit 1
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-shots
+          path: ui-shots/
+          retention-days: 14

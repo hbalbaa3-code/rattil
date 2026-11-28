@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The window and splash, before Compose draws: the Paper look, or Night in dark mode. -->
+    <color name="window">#FBF8F1</color>
+    <color name="icon_accent">#8C6A33</color>
+    <!-- The matte black each seal was photographed on (app icon backgrounds). -->
+    <color name="seal_plate_emerald">#231B19</color>
+    <color name="seal_plate_oxblood">#211F1F</color>
+    <color name="seal_plate_sapphire">#1E1916</color>
+    <color name="seal_plate_gold">#211F20</color>
+    <color name="seal_plate_pearl">#1F1C1D</color>
+</resources>

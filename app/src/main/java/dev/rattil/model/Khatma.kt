@@ -1,0 +1,339 @@
+package dev.rattil.model
+
+import kotlinx.serialization.Serializable
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+/** Pages in the Madinah Mushaf this app follows. */
+const val TOTAL_PAGES = 604
+
+@Serializable
+enum class PlanMode {
+    /** A fixed finish date: missed days are spread over the days that remain. */
+    FinishBy,
+
+    /** A fixed daily portion: missed days move the finish date instead. */
+    DailyPortion,
+}
+
+/**
+ * One Khatma in progress.
+ *
+ * Days are epoch days (`LocalDate.toEpochDay()`) and pages are Madinah page numbers 1..604,
+ * so all of the planning below is plain arithmetic and covered by unit tests.
+ */
+@Serializable
+data class Khatma(
+    val mode: PlanMode,
+    /** The day this plan (or its latest re-plan) started. */
+    val planStart: Long,
+    /** Pages already done when the plan started. */
+    val planStartDone: Int,
+    /** Last day of the plan ([PlanMode.FinishBy]). */
+    val targetDay: Long,
+    /** Pages a day ([PlanMode.DailyPortion]). */
+    val pace: Int,
+    /** Pages 1..pagesDone are read; reading continues at pagesDone + 1. */
+    val pagesDone: Int,
+    /** How far the reader was at the start of [DayMark.day], to count that day's pages. */
+    val dayMark: DayMark? = null,
+    /** Pages read per day (epoch day to pages). */
+    val log: Map<Long, Int> = emptyMap(),
+    /** The day this Khatma began; re-planning keeps it. */
+    val startedOn: Long = planStart,
+    /** Days whose whole portion was read, for streaks (see [streak]). */
+    val daysDone: Set<Long> = emptySet(),
+    /** One of several Khatmas planned together (Ramadan's), or null. */
+    val series: Series? = null,
+    /** The unit a daily pace was chosen in, so the plan screen shows it the same way. */
+    val paceUnit: PaceUnit = PaceUnit.Page,
+    /** The day the reader last answered what to do with missed days (see [Gaps]). */
+    val gapAnswered: Long? = null,
+)
+
+/** Khatma [number] of [total] planned together, the last of them due by [endDay] (Ramadan's last day). */
+@Serializable
+data class Series(val total: Int, val number: Int, val endDay: Long)
+
+/**
+ * Units a daily pace can be chosen in. Quarters and hizbs vary a little in length; a pace in
+ * them is the Mushaf's average, rounded to whole pages.
+ */
+@Serializable
+enum class PaceUnit(val inMushaf: Int) {
+    Page(TOTAL_PAGES),
+    Quarter(240),
+    Hizb(60),
+    Juz(30),
+    ;
+
+    /** Pages a day for [count] of this unit. */
+    fun pages(count: Int): Int = (count * TOTAL_PAGES.toDouble() / inMushaf).roundToInt().coerceIn(1, TOTAL_PAGES)
+
+    /** The nearest count of this unit to [pages] a day. */
+    fun countOf(pages: Int): Int = (pages * inMushaf.toDouble() / TOTAL_PAGES).roundToInt().coerceAtLeast(1)
+}
+
+@Serializable
+data class DayMark(val day: Long, val doneAtStart: Int)
+
+@Serializable
+data class CompletedKhatma(
+    val startedOn: Long,
+    val finishedOn: Long,
+    /** The reader's name when it was sealed, for its letter ("" if none was set). */
+    val name: String = "",
+    /** The wax its letter was sealed with; null (Khatmas before the letter) takes the icon's. */
+    val seal: AppIcon? = null,
+    /** Days with some reading in it, and the longest run of whole portions (0: not recorded). */
+    val daysRead: Int = 0,
+    val longestStreak: Int = 0,
+    /** Days the plan gave it when it was sealed, start to finish (0: not recorded). */
+    val plannedDays: Int = 0,
+    /** Pages read on each day (epoch day to pages), for the reader's own view of their reading. */
+    val log: Map<Long, Int> = emptyMap(),
+)
+
+/** What one day of a Khatma asks for. */
+data class DayPortion(
+    /** First page of the portion. */
+    val firstPage: Int,
+    /** Last page of the portion. */
+    val lastPage: Int,
+    /** Pages in the portion. */
+    val goal: Int,
+    /** Pages read so far that day. */
+    val read: Int,
+    /** The day the Khatma will be finished at this rate. */
+    val finishDay: Long,
+    /** The finish date of a [PlanMode.FinishBy] plan has passed. */
+    val overdue: Boolean,
+    /** The portion is bigger than the plan's daily pace because days were missed. */
+    val catchUp: Boolean,
+    /** The plan has not begun yet (a Ramadan Khatma set up before Ramadan): nothing is asked. */
+    val waiting: Boolean = false,
+) {
+    val done: Boolean get() = !waiting && read >= goal
+}
+
+val Khatma.nextPage: Int get() = min(pagesDone + 1, TOTAL_PAGES)
+
+val Khatma.isComplete: Boolean get() = pagesDone >= TOTAL_PAGES
+
+val Khatma.fraction: Float get() = pagesDone / TOTAL_PAGES.toFloat()
+
+/** Pages a day the plan asked for when it was made. */
+val Khatma.basePace: Int
+    get() = when (mode) {
+        PlanMode.DailyPortion -> pace
+        PlanMode.FinishBy -> Plans.paceFor(planStart, targetDay, planStartDone)
+    }
+
+/** Pages done when [day] began. */
+fun Khatma.doneAtStartOf(day: Long): Int =
+    dayMark?.takeIf { it.day == day }?.doneAtStart ?: pagesDone
+
+/** The portion for [day], worked out from where the reader stood when that day began. */
+fun Khatma.portion(day: Long): DayPortion {
+    val start = doneAtStartOf(day)
+    if (day < planStart) {
+        return DayPortion(start + 1, start, 0, 0, targetDay, overdue = false, catchUp = false, waiting = true)
+    }
+    val left = TOTAL_PAGES - start
+    val read = pagesDone - start
+    if (left <= 0) {
+        return DayPortion(TOTAL_PAGES, TOTAL_PAGES, 0, read, day, overdue = false, catchUp = false)
+    }
+    val goal: Int
+    val finishDay: Long
+    var overdue = false
+    when (mode) {
+        PlanMode.FinishBy -> if (day > targetDay) {
+            overdue = true
+            goal = min(left, basePace)
+            finishDay = day + ceilDiv(left, basePace) - 1
+        } else {
+            goal = ceilDiv(left, (targetDay - day + 1).toInt())
+            finishDay = targetDay
+        }
+        PlanMode.DailyPortion -> {
+            goal = min(left, pace)
+            finishDay = day + ceilDiv(left, pace) - 1
+        }
+    }
+    return DayPortion(
+        firstPage = start + 1,
+        lastPage = start + goal,
+        goal = goal,
+        read = read,
+        finishDay = finishDay,
+        overdue = overdue,
+        catchUp = mode == PlanMode.FinishBy && !overdue && goal > basePace,
+    )
+}
+
+/** Days left until [DayPortion.finishDay], counting [day] itself. */
+fun DayPortion.daysLeft(day: Long): Int = (finishDay - day + 1).toInt().coerceAtLeast(0)
+
+/**
+ * The reader turned forward past [page]. Only the next unread page counts, so looking
+ * something up elsewhere in the Mushaf never moves the Khatma.
+ */
+fun Khatma.markRead(page: Int, day: Long): Khatma =
+    if (page != pagesDone + 1 || page > TOTAL_PAGES || day < planStart) this else record(page, day)
+
+/**
+ * Today's portion read from a paper Mushaf, in one tap: the place moves to the portion's end.
+ * Never onto the last page itself: the Khatma is sealed in the reader, on its last turn.
+ */
+fun Khatma.readOnPaper(day: Long): Khatma {
+    val portion = portion(day)
+    if (portion.waiting || portion.done) return this
+    return record(min(portion.lastPage, TOTAL_PAGES - 1).coerceAtLeast(pagesDone), day)
+}
+
+/** Sets the page reading continues from, e.g. after reading from a paper Mushaf. */
+fun Khatma.moveTo(nextPage: Int, day: Long): Khatma =
+    record((nextPage - 1).coerceIn(0, TOTAL_PAGES - 1), day)
+
+/** A new plan from [day] on that keeps the pages already read. */
+fun Khatma.replan(mode: PlanMode, targetDay: Long, pace: Int, day: Long): Khatma = copy(
+    mode = mode,
+    planStart = day,
+    planStartDone = doneAtStartOf(day),
+    targetDay = max(targetDay, day),
+    pace = pace.coerceAtLeast(1),
+)
+
+private fun Khatma.record(done: Int, day: Long): Khatma {
+    val start = min(doneAtStartOf(day), done)
+    val read = done - start
+    val next = copy(
+        pagesDone = done,
+        dayMark = DayMark(day, start),
+        log = if (read > 0) log + (day to read) else log - day,
+    )
+    val portion = next.portion(day)
+    return if (read > 0 && portion.done) next.copy(daysDone = daysDone + day) else next.copy(daysDone = daysDone - day)
+}
+
+/** The longest run of days in a row with the whole portion read, one missed day a week forgiven. */
+fun Khatma.longestStreak(): Int {
+    var best = 0
+    var run = 0
+    var previous: Long? = null
+    var lastGrace = Long.MIN_VALUE / 2
+    for (d in daysDone.sorted()) {
+        when {
+            previous != null && d == previous + 1 -> run++
+            previous != null && d == previous + 2 && (d - 1) - lastGrace >= GRACE_EVERY -> {
+                run++
+                lastGrace = d - 1
+            }
+            else -> {
+                run = 1
+                lastGrace = Long.MIN_VALUE / 2
+            }
+        }
+        best = maxOf(best, run)
+        previous = d
+    }
+    return best
+}
+
+/** A streak forgives one missed day in any week (owner: one day away must not undo weeks). */
+const val GRACE_EVERY = 7
+
+/** Days with some reading. */
+val Khatma.daysRead: Int get() = log.count { it.value > 0 }
+
+/**
+ * Days in a row, up to and including [day], whose whole portion was read. A day not yet done
+ * does not break the streak until it is over: the count then ends with yesterday. One missed
+ * day in any week is forgiven ([GRACE_EVERY]): it does not count, but the streak goes on over
+ * it, so a single busy day never undoes weeks of reading.
+ */
+fun Khatma.streak(day: Long): Int {
+    val pending = day !in daysDone
+    var d = if (pending) day - 1 else day
+    var n = 0
+    var lastGrace = Long.MAX_VALUE / 2
+    while (true) {
+        if (d in daysDone) {
+            n++
+            d--
+            continue
+        }
+        val bridgeable = (n > 0 || (pending && d == day - 1)) && d - 1 in daysDone && lastGrace - d >= GRACE_EVERY
+        if (!bridgeable) break
+        lastGrace = d
+        d--
+    }
+    return n
+}
+
+object Plans {
+    /** A Khatma from [fromPage] that ends on [targetDay]. */
+    fun finishBy(day: Long, targetDay: Long, fromPage: Int = 1): Khatma {
+        val done = doneBefore(fromPage)
+        val target = max(targetDay, day)
+        return create(PlanMode.FinishBy, day, target, paceFor(day, target, done), done)
+    }
+
+    /** A Khatma from [fromPage] that reads [pace] pages a day. */
+    fun dailyPortion(day: Long, pace: Int, fromPage: Int = 1): Khatma {
+        val done = doneBefore(fromPage)
+        val perDay = pace.coerceAtLeast(1)
+        return create(PlanMode.DailyPortion, day, finishDayFor(day, perDay, done), perDay, done)
+    }
+
+    /** Pages a day needed to finish on [targetDay] when [done] pages are read by [day]. */
+    fun paceFor(day: Long, targetDay: Long, done: Int): Int =
+        ceilDiv(TOTAL_PAGES - done, (targetDay - day + 1).toInt().coerceAtLeast(1))
+
+    /** The day a [pace]-pages-a-day plan finishes when [done] pages are read by [day]. */
+    fun finishDayFor(day: Long, pace: Int, done: Int): Long =
+        day + ceilDiv(TOTAL_PAGES - done, pace.coerceAtLeast(1)) - 1
+
+    private fun doneBefore(fromPage: Int) = (fromPage - 1).coerceIn(0, TOTAL_PAGES - 1)
+
+    private fun create(mode: PlanMode, day: Long, target: Long, pace: Int, done: Int) = Khatma(
+        mode = mode,
+        planStart = day,
+        planStartDone = done,
+        targetDay = target,
+        pace = pace,
+        pagesDone = done,
+        dayMark = DayMark(day, done),
+        startedOn = day,
+    )
+}
+
+private fun ceilDiv(a: Int, b: Int): Int = if (a <= 0) 0 else (a + b - 1) / b
+
+/** A quiet look back over completed Khatmas, for the record (HistoryScreen). */
+data class ReadingRecord(
+    val khatmas: Int,
+    /** Pages read in them: the whole Mushaf each time. */
+    val pages: Int,
+    /** Days a Khatma took, on average. */
+    val averageDays: Int,
+    /** Days with reading, over the Khatmas that kept count (null if none did). */
+    val daysRead: Int?,
+    /** The longest run of whole portions (null if no Khatma kept count). */
+    val longestStreak: Int?,
+)
+
+fun readingRecord(completed: List<CompletedKhatma>): ReadingRecord? {
+    if (completed.isEmpty()) return null
+    val days = completed.sumOf { it.finishedOn - it.startedOn + 1 }
+    val counted = completed.filter { it.daysRead > 0 }
+    return ReadingRecord(
+        khatmas = completed.size,
+        pages = completed.size * TOTAL_PAGES,
+        averageDays = ((days + completed.size / 2) / completed.size).toInt(),
+        daysRead = counted.takeIf { it.isNotEmpty() }?.sumOf { it.daysRead },
+        longestStreak = counted.maxOfOrNull { it.longestStreak }?.takeIf { it > 0 },
+    )
+}

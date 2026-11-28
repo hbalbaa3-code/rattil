@@ -1,0 +1,253 @@
+package dev.rattil.ui
+
+import dev.rattil.model.Stats
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.rattil.MainViewModel
+import dev.rattil.Screen
+import dev.rattil.data.MushafData
+import dev.rattil.model.prayerAt
+import dev.rattil.ui.download.DownloadScreen
+import dev.rattil.ui.home.HomeScreen
+import dev.rattil.ui.index.IndexScreen
+import dev.rattil.ui.intro.IntroScreen
+import dev.rattil.ui.khatma.CompletionScreen
+import dev.rattil.ui.khatma.HistoryScreen
+import dev.rattil.ui.khatma.LetterScreen
+import dev.rattil.ui.plan.PlanScreen
+import dev.rattil.ui.reader.LocalOpening
+import dev.rattil.ui.reader.Opening
+import dev.rattil.ui.reader.ReaderScreen
+import dev.rattil.ui.search.SearchScreen
+import dev.rattil.ui.settings.LicencesScreen
+import dev.rattil.ui.settings.SettingsScreen
+import dev.rattil.ui.theme.LocalPalette
+import dev.rattil.ui.theme.RattilTheme
+
+@Composable
+fun RattilRoot(vm: MainViewModel) {
+    val loaded by vm.state.collectAsStateWithLifecycle()
+    val mushafStatus by vm.mushaf.status.collectAsStateWithLifecycle()
+    val recovery by vm.recovery.collectAsStateWithLifecycle()
+    val state = loaded ?: return
+    val day = today()
+    val clock = rememberDayClock(state.settings.city)
+
+    val opening = remember { Opening() }
+
+    RattilTheme(state.settings.look.at(clock.times.prayerAt(clock.minute))) {
+        Surface(Modifier.fillMaxSize(), color = LocalPalette.current.background) {
+            CompositionLocalProvider(LocalOpening provides opening, LocalHijriShift provides state.settings.hijriShift, LocalDayClock provides clock) {
+                BackHandler(enabled = vm.screens.size > 1) { vm.back() }
+
+                val eink = LocalPalette.current.eink
+                // The introduction stands in for the screens until it has been seen (null).
+                val target: Screen? = if (state.settings.introSeen) vm.current else null
+                // A keyboard opened on one screen (the name, the surah search) never follows
+                // the reader to the next, least of all over the Mushaf.
+                val keyboard = LocalSoftwareKeyboardController.current
+                LaunchedEffect(target) { keyboard?.hide() }
+                AnimatedContent(
+                    targetState = target,
+                    transitionSpec = {
+                        // Home to the reader is carried by the words themselves (Opening).
+                        if (eink || (initialState == Screen.Home && targetState is Screen.Reader)) {
+                            EnterTransition.None togetherWith ExitTransition.None
+                        } else {
+                            fadeIn(tween(280, delayMillis = 60)) togetherWith fadeOut(tween(200))
+                        }
+                    },
+                    label = "screens",
+                ) { screen ->
+                    ReadingWidth(enabled = screen !is Screen.Reader && screen != Screen.Home) {
+                    when (screen) {
+                        null -> IntroScreen(mushaf = vm.mushaf, onBegin = vm::finishIntro)
+
+                        Screen.Home -> HomeScreen(
+                            state = state,
+                            index = vm.index,
+                            mushaf = vm.mushaf,
+                            day = day,
+                            mushafStatus = mushafStatus,
+                            onDownload = vm::downloadMushaf,
+                            onRead = { vm.openReader(it) },
+                            onIndex = { vm.open(Screen.Index) },
+                            onSearch = { vm.open(Screen.Search) },
+                            onPlan = { vm.open(Screen.Plan) },
+                            onSettings = { vm.open(Screen.Settings) },
+                            onHistory = { vm.open(Screen.History) },
+                            arrival = vm.arrival,
+                            onWelcomed = vm::welcomed,
+                            onOnePage = { vm.openReader(it, onePage = true) },
+                            onGap = vm::answerGap,
+                            onHint = vm::answerHint,
+                            onCity = vm::setCity,
+                            onKeepCity = vm::keepCity,
+                            onPaper = vm::readOnPaper,
+                            whatsNew = vm.whatsNew,
+                            onWhatsNewSeen = vm::whatsNewShown,
+                            onUndoPaper = vm.paperUndo?.takeIf { it.first == day }?.let { { vm.undoPaper() } },
+                            recovery = recovery,
+                            onRecovery = { restore ->
+                                vm.recoveryShown()
+                                if (restore) vm.open(Screen.Settings)
+                            },
+                        )
+
+                        is Screen.Reader -> if (mushafStatus == MushafData.Status.Ready) {
+                            ReaderScreen(
+                                startPage = screen.page,
+                                mark = screen.mark?.let { vm.ayat.of(it.surah, it.ayah) },
+                                onePage = screen.onePage,
+                                index = vm.index,
+                                mushaf = vm.mushaf,
+                                settings = state.settings,
+                                khatma = state.khatma,
+                                day = day,
+                                turns = vm.turns,
+                                onPageSettled = vm::onPageSettled,
+                                onCompleteKhatma = vm::finishKhatma,
+                                onLook = vm::setLook,
+                                onDim = vm::setDim,
+                                onIndex = { vm.open(Screen.Index) },
+                                onSearch = { vm.open(Screen.Search) },
+                                onBack = vm::back,
+                                ayat = { vm.ayat },
+                            )
+                        } else {
+                            DownloadScreen(status = mushafStatus, onDownload = vm::downloadMushaf, onBack = vm::back)
+                        }
+
+                        Screen.Search -> SearchScreen(
+                            index = vm.index,
+                            mushaf = vm.mushaf,
+                            ready = mushafStatus == MushafData.Status.Ready,
+                            search = { vm.search },
+                            ayat = { vm.ayat },
+                            onOpen = vm::openAyah,
+                            onBack = vm::back,
+                        )
+
+                        Screen.Index -> IndexScreen(
+                            index = vm.index,
+                            currentPage = state.lastPage,
+                            onOpen = vm::openFromIndex,
+                            onBack = vm::back,
+                        )
+
+                        Screen.Plan -> PlanScreen(
+                            khatma = state.khatma,
+                            index = vm.index,
+                            day = day,
+                            onSave = { mode, target, pace, startPage, unit ->
+                                vm.savePlan(mode, target, pace, startPage, unit)
+                                vm.back()
+                            },
+                            onRamadan = { total, startPage ->
+                                vm.saveRamadan(total, startPage)
+                                vm.back()
+                            },
+                            onMove = vm::moveKhatma,
+                            hijriShift = state.settings.hijriShift,
+                            onHijriShift = vm::setHijriShift,
+                            onEnd = {
+                                vm.endKhatma()
+                                vm.back()
+                            },
+                            onBack = vm::back,
+                        )
+
+                        Screen.Settings -> SettingsScreen(
+                            settings = state.settings,
+                            mushafStatus = mushafStatus,
+                            onLook = vm::setLook,
+                            onVolumeKeys = vm::setVolumeKeys,
+                            onKeepScreenOn = vm::setKeepScreenOn,
+                            onSittings = vm::setSittings,
+                            onSittingPrayer = vm::toggleSittingPrayer,
+                            onReminderMinute = vm::setReminderMinute,
+                            onCity = vm::setCity,
+                            onPageSound = vm::setPageSound,
+                            onReminders = vm::setReminders,
+                            onIcon = vm::setIcon,
+                            onIconFramed = vm::setIconFramed,
+                            onReaderName = vm::setReaderName,
+                            onExport = vm::exportTo,
+                            onImport = vm::importFrom,
+                            onLicences = { vm.open(Screen.Licences) },
+                            onBack = vm::back,
+                            lastBackup = vm.lastBackup,
+                        )
+
+                        Screen.Completed -> CompletionScreen(
+                            completed = state.completed,
+                            icon = state.settings.icon,
+                            mushaf = vm.mushaf,
+                            ready = mushafStatus == MushafData.Status.Ready,
+                            onNext = vm::planNext,
+                            onHome = vm::home,
+                            onBackup = vm::exportTo,
+                        )
+
+                        Screen.History -> HistoryScreen(
+                            completed = state.completed,
+                            stats = remember(state.khatma?.log, state.completed, state.readingTimes, state.secondsPerPage, day, clock.times) {
+                                Stats.of(Stats.allDays(state.khatma, state.completed), day, state.readingTimes, { clock.times.prayerAt(it) }, state.secondsPerPage)
+                            },
+                            icon = state.settings.icon,
+                            onOpen = { vm.open(Screen.Letter(it)) },
+                            onBack = vm::back,
+                        )
+
+                        is Screen.Letter -> LetterScreen(
+                            completed = state.completed,
+                            number = screen.number,
+                            icon = state.settings.icon,
+                            mushaf = vm.mushaf,
+                            ready = mushafStatus == MushafData.Status.Ready,
+                            onBack = vm::back,
+                        )
+
+                        Screen.Licences -> LicencesScreen(onBack = vm::back)
+                    }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * On a tablet or an open foldable, a screen of rows and text keeps a comfortable width in the
+ * middle instead of stretching edge to edge. The reader and Home lay themselves out.
+ */
+@Composable
+private fun ReadingWidth(enabled: Boolean, content: @Composable () -> Unit) {
+    if (!enabled) {
+        content()
+        return
+    }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.widthIn(max = 640.dp).fillMaxSize()) { content() }
+    }
+}

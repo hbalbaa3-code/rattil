@@ -1,0 +1,161 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+package dev.rattil.ui.theme
+
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalRippleConfiguration
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RippleConfiguration
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import dev.rattil.model.Look
+import dev.rattil.model.SkyPhase
+import dev.rattil.ui.findActivity
+
+/** The colours of one reading look. Every screen and the Mushaf page read from it. */
+@Immutable
+data class Palette(
+    val background: Color,
+    val surface: Color,
+    val ink: Color,
+    val muted: Color,
+    val accent: Color,
+    val line: Color,
+    val dark: Boolean,
+    /** The home screen's one strong card: deep Mushaf-cover green with gold. */
+    val hero: Hero,
+    /** A faint paper grain behind the screens (Paper and Sepia). */
+    val grain: Boolean = false,
+    /** E-Ink: pure black on white, no ripples, no sky, no animation. */
+    val eink: Boolean = false,
+)
+
+@Immutable
+data class Hero(val card: Color, val ink: Color, val muted: Color, val gold: Color, val track: Color)
+
+private val GreenHero = Hero(
+    card = Color(0xFF1E3A31), ink = Color(0xFFF5EFE0), muted = Color(0xFFC9D3C9),
+    gold = Color(0xFFD9B86C), track = Color(0xFF35554A),
+)
+
+fun paletteOf(look: Look): Palette = when (look) {
+    // Auto is resolved to Paper or Night by the time of day (Look.at); Paper if it is not.
+    Look.Paper, Look.Auto -> Palette(
+        background = Color(0xFFFBF8F1), surface = Color(0xFFF3EEE2), ink = Color(0xFF1E1B16),
+        muted = Color(0xFF6B6256), accent = Color(0xFF866530), line = Color(0xFFE2D9C7), dark = false,
+        hero = GreenHero, grain = true,
+    )
+    Look.Sepia -> Palette(
+        background = Color(0xFFF3E9D2), surface = Color(0xFFEADCBE), ink = Color(0xFF3A2E20),
+        muted = Color(0xFF6D5D48), accent = Color(0xFF815824), line = Color(0xFFD9C8A4), dark = false,
+        hero = GreenHero.copy(card = Color(0xFF243A2F)), grain = true,
+    )
+    Look.Night -> Palette(
+        background = Color(0xFF17181B), surface = Color(0xFF222428), ink = Color(0xFFE8E3D7),
+        muted = Color(0xFFA29C90), accent = Color(0xFFCDAA6B), line = Color(0xFF2E3035), dark = true,
+        hero = GreenHero.copy(card = Color(0xFF1F3B32), muted = Color(0xFFC3CEC5), track = Color(0xFF3A5A4F)),
+    )
+    Look.Amoled -> Palette(
+        background = Color(0xFF000000), surface = Color(0xFF111111), ink = Color(0xFFD9D3C5),
+        muted = Color(0xFF8E897F), accent = Color(0xFFC9A464), line = Color(0xFF262626), dark = true,
+        hero = GreenHero.copy(card = Color(0xFF10251D), track = Color(0xFF2C4A3F)),
+    )
+    Look.EInk -> Palette(
+        background = Color.White, surface = Color.White, ink = Color.Black,
+        muted = Color(0xFF3A3A3A), accent = Color.Black, line = Color.Black, dark = false,
+        hero = Hero(card = Color.Black, ink = Color.White, muted = Color(0xFFDDDDDD), gold = Color.White, track = Color(0xFF666666)),
+        eink = true,
+    )
+}
+
+/**
+ * The page in the light of the moment, for the reader: a touch brighter by day, warmer as the
+ * evening comes, candle-warm at night. Subtle on purpose; felt more than seen. E-Ink stays
+ * black and white, and dark looks keep their background (AMOLED stays black).
+ */
+fun Palette.inLight(phase: SkyPhase): Palette {
+    if (eink) return this
+    return if (dark) {
+        val warm = when (phase) {
+            SkyPhase.Dawn -> 0.10f
+            SkyPhase.Day -> 0f
+            SkyPhase.Dusk -> 0.18f
+            SkyPhase.Night -> 0.26f
+        }
+        copy(ink = lerp(ink, Color(0xFFF2DDBA), warm))
+    } else {
+        val (tint, amount) = when (phase) {
+            SkyPhase.Dawn -> Color(0xFFF7E6DA) to 0.22f
+            SkyPhase.Day -> Color(0xFFFFFFFF) to 0.18f
+            SkyPhase.Dusk -> Color(0xFFF4DEC0) to 0.26f
+            SkyPhase.Night -> Color(0xFFEFD8B8) to 0.32f
+        }
+        val inkWarmth = if (phase == SkyPhase.Night || phase == SkyPhase.Dusk) 0.18f else 0f
+        copy(
+            background = lerp(background, tint, amount),
+            surface = lerp(surface, tint, amount * 0.6f),
+            ink = lerp(ink, Color(0xFF3B2814), inkWarmth),
+        )
+    }
+}
+
+val LocalPalette = staticCompositionLocalOf { paletteOf(Look.Paper) }
+
+@Composable
+fun RattilTheme(look: Look, content: @Composable () -> Unit) {
+    val palette = paletteOf(look)
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = view.context.findActivity()?.window ?: return@SideEffect
+            WindowCompat.getInsetsController(window, view).apply {
+                isAppearanceLightStatusBars = !palette.dark
+                isAppearanceLightNavigationBars = !palette.dark
+            }
+        }
+    }
+    MaterialTheme(colorScheme = palette.colorScheme(), typography = RattilTypography) {
+        CompositionLocalProvider(
+            LocalPalette provides palette,
+            LocalRippleConfiguration provides if (palette.eink) null else RippleConfiguration(),
+            content = content,
+        )
+    }
+}
+
+private fun Palette.colorScheme(): ColorScheme {
+    val base = if (dark) darkColorScheme() else lightColorScheme()
+    return base.copy(
+        primary = accent,
+        onPrimary = background,
+        primaryContainer = surface,
+        onPrimaryContainer = ink,
+        secondary = accent,
+        onSecondary = background,
+        secondaryContainer = surface,
+        onSecondaryContainer = ink,
+        background = background,
+        onBackground = ink,
+        surface = background,
+        onSurface = ink,
+        surfaceVariant = surface,
+        onSurfaceVariant = muted,
+        surfaceContainerLowest = background,
+        surfaceContainerLow = surface,
+        surfaceContainer = surface,
+        surfaceContainerHigh = surface,
+        surfaceContainerHighest = surface,
+        outline = line,
+        outlineVariant = line,
+    )
+}

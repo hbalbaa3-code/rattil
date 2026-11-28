@@ -1,0 +1,607 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">رتّل</string>
+    <string name="tagline">ختمة على مُكث</string>
+    <string name="back">رجوع</string>
+    <string name="settings">الإعدادات</string>
+    <string name="cancel">إلغاء</string>
+    <string name="ok">حسنًا</string>
+
+    <!-- Home -->
+    <string name="start_title">ابدأ ختمة</string>
+    <string name="start_body">اختر موعدًا للختم أو وِردًا يوميًا. يحفظ رتّل موضعك ويعدّل الخطة إن فاتك يوم.</string>
+    <string name="start_button">ابدأ ختمة</string>
+    <string name="khatma_done_title">تمّت الختمة</string>
+    <string name="khatma_done_body">تقبّل الله منك.</string>
+    <string name="today_title">وِرد اليوم</string>
+    <string name="today_read">قرأت %1$d من %2$d</string>
+    <string name="today_done">اكتمل وِرد اليوم</string>
+    <string name="catch_up">يشمل ما فاتك من أيام</string>
+    <string name="overdue">مضى موعد الختم. حدّد موعدًا جديدًا من الخطة.</string>
+    <string name="continue_reading">تابع القراءة</string>
+    <string name="keep_reading">واصل القراءة</string>
+    <string name="khatma_title">ختمتك</string>
+    <string name="finish_on">الختم يوم %1$s</string>
+    <string name="edit_plan">تعديل الخطة</string>
+    <string name="mushaf">المصحف</string>
+    <string name="page_n">صفحة %1$d</string>
+    <string name="index">الفهرس</string>
+    <string name="index_sub">السور والأجزاء</string>
+
+    <plurals name="completed_khatmas">
+        <item quantity="zero">لم تكتمل ختمة بعد</item>
+        <item quantity="one">ختمة واحدة مكتملة</item>
+        <item quantity="two">ختمتان مكتملتان</item>
+        <item quantity="few">%d ختمات مكتملة</item>
+        <item quantity="many">%d ختمة مكتملة</item>
+        <item quantity="other">%d ختمة مكتملة</item>
+    </plurals>
+    <plurals name="pages_a_day">
+        <item quantity="zero">%d صفحة يوميًا</item>
+        <item quantity="one">صفحة واحدة يوميًا</item>
+        <item quantity="two">صفحتان يوميًا</item>
+        <item quantity="few">%d صفحات يوميًا</item>
+        <item quantity="many">%d صفحة يوميًا</item>
+        <item quantity="other">%d صفحة يوميًا</item>
+    </plurals>
+    <plurals name="days">
+        <item quantity="zero">%d يوم</item>
+        <item quantity="one">يوم واحد</item>
+        <item quantity="two">يومان</item>
+        <item quantity="few">%d أيام</item>
+        <item quantity="many">%d يومًا</item>
+        <item quantity="other">%d يوم</item>
+    </plurals>
+    <plurals name="unit_days">
+        <item quantity="zero">يوم</item>
+        <item quantity="one">يوم</item>
+        <item quantity="two">يومان</item>
+        <item quantity="few">أيام</item>
+        <item quantity="many">يومًا</item>
+        <item quantity="other">يوم</item>
+    </plurals>
+    <plurals name="unit_pages_a_day">
+        <item quantity="zero">صفحة يوميًا</item>
+        <item quantity="one">صفحة يوميًا</item>
+        <item quantity="two">صفحتان يوميًا</item>
+        <item quantity="few">صفحات يوميًا</item>
+        <item quantity="many">صفحة يوميًا</item>
+        <item quantity="other">صفحة يوميًا</item>
+    </plurals>
+    <plurals name="pages_in_portion">
+        <item quantity="zero">%d صفحة</item>
+        <item quantity="one">صفحة واحدة</item>
+        <item quantity="two">صفحتان</item>
+        <item quantity="few">%d صفحات</item>
+        <item quantity="many">%d صفحة</item>
+        <item quantity="other">%d صفحة</item>
+    </plurals>
+    <plurals name="verses">
+        <item quantity="zero">%d آية</item>
+        <item quantity="one">آية واحدة</item>
+        <item quantity="two">آيتان</item>
+        <item quantity="few">%d آيات</item>
+        <item quantity="many">%d آية</item>
+        <item quantity="other">%d آية</item>
+    </plurals>
+
+    <!-- Plan -->
+    <string name="plan_title">خطة الختمة</string>
+    <string name="plan_mode_date">عدد الأيام</string>
+    <string name="plan_mode_pace">صفحات يوميًا</string>
+    <string name="plan_mode_date_hint">ما فاتك يُوزَّع على الأيام الباقية.</string>
+    <string name="plan_mode_pace_hint">ما فاتك يؤخّر موعد الختم.</string>
+    <string name="plan_pick_date">أو اختر تاريخ الختم</string>
+    <string name="plan_juz_a_day">جزء يوميًا</string>
+    <string name="plan_start">ابدأ الختمة</string>
+    <string name="plan_save">احفظ الخطة</string>
+    <string name="plan_position_hint">قرأت من مصحف ورقي، أو تريد الرجوع؟ اختر أين وصلت، ويُعاد تقسيم الوِرد على ما بقي.</string>
+    <string name="plan_end">إلغاء الختمة</string>
+    <string name="plan_end_title">إلغاء الختمة؟</string>
+    <string name="plan_end_body">سيُحذف تقدّمك فيها، ولا يمكن التراجع عن ذلك.</string>
+    <string name="plan_end_confirm">إلغاء الختمة</string>
+
+    <!-- Index -->
+    <string name="tab_surahs">السور</string>
+    <string name="tab_juz">الأجزاء</string>
+    <string name="search_surah">ابحث عن سورة</string>
+    <string name="juz_n">الجزء %1$d</string>
+
+    <!-- Settings -->
+    <string name="settings_look">مظهر القراءة</string>
+    <string name="look_paper">ورقي</string>
+    <string name="look_sepia">عاجي</string>
+    <string name="look_night">ليلي</string>
+    <string name="look_amoled">أسود</string>
+    <string name="look_eink">حبر إلكتروني</string>
+    <string name="settings_language">اللغة</string>
+    <string name="settings_icon">أيقونة التطبيق</string>
+    <string name="settings_icon_hint">تتغيّر الأيقونة على الشاشة الرئيسية بعد الخروج من رتّل. ومن دون الإطار، تعرض بعض الهواتف الختم على الخلفية مباشرة، ويضعه بعضها على مربّع أبيض.</string>
+    <string name="settings_icon_frame">إطار داكن خلف الختم</string>
+    <string name="icon_emerald">زمرّد</string>
+    <string name="icon_oxblood">عقيق</string>
+    <string name="icon_sapphire">لازورد</string>
+    <string name="icon_gold">ذهب</string>
+    <string name="icon_pearl">لؤلؤ</string>
+    <string name="lang_system">لغة الجهاز</string>
+    <string name="settings_reading">القراءة</string>
+    <string name="settings_volume_keys">تقليب الصفحات بأزرار الصوت</string>
+    <string name="settings_keep_screen_on">إبقاء الشاشة مضاءة أثناء القراءة</string>
+    <string name="settings_mushaf">صفحات المصحف</string>
+    <string name="about_title">عن التطبيق</string>
+    <string name="about_body">مصحف المدينة النبوية بخطوط مجمع الملك فهد لطباعة المصحف الشريف (QPC V2)، وترتيب صفحاته من بيانات Quran.com. بلا إعلانات ولا تتبّع، ويعمل دون إنترنت بعد تنزيل المصحف.</string>
+
+
+    <!-- Mushaf download -->
+    <string name="download_title">تنزيل المصحف</string>
+    <string name="download_body">تُنزَّل صفحات المصحف كلها (٦٠٤ صفحات، نحو ١١٠ ميغابايت) مرة واحدة، وتُحفظ داخل التطبيق. يُفضَّل الاتصال بشبكة Wi-Fi.</string>
+    <string name="download_button">تنزيل</string>
+    <string name="download_progress">%1$d من %2$d ميغابايت</string>
+    <string name="download_connecting">جارٍ الاتصال…</string>
+    <string name="download_installing">جارٍ تجهيز الصفحات…</string>
+    <string name="download_keep_open">يمكنك مغادرة رتّل؛ سيستمر التنزيل، وتُجهَّز الصفحات فور اكتماله.</string>
+    <string name="download_failed_network">توقّف التنزيل. تحقّق من الاتصال وحاول مجددًا.</string>
+    <string name="download_failed_storage">لا توجد مساحة كافية. يلزم نحو ٣٠٠ ميغابايت.</string>
+    <string name="download_failed_corrupt">وصل الملف تالفًا. حاول مجددًا لتنزيل نسخة جديدة.</string>
+    <string name="download_retry">إعادة المحاولة</string>
+    <string name="mushaf_ready">مُنزَّلة وجاهزة للقراءة دون إنترنت</string>
+    <string name="home">الرئيسية</string>
+
+    <!-- The day -->
+    <string name="prayer_fajr">الفجر</string>
+    <string name="prayer_dhuhr">الظهر</string>
+    <string name="prayer_asr">العصر</string>
+    <string name="prayer_maghrib">المغرب</string>
+    <string name="prayer_isha">العشاء</string>
+    <string name="sitting_label">جلسة %1$s، %2$s</string>
+    <string name="pages_range">من الصفحة %1$d إلى %2$d</string>
+    <string name="seal_sittings">%1$s، %2$s</string>
+    <string name="quran_ref">%1$s %2$d</string>
+    <string name="settings_day">المواقيت والجلسات</string>
+    <string name="settings_sittings">تقسيم الوِرد على جلسات</string>
+    <string name="settings_sittings_hint">يُقسَّم وِرد اليوم على جلسات، كلٌّ منها بعد صلاة من الصلوات التي تختارها.</string>
+    <string name="settings_city">المدينة</string>
+    <string name="settings_city_auto">%1$s (حسب توقيت الهاتف)</string>
+    <plurals name="today_total">
+        <item quantity="zero">وِرد اليوم %d صفحة</item>
+        <item quantity="one">وِرد اليوم صفحة واحدة</item>
+        <item quantity="two">وِرد اليوم صفحتان</item>
+        <item quantity="few">وِرد اليوم %d صفحات</item>
+        <item quantity="many">وِرد اليوم %d صفحة</item>
+        <item quantity="other">وِرد اليوم %d صفحة</item>
+    </plurals>
+
+    <!-- Reader -->
+    <string name="complete_khatma">إتمام الختمة</string>
+    <string name="reader_today">وِرد اليوم: %1$d من %2$d</string>
+    <string name="reader_page_error">تعذّر تحميل هذه الصفحة.</string>
+    <string name="widget_today_name">وِرد اليوم</string>
+    <string name="widget_today_desc">جلستك القادمة، وأين تبدأ في المصحف، وما بقي من اليوم</string>
+    <string name="widget_ring_name">سماء اليوم</string>
+    <string name="widget_ring_desc">السماء كما هي الآن، وجلستك القادمة، وجلسات اليوم الخمس</string>
+    <string name="widget_count">%1$d / %2$d</string>
+    <string name="look_auto">تلقائي</string>
+    <string name="look_auto_hint">ورقي في النهار، وليلي من العشاء حتى الفجر. وفي كل المظاهر يميل لون الصفحة إلى الدفء قليلًا مع حلول المساء.</string>
+    <string name="sitting_ends_here">هنا تنتهي جلسة %1$s</string>
+    <string name="portion_ends_here">هنا ينتهي وِرد اليوم</string>
+    <string name="moment_sitting_done">تمّت الجلسة، %1$d من %2$d اليوم</string>
+    <string name="moment_next">التالية: جلسة %1$s، %2$s</string>
+    <string name="moment_continue">تابع القراءة</string>
+    <string name="reader_look">المظهر: %1$s</string>
+    <string name="download_notification">رتّل · المصحف</string>
+    <string name="completion_title">تمّت الختمة</string>
+    <string name="completion_dates">من %1$s إلى %2$s</string>
+    <plurals name="completion_days">
+        <item quantity="zero">%s يوم</item>
+        <item quantity="one">يوم واحد</item>
+        <item quantity="two">يومان</item>
+        <item quantity="few">%s أيام</item>
+        <item quantity="many">%s يومًا</item>
+        <item quantity="other">%s يوم</item>
+    </plurals>
+    <plurals name="completion_pages">
+        <item quantity="zero">%s صفحة</item>
+        <item quantity="one">صفحة واحدة</item>
+        <item quantity="two">صفحتان</item>
+        <item quantity="few">%s صفحات</item>
+        <item quantity="many">%s صفحة</item>
+        <item quantity="other">%s صفحة</item>
+    </plurals>
+    <string name="completion_number">الختمة %1$s</string>
+    <string name="completion_next">ابدأ ختمة جديدة</string>
+    <string name="history_title">الختمات المكتملة</string>
+    <string name="history_sub">كل ختمة، وقراءتك</string>
+    <string name="settings_page_sound">صوت تقليب الصفحات</string>
+    <string name="settings_page_sound_hint">صوتٌ خافت لورقٍ حقيقي حين تقلّب الصفحة.</string>
+    <string name="settings_dim_hint">لخفض إضاءة الصفحة ليلًا، اسحب إصبعك لأعلى أو لأسفل على أحد جانبيها.</string>
+    <string name="intro_line">ختمة على مُكث، على مدار يومك.</string>
+    <string name="intro_begin">ابدأ</string>
+    <string name="settings_reminders">تذكير بالجلسات</string>
+    <string name="settings_reminders_hint">تنبيه هادئ بعد كل صلاة من صلوات جلساتك إن لم تقرأ جلستها بعد. وإن لم يكن وِردك مقسّمًا إلى جلسات، فتنبيه واحد في الموعد الذي تختاره.</string>
+    <string name="settings_reminders_refused">إشعارات رتّل متوقفة. فعّلها من إعدادات الهاتف، ثم شغّل هذا الخيار.</string>
+    <string name="reminder_today">وِرد اليوم، بقي %1$s</string>
+    <string name="reminder_channel">التذكير بالجلسات</string>
+    <string name="reminder_channel_desc">تنبيه هادئ بعد كل صلاة إن لم تقرأ جلستها بعد.</string>
+    <string name="settings_backup">النسخ الاحتياطي</string>
+    <string name="settings_backup_hint">ختمتك وإعداداتك محفوظة تلقائيًا في نسخة Google الاحتياطية لحسابك. وإن أردت نسخة تحتفظ بها بنفسك أو تنقلها إلى هاتف آخر، فاحفظها في ملف.</string>
+    <string name="backup_export">حفظ نسخة في ملف</string>
+    <string name="backup_import">استعادة نسخة من ملف</string>
+    <string name="backup_saved">تمّ الحفظ.</string>
+    <string name="backup_failed">تعذّر حفظ الملف.</string>
+    <string name="backup_restored">تمّت الاستعادة.</string>
+    <string name="backup_bad">هذا الملف ليس نسخة احتياطية من رتّل.</string>
+    <string name="backup_confirm_title">استعادة هذه النسخة؟</string>
+    <string name="backup_confirm_body">ستحلّ محلّ ختمتك وإعداداتك الحالية.</string>
+    <string name="backup_confirm">استعادة</string>
+    <string name="licences_title">التراخيص والشكر</string>
+    <string name="licence_show">عرض الترخيص</string>
+    <string name="licence_hide">إخفاء الترخيص</string>
+    <string name="credit_fonts_title">المصحف</string>
+    <string name="credit_fonts_body">مصحف المدينة النبوية بخطوط صفحات ⁨QPC V2⁩، وحقوقها لمجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة. تُتاح هنا مجانًا كما هي دون أي تعديل، وفق رخصة المجمع التي تمنع بيعها أو تعديلها.</string>
+    <string name="credit_layout_title">تخطيط الصفحات</string>
+    <string name="credit_layout_body">الصفحات مرتّبة سطرًا بسطر كما في المصحف المطبوع، من بيانات ⁨Quran.com⁩ عبر مجموعة ⁨mushaf-layout⁩ من ⁨zonetecde⁩، برخصة ⁨ISC⁩.</string>
+    <string name="credit_amiri_title">خط أميري</string>
+    <string name="credit_amiri_body">خط العناوين والأرقام، من تصميم فريق مشروع أميري، برخصة ⁨SIL Open Font License 1.1⁩.</string>
+    <string name="credit_sound_title">صوت الصفحة</string>
+    <string name="credit_sound_body">«⁨10 Book Page Flips⁩» من ⁨StarNinjas⁩ على ⁨OpenGameArt⁩، في الملك العام (⁨CC0⁩).</string>
+    <string name="credit_icon_title">أيقونة التطبيق</string>
+    <string name="credit_icon_body">صُنعت أختام الشمع بنموذج ⁨FLUX.3 [klein]⁩ من ⁨Black Forest Labs⁩، برخصة ⁨FLUX Kommunity⁩. والكلمة المنقوشة عليها اسم التطبيق، بخط المصحف نفسه من الصفحة ٥٧٤.</string>
+    <string name="credit_libraries_title">البرمجيات</string>
+    <string name="credit_libraries_body">⁨Kotlin⁩ و⁨Jetpack Compose⁩ ومكتبات ⁨AndroidX⁩: ⁨Glance⁩ و⁨WorkManager⁩ و⁨DataStore⁩، و⁨kotlinx.serialization⁩، كلها برخصة ⁨Apache 2.0⁩. ومواقيت الصلاة، التي يُقسَّم بها الوِرد وتتلوّن بها السماء، تُحسب داخل التطبيق دون إنترنت.</string>
+    <plurals name="a11y_sittings">
+        <item quantity="zero">قُرئت %1$d من %2$d جلسة اليوم</item>
+        <item quantity="one">قُرئت %1$d من جلسة واحدة اليوم</item>
+        <item quantity="two">قُرئت %1$d من جلستين اليوم</item>
+        <item quantity="few">قُرئت %1$d من %2$d جلسات اليوم</item>
+        <item quantity="many">قُرئت %1$d من %2$d جلسة اليوم</item>
+        <item quantity="other">قُرئت %1$d من %2$d جلسة اليوم</item>
+    </plurals>
+    <string name="a11y_page">صفحة المصحف %1$d، %2$s</string>
+
+    <!-- محطات الختمة (بطاقات القارئ الهادئة). -->
+    <string name="moment_juz_done">تمّ الجزء %1$s</string>
+    <plurals name="moment_juz_left">
+        <item quantity="zero">لم يبقَ جزء</item>
+        <item quantity="one">بقي جزء واحد</item>
+        <item quantity="two">بقي جزآن</item>
+        <item quantity="few">بقيت %d أجزاء</item>
+        <item quantity="many">بقي %d جزءًا</item>
+        <item quantity="other">بقي %d جزء</item>
+    </plurals>
+    <plurals name="moment_streak">
+        <item quantity="zero">أتممت وِردك %d يوم من المواظبة</item>
+        <item quantity="one">أتممت وِردك اليوم</item>
+        <item quantity="two">يومان من المواظبة على وِردك</item>
+        <item quantity="few">%d أيام من المواظبة على وِردك</item>
+        <item quantity="many">%d يومًا من المواظبة على وِردك</item>
+        <item quantity="other">%d يوم من المواظبة على وِردك</item>
+    </plurals>
+
+    <!-- الأحاديث (من صحيحي البخاري ومسلم فقط). -->
+    <string name="hadith_learn">خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ</string>
+    <string name="hadith_learn_chain">عن عثمان بن عفان رضي الله عنه، عن النبي صلى الله عليه وسلم قال:</string>
+    <string name="hadith_learn_source">رواه البخاري (٥٠٢٧)</string>
+    <string name="hadith_intercessor">اقْرَؤُوا الْقُرْآنَ؛ فَإِنَّهُ يَأْتِي يَوْمَ الْقِيَامَةِ شَفِيعًا لِأَصْحَابِهِ</string>
+    <string name="hadith_intercessor_chain">عن أبي أمامة الباهلي رضي الله عنه، عن النبي صلى الله عليه وسلم قال:</string>
+    <string name="hadith_intercessor_source">رواه مسلم (٨٠٤)</string>
+    <string name="hadith_two_rewards">مَثَلُ الَّذِي يَقْرَأُ الْقُرْآنَ وَهُوَ حَافِظٌ لَهُ مَعَ السَّفَرَةِ الْكِرَامِ الْبَرَرَةِ، وَمَثَلُ الَّذِي يَقْرَأُ وَهُوَ يَتَعَاهَدُهُ، وَهُوَ عَلَيْهِ شَدِيدٌ، فَلَهُ أَجْرَانِ</string>
+    <string name="hadith_two_rewards_chain">عن عائشة رضي الله عنها، عن النبي صلى الله عليه وسلم قال:</string>
+    <string name="hadith_two_rewards_source">رواه البخاري (٤٩٣٧)</string>
+    <string name="hadith_consistency">سَدِّدُوا وَقَارِبُوا، وَاعْلَمُوا أَنْ لَنْ يُدْخِلَ أَحَدَكُمْ عَمَلُهُ الْجَنَّةَ، وَأَنَّ أَحَبَّ الْأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ</string>
+    <string name="hadith_consistency_chain">عن عائشة رضي الله عنها، عن النبي صلى الله عليه وسلم قال:</string>
+    <string name="hadith_consistency_source">رواه البخاري (٦٤٦٤)</string>
+    <string name="hadith_missed">مَنْ نَامَ عَنْ حِزْبِهِ، أَوْ عَنْ شَيْءٍ مِنْهُ، فَقَرَأَهُ فِيمَا بَيْنَ صَلَاةِ الْفَجْرِ وَصَلَاةِ الظُّهْرِ، كُتِبَ لَهُ كَأَنَّمَا قَرَأَهُ مِنَ اللَّيْلِ</string>
+    <string name="hadith_missed_chain">عن عمر بن الخطاب رضي الله عنه، عن النبي صلى الله عليه وسلم قال:</string>
+    <string name="hadith_missed_source">رواه مسلم (٧٤٧)</string>
+    <string name="hadith_pace">«اقْرَإِ الْقُرْآنَ فِي شَهْرٍ»، قُلْتُ: إِنِّي أَجِدُ قُوَّةً، حَتَّى قَالَ: «فَاقْرَأْهُ فِي سَبْعٍ وَلَا تَزِدْ عَلَى ذَلِكَ»</string>
+    <string name="hadith_pace_chain">عن عبد الله بن عمرو رضي الله عنهما قال: قال رسول الله صلى الله عليه وسلم:</string>
+    <string name="hadith_pace_source">رواه البخاري (٥٠٥٤)</string>
+    <string name="hadith_keep">تَعَاهَدُوا الْقُرْآنَ، فَوَالَّذِي نَفْسِي بِيَدِهِ لَهُوَ أَشَدُّ تَفَصِّيًا مِنَ الْإِبِلِ فِي عُقُلِهَا</string>
+    <string name="hadith_keep_chain">عن أبي موسى الأشعري رضي الله عنه، عن النبي صلى الله عليه وسلم قال:</string>
+    <string name="hadith_keep_source">رواه البخاري (٥٠٣٣)</string>
+    <string name="hadith_tethered">إِنَّمَا مَثَلُ صَاحِبِ الْقُرْآنِ كَمَثَلِ صَاحِبِ الْإِبِلِ الْمُعَقَّلَةِ، إِنْ عَاهَدَ عَلَيْهَا أَمْسَكَهَا، وَإِنْ أَطْلَقَهَا ذَهَبَتْ</string>
+    <string name="hadith_tethered_chain">عن عبد الله بن عمر رضي الله عنهما، عن النبي صلى الله عليه وسلم قال:</string>
+    <string name="hadith_tethered_source">رواه البخاري (٥٠٣١)</string>
+    <string name="hadith_citron">مَثَلُ الَّذِي يَقْرَأُ الْقُرْآنَ كَالْأُتْرُجَّةِ، طَعْمُهَا طَيِّبٌ، وَرِيحُهَا طَيِّبٌ، وَالَّذِي لَا يَقْرَأُ الْقُرْآنَ كَالتَّمْرَةِ، طَعْمُهَا طَيِّبٌ وَلَا رِيحَ لَهَا…</string>
+    <string name="hadith_citron_chain">عن أبي موسى الأشعري رضي الله عنه، عن النبي صلى الله عليه وسلم قال:</string>
+    <string name="hadith_citron_source">رواه البخاري (٥٠٢٠)</string>
+    <string name="hadith_two_only">لَا حَسَدَ إِلَّا عَلَى اثْنَتَيْنِ: رَجُلٌ آتَاهُ اللَّهُ الْكِتَابَ، وَقَامَ بِهِ آنَاءَ اللَّيْلِ، وَرَجُلٌ أَعْطَاهُ اللَّهُ مَالًا، فَهُوَ يَتَصَدَّقُ بِهِ آنَاءَ اللَّيْلِ وَالنَّهَارِ</string>
+    <string name="hadith_two_only_chain">عن عبد الله بن عمر رضي الله عنهما، عن النبي صلى الله عليه وسلم قال:</string>
+    <string name="hadith_two_only_source">رواه البخاري (٥٠٢٥)</string>
+    <string name="hadith_raised">إِنَّ اللَّهَ يَرْفَعُ بِهَذَا الْكِتَابِ أَقْوَامًا، وَيَضَعُ بِهِ آخَرِينَ</string>
+    <string name="hadith_raised_chain">عن عمر بن الخطاب رضي الله عنه، عن النبي صلى الله عليه وسلم قال:</string>
+    <string name="hadith_raised_source">رواه مسلم (٨١٧)</string>
+
+    <!-- الرسالة التي تُختم بها الختمة. -->
+    <string name="letter_blessing_named">بارك الله فيكم يا %1$s، لقد منّ الله عليكم بختم كتابه الكريم</string>
+    <string name="letter_blessing">بارك الله فيكم، لقد منّ الله عليكم بختم كتابه الكريم</string>
+    <string name="letter_number">وهذه ختمتكم %1$s</string>
+    <string name="letter_number_n">وهذه ختمتكم رقم %1$s</string>
+    <string name="letter_verse_ref">سورة ص، الآية ٢٩</string>
+    <string name="letter_seal">ختم الختمة</string>
+    <string name="letter_read">اقرأ الرسالة</string>
+    <string name="letter_close">أغلق الرسالة</string>
+
+    <!-- اسم القارئ، للرسالة. -->
+    <string name="settings_name">اسمك</string>
+    <string name="settings_name_placeholder">اختياري</string>
+    <string name="settings_name_hint">يُكتب في رسالة التهنئة عند إتمام كل ختمة. لا يُرسل إلى أحد، ويكون مع ختمتك في النسخ الاحتياطية.</string>
+
+    <!-- بدء الختمة: أين وصل القارئ. -->
+    <string name="plan_where">أين وصلت؟</string>
+    <string name="plan_where_hint">بدأت الختمة من قبل؟ اختر أين وصلت، ويُقسَّم الوِرد على ما بقي فقط.</string>
+    <string name="plan_from_start">من البداية</string>
+    <string name="plan_by_juz">جزء</string>
+    <string name="plan_by_surah">سورة</string>
+    <string name="plan_by_page">صفحة</string>
+    <string name="plan_choose_surah">اختر سورة</string>
+    <string name="plan_starts_at">تبدأ من الجزء %1$s، سورة %2$s، الصفحة %3$s</string>
+    <string name="khatma_line">الجزء %1$s من %2$s، الختم يوم %3$s</string>
+    <!-- آخر صفحة: يُقلب ما بعدها لإتمام الختمة. -->
+    <string name="seal_turn">اقلب الصفحة لإتمام الختمة</string>
+    <string name="seal_title">بلغت آخر المصحف</string>
+    <string name="seal_body">بإتمام الختمة تُكتب لك رسالتها وتُختم.</string>
+    <string name="settings_reminders_battery">قد يؤخّر توفير البطارية في هاتفك التذكيرات أو يمنعها. لتصل في وقتها: افتح إعدادات رتّل، ثم «البطارية»، واختر «غير مقيّدة».</string>
+    <string name="settings_reminders_battery_open">فتح إعدادات رتّل</string>
+    <string name="widget_sitting">جلسة %1$s</string>
+    <string name="plan_continues_at">تتابع من الجزء %1$s، سورة %2$s، الصفحة %3$s</string>
+    <string name="a11y_next_page">الصفحة التالية</string>
+    <string name="a11y_previous_page">الصفحة السابقة</string>
+    <string name="a11y_controls">إظهار أدوات القراءة أو إخفاؤها</string>
+    <string name="khatma_line_overdue">الجزء %1$s من %2$s، مضى موعد الختم</string>
+    <!-- العودة إلى رتّل: تحية الشاشة الرئيسية بعد غياب. -->
+    <string name="welcome_hello">السلام عليكم</string>
+    <string name="welcome_hello_named">السلام عليكم يا %1$s</string>
+    <string name="welcome_day_done">أتممت وِرد اليوم، تقبّل الله منك</string>
+    <string name="welcome_back_spread">مرحبًا بعودتك. نكمل من الصفحة %1$s، وما فاتك يُوزَّع على ما بقي</string>
+    <string name="welcome_back_moves">مرحبًا بعودتك. نكمل من الصفحة %1$s، ويتأخّر الختم بقدر ما فات</string>
+    <string name="welcome_back_plan">، ولك أن تعدّل الخطة متى شئت</string>
+    <string name="welcome_streak">يومك %1$s من أيام المواظبة، بحمد الله</string>
+    <string name="welcome_streak_n">يومك رقم %1$s من أيام المواظبة، بحمد الله</string>
+    <string name="welcome_left">بقي لك اليوم %1$s، %2$s</string>
+    <string name="welcome_left_pages">بقي من وِرد اليوم %1$s</string>
+    <plurals name="welcome_sittings">
+        <item quantity="zero">لا جلسات</item>
+        <item quantity="one">جلسة واحدة</item>
+        <item quantity="two">جلستان</item>
+        <item quantity="few">%1$s جلسات</item>
+        <item quantity="many">%1$s جلسة</item>
+        <item quantity="other">%1$s جلسة</item>
+    </plurals>
+    <!-- الجلسات، موعد التذكير، رمضان، وحدات الوِرد، والسجل. -->
+    <string-array name="sittings_count">
+        <item>جلسة واحدة</item>
+        <item>جلستان</item>
+        <item>ثلاث جلسات</item>
+        <item>أربع جلسات</item>
+        <item>خمس جلسات</item>
+    </string-array>
+    <string name="settings_sittings_after">بعد أيّ الصلوات تقرأ؟</string>
+    <plurals name="settings_sittings_count">
+        <item quantity="zero">%d جلسة في اليوم</item>
+        <item quantity="one">جلسة واحدة في اليوم</item>
+        <item quantity="two">جلستان في اليوم</item>
+        <item quantity="few">%d جلسات في اليوم</item>
+        <item quantity="many">%d جلسة في اليوم</item>
+        <item quantity="other">%d جلسة في اليوم</item>
+    </plurals>
+    <string name="settings_reminder_time">موعد التذكير</string>
+    <string name="settings_reminder_after_asr">بعد العصر</string>
+    <string name="settings_reminder_reset">العودة إلى ما بعد العصر</string>
+    <string name="download_meanwhile">وإلى أن يكتمل، يمكنك أن تبدأ ختمتك، وتختار مظهر الصفحة، وتكتب اسمك.</string>
+    <string name="plan_mode_ramadan">رمضان</string>
+    <string name="plan_mode_ramadan_hint">ختمة أو أكثر في رمضان، آخرها في آخر يوم منه. وتبدأ كل ختمة في اليوم التالي لختم سابقتها.</string>
+    <plurals name="ramadan_khatmas">
+        <item quantity="zero">%1$s ختمة</item>
+        <item quantity="one">ختمة واحدة</item>
+        <item quantity="two">ختمتان</item>
+        <item quantity="few">%1$s ختمات</item>
+        <item quantity="many">%1$s ختمة</item>
+        <item quantity="other">%1$s ختمة</item>
+    </plurals>
+    <plurals name="ramadan_each">
+        <item quantity="zero">كل ختمة في %1$s يوم</item>
+        <item quantity="one">كل ختمة في يوم واحد</item>
+        <item quantity="two">كل ختمة في يومين</item>
+        <item quantity="few">كل ختمة في %1$s أيام</item>
+        <item quantity="many">كل ختمة في %1$s يومًا</item>
+        <item quantity="other">كل ختمة في %1$s يوم</item>
+    </plurals>
+    <string name="ramadan_each_night">ختمة في كل ليلة</string>
+    <string name="ramadan_span">من %1$s إلى %2$s</string>
+    <string name="ramadan_span_now">من اليوم إلى %1$s</string>
+    <string name="ramadan_one">ختمة رمضان</string>
+    <string name="ramadan_of">ختمات رمضان: %1$s من %2$s</string>
+    <string name="waiting_on">تبدأ يوم %1$s، بعد %2$s، بإذن الله</string>
+    <string name="waiting_tomorrow">تبدأ غدًا، %1$s، بإذن الله</string>
+    <string name="waiting_tomorrow_short">تبدأ غدًا، بإذن الله</string>
+    <plurals name="waiting_in">
+        <item quantity="zero">تبدأ بعد %d يوم</item>
+        <item quantity="one">تبدأ بعد يوم واحد</item>
+        <item quantity="two">تبدأ بعد يومين</item>
+        <item quantity="few">تبدأ بعد %d أيام</item>
+        <item quantity="many">تبدأ بعد %d يومًا</item>
+        <item quantity="other">تبدأ بعد %d يوم</item>
+    </plurals>
+    <string name="welcome_waiting_tomorrow">ختمتك تبدأ غدًا، بإذن الله</string>
+    <plurals name="welcome_waiting">
+        <item quantity="zero">ختمتك تبدأ بعد %1$s يوم، بإذن الله</item>
+        <item quantity="one">ختمتك تبدأ بعد يوم واحد، بإذن الله</item>
+        <item quantity="two">ختمتك تبدأ بعد يومين، بإذن الله</item>
+        <item quantity="few">ختمتك تبدأ بعد %1$s أيام، بإذن الله</item>
+        <item quantity="many">ختمتك تبدأ بعد %1$s يومًا، بإذن الله</item>
+        <item quantity="other">ختمتك تبدأ بعد %1$s يوم، بإذن الله</item>
+    </plurals>
+    <string name="unit_pages">صفحات</string>
+    <string name="unit_quarters">أرباع</string>
+    <string name="unit_hizbs">أحزاب</string>
+    <string name="unit_juz">أجزاء</string>
+    <plurals name="unit_quarters_a_day">
+        <item quantity="zero">ربع يوميًا</item>
+        <item quantity="one">ربع يوميًا</item>
+        <item quantity="two">ربعان يوميًا</item>
+        <item quantity="few">أرباع يوميًا</item>
+        <item quantity="many">ربعًا يوميًا</item>
+        <item quantity="other">ربع يوميًا</item>
+    </plurals>
+    <plurals name="unit_hizbs_a_day">
+        <item quantity="zero">حزب يوميًا</item>
+        <item quantity="one">حزب يوميًا</item>
+        <item quantity="two">حزبان يوميًا</item>
+        <item quantity="few">أحزاب يوميًا</item>
+        <item quantity="many">حزبًا يوميًا</item>
+        <item quantity="other">حزب يوميًا</item>
+    </plurals>
+    <plurals name="unit_juz_a_day">
+        <item quantity="zero">جزء يوميًا</item>
+        <item quantity="one">جزء يوميًا</item>
+        <item quantity="two">جزآن يوميًا</item>
+        <item quantity="few">أجزاء يوميًا</item>
+        <item quantity="many">جزءًا يوميًا</item>
+        <item quantity="other">جزء يوميًا</item>
+    </plurals>
+    <plurals name="quarters_a_day">
+        <item quantity="zero">%d ربع يوميًا</item>
+        <item quantity="one">ربع يوميًا</item>
+        <item quantity="two">ربعان يوميًا</item>
+        <item quantity="few">%d أرباع يوميًا</item>
+        <item quantity="many">%d ربعًا يوميًا</item>
+        <item quantity="other">%d ربع يوميًا</item>
+    </plurals>
+    <plurals name="hizbs_a_day">
+        <item quantity="zero">%d حزب يوميًا</item>
+        <item quantity="one">حزب يوميًا</item>
+        <item quantity="two">حزبان يوميًا</item>
+        <item quantity="few">%d أحزاب يوميًا</item>
+        <item quantity="many">%d حزبًا يوميًا</item>
+        <item quantity="other">%d حزب يوميًا</item>
+    </plurals>
+    <plurals name="juz_a_day">
+        <item quantity="zero">%d جزء يوميًا</item>
+        <item quantity="one">جزء يوميًا</item>
+        <item quantity="two">جزآن يوميًا</item>
+        <item quantity="few">%d أجزاء يوميًا</item>
+        <item quantity="many">%d جزءًا يوميًا</item>
+        <item quantity="other">%d جزء يوميًا</item>
+    </plurals>
+    <string name="record_khatmas">الختمات</string>
+    <string name="record_average">متوسط أيام الختمة</string>
+    <string name="record_days">أيام القراءة</string>
+    <string name="record_streak">أطول مواظبة بالأيام</string>
+    <string name="search_quran">البحث في القرآن</string>
+    <string name="search_hint">كلمات من آية</string>
+    <string name="search_none">لا توجد آية تجمع هذه الكلمات.</string>
+    <string name="search_where">%1$s: %2$d، صفحة %3$d</string>
+    <string name="search_needs_mushaf">تظهر الآيات بخطّ المصحف بعد تنزيله.</string>
+    <plurals name="search_found">
+        <item quantity="zero">لا آيات</item>
+        <item quantity="one">آية واحدة</item>
+        <item quantity="two">آيتان</item>
+        <item quantity="few">%d آيات</item>
+        <item quantity="many">%d آية</item>
+        <item quantity="other">%d آية</item>
+    </plurals>
+    <string name="credit_search_title">البحث</string>
+    <string name="credit_search_body">يطابق البحثُ ما تكتبه على نصّ القرآن من مشروع ⁨Tanzil⁩ (الإملائي المجرّد، ⁨tanzil.net⁩)، دون أي تغيير فيه، برخصة ⁨CC BY 3.0⁩. وتُعرض الآيات التي يجدها من المصحف نفسه.</string>
+    <string name="one_page_now">أو صفحة واحدة الآن</string>
+    <string name="one_page_title">قرأت صفحة اليوم</string>
+    <string name="one_page_body">تكمل، أو تكتفي بها الآن؟</string>
+    <plurals name="minutes_about">
+        <item quantity="zero">نحو %d دقيقة</item>
+        <item quantity="one">نحو دقيقة</item>
+        <item quantity="two">نحو دقيقتين</item>
+        <item quantity="few">نحو %d دقائق</item>
+        <item quantity="many">نحو %d دقيقة</item>
+        <item quantity="other">نحو %d دقيقة</item>
+    </plurals>
+    <plurals name="minutes">
+        <item quantity="zero">%d دقيقة</item>
+        <item quantity="one">دقيقة</item>
+        <item quantity="two">دقيقتين</item>
+        <item quantity="few">%d دقائق</item>
+        <item quantity="many">%d دقيقة</item>
+        <item quantity="other">%d دقيقة</item>
+    </plurals>
+    <string name="after_reading">تقبّل الله</string>
+    <string name="after_reading_in">%1$s في %2$s</string>
+    <string name="after_reading_day_done">تمّ وِردك اليوم</string>
+    <string name="after_reading_sitting_left">تبقى جلسة %1$s</string>
+    <string name="after_reading_pages_left">يبقى من وِرد اليوم %1$s</string>
+    <plurals name="gap_title">
+        <item quantity="zero">فاتك %d يوم</item>
+        <item quantity="one">فاتك يوم</item>
+        <item quantity="two">فاتك يومان</item>
+        <item quantity="few">فاتتك %d أيام</item>
+        <item quantity="many">فاتك %d يومًا</item>
+        <item quantity="other">فاتك %d يوم</item>
+    </plurals>
+    <string name="gap_body">أنوزّع صفحاتها على الأيام الباقية، أم نمدّ الختمة بقدرها؟</string>
+    <string name="gap_long_title">مرحبًا بعودتك</string>
+    <plurals name="gap_long_body">
+        <item quantity="zero">مضى %d يوم دون قراءة. أنكمل من حيث توقفت بوِردك المعتاد، أم نوزّع ما فات على الأيام الباقية؟</item>
+        <item quantity="one">مضى يوم دون قراءة. أنكمل من حيث توقفت بوِردك المعتاد، أم نوزّع ما فات على الأيام الباقية؟</item>
+        <item quantity="two">مضى يومان دون قراءة. أنكمل من حيث توقفت بوِردك المعتاد، أم نوزّع ما فات على الأيام الباقية؟</item>
+        <item quantity="few">مضت %d أيام دون قراءة. أنكمل من حيث توقفت بوِردك المعتاد، أم نوزّع ما فات على الأيام الباقية؟</item>
+        <item quantity="many">مضى %d يومًا دون قراءة. أنكمل من حيث توقفت بوِردك المعتاد، أم نوزّع ما فات على الأيام الباقية؟</item>
+        <item quantity="other">مضى %d يوم دون قراءة. أنكمل من حيث توقفت بوِردك المعتاد، أم نوزّع ما فات على الأيام الباقية؟</item>
+    </plurals>
+    <string name="gap_extend">نمدّها إلى %1$s</string>
+    <string name="gap_spread">نوزّعها: %1$s</string>
+    <string name="hint_move">تقرأ غالبًا نحو %1$s. نجعل التذكير في هذا الوقت؟</string>
+    <string name="hint_drop">جلسة %1$s تمرّ في أغلب الأيام دون قراءة. نرفعها ونوزّع صفحاتها على غيرها؟</string>
+    <string name="hint_yes">نعم</string>
+    <string name="hint_no">لا، شكرًا</string>
+    <string name="recovery_partial">تعذّرت قراءة جزء من بياناتك المحفوظة، فبقيت ختمتك ورسائلها، وعادت بعض الإعدادات إلى أصلها.</string>
+    <string name="recovery_yesterday">تعذّرت قراءة بياناتك المحفوظة، فاستُعيدت من نسخة الأمس. وقد تحتاج قراءة اليوم إلى تسجيلها من جديد.</string>
+    <string name="recovery_lost">تعذّرت قراءة بياناتك المحفوظة. إن كانت لديك نسخة في ملف، فاستعِدها من الإعدادات.</string>
+    <string name="recovery_ok">حسنًا</string>
+    <string name="recovery_restore">استعادة من ملف</string>
+    <string name="city_guess">مواقيت الصلاة على %1$s، الأقرب بحسب الساعة. أهناك مدينة أقرب إليكم؟</string>
+    <string name="city_choose">اختيار مدينة</string>
+    <string name="city_keep">تبقى كما هي</string>
+    <string name="welcome_back">مرحبًا بعودتك. نكمل من الصفحة %1$s</string>
+    <string name="paper_read">قرأتُ وِردي في مصحف ورقي</string>
+    <string name="paper_undo">تراجع</string>
+    <string name="reading_title">قراءتك</string>
+    <string name="reading_sub">أيام قراءتك، وكيف تقرأ</string>
+    <string name="record_pages">الصفحات</string>
+    <string name="list_separator">"، "</string>
+    <string name="reading_mostly_after">تقرأ غالبًا بعد %1$s</string>
+    <string name="completion_backup">احفظ نسخة في ملف</string>
+    <string name="backup_last">آخر نسخة: %1$s</string>
+    <string name="ramadan_begins">يبدأ رمضان يوم %1$s</string>
+    <string name="ramadan_ends">ينتهي رمضان يوم %1$s</string>
+    <string name="ramadan_shift_earlier">قبلها بيوم</string>
+    <string name="ramadan_shift_none">أم القرى</string>
+    <string name="ramadan_shift_later">بعدها بيوم</string>
+    <plurals name="record_planned">
+        <item quantity="zero">%1$s يوم في الخطة</item>
+        <item quantity="one">يوم واحد في الخطة</item>
+        <item quantity="two">يومان في الخطة</item>
+        <item quantity="few">%1$s أيام في الخطة</item>
+        <item quantity="many">%1$s يومًا في الخطة</item>
+        <item quantity="other">%1$s يوم في الخطة</item>
+    </plurals>
+    <plurals name="record_read_on">
+        <item quantity="zero">قُرئت في %1$s يوم</item>
+        <item quantity="one">قُرئت في يوم واحد</item>
+        <item quantity="two">قُرئت في يومين</item>
+        <item quantity="few">قُرئت في %1$s أيام</item>
+        <item quantity="many">قُرئت في %1$s يومًا</item>
+        <item quantity="other">قُرئت في %1$s يوم</item>
+    </plurals>
+    <string name="completion_blessing">تقبّل الله منّا ومنكم</string>
+    <string name="search_first">تظهر أول %1$d</string>
+    <string name="settings_reminders_blocked">الإشعارات موقوفة لرتّل في إعدادات الهاتف، فلن تصل التذكيرات.</string>
+    <string name="settings_reminders_blocked_open">افتح إعدادات الإشعارات</string>
+    <string name="a11y_ayat">الآيات من %1$d إلى %2$d</string>
+    <string name="a11y_ayat_across">من %1$s %2$d إلى %3$s %4$d</string>
+    <string name="feedback">أرسل ملاحظة</string>
+    <string name="feedback_subject">رتّل %1$s: ملاحظة</string>
+    <string name="whats_new_title">ما الجديد</string>
+    <string name="whats_new_body">الصفحة التي تقرؤها ثم تخرج منها تُحسب لك، وإن لم تقلبها.\nقرأت وِردك في مصحف ورقي؟ لمسة واحدة تحت البطاقة.\n«قراءتك» في السجل: أيامك، وكيف تقرأ.\nبداية رمضان قبل أم القرى أو بعدها بيوم، إن شئت.</string>
+    <string name="plan_end_keep">إبقاء الختمة</string>
+    <string name="reading_fig_days">أيام القراءة\nهذا الشهر</string>
+    <string name="reading_fig_pages">الصفحات\nفي يوم القراءة</string>
+    <string name="reading_fig_juz">دقائق\nالجزء</string>
+</resources>

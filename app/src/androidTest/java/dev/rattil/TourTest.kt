@@ -1,0 +1,718 @@
+package dev.rattil
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import dev.rattil.model.markRead
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.geometry.Offset
+import androidx.core.os.LocaleListCompat
+import androidx.lifecycle.ViewModelProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import dev.rattil.data.MushafData
+import dev.rattil.model.AppIcon
+import dev.rattil.model.AppState
+import dev.rattil.model.CompletedKhatma
+import dev.rattil.model.DayMark
+import dev.rattil.model.Khatma
+import dev.rattil.model.Look
+import dev.rattil.model.PlanMode
+import dev.rattil.notify.SittingReminders
+import dev.rattil.widget.WidgetModel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.time.LocalDate
+
+/**
+ * The tour: every screen of the app (never the Mushaf pages themselves, which the proof
+ * covers) in every state worth seeing, in English and then in Arabic, photographed into
+ * `shots/tour/` for a careful look. States are set straight in the store, so each one is the
+ * same on every run. Runs after the journey (the Mushaf is here); never decides the build.
+ */
+@RunWith(AndroidJUnit4::class)
+class TourTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val app get() = compose.activity.application as RattilApp
+    private val vm get() = ViewModelProvider(compose.activity)[MainViewModel::class.java]
+    private val today = LocalDate.now().toEpochDay()
+    private var lang = "en"
+    private var n = 0
+
+    /**
+     * The parts of the app this run looks at (ci/scope.sh: only what a push changed, to save
+     * GitHub minutes), from the runner's "areas" argument; "all" or none given: every part.
+     */
+    private val areas: Set<String>? = InstrumentationRegistry.getArguments().getString("areas")
+        ?.takeIf { it.isNotBlank() && it != "all" }?.split(',')?.map { it.trim() }?.toSet()
+
+    @Test
+    fun everyScreenInBothLanguages() {
+        for (tag in listOf("en", "ar")) {
+            lang = tag
+            n = 0
+            compose.runOnUiThread { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag)) }
+            compose.waitForIdle()
+            tour()
+        }
+        compose.runOnUiThread { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("")) }
+    }
+
+    private fun tour() {
+        // Past the introduction unless it is looked at (a fresh install would show it on Home).
+        if (areas != null && "intro" !in areas) {
+            set { it.copy(settings = it.settings.copy(introSeen = true)) }
+            compose.runOnUiThread { app.container.mushaf.showForTour(MushafData.Status.Ready) }
+            home()
+        }
+        // The first launch.
+        step("section 1", "intro") {
+            set { AppState(settings = it.settings.copy(introSeen = false, readerName = "")) }
+            home()
+            waitFor { has("intro") }
+            compose.mainClock.advanceTimeBy(6_000)
+            shot("intro")
+            compose.onNodeWithTag("intro-begin").performClick()
+        }
+
+        // The Mushaf panel in each state (the files stay; only the panel is shown).
+        step("section 2", "home") {
+            for ((name, status) in listOf(
+                "download-missing" to MushafData.Status.Missing,
+                "download-progress" to MushafData.Status.Downloading(46_000_000, 110_000_000),
+                "download-installing" to MushafData.Status.Installing,
+                "download-failed-network" to MushafData.Status.Failed(MushafData.Reason.Network),
+                "download-failed-storage" to MushafData.Status.Failed(MushafData.Reason.Storage),
+                "download-failed-corrupt" to MushafData.Status.Failed(MushafData.Reason.Corrupt),
+            )) {
+                compose.runOnUiThread { app.container.mushaf.showForTour(status) }
+                shot(name)
+            }
+            compose.runOnUiThread { vm.openReader(1) }
+            shot("download-screen-from-reader")
+            compose.runOnUiThread { app.container.mushaf.showForTour(MushafData.Status.Ready) }
+            home()
+        }
+
+        // No Khatma yet, then starting one: every way to say where you are.
+        step("section 3", "plan") {
+            shot("home-start")
+            scrollTo(R.string.index)
+            shot("home-start-bottom")
+            home()
+            compose.onNode(hasText(text(R.string.start_button)) and hasClickAction()).performScrollTo().performClick()
+            waitFor { shown(R.string.plan_where) }
+            shot("plan-new")
+            compose.onNodeWithText(text(R.string.plan_by_juz)).performClick()
+            shot("plan-new-juz")
+            compose.onNodeWithText(text(R.string.plan_by_surah)).performClick()
+            waitFor { has("plan-surahs") }
+            shot("plan-new-surah-dialog")
+            compose.onNodeWithText(index().surah(2).let { if (lang == "ar") it.ar else it.en }).performScrollTo().performClick()
+            shot("plan-new-surah-chosen")
+            compose.onNodeWithText(text(R.string.plan_by_page)).performClick()
+            shot("plan-new-page")
+            compose.onNodeWithText(text(R.string.plan_mode_pace)).performScrollTo().performClick()
+            shot("plan-new-pace")
+            compose.onNodeWithText(text(R.string.plan_start)).performScrollTo()
+            shot("plan-new-bottom")
+            compose.onNodeWithTag("plan-hadith").performScrollTo()
+            shot("plan-hadith")
+            back()
+        }
+
+        // A Khatma in its days: fresh, part read, behind, overdue, done, without sittings.
+        step("section 4", "home") {
+                set { it.copy(khatma = fresh(), completed = emptyList(), settings = it.settings.copy(readerName = if (lang == "ar") "عبد الله" else "Abdullah")) }
+            home()
+            shot("home-reading")
+            scrollTo(R.string.index)
+            shot("home-reading-bottom")
+            set { it.copy(khatma = fresh().copy(pagesDone = 46, dayMark = DayMark(today, 40))) }
+            home()
+            shot("home-part-read")
+            set { it.copy(khatma = behind()) }
+            home()
+            shot("home-behind")
+            set { it.copy(khatma = behind().copy(targetDay = today - 1)) }
+            home()
+            shot("home-overdue")
+            set { it.copy(khatma = doneToday()) }
+            home()
+            shot("home-day-done")
+            set { it.copy(khatma = fresh(), settings = it.settings.copy(sittings = false)) }
+            home()
+            shot("home-no-sittings")
+            set { it.copy(settings = it.settings.copy(sittings = true)) }
+            for ((name, look) in listOf("home-night" to Look.Night, "home-amoled" to Look.Amoled, "home-eink" to Look.EInk, "home-sepia" to Look.Sepia)) {
+                set { it.copy(settings = it.settings.copy(look = look)) }
+                home()
+                shot(name)
+            }
+            set { it.copy(settings = it.settings.copy(look = Look.Paper)) }
+        }
+
+        // Coming back after a while: the greeting, the card rising, Home settled.
+        step("welcome", "home") {
+            set { it.copy(khatma = fresh().copy(pagesDone = 46, dayMark = DayMark(today, 40))) }
+            welcome(listOf(500L to "welcome-1-greeting", 1_400L to "welcome-2-rising", 2_400L to "welcome-3-both", 4_000L to "welcome-4-settled"))
+            for ((name, state) in listOf<Pair<String, (AppState) -> AppState>>(
+                "welcome-streak" to { it.copy(khatma = fresh().copy(mode = PlanMode.DailyPortion, pace = 5, planStart = today - 6, planStartDone = 10, pagesDone = 40, daysDone = (today - 5 until today).toSet())) },
+                "welcome-back" to { it.copy(khatma = behind()) },
+                "welcome-back-long" to { it.copy(khatma = behind().copy(planStart = today - 12, startedOn = today - 12)) },
+                "welcome-day-done" to { it.copy(khatma = doneToday()) },
+                "welcome-no-khatma" to { it.copy(khatma = null) },
+                "welcome-no-name" to { it.copy(khatma = fresh(), settings = it.settings.copy(readerName = "")) },
+            )) {
+                set(state)
+                val away = if (name.startsWith("welcome-back-long")) 12 else if (name.startsWith("welcome-back")) 4 else 0
+                welcome(listOf(2_400L to name), awayDays = away)
+            }
+            set { it.copy(khatma = fresh(), settings = it.settings.copy(readerName = if (lang == "ar") "عبد الله" else "Abdullah")) }
+        }
+
+        // Ramadan: the plan, a Khatma waiting for the month, the second of three under way.
+        step("ramadan", "plan") {
+            val month = dev.rattil.model.Ramadan.of(today)!!
+            set { it.copy(khatma = null) }
+            open(Screen.Plan)
+            waitFor { shown(R.string.plan_where) }
+            compose.onNodeWithText(text(R.string.plan_mode_ramadan)).performScrollTo().performClick()
+            compose.onNodeWithText(text(R.string.plan_start)).performScrollTo()
+            shot("plan-ramadan")
+            // The month a day later, where the moon is sighted apart from Umm al-Qura.
+            compose.onNodeWithText(text(R.string.ramadan_shift_later)).performScrollTo().performClick()
+            compose.waitForIdle()
+            shot("plan-ramadan-day-later")
+            compose.onNodeWithText(text(R.string.ramadan_shift_none)).performScrollTo().performClick()
+            back()
+            set { it.copy(khatma = dev.rattil.model.Ramadan.first(month, 3, today)) }
+            home()
+            shot(if (today < month.first) "home-ramadan-waiting" else "home-ramadan")
+            saveWidget("widget-ramadan", runBlocking { WidgetModel.load(compose.activity) })
+            set { s ->
+                val first = dev.rattil.model.Plans.finishBy(today - 3, today + 7).copy(
+                    series = dev.rattil.model.Series(3, 2, today + 17),
+                    pagesDone = 200,
+                    planStartDone = 0,
+                )
+                s.copy(khatma = first)
+            }
+            home()
+            shot("home-ramadan-second")
+            open(Screen.Plan)
+            waitFor { shown(R.string.plan_where) }
+            compose.onNodeWithText(text(R.string.plan_save)).performScrollTo()
+            shot("plan-ramadan-running")
+            back()
+            set { it.copy(khatma = dev.rattil.model.Plans.finishBy(today + 1, today + 15).copy(series = dev.rattil.model.Series(2, 2, today + 15))) }
+            home()
+            shot("home-next-tomorrow")
+        }
+
+        // The pace in quarters, hizbs and juz'.
+        step("pace units", "plan") {
+            set { it.copy(khatma = fresh().copy(mode = PlanMode.DailyPortion, pace = 10, paceUnit = dev.rattil.model.PaceUnit.Hizb)) }
+            open(Screen.Plan)
+            waitFor { shown(R.string.plan_where) }
+            compose.onNodeWithText(text(R.string.unit_quarters)).performScrollTo().performClick()
+            shot("plan-pace-quarters")
+            compose.onNodeWithText(text(R.string.unit_hizbs)).performClick()
+            shot("plan-pace-hizbs")
+            back()
+        }
+
+        // Two sittings (after Fajr and Isha), and a reminder at a chosen time without sittings.
+        step("sittings", "settings") {
+            set { it.copy(khatma = fresh(), settings = it.settings.copy(sittingPrayers = listOf(dev.rattil.model.Prayer.Fajr, dev.rattil.model.Prayer.Isha))) }
+            home()
+            shot("home-two-sittings")
+            open(Screen.Settings)
+            waitFor { shown(R.string.settings_look) }
+            compose.onNodeWithText(text(R.string.settings_sittings_after)).performScrollTo()
+            compose.onRoot().performTouchInput { swipeUp() }
+            shot("settings-two-sittings")
+            back()
+            set { it.copy(settings = it.settings.copy(sittingPrayers = dev.rattil.model.Prayer.entries, sittings = false, reminders = true, reminderMinute = 21 * 60)) }
+            open(Screen.Settings)
+            waitFor { shown(R.string.settings_look) }
+            compose.onNodeWithText(text(R.string.settings_reminder_time)).performScrollTo()
+            compose.onRoot().performTouchInput { swipeUp() }
+            shot("settings-reminder-time")
+            back()
+            set { it.copy(settings = it.settings.copy(sittings = true, reminders = false, reminderMinute = null)) }
+        }
+
+        // The record: three Khatmas, two of which kept count, and the reader's own reading.
+        step("record", "record") {
+            fun log(from: Long, to: Long) = (from..to).filter { it % 5 != 0L }.associateWith { 15 + (it % 9).toInt() }
+            set {
+                it.copy(
+                    khatma = fresh().copy(log = log(today - 20, today - 1)),
+                    completed = listOf(
+                        CompletedKhatma(today - 200, today - 141, it.settings.readerName, AppIcon.Emerald),
+                        CompletedKhatma(today - 130, today - 91, it.settings.readerName, AppIcon.Gold, daysRead = 38, longestStreak = 21, plannedDays = 40),
+                        CompletedKhatma(today - 80, today - 51, it.settings.readerName, AppIcon.Oxblood, daysRead = 24, longestStreak = 18, plannedDays = 30, log = log(today - 80, today - 51)),
+                    ),
+                    readingTimes = (0L..6L).associate { d -> (today - d) to listOf(5 * 60 + 10, 21 * 60) },
+                    secondsPerPage = 84f,
+                )
+            }
+            open(Screen.History)
+            waitFor { has("history") }
+            shot("history-record")
+            compose.onNode(hasScrollAction()).performScrollToNode(hasTestTag("history-letter-3"))
+            shot("history-story")
+            compose.onNode(hasScrollAction()).performScrollToNode(hasTestTag("history-hadith"))
+            shot("history-hadith")
+            back()
+            // Before the first seal: the record holds the reader's own reading.
+            set { it.copy(completed = emptyList()) }
+            home()
+            shot("home-reading-row")
+            open(Screen.History)
+            waitFor { has("reading") }
+            shot("history-reading-only")
+            back()
+            set { it.copy(khatma = fresh().copy(log = emptyMap()), readingTimes = emptyMap(), secondsPerPage = null) }
+
+            // After an update: what is new, once.
+            compose.runOnUiThread { vm.whatsNew = true }
+            home()
+            waitFor { has("whats-new") }
+            shot("home-whats-new")
+            compose.runOnUiThread { vm.whatsNew = false }
+
+            // Read on paper: one tap, and the day can be taken back.
+            home()
+            compose.onNodeWithTag("paper").performScrollTo()
+            shot("home-paper")
+            compose.onNodeWithTag("paper").performClick()
+            waitFor { has("paper-undo") }
+            compose.onNodeWithTag("paper-undo").performScrollTo()
+            shot("home-paper-done")
+            compose.onNodeWithTag("paper-undo").performClick()
+            waitFor { has("paper") }
+            set { it.copy(khatma = fresh()) }
+        }
+
+        // The widgets in those states.
+        step("section 5", "widgets") {
+            for ((name, khatma) in listOf("widget-start" to null, "widget-reading" to fresh(), "widget-part-read" to fresh().copy(pagesDone = 46, dayMark = DayMark(today, 40)), "widget-done" to doneToday())) {
+                set { it.copy(khatma = khatma) }
+                saveWidget(name, runBlocking { WidgetModel.load(compose.activity) })
+            }
+        }
+
+        // Editing the plan, and ending the Khatma (not confirmed).
+        step("section 6", "plan") {
+            set { it.copy(khatma = fresh()) }
+            open(Screen.Plan)
+            waitFor { shown(R.string.plan_where) }
+            shot("plan-edit")
+            compose.onNodeWithText(text(R.string.plan_end)).performScrollTo()
+            compose.onRoot().performTouchInput { swipeUp() }
+            shot("plan-edit-bottom")
+            compose.onNodeWithText(text(R.string.plan_end)).performClick()
+            shot("plan-end-dialog")
+            compose.onNodeWithText(text(R.string.plan_end_keep)).performClick()
+            back()
+        }
+
+        // The index: surahs, juz', a search.
+        step("section 7", "index") {
+            open(Screen.Index)
+            shot("index-surahs")
+            compose.onNodeWithText(text(R.string.tab_juz)).performClick()
+            shot("index-juz")
+            compose.onNodeWithText(text(R.string.tab_surahs)).performClick()
+            compose.onNode(hasSetTextAction()).performTextInput(if (lang == "ar") "يس" else "yasin")
+            shot("index-search")
+            compose.onNode(hasSetTextAction()).performTextClearance()
+            compose.onNode(hasSetTextAction()).performTextInput("zzz")
+            shot("index-search-nothing")
+            back()
+        }
+
+        // Habits: the minutes on the card, missed days asked about, one page now and its card,
+        // the line on the way back from the reader, and a suggestion from when the reader reads.
+        step("habits", "home") {
+            fun readOn(k: Khatma, pages: Int, day: Long): Khatma {
+                var x = k
+                repeat(pages) { x = x.markRead(x.pagesDone + 1, day) }
+                return x
+            }
+            // Three days missed: share them out or add them on; "one page now" under the button.
+            val missed = readOn(dev.rattil.model.Plans.finishBy(today - 4, today + 25, 41), 21, today - 4)
+            set { it.copy(khatma = missed, secondsPerPage = 75f, settings = it.settings.copy(sittings = true)) }
+            home()
+            waitFor { has("gap-notice") }
+            compose.onNodeWithTag("gap-notice").performScrollTo()
+            shot("home-gap")
+            // After a long absence, going on at the usual portion comes first.
+            set { it.copy(khatma = readOn(dev.rattil.model.Plans.finishBy(today - 10, today + 49, 41), 10, today - 10)) }
+            waitFor { has("gap-notice") }
+            compose.onNodeWithTag("gap-notice").performScrollTo()
+            shot("home-gap-long")
+            // Answered: the days added on.
+            set { it.copy(khatma = missed) }
+            compose.onNodeWithTag("gap-notice").performScrollTo()
+            compose.onAllNodes(hasClickAction() and hasAnyAncestor(hasTestTag("gap-notice")))[1].performClick()
+            compose.waitForIdle()
+            shot("home-gap-answered")
+            // One page now: its card once the page is read.
+            set { it.copy(khatma = missed) }
+            compose.onNodeWithTag("one-page").performScrollTo().performClick()
+            val page = missed.pagesDone + 1
+            waitFor(30_000) { has("mushaf-page-$page") }
+            turn(page)
+            waitFor(10_000) { has("closing-card") }
+            shot("reader-one-page")
+            // Back to Home: «تقبّل الله» and what was read, for a moment.
+            compose.mainClock.autoAdvance = false
+            try {
+                compose.runOnUiThread { vm.back() }
+                compose.mainClock.advanceTimeBy(1_400)
+                shot("home-after-reading")
+            } finally {
+                compose.mainClock.autoAdvance = true
+                compose.runOnUiThread { vm.welcomed() }
+                compose.waitForIdle()
+            }
+            // Reading after Fajr and at night only, a week long: drop the Dhuhr sitting?
+            val times = (1L..7L).associate { today - it to listOf(7 * 60, 21 * 60 + 30) }
+            set { it.copy(khatma = fresh(), readingTimes = times, hintAnswered = null) }
+            waitFor { has("hint-notice") }
+            compose.onNodeWithTag("hint-notice").performScrollTo()
+            shot("home-hint")
+            set { it.copy(readingTimes = emptyMap(), secondsPerPage = null) }
+        }
+
+        // Search: empty, words, a reference, nothing found; an ayah opened and lit on its page;
+        // and search from the reader's controls.
+        step("search", "search") {
+            set { it.copy(khatma = fresh()) }
+            home()
+            compose.onNodeWithTag("home-search").performClick()
+            waitFor { has("search-field") }
+            shot("search-empty")
+            val field = compose.onNodeWithTag("search-field")
+            field.performTextInput("الصلاة")
+            waitFor(20_000) { has("search-result") }
+            Thread.sleep(800)
+            shot("search-words")
+            field.performTextClearance()
+            field.performTextInput(if (lang == "ar") "٢:٢٥٥" else "2:255")
+            waitFor { compose.onAllNodesWithTag("search-result").fetchSemanticsNodes().size == 1 }
+            shot("search-reference")
+            field.performTextClearance()
+            field.performTextInput("ززززز")
+            waitFor { !has("search-result") && shown(R.string.search_none) }
+            shot("search-nothing")
+            field.performTextClearance()
+            field.performTextInput("2:255")
+            waitFor { has("search-result") }
+            compose.mainClock.autoAdvance = false
+            try {
+                compose.onNodeWithTag("search-result").performClick()
+                var tries = 0
+                while (!has("mushaf-page-42") && tries++ < 200) {
+                    compose.mainClock.advanceTimeBy(50)
+                    Thread.sleep(20)
+                }
+                compose.mainClock.advanceTimeBy(1_200)
+                shot("reader-ayah-lit")
+            } finally {
+                compose.mainClock.autoAdvance = true
+                compose.waitForIdle()
+            }
+            compose.onNodeWithTag("reader-page-42").performTouchInput { click(center) }
+            waitFor { has("reader-search") }
+            compose.onNodeWithTag("reader-search").performClick()
+            waitFor { has("search-field") }
+            shot("search-from-reader")
+            home()
+        }
+
+        // The reader's own screens: the controls, the night dimmer.
+        step("section 8", "reader") {
+            reader(50)
+            compose.onNodeWithTag("reader-page-50").performTouchInput { click(center) }
+            waitFor { has("reader-bar") }
+            shot("reader-controls")
+            set { it.copy(settings = it.settings.copy(dim = 0.5f)) }
+            shot("reader-controls-dimmed")
+            set { it.copy(settings = it.settings.copy(dim = 0f)) }
+            home()
+        }
+
+        // The quiet cards, each set up to land on one turn.
+        step("section 9", "reader") {
+            card("card-sitting", fresh().copy(mode = PlanMode.DailyPortion, pace = 5, planStartDone = 44, pagesDone = 44), sittings = true)
+            card("card-day", fresh().copy(mode = PlanMode.DailyPortion, pace = 1, planStartDone = 44, pagesDone = 44), sittings = false)
+            card("card-juz", fresh().copy(mode = PlanMode.DailyPortion, pace = 30, planStartDone = 20, pagesDone = 20), sittings = false)
+            card("card-streak", fresh().copy(mode = PlanMode.DailyPortion, pace = 1, planStartDone = 44, pagesDone = 44, daysDone = setOf(today - 1, today - 2)), sittings = false)
+        }
+
+        // The end: the last page, its card, the letter folding and sealed, the record.
+        step("section 10", "record") {
+            set {
+                it.copy(
+                    khatma = fresh().copy(mode = PlanMode.DailyPortion, pace = 5, planStartDone = 603, pagesDone = 603, startedOn = today - 40),
+                    completed = listOf(CompletedKhatma(today - 120, today - 61, it.settings.readerName, AppIcon.Gold)),
+                    settings = it.settings.copy(sittings = false),
+                )
+            }
+            reader(604)
+            shot("last-page")
+            turn(604)
+            waitFor { has("closing-card") }
+            shot("card-seal")
+            compose.onNodeWithText(text(R.string.complete_khatma)).performClick()
+            waitFor { has("completion") }
+            shot("letter-rising")
+            compose.mainClock.advanceTimeBy(3_000)
+            shot("letter-open")
+            compose.mainClock.advanceTimeBy(5_000)
+            shot("letter-folded")
+            compose.mainClock.advanceTimeBy(5_000)
+            shot("letter-sealed")
+            set { it.copy(settings = it.settings.copy(sittings = true)) }
+            home()
+            open(Screen.History)
+            waitFor { has("history") }
+            shot("history")
+            compose.onNodeWithTag("history-letter-1").performClick()
+            waitFor { has("letter-screen") }
+            shot("letter-reopened")
+            back()
+            back()
+        }
+
+        // Settings, panel by panel, its city list, reminders on, and the credits.
+        step("section 11", "settings") {
+            set { it.copy(khatma = fresh(), settings = it.settings.copy(reminders = false)) }
+            open(Screen.Settings)
+            waitFor { shown(R.string.settings_look) }
+            shot("settings-1")
+            for ((i, id) in listOf(R.string.settings_icon_frame, R.string.settings_page_sound, R.string.settings_city, R.string.settings_reminders, R.string.backup_import, R.string.about_title).withIndex()) {
+                compose.onNodeWithText(text(id)).performScrollTo()
+                shot("settings-${i + 2}")
+            }
+            compose.onNodeWithText(text(R.string.settings_city)).performScrollTo().performClick()
+            shot("settings-city-dialog")
+            compose.onNodeWithText(text(R.string.cancel)).performClick()
+            set { it.copy(settings = it.settings.copy(reminders = true)) }
+            compose.onNodeWithText(text(R.string.settings_reminders)).performScrollTo()
+            shot("settings-reminders-on")
+            compose.onNodeWithText(text(R.string.licences_title)).performScrollTo().performClick()
+            waitFor { has("licences") }
+            shot("licences-1")
+            compose.onNodeWithTag("licences").performTouchInput { swipeUp() }
+            shot("licences-2")
+            compose.onNodeWithTag("licences").performTouchInput { swipeUp() }
+            shot("licences-3")
+            back()
+            back()
+        }
+
+        // A reminder as it arrives, opened out in the notification shade.
+        step("section 12", "notify") {
+            runCatching {
+                shell("pm grant ${compose.activity.packageName} android.permission.POST_NOTIFICATIONS")
+                set { it.copy(khatma = fresh()) }
+                SittingReminders.remind(compose.activity, runBlocking { store().state.first() })
+                Thread.sleep(1_000)
+                shell("cmd statusbar expand-notifications")
+                Thread.sleep(1_500)
+                shot("notification", window = false)
+                shell("cmd statusbar collapse")
+            }
+            home()
+        }
+    }
+
+    /** One part of the tour, in [area]; a failure is written down and the tour goes on from Home. */
+    private fun step(name: String, area: String, block: () -> Unit) {
+        if (areas != null && area !in areas) return
+        runCatching(block).onFailure { e ->
+            val dir = File(instrumentation.targetContext.getExternalFilesDir(null), "shots/tour").apply { mkdirs() }
+            File(dir, "errors.txt").appendText("$lang $name (after shot $n): ${e.toString().take(400)}\n")
+            runCatching {
+                compose.runOnUiThread { app.container.mushaf.showForTour(MushafData.Status.Ready) }
+                home()
+            }
+        }
+    }
+
+    // ---- States.
+
+    private fun fresh() = Khatma(
+        mode = PlanMode.FinishBy,
+        planStart = today,
+        planStartDone = 40,
+        targetDay = today + 29,
+        pace = 0,
+        pagesDone = 40,
+        startedOn = today - 3,
+    )
+
+    private fun behind() = Khatma(
+        mode = PlanMode.FinishBy,
+        planStart = today - 6,
+        planStartDone = 0,
+        targetDay = today + 23,
+        pace = 0,
+        pagesDone = 40,
+        startedOn = today - 6,
+    )
+
+    private fun doneToday() = fresh().copy(mode = PlanMode.DailyPortion, pace = 10, pagesDone = 50, dayMark = DayMark(today, 40), daysDone = setOf(today))
+
+    private fun card(name: String, khatma: Khatma, sittings: Boolean) {
+        set { it.copy(khatma = khatma, settings = it.settings.copy(sittings = sittings)) }
+        val page = khatma.pagesDone + 1
+        reader(page)
+        turn(page)
+        waitFor(10_000) { has("closing-card") }
+        shot(name)
+        home()
+    }
+
+    /** Home as it is after being away ([awayDays] days, or five hours), photographed at [moments] (ms). */
+    private fun welcome(moments: List<Pair<Long, String>>, awayDays: Int = 0) {
+        home()
+        val now = System.currentTimeMillis()
+        val last = if (awayDays > 0) now - awayDays * 24 * 60 * 60 * 1000L else now - 5 * 60 * 60 * 1000L
+        compose.activity.getSharedPreferences("session", android.content.Context.MODE_PRIVATE).edit().putLong("lastSeen", last).commit()
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.runOnUiThread { vm.arrive(now) }
+            var at = 0L
+            for ((ms, name) in moments) {
+                compose.mainClock.advanceTimeBy(ms - at)
+                at = ms
+                shot(name)
+            }
+        } finally {
+            compose.mainClock.autoAdvance = true
+            compose.runOnUiThread { vm.welcomed() }
+            compose.waitForIdle()
+        }
+    }
+
+    // ---- Moving about.
+
+    private fun store() = app.container.store
+
+    private fun index() = app.container.index
+
+    private fun set(change: (AppState) -> AppState) {
+        runBlocking { store().update(change) }
+        compose.waitForIdle()
+    }
+
+    private fun home() {
+        compose.runOnUiThread { vm.home() }
+        compose.waitForIdle()
+    }
+
+    private fun open(screen: Screen) {
+        compose.runOnUiThread { vm.open(screen) }
+        compose.waitForIdle()
+    }
+
+    private fun back() {
+        compose.runOnUiThread { vm.back() }
+        compose.waitForIdle()
+    }
+
+    private fun reader(page: Int) {
+        compose.runOnUiThread { vm.openReader(page) }
+        waitFor(30_000) { has("reader-page-$page") && has("mushaf-page-$page") }
+    }
+
+    private fun turn(page: Int) {
+        compose.onNodeWithTag("mushaf-page-$page").performTouchInput { click(Offset(width * 0.1f, height / 2f)) }
+        compose.waitForIdle()
+    }
+
+    private fun scrollTo(id: Int) {
+        runCatching { compose.onNodeWithText(text(id)).performScrollTo() }
+    }
+
+    private fun shell(command: String) {
+        instrumentation.uiAutomation.executeShellCommand(command).close()
+    }
+
+    private fun text(id: Int): String = compose.activity.getString(id)
+
+    private fun has(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+
+    private fun shown(id: Int) = compose.onAllNodesWithText(text(id)).fetchSemanticsNodes().isNotEmpty()
+
+    private fun waitFor(timeout: Long = 15_000, condition: () -> Boolean) = compose.waitUntil(timeout, condition)
+
+    // ---- Pictures.
+
+    private fun shot(name: String, window: Boolean = true) {
+        if (window) compose.waitForIdle()
+        Thread.sleep(600)
+        val bitmap = instrumentation.uiAutomation.takeScreenshot() ?: return
+        save(name, bitmap)
+    }
+
+    private fun saveWidget(name: String, m: WidgetModel) {
+        val pad = 24
+        val parts = listOfNotNull(m.thread, m.words)
+        val sky = m.skyBack.copy(Bitmap.Config.ARGB_8888, true)
+        Canvas(sky).drawBitmap(m.skyFront, 0f, 0f, null)
+        val width = maxOf(parts.maxOfOrNull { it.width } ?: 0, sky.width) + 2 * pad
+        val height = parts.sumOf { it.height + pad } + sky.height + 2 * pad
+        val card = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(card)
+        canvas.drawColor(m.hero.card.toArgb())
+        var y = pad.toFloat()
+        for (part in parts + sky) {
+            canvas.drawBitmap(part, ((width - part.width) / 2).toFloat(), y, null)
+            y += part.height + pad
+        }
+        save(name, card)
+    }
+
+    private fun save(name: String, bitmap: Bitmap) {
+        n++
+        val dir = File(instrumentation.targetContext.getExternalFilesDir(null), "shots/tour").apply { mkdirs() }
+        File(dir, String.format(java.util.Locale.ROOT, "%s-%02d-%s.jpg", lang, n, name)).outputStream().use {
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 88, it)
+        }
+    }
+}

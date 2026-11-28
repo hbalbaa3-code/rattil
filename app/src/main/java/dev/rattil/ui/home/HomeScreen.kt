@@ -1,0 +1,1010 @@
+package dev.rattil.ui.home
+
+import androidx.compose.runtime.derivedStateOf
+import dev.rattil.ui.settings.CityPicker
+import dev.rattil.model.City
+import dev.rattil.model.Cities
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateContentSize
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.rattil.R
+import dev.rattil.data.AppStore
+import dev.rattil.ui.rememberMinuteFormat
+import androidx.compose.foundation.layout.FlowRow
+import dev.rattil.model.Pace
+import dev.rattil.model.Habits
+import dev.rattil.model.Gaps
+import dev.rattil.data.MushafData
+import dev.rattil.data.QuranIndex
+import dev.rattil.model.AppState
+import dev.rattil.model.DayPortion
+import dev.rattil.model.Khatma
+import dev.rattil.model.Prayer
+import dev.rattil.model.Sitting
+import dev.rattil.model.basePace
+import dev.rattil.model.Series
+import dev.rattil.model.TOTAL_PAGES
+import dev.rattil.model.daysLeft
+import dev.rattil.model.juzFractions
+import dev.rattil.model.juzOf
+import dev.rattil.model.momentAt
+import dev.rattil.model.nextPage
+import dev.rattil.model.nextShare
+import dev.rattil.model.portion
+import dev.rattil.model.prayerAt
+import dev.rattil.model.sittings
+import dev.rattil.model.skyAt
+import dev.rattil.ui.GlyphFit
+import dev.rattil.ui.HizbStar
+import dev.rattil.ui.MushafGlyphs
+import dev.rattil.ui.QuranLine
+import dev.rattil.ui.QuranLineView
+import dev.rattil.ui.QuranLines
+import dev.rattil.ui.download.MushafDownloadPanel
+import dev.rattil.ui.paperGrain
+import dev.rattil.ui.currentDayClock
+import dev.rattil.ui.rememberDayFormat
+import dev.rattil.ui.rememberGrain
+import dev.rattil.ui.rememberNumberFormat
+import dev.rattil.ui.theme.Hero
+import dev.rattil.ui.theme.LocalPalette
+import dev.rattil.ui.theme.Naskh
+import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
+import dev.rattil.ui.reader.LocalOpening
+import dev.rattil.ui.nameRes
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+
+private val SkyOverlap = 110.dp
+private val HeroShape = RoundedCornerShape(24.dp)
+
+/**
+ * Home: a sky that follows the day, Rattil's name taken from the Mushaf with a line of the
+ * Quran for the moment, one strong card for today, then the Khatma and two quiet rows.
+ */
+@Composable
+fun HomeScreen(
+    state: AppState,
+    index: QuranIndex,
+    mushaf: MushafData,
+    day: Long,
+    mushafStatus: MushafData.Status,
+    onDownload: () -> Unit,
+    onRead: (page: Int) -> Unit,
+    onIndex: () -> Unit,
+    onPlan: () -> Unit,
+    onSettings: () -> Unit,
+    onHistory: () -> Unit,
+    onSearch: () -> Unit = {},
+    arrival: Arrival? = null,
+    onWelcomed: () -> Unit = {},
+    onOnePage: (page: Int) -> Unit = {},
+    onGap: (extend: Boolean) -> Unit = {},
+    onHint: (Habits.Hint, take: Boolean) -> Unit = { _, _ -> },
+    recovery: AppStore.Recovery? = null,
+    onRecovery: (restore: Boolean) -> Unit = {},
+    onCity: (String?) -> Unit = {},
+    onKeepCity: () -> Unit = {},
+    onPaper: () -> Unit = {},
+    onUndoPaper: (() -> Unit)? = null,
+    whatsNew: Boolean = false,
+    onWhatsNewSeen: () -> Unit = {},
+) {
+    val p = LocalPalette.current
+    val clock = currentDayClock(state.settings.city)
+
+    // Coming back after a while: the greeting is written into the sky, the card rises under
+    // it, then the greeting gives way to the tagline and the verse. A tap ends it at once;
+    // on E-Ink the greeting stands still for a moment instead.
+    val welcome = remember(arrival?.id) { Animatable(if (arrival == null || p.eink) 1f else 0f) }
+    val note = arrival?.reading
+    val words = when {
+        arrival == null -> null
+        note != null -> readingWords(state, day, note, clock.times.prayerAt(clock.minute))
+        else -> welcomeWords(state, day, arrival.lastDay)
+    }
+    LaunchedEffect(arrival?.id) {
+        if (arrival == null) return@LaunchedEffect
+        if (p.eink) delay(WelcomeEinkMillis) else welcome.animateTo(1f, tween(WelcomeMillis, easing = LinearEasing))
+        onWelcomed()
+    }
+    // Read only where they are drawn (graphicsLayer), so Home is not recomposed on every
+    // frame of the welcome: only the layers move.
+    val stillGreeting = arrival != null && p.eink
+    val greeting = { val t = welcome.value; if (stillGreeting) 1f else if (arrival == null) 0f else phase(t, 0.04f, 0.18f) * (1f - phase(t, 0.80f, 0.97f)) }
+    val greetingLine = { val t = welcome.value; if (stillGreeting) 1f else if (arrival == null) 0f else phase(t, 0.14f, 0.30f) * (1f - phase(t, 0.80f, 0.97f)) }
+    val resting = { val t = welcome.value; if (stillGreeting) 0f else if (arrival == null) 1f else phase(t, 0.82f, 1f) }
+    // Back from the reader the card is already there: only the words come and go.
+    val rise = { if (arrival == null || p.eink || note != null) 1f else FastOutSlowInEasing.transform(phase(welcome.value, 0.36f, 0.58f)) }
+    val welcoming by remember(arrival?.id) { derivedStateOf { welcome.value < 1f } }
+    val scope = rememberCoroutineScope()
+    val phase = clock.times.skyAt(clock.minute)
+    val ready = mushafStatus == MushafData.Status.Ready
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val grain = if (p.grain) rememberGrain() else null
+    val density = LocalDensity.current
+    var headerHeight by remember { mutableIntStateOf(0) }
+    val opening = LocalOpening.current
+    DisposableEffect(opening) { onDispose { opening.clear() } }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(p.background)
+            .paperGrain(grain)
+            .verticalScroll(rememberScrollState()),
+    ) {
+        // As tall as the status bar and the header, plus a little under the card's top edge.
+        val skyHeight = with(density) { (headerHeight + WindowInsets.statusBars.getTop(this)).toDp() } + SkyOverlap
+        Sky(clock, p, rtl, Modifier.fillMaxWidth().height(skyHeight))
+        // On a tablet or an open foldable the sky spans the screen; the content keeps a
+        // comfortable reading width in the middle.
+        Column(
+            Modifier
+                .align(Alignment.TopCenter)
+                .widthIn(max = 640.dp)
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .padding(bottom = 24.dp),
+        ) {
+            Header(
+                modifier = Modifier.onSizeChanged { headerHeight = it.height },
+                mushaf = mushaf,
+                ready = ready,
+                onSky = skyIsDark(phase, p),
+                line = if (ready) QuranLines.forMoment(clock.times.momentAt(clock.minute)) else null,
+                onSettings = onSettings,
+                onSearch = onSearch,
+                greeting = words,
+                greetingAlpha = greeting,
+                greetingLineAlpha = greetingLine,
+                restingAlpha = resting,
+            )
+            Column(
+                Modifier
+                    .padding(horizontal = 20.dp)
+                    .graphicsLayer {
+                        val r = rise()
+                        alpha = r
+                        translationY = (1f - r) * 48.dp.toPx()
+                    },
+                verticalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
+                if (!ready) MushafDownloadPanel(mushafStatus, onDownload)
+                // Above everything, once: the saved state had to be repaired.
+                if (recovery != null) RecoveryNotice(recovery, onRecovery)
+                // A phone zone with no city of its own: the nearest by the clock, asked about once.
+                val phoneZone = remember { java.time.ZoneId.systemDefault().id }
+                val askCity = recovery == null && state.settings.city == null && !state.settings.cityAsked &&
+                    state.settings.introSeen && Cities.isGuess(phoneZone)
+                if (askCity) CityNotice(clock.city, onCity, onKeepCity)
+                // After an update, once: what is new, in a few lines.
+                if (whatsNew && recovery == null && !askCity) {
+                    Notice(
+                        stringResource(R.string.whats_new_title),
+                        stringResource(R.string.whats_new_body),
+                        listOf(stringResource(R.string.recovery_ok) to onWhatsNewSeen),
+                        Modifier.testTag("whats-new"),
+                    )
+                }
+
+                val khatma = state.khatma
+                if (khatma == null) {
+                    StartCard(
+                        finishedToday = state.completed.lastOrNull()?.finishedOn == day,
+                        mushaf = mushaf,
+                        ready = ready,
+                        onPlan = onPlan,
+                    )
+                } else if (khatma.portion(day).waiting) {
+                    WaitingCard(khatma, day, mushaf, ready)
+                    KhatmaSection(khatma, index, day, onPlan)
+                } else {
+                    val portion = khatma.portion(day)
+                    val now = clock.times.prayerAt(clock.minute)
+                    // "One page now": on a day that has fallen behind, or late, with nothing read yet.
+                    val onePage = portion.read == 0 && !portion.done && portion.goal > 1 &&
+                        (portion.catchUp || portion.overdue || now == Prayer.Isha || Gaps.missedDays(khatma, day) > 0)
+                    val gap = Gaps.question(khatma, day)
+                    TodayCard(
+                        khatma = khatma,
+                        portion = portion,
+                        sittings = state.settings.sittingsOf(portion),
+                        now = now,
+                        index = index,
+                        mushaf = mushaf,
+                        ready = ready,
+                        secondsPerPage = state.secondsPerPage,
+                        onRead = onRead,
+                        onOnePage = if (onePage) onOnePage else null,
+                        onPaper = onPaper,
+                        onUndoPaper = onUndoPaper,
+                        asking = gap != null,
+                    )
+                    // One question at most, quietly, under the card: missed days first.
+                    val hint = if (gap == null) Habits.hint(state.settings, clock.times, state.readingTimes, day, state.hintAnswered) else null
+                    when {
+                        recovery != null || askCity -> {}
+                        gap != null -> GapNotice(gap, onGap)
+                        hint != null -> HintNotice(hint, onHint)
+                    }
+                    KhatmaSection(khatma, index, day, onPlan)
+                }
+
+                Column {
+                    HorizontalDivider(color = p.line)
+                    val last = state.lastPage
+                    QuietRow(
+                        stringResource(R.string.mushaf),
+                        stringResource(R.string.page_n, last) + stringResource(R.string.list_separator) + surahName(index, last),
+                    ) { onRead(last) }
+                    QuietRow(stringResource(R.string.index), stringResource(R.string.index_sub), onIndex)
+                }
+
+                if (state.completed.isNotEmpty()) {
+                    Column {
+                        QuietRow(
+                            pluralStringResource(R.plurals.completed_khatmas, state.completed.size, state.completed.size),
+                            stringResource(R.string.history_sub),
+                            onHistory,
+                        )
+                    }
+                } else if (state.khatma?.log?.isNotEmpty() == true) {
+                    // Before the first seal, the record holds the reader's own reading.
+                    Column {
+                        QuietRow(stringResource(R.string.reading_title), stringResource(R.string.reading_sub), onHistory)
+                    }
+                }
+            }
+        }
+        if (arrival != null && !p.eink && welcoming) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .testTag("welcome")
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                        scope.launch { welcome.snapTo(1f) }
+                    },
+            )
+        }
+    }
+}
+
+private const val WelcomeMillis = 3600
+private const val WelcomeEinkMillis = 3000L
+
+/** How far [t] is through the stretch from [from] to [to], 0 to 1. */
+private fun phase(t: Float, from: Float, to: Float) = ((t - from) / (to - from)).coerceIn(0f, 1f)
+
+/** The name from the Mushaf, the tagline, and the line of the Quran for this moment. */
+@Composable
+private fun Header(
+    mushaf: MushafData,
+    ready: Boolean,
+    onSky: Boolean,
+    line: QuranLine?,
+    onSettings: () -> Unit,
+    onSearch: () -> Unit,
+    modifier: Modifier = Modifier,
+    greeting: Pair<String, String?>? = null,
+    greetingAlpha: () -> Float = { 0f },
+    greetingLineAlpha: () -> Float = { 0f },
+    restingAlpha: () -> Float = { 1f },
+) {
+    val p = LocalPalette.current
+    val ink = if (onSky) Color(0xFFF2EDE1) else p.ink
+    val soft = ink.copy(alpha = 0.72f)
+    val appName = stringResource(R.string.app_name)
+    Column(modifier.padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 18.dp)) {
+        Row(verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f)) {
+                // From page 574, which ships with the app: drawn even before the download.
+                MushafGlyphs(
+                    mushaf = mushaf,
+                    page = QuranLines.wordmark.page,
+                    glyphs = QuranLines.wordmark.glyphs,
+                    color = ink,
+                    textSize = 70.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(100.dp)
+                        .semantics { contentDescription = appName },
+                    alignStart = true,
+                )
+            }
+            IconButton(onClick = onSearch, modifier = Modifier.padding(top = 20.dp).testTag("home-search")) {
+                Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search_quran), tint = soft)
+            }
+            IconButton(onClick = onSettings, modifier = Modifier.padding(top = 20.dp)) {
+                Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings), tint = soft)
+            }
+        }
+        // The greeting lies over the tagline and the verse; both keep their room, and when a
+        // longer greeting goes the sky eases back instead of jumping.
+        Box(Modifier.animateContentSize(tween(500))) {
+            Column(Modifier.graphicsLayer { alpha = restingAlpha() }) {
+                Text(stringResource(R.string.tagline), style = MaterialTheme.typography.bodyLarge, color = soft)
+                RestingVerse(mushaf, line, ink)
+            }
+            if (greeting != null) {
+                Column(Modifier.fillMaxWidth().padding(end = 12.dp)) {
+                    Text(
+                        greeting.first,
+                        style = MaterialTheme.typography.headlineSmall.copy(fontFamily = Naskh),
+                        color = ink,
+                        modifier = Modifier.graphicsLayer { alpha = greetingAlpha() },
+                    )
+                    if (greeting.second != null) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            greeting.second!!,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = soft,
+                            modifier = Modifier.graphicsLayer { alpha = greetingLineAlpha() },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RestingVerse(mushaf: MushafData, line: QuranLine?, ink: Color) {
+    if (line != null) {
+        run {
+            Spacer(Modifier.height(14.dp))
+            QuranLineView(
+                mushaf = mushaf,
+                line = line,
+                color = ink.copy(alpha = 0.82f),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(end = 12.dp)
+                    .height(46.dp),
+            )
+            Text(
+                stringResource(R.string.quran_ref, quranSurah(line), line.ayah),
+                style = MaterialTheme.typography.labelSmall,
+                color = ink.copy(alpha = 0.55f),
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(end = 12.dp),
+            )
+        }
+    }
+}
+
+/** The one strong card when no Khatma is running. */
+@Composable
+private fun StartCard(finishedToday: Boolean, mushaf: MushafData, ready: Boolean, onPlan: () -> Unit) {
+    val h = LocalPalette.current.hero
+    HeroCard {
+        if (finishedToday) {
+            Seal(h, mushaf, ready, stringResource(R.string.khatma_done_title), stringResource(R.string.khatma_done_body))
+        } else {
+            Text(stringResource(R.string.start_title), style = MaterialTheme.typography.headlineSmall, color = h.ink)
+            Text(stringResource(R.string.start_body), style = MaterialTheme.typography.bodyMedium, color = h.muted)
+        }
+        Spacer(Modifier.height(4.dp))
+        GoldButton(stringResource(R.string.start_button), onPlan)
+    }
+}
+
+/** «خمس جلسات · ١٠ صفحات»: the day's sittings in words, then its pages. */
+@Composable
+fun sittingsDone(count: Int, pages: String): String {
+    val words = stringArrayResource(R.array.sittings_count)
+    return stringResource(R.string.seal_sittings, words[(count - 1).coerceIn(0, words.lastIndex)], pages)
+}
+
+/**
+ * A plan that has not begun (a Ramadan Khatma set up before Ramadan, or the next of its
+ * Khatmas, which starts the day after one is sealed): when it begins, and how much a day.
+ */
+@Composable
+private fun WaitingCard(khatma: Khatma, day: Long, mushaf: MushafData, ready: Boolean) {
+    val h = LocalPalette.current.hero
+    val formatDay = rememberDayFormat()
+    val until = (khatma.planStart - day).toInt()
+    val pace = khatma.basePace
+    HeroCard {
+        Seal(
+            h, mushaf, ready,
+            seriesTitle(khatma.series),
+            if (until == 1) {
+                stringResource(R.string.waiting_tomorrow, formatDay(khatma.planStart))
+            } else {
+                stringResource(R.string.waiting_on, formatDay(khatma.planStart), pluralStringResource(R.plurals.days, until, until))
+            },
+        )
+        Text(
+            pluralStringResource(R.plurals.pages_a_day, pace, pace) + stringResource(R.string.list_separator) + stringResource(R.string.finish_on, formatDay(khatma.targetDay)),
+            style = MaterialTheme.typography.bodyMedium,
+            color = h.muted,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+/** «ختمة رمضان», or «ختمات رمضان: ٢ من ٣» when there are several. */
+@Composable
+fun seriesTitle(series: Series?): String {
+    val digits = rememberNumberFormat()
+    return when {
+        series == null -> stringResource(R.string.khatma_title)
+        series.total == 1 -> stringResource(R.string.ramadan_one)
+        else -> stringResource(R.string.ramadan_of, digits(series.number), digits(series.total))
+    }
+}
+
+/** Today: the sittings, where the next one begins in the Mushaf's own words, and the way in. */
+@Composable
+private fun TodayCard(
+    khatma: Khatma,
+    portion: DayPortion,
+    sittings: List<Sitting>?,
+    now: Prayer,
+    index: QuranIndex,
+    mushaf: MushafData,
+    ready: Boolean,
+    secondsPerPage: Float?,
+    onRead: (Int) -> Unit,
+    onOnePage: ((Int) -> Unit)?,
+    onPaper: () -> Unit = {},
+    onUndoPaper: (() -> Unit)? = null,
+    asking: Boolean = false,
+) {
+    val h = LocalPalette.current.hero
+    val opening = LocalOpening.current
+    HeroCard(Modifier.onGloballyPositioned { opening.card(it.boundsInRoot(), h.card) }) {
+        if (sittings != null) {
+            SittingsThread(sittings, now, h)
+            HorizontalDivider(color = h.track, modifier = Modifier.padding(top = 4.dp))
+        }
+        if (portion.done) {
+            val pages = pluralStringResource(R.plurals.pages_in_portion, portion.goal, portion.goal)
+            Seal(
+                h, mushaf, ready,
+                stringResource(R.string.today_done),
+                if (sittings != null) sittingsDone(sittings.size, pages) else stringResource(R.string.khatma_done_body),
+            )
+            OutlinedButton(
+                onClick = { onRead(khatma.nextPage) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = h.gold),
+                border = BorderStroke(1.dp, h.gold),
+            ) {
+                Text(stringResource(R.string.keep_reading), style = MaterialTheme.typography.titleSmall)
+            }
+            // Marked as read on paper a moment ago: it can be taken back the same day.
+            if (onUndoPaper != null) {
+                TextButton(onClick = onUndoPaper, modifier = Modifier.fillMaxWidth().testTag("paper-undo")) {
+                    Text(stringResource(R.string.paper_undo), color = h.muted, style = MaterialTheme.typography.titleSmall)
+                }
+            }
+        } else {
+            ReadingContent(khatma, portion, sittings, now, index, mushaf, ready, h, secondsPerPage, onRead, onOnePage, onPaper, asking)
+        }
+    }
+}
+
+@Composable
+private fun ReadingContent(
+    khatma: Khatma,
+    portion: DayPortion,
+    sittings: List<Sitting>?,
+    now: Prayer,
+    index: QuranIndex,
+    mushaf: MushafData,
+    ready: Boolean,
+    h: Hero,
+    secondsPerPage: Float?,
+    onRead: (Int) -> Unit,
+    onOnePage: ((Int) -> Unit)?,
+    onPaper: () -> Unit,
+    asking: Boolean,
+) {
+    val share = sittings?.nextShare(now)
+    val next = share?.sitting
+    val first = next?.firstPage ?: portion.firstPage
+    val last = next?.lastPage ?: portion.lastPage
+    val read = next?.read ?: portion.read
+    val goal = next?.pages ?: portion.goal
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            if (share != null) {
+                stringResource(
+                    R.string.sitting_label,
+                    prayerName(share.nameAfter),
+                    pluralStringResource(R.plurals.pages_in_portion, goal, goal),
+                )
+            } else {
+                stringResource(R.string.today_title)
+            },
+            style = MaterialTheme.typography.titleSmall,
+            color = h.gold,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            surahName(index, first),
+            style = MaterialTheme.typography.titleMedium.copy(fontFamily = Naskh, fontSize = 18.sp),
+            color = h.muted,
+        )
+    }
+
+    if (ready) {
+        val words by produceState(emptyList<String>(), khatma.nextPage) {
+            value = try {
+                mushaf.firstLine(khatma.nextPage)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+        val opening = LocalOpening.current
+        val wordSize = with(LocalDensity.current) { 30.dp.toPx() }
+        MushafGlyphs(
+            mushaf = mushaf,
+            page = khatma.nextPage,
+            glyphs = words,
+            color = h.ink,
+            textSize = 30.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(64.dp)
+                // Opening the reader carries these words to their line on the page.
+                .onGloballyPositioned { opening.words(khatma.nextPage, it.boundsInRoot(), wordSize, h.ink) },
+            fit = GlyphFit.Truncate,
+        )
+    }
+    Text(
+        stringResource(R.string.pages_range, first, last) + stringResource(R.string.list_separator) +
+            pluralStringResource(R.plurals.today_total, portion.goal, portion.goal),
+        style = MaterialTheme.typography.bodyMedium,
+        color = h.muted,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
+
+    Bar(read / goal.toFloat(), h)
+    // What is left of this sitting, in this reader's own minutes.
+    val minutes = Pace.minutes(goal - read, secondsPerPage)
+    Text(
+        stringResource(R.string.today_read, read, goal) +
+            if (minutes > 0) stringResource(R.string.list_separator) + pluralStringResource(R.plurals.minutes_about, minutes, minutes) else "",
+        style = MaterialTheme.typography.bodySmall,
+        color = h.muted,
+        modifier = Modifier.testTag("today-minutes"),
+    )
+    when {
+        portion.overdue -> Text(stringResource(R.string.overdue), style = MaterialTheme.typography.bodySmall, color = h.muted)
+        // While Home asks about the missed days, the card does not answer for the reader.
+        portion.catchUp && !asking -> Text(stringResource(R.string.catch_up), style = MaterialTheme.typography.bodySmall, color = h.muted)
+    }
+    GoldButton(stringResource(R.string.continue_reading)) { onRead(khatma.nextPage) }
+    if (onOnePage != null) {
+        TextButton(
+            onClick = { onOnePage(khatma.nextPage) },
+            modifier = Modifier.fillMaxWidth().testTag("one-page"),
+        ) {
+            Text(stringResource(R.string.one_page_now), color = h.gold, style = MaterialTheme.typography.titleSmall)
+        }
+    }
+    // Read today from a paper Mushaf (at the masjid, say): one tap, and the day is counted.
+    TextButton(onClick = onPaper, modifier = Modifier.fillMaxWidth().testTag("paper")) {
+        Text(stringResource(R.string.paper_read), color = h.muted, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+/** The saved state could not be read whole: what was kept, said once (AppStore.Recovery). */
+@Composable
+private fun RecoveryNotice(recovery: AppStore.Recovery, onRecovery: (restore: Boolean) -> Unit) {
+    val body = stringResource(
+        when (recovery) {
+            AppStore.Recovery.Partial -> R.string.recovery_partial
+            AppStore.Recovery.Yesterday -> R.string.recovery_yesterday
+            AppStore.Recovery.Lost -> R.string.recovery_lost
+        },
+    )
+    val ok = stringResource(R.string.recovery_ok) to { onRecovery(false) }
+    val answers = if (recovery == AppStore.Recovery.Partial) {
+        listOf(ok)
+    } else {
+        listOf(stringResource(R.string.recovery_restore) to { onRecovery(true) }, ok)
+    }
+    Notice(null, body, answers, Modifier.testTag("recovery-notice"))
+}
+
+/** Prayer times follow a city guessed by the clock: is there a nearer one? */
+@Composable
+private fun CityNotice(city: City, onCity: (String?) -> Unit, onKeep: () -> Unit) {
+    val arabic = LocalConfiguration.current.locales[0]?.language == "ar"
+    var picking by remember { mutableStateOf(false) }
+    Notice(
+        null,
+        stringResource(R.string.city_guess, if (arabic) city.ar else city.en),
+        listOf(
+            stringResource(R.string.city_choose) to { picking = true },
+            stringResource(R.string.city_keep) to onKeep,
+        ),
+        Modifier.testTag("city-notice"),
+    )
+    if (picking) CityPicker(chosen = null, onCity = onCity, onDismiss = { picking = false })
+}
+
+/** Missed days: share them over the days left, or add them to the end (after a long absence, first). */
+@Composable
+private fun GapNotice(gap: Gaps.Gap, onGap: (extend: Boolean) -> Unit) {
+    val formatDay = rememberDayFormat()
+    val title = if (gap.long) {
+        stringResource(R.string.gap_long_title)
+    } else {
+        pluralStringResource(R.plurals.gap_title, gap.days, gap.days)
+    }
+    val body = if (gap.long) pluralStringResource(R.plurals.gap_long_body, gap.days, gap.days) else stringResource(R.string.gap_body)
+    val extend = stringResource(R.string.gap_extend, formatDay(gap.extendTo)) to { onGap(true) }
+    val spread = stringResource(R.string.gap_spread, pluralStringResource(R.plurals.pages_a_day, gap.spreadPace, gap.spreadPace)) to { onGap(false) }
+    Notice(title, body, if (gap.long) listOf(extend, spread) else listOf(spread, extend), Modifier.testTag("gap-notice"))
+}
+
+/** From when the reader actually reads: a reminder at their time, or a sitting they never keep. */
+@Composable
+private fun HintNotice(hint: Habits.Hint, onHint: (Habits.Hint, Boolean) -> Unit) {
+    val body = when (hint) {
+        is Habits.Hint.MoveReminder -> stringResource(R.string.hint_move, rememberMinuteFormat()(hint.minute))
+        is Habits.Hint.DropSitting -> stringResource(R.string.hint_drop, prayerName(hint.prayer))
+    }
+    Notice(
+        null,
+        body,
+        listOf(
+            stringResource(R.string.hint_yes) to { onHint(hint, true) },
+            stringResource(R.string.hint_no) to { onHint(hint, false) },
+        ),
+        Modifier.testTag("hint-notice"),
+    )
+}
+
+/** A quiet question under the card: a few words and two answers, the first the suggested one. */
+@Composable
+private fun Notice(title: String?, body: String, answers: List<Pair<String, () -> Unit>>, modifier: Modifier = Modifier) {
+    val p = LocalPalette.current
+    val shape = RoundedCornerShape(if (p.eink) 4.dp else 20.dp)
+    Column(
+        modifier
+            .fillMaxWidth()
+            .border(1.dp, p.line, shape)
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+    ) {
+        if (title != null) {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = p.ink)
+            Spacer(Modifier.height(4.dp))
+        }
+        Text(body, style = MaterialTheme.typography.bodyMedium, color = p.muted)
+        Spacer(Modifier.height(6.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            answers.forEachIndexed { i, (label, onClick) ->
+                TextButton(onClick = onClick) {
+                    Text(label, color = if (i == 0) p.accent else p.muted, style = MaterialTheme.typography.titleSmall)
+                }
+            }
+        }
+    }
+}
+
+/** Five marks for the five prayers: gold when that sitting is read, a lit ring for now. */
+@Composable
+private fun SittingsThread(sittings: List<Sitting>, now: Prayer, h: Hero) {
+    val eink = LocalPalette.current.eink
+    val spoken = pluralStringResource(R.plurals.a11y_sittings, sittings.size, sittings.count { it.done }, sittings.size)
+    Box(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken }) {
+        HorizontalDivider(
+            color = h.track,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 30.dp)
+                .padding(top = 9.dp),
+        )
+        Row(Modifier.fillMaxWidth()) {
+            sittings.forEach { s ->
+                val current = !s.done && s.prayer == now
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+                        when {
+                            s.done -> Box(
+                                Modifier
+                                    .size(14.dp)
+                                    .clip(CircleShape)
+                                    .background(h.gold),
+                            )
+                            current -> Box(
+                                Modifier
+                                    .size(18.dp)
+                                    .then(
+                                        if (eink) Modifier else Modifier.shadow(8.dp, CircleShape, ambientColor = h.gold, spotColor = h.gold),
+                                    )
+                                    .clip(CircleShape)
+                                    .background(h.card)
+                                    .border(2.dp, h.gold, CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Box(
+                                    Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(h.gold),
+                                )
+                            }
+                            else -> Box(
+                                Modifier
+                                    .size(14.dp)
+                                    .clip(CircleShape)
+                                    .background(h.card)
+                                    .border(1.5.dp, h.track, CircleShape),
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        prayerName(s.prayer),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (current) h.gold else h.muted,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The day's (or the Khatma's) seal: the hizb star, the Quran's own words, a short line. */
+@Composable
+private fun Seal(h: Hero, mushaf: MushafData, ready: Boolean, title: String, body: String) {
+    val eink = LocalPalette.current.eink
+    var shown by remember { mutableStateOf(eink) }
+    LaunchedEffect(Unit) { shown = true }
+    val scale by animateFloatAsState(if (shown) 1f else 0.6f, tween(if (eink) 0 else 700), label = "seal")
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        HizbStar(color = h.gold, hole = h.card, size = 52.dp, modifier = Modifier.scale(scale))
+        if (ready) {
+            QuranLineView(
+                mushaf = mushaf,
+                line = QuranLines.seal,
+                color = h.ink,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(58.dp),
+                textSize = 30.dp,
+            )
+        } else {
+            Spacer(Modifier.height(10.dp))
+        }
+        Text(title, style = MaterialTheme.typography.headlineSmall, color = h.ink, textAlign = TextAlign.Center)
+        Text(body, style = MaterialTheme.typography.bodyMedium, color = h.muted, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(6.dp))
+    }
+}
+
+/**
+ * The whole Khatma, without a box and without repeating the card above it: the juz' ribbon and
+ * one quiet line (which juz', when it ends). The plan is changed now and then, not daily, so
+ * its button sits small beside the title.
+ */
+@Composable
+private fun KhatmaSection(khatma: Khatma, index: QuranIndex, day: Long, onPlan: () -> Unit) {
+    val p = LocalPalette.current
+    val today = khatma.portion(day)
+    val formatDay = rememberDayFormat()
+    val digits = rememberNumberFormat()
+    val juz = juzOf(index.juz, khatma.nextPage)
+    var shown by remember { mutableStateOf(p.eink) }
+    LaunchedEffect(Unit) { shown = true }
+    val reveal by animateFloatAsState(if (shown) 1f else 0f, tween(if (p.eink) 0 else 1100), label = "ribbon")
+    Column(Modifier.padding(horizontal = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                seriesTitle(khatma.series),
+                style = MaterialTheme.typography.titleSmall,
+                color = p.muted,
+                modifier = Modifier.weight(1f),
+            )
+            EditPlanButton(onPlan)
+        }
+        JuzRibbon(juzFractions(index.juz, (khatma.pagesDone * reveal).roundToInt()), current = juz)
+        Spacer(Modifier.height(10.dp))
+        Text(
+            if (today.overdue) {
+                stringResource(R.string.khatma_line_overdue, digits(juz), digits(index.juz.size))
+            } else {
+                stringResource(R.string.khatma_line, digits(juz), digits(index.juz.size), formatDay(today.finishDay))
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = p.muted,
+        )
+    }
+}
+
+/** Small and gold beside the title: easy to find, but not asking for attention every day. */
+@Composable
+private fun EditPlanButton(onClick: () -> Unit) {
+    val p = LocalPalette.current
+    TextButton(
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+        modifier = Modifier.heightIn(min = 44.dp),
+    ) {
+        Icon(Icons.Filled.Edit, contentDescription = null, tint = p.accent, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(stringResource(R.string.edit_plan), style = MaterialTheme.typography.labelLarge, color = p.accent)
+    }
+}
+
+@Composable
+private fun HeroCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val p = LocalPalette.current
+    Column(
+        modifier
+            .fillMaxWidth()
+            .testTag("today-card")
+            .then(if (p.eink) Modifier else Modifier.shadow(14.dp, HeroShape, spotColor = Color(0xFF14281F)))
+            .clip(HeroShape)
+            .background(p.hero.card)
+            .padding(horizontal = 22.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) { content() }
+}
+
+@Composable
+private fun GoldButton(text: String, onClick: () -> Unit) {
+    val h = LocalPalette.current.hero
+    Button(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(52.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = h.gold, contentColor = h.card),
+    ) {
+        Text(text, style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+@Composable
+private fun Bar(fraction: Float, h: Hero) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(6.dp)
+            .clip(RoundedCornerShape(3.dp))
+            .background(h.track),
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                .height(6.dp)
+                .background(h.gold),
+        )
+    }
+}
+
+/** A plain row: a Naskh title, a line under it, and a chevron. */
+@Composable
+private fun QuietRow(title: String, subtitle: String, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    Column(Modifier.clickable(onClick = onClick)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleLarge, color = p.ink)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = p.muted)
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = p.muted)
+        }
+        HorizontalDivider(color = p.line)
+    }
+}
+
+@Composable
+private fun prayerName(prayer: Prayer): String = stringResource(prayer.nameRes())
+
+@Composable
+private fun quranSurah(line: QuranLine): String =
+    if (LocalConfiguration.current.locales[0]?.language == "ar") line.surahAr else line.surahEn
+
+/** The surah a page opens with, named in the UI language. */
+@Composable
+fun surahName(index: QuranIndex, page: Int): String {
+    val surah = index.surahOfPage(page)
+    val arabic = LocalConfiguration.current.locales[0]?.language == "ar"
+    return if (arabic) surah.ar else surah.en
+}

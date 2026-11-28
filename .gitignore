@@ -1,0 +1,17 @@
+.gradle/
+.idea/
+.kotlin/
+build/
+local.properties
+captures/
+*.iml
+.DS_Store
+# Mushaf dataset checkout used by tools/build_mushaf.py (CI only).
+dataset/
+
+# The Mushaf inside the asset pack, filled by ci/fill-mushaf-pack.sh.
+mushaf/src/main/assets/mushaf/v*/
+
+# Signing keys never go in this repository (the owner keeps them; CI reads Actions secrets).
+*.jks
+*.keystore

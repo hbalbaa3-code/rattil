@@ -1,0 +1,1171 @@
+package dev.rattil.ui.reader
+
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import dev.rattil.model.AyahIndex
+import android.os.Build
+import android.view.HapticFeedbackConstants
+import androidx.compose.animation.AnimatedVisibility
+import kotlinx.coroutines.flow.drop
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.material.icons.filled.Search
+import dev.rattil.R
+import dev.rattil.data.LoadedPage
+import dev.rattil.data.MushafData
+import dev.rattil.data.QuranIndex
+import dev.rattil.model.AyahSpan
+import dev.rattil.model.Khatma
+import dev.rattil.model.Look
+import dev.rattil.model.Prayer
+import dev.rattil.model.Settings
+import dev.rattil.model.TOTAL_PAGES
+import dev.rattil.model.nextShare
+import dev.rattil.model.portion
+import dev.rattil.model.Hadith
+import dev.rattil.model.Milestone
+import dev.rattil.model.Milestones
+import dev.rattil.model.prayerAt
+import dev.rattil.model.sittings
+import dev.rattil.model.skyAt
+import dev.rattil.ui.GlyphFit
+import dev.rattil.ui.GlyphRun
+import dev.rattil.ui.HizbStar
+import dev.rattil.ui.InkBar
+import dev.rattil.ui.MushafText
+import dev.rattil.ui.QuranLineView
+import dev.rattil.ui.QuranLines
+import dev.rattil.ui.HadithView
+import dev.rattil.ui.juzDoneTitle
+import dev.rattil.ui.findActivity
+import dev.rattil.ui.nameRes
+import dev.rattil.ui.paperGrain
+import dev.rattil.ui.currentDayClock
+import dev.rattil.ui.rememberGrain
+import dev.rattil.ui.settings.drawAutoHalf
+import dev.rattil.ui.settings.label
+import dev.rattil.ui.theme.LocalPalette
+import dev.rattil.ui.theme.Naskh
+import dev.rattil.ui.theme.Palette
+import dev.rattil.ui.theme.inLight
+import dev.rattil.ui.theme.paletteOf
+import androidx.compose.ui.text.style.TextAlign
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.sin
+
+/** Surah, juz' and page number around the page, in Naskh like a printed Mushaf. */
+private val Furniture = TextStyle(fontFamily = Naskh, fontSize = 16.sp, lineHeight = 26.sp)
+
+/**
+ * Where a tap lands: the outer strips turn the page (the Mushaf reads right to left, so the
+ * next page is on the left); the middle shows or hides the controls.
+ */
+private enum class TapZone {
+    Next, Previous, Middle;
+
+    companion object {
+        private const val EDGE = 0.22f
+
+        fun of(fraction: Float) = when {
+            fraction < EDGE -> Next
+            fraction > 1f - EDGE -> Previous
+            else -> Middle
+        }
+    }
+}
+
+/** A page turn: follows the finger, then settles flat like paper, without a bounce. */
+private val Settle = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
+
+/**
+ * What the reader says when a step of the Khatma has just been read: a sitting, the whole day's
+ * portion, a juz', or a streak of days. The larger the step, the warmer the card and the
+ * stronger the tick ([ticks]).
+ */
+private sealed interface Closing {
+    val page: Int
+    val ticks: Int
+
+    data class Sitting(override val page: Int, val done: Int, val of: Int, val next: Prayer?, val nextPages: Int) : Closing {
+        override val ticks get() = 1
+    }
+
+    data class Day(override val page: Int) : Closing {
+        override val ticks get() = 1
+    }
+
+    data class Juz(override val page: Int, val juz: Int, val of: Int) : Closing {
+        override val ticks get() = 2
+    }
+
+    data class Streak(override val page: Int, val days: Int) : Closing {
+        override val ticks get() = 3
+    }
+
+    /** Opened for "one page now", and that page is read. */
+    data class OnePage(override val page: Int) : Closing {
+        override val ticks get() = 1
+    }
+
+    /** Turned past the last page with only it left: the Khatma is ready to be sealed. */
+    data class Seal(override val page: Int) : Closing {
+        override val ticks get() = 1
+    }
+}
+
+/**
+ * The Mushaf, full screen. Nothing but the page until the middle of it is tapped; then the
+ * controls (and the system bars) come back over it, without moving the page.
+ */
+@Composable
+fun ReaderScreen(
+    startPage: Int,
+    mark: List<AyahSpan>? = null,
+    onePage: Boolean = false,
+    index: QuranIndex,
+    mushaf: MushafData,
+    settings: Settings,
+    khatma: Khatma?,
+    day: Long,
+    turns: Flow<Int>,
+    onPageSettled: (from: Int, to: Int, leaves: Int) -> Unit,
+    onCompleteKhatma: () -> Unit,
+    onLook: (Look) -> Unit,
+    onDim: (Float) -> Unit,
+    onIndex: () -> Unit,
+    onSearch: () -> Unit = {},
+    onBack: () -> Unit,
+    ayat: (() -> AyahIndex)? = null,
+) {
+    val clock = currentDayClock(settings.city)
+    // Which ayat each page holds, for TalkBack (read off the main thread, once).
+    val ayahIndex by produceState<AyahIndex?>(null, ayat) {
+        value = ayat?.let { load -> withContext(Dispatchers.Default) { runCatching { load() }.getOrNull() } }
+    }
+    val phase = clock.times.skyAt(clock.minute)
+    val now = clock.times.prayerAt(clock.minute)
+    val base = LocalPalette.current
+    val p = remember(base, phase) { base.inLight(phase) }
+    // An ayah found by search: lit softly behind its words when the page opens, then let go.
+    val lit = remember { Animatable(0f) }
+    LaunchedEffect(mark) {
+        if (mark.isNullOrEmpty()) return@LaunchedEffect
+        if (p.eink) {
+            lit.snapTo(1f)
+            delay(MarkHoldMillis + 1000L)
+            lit.snapTo(0f)
+        } else {
+            delay(300)
+            lit.animateTo(1f, tween(600))
+            delay(MarkHoldMillis)
+            lit.animateTo(0f, tween(1800))
+        }
+    }
+    CompositionLocalProvider(
+        LocalPalette provides p,
+        LocalMark provides mark?.let { Mark(it) { lit.value } },
+        LocalOnePage provides onePage,
+        LocalAyahIndex provides ayahIndex,
+    ) {
+        Reader(startPage, index, mushaf, settings, khatma, day, now, turns, onPageSettled, onCompleteKhatma, onLook, onDim, onIndex, onSearch, onBack)
+    }
+}
+
+@Composable
+private fun Reader(
+    startPage: Int,
+    index: QuranIndex,
+    mushaf: MushafData,
+    settings: Settings,
+    khatma: Khatma?,
+    day: Long,
+    now: Prayer,
+    turns: Flow<Int>,
+    onPageSettled: (from: Int, to: Int, leaves: Int) -> Unit,
+    onCompleteKhatma: () -> Unit,
+    onLook: (Look) -> Unit,
+    onDim: (Float) -> Unit,
+    onIndex: () -> Unit,
+    onSearch: () -> Unit,
+    onBack: () -> Unit,
+) {
+    // Wide and landscape (a tablet, an open foldable, a phone on its side): the open Mushaf,
+    // two pages side by side. The place is kept when the screen turns.
+    val configuration = LocalConfiguration.current
+    val spread = configuration.screenWidthDp > configuration.screenHeightDp && configuration.screenWidthDp >= 600
+    val place = rememberSaveable { mutableIntStateOf(startPage) }
+    key(spread) {
+        ReaderBody(
+            startPage, place, if (spread) 2 else 1, index, mushaf, settings, khatma, day, now, turns,
+            onPageSettled, onCompleteKhatma, onLook, onDim, onIndex, onSearch, onBack,
+        )
+    }
+}
+
+/** The reader for one layout: [leaves] pages per pager item (1, or 2 for an open Mushaf). */
+@Composable
+private fun ReaderBody(
+    startPage: Int,
+    place: MutableIntState,
+    leaves: Int,
+    index: QuranIndex,
+    mushaf: MushafData,
+    settings: Settings,
+    khatma: Khatma?,
+    day: Long,
+    now: Prayer,
+    turns: Flow<Int>,
+    onPageSettled: (from: Int, to: Int, leaves: Int) -> Unit,
+    onCompleteKhatma: () -> Unit,
+    onLook: (Look) -> Unit,
+    onDim: (Float) -> Unit,
+    onIndex: () -> Unit,
+    onSearch: () -> Unit,
+    onBack: () -> Unit,
+) {
+    val p = LocalPalette.current
+    val view = LocalView.current
+    val context = LocalContext.current
+    val count = TOTAL_PAGES / leaves
+    // The first (right-hand) page of pager item [i]; an open Mushaf starts on an odd page.
+    fun firstOf(i: Int) = i * leaves + 1
+    val pager = rememberPagerState(initialPage = (place.intValue - 1) / leaves) { count }
+    val scope = rememberCoroutineScope()
+    val settled by rememberUpdatedState(onPageSettled)
+    val instant by rememberUpdatedState(p.eink)
+    var controls by remember { mutableStateOf(false) }
+    var closing by remember { mutableStateOf<Closing?>(null) }
+    // The last card shown, kept while it slides away after `closing` is cleared.
+    var lastClosing by remember { mutableStateOf<Closing?>(null) }
+
+    // The last page with all the others read: turning past it brings the seal card. Nothing is
+    // ever laid over the page's words to ask for it (build 38 had a button over An-Nas).
+    val sealable = khatma != null && khatma.pagesDone == TOTAL_PAGES - 1
+    val sealNow by rememberUpdatedState(sealable)
+
+    fun seal() {
+        controls = false
+        val card = Closing.Seal(TOTAL_PAGES)
+        closing = card
+        lastClosing = card
+        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+    }
+
+    fun go(delta: Int) {
+        if (delta > 0 && pager.currentPage == count - 1 && sealNow) {
+            seal()
+            return
+        }
+        val target = (pager.currentPage + delta).coerceIn(0, count - 1)
+        scope.launch {
+            if (instant) pager.scrollToPage(target) else pager.animateScrollToPage(target, animationSpec = Settle)
+        }
+    }
+
+    fun toggleControls() {
+        controls = !controls
+    }
+
+    LaunchedEffect(pager) {
+        var previous = pager.settledPage
+        snapshotFlow { pager.settledPage }.collect { current ->
+            if (current != previous) {
+                val from = firstOf(previous)
+                val to = firstOf(current)
+                // A turn past an open spread reads both its pages (the view model counts them).
+                settled(from, to, leaves)
+                previous = current
+                place.intValue = to
+                // Turning on means reading on: the controls and any closing card step aside.
+                controls = false
+                val shown = closing
+                if (shown == null || shown.page - to !in 0 until leaves) closing = null
+            }
+        }
+    }
+    LaunchedEffect(turns) { turns.collect { go(it) } }
+
+    // The paper sound, if chosen: as the turn passes its middle, not after it has settled.
+    val sound = remember { PageSound(context) }
+    DisposableEffect(sound) { onDispose { sound.release() } }
+    val soundOn by rememberUpdatedState(settings.pageSound)
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.currentPage }.drop(1).collect { if (soundOn) sound.play() }
+    }
+
+    // The night dimmer: slid along either edge of the page; kept when the slide ends.
+    var dim by remember { mutableFloatStateOf(settings.dim) }
+    var dimming by remember { mutableStateOf(false) }
+    val keepDim by rememberUpdatedState(onDim)
+    // Remembered: a new one on every frame of the slide would restart the gesture.
+    val dimmer = remember(p.eink) {
+        if (p.eink) {
+            null
+        } else {
+            Dimmer(
+                start = { dimming = true },
+                by = { delta -> dim = (dim + delta).coerceIn(0f, 1f) },
+                end = {
+                    dimming = false
+                    keepDim(dim)
+                },
+            )
+        }
+    }
+    // The screen stays on while reading goes on: ten minutes with no turn and no tap, and the
+    // phone may sleep as it would (the reader fell asleep, or put it down).
+    var awake by remember { mutableStateOf(true) }
+    LaunchedEffect(pager.settledPage, controls) {
+        awake = true
+        delay(AWAKE_MILLIS)
+        awake = false
+    }
+    ImmersiveReading(keepScreenOn = settings.keepScreenOn && awake, barsShown = controls)
+
+    // Today, as the home card sees it: where the next sitting ends, and when one is finished.
+    val page = firstOf(pager.settledPage)
+    val portion = khatma?.portion(day)
+    val sittings = settings.sittingsOf(portion)
+    val share = sittings?.nextShare(now)
+    val endPage = when {
+        portion == null || portion.done || portion.waiting -> null
+        share != null -> share.sitting.lastPage
+        else -> portion.lastPage
+    }
+    val endLabel = when {
+        share != null -> stringResource(R.string.sitting_ends_here, stringResource(share.nameAfter.nameRes()))
+        else -> stringResource(R.string.portion_ends_here)
+    }
+    val sealLabel = stringResource(R.string.seal_turn)
+    val doneSittings = sittings?.count { it.done } ?: 0
+    val dayDone = portion?.done == true
+    var seenSittings by remember { mutableIntStateOf(doneSittings) }
+    var seenDay by remember { mutableStateOf(dayDone) }
+    var seenKhatma by remember { mutableStateOf(khatma) }
+    // "One page now": a quiet word once that one page is read (unless a larger moment came).
+    val onePage = LocalOnePage.current
+    val openedAt = remember { khatma?.pagesDone }
+    var onePageSaid by remember { mutableStateOf(!onePage) }
+    LaunchedEffect(doneSittings, dayDone, khatma?.pagesDone) {
+        val milestone = if (khatma != null && seenKhatma != null) Milestones.reached(seenKhatma!!, khatma, day, index.juz) else null
+        val firstPage = !onePageSaid && khatma != null && openedAt != null && khatma.pagesDone > openedAt
+        val finished = when {
+            milestone is Milestone.Streak -> Closing.Streak(page, milestone.days)
+            milestone is Milestone.JuzDone -> Closing.Juz(page, milestone.juz, index.juz.size)
+            dayDone && !seenDay -> Closing.Day(page)
+            doneSittings > seenSittings && sittings != null ->
+                Closing.Sitting(page, doneSittings, sittings.size, share?.nameAfter, share?.sitting?.pages ?: 0)
+            firstPage -> Closing.OnePage(page)
+            else -> null
+        }
+        if (firstPage || (finished != null && khatma != null && openedAt != null && khatma.pagesDone > openedAt)) onePageSaid = true
+        seenSittings = doneSittings
+        seenDay = dayDone
+        seenKhatma = khatma
+        if (finished != null) {
+            controls = false
+            closing = finished
+            lastClosing = finished
+            // One tick for a sitting or the day, two for a juz', three for a streak.
+            repeat(finished.ticks) { i ->
+                if (i > 0) delay(140)
+                view.performHapticFeedback(
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.LONG_PRESS,
+                )
+            }
+        }
+    }
+
+    // Opening: the words from Home's card travel to their line on the page.
+    val opening = LocalOpening.current
+    val carry = remember { if (p.eink) null else opening.take(startPage) }
+    val arrival = remember { Animatable(if (carry == null) 1f else 0f) }
+    var target by remember { mutableStateOf<Pair<Rect, Float>?>(null) }
+    LaunchedEffect(target) {
+        if (target != null && arrival.value < 1f) arrival.animateTo(1f, tween(720, easing = FastOutSlowInEasing))
+    }
+    LaunchedEffect(Unit) {
+        // If the page never reports its first line (no verses on it, or it failed to load).
+        delay(1_200)
+        if (arrival.value == 0f) arrival.snapTo(1f)
+    }
+
+    // A swipe on past the last page: whatever the pager could not take, once the finger lifts.
+    val pullNeeded = with(LocalDensity.current) { 56.dp.toPx() }
+    val pullPastEnd = remember(pager, count) {
+        object : NestedScrollConnection {
+            var pulled = 0f
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput && pager.currentPage == count - 1) pulled += abs(available.x)
+                return Offset.Zero
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (pulled > pullNeeded && sealNow) seal()
+                pulled = 0f
+                return Velocity.Zero
+            }
+        }
+    }
+
+    val grain = if (p.grain) rememberGrain() else null
+    // TalkBack cannot aim at the page's edges: it gets the turns, and the controls, as actions.
+    val nextLabel = stringResource(R.string.a11y_next_page)
+    val previousLabel = stringResource(R.string.a11y_previous_page)
+    val controlsLabel = stringResource(R.string.a11y_controls)
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(p.background)
+            .paperGrain(grain)
+            .semantics {
+                customActions = listOf(
+                    CustomAccessibilityAction(nextLabel) { go(1); true },
+                    CustomAccessibilityAction(previousLabel) { go(-1); true },
+                    CustomAccessibilityAction(controlsLabel) { controls = !controls; true },
+                )
+            }
+            .testTag("reader-page-$page"),
+    ) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            HorizontalPager(
+                state = pager,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .nestedScroll(pullPastEnd)
+                    .graphicsLayer { alpha = ((arrival.value - 0.3f) / 0.7f).coerceIn(0f, 1f) },
+                beyondViewportPageCount = 2,
+                flingBehavior = PagerDefaults.flingBehavior(state = pager, snapAnimationSpec = Settle),
+                key = { it },
+            ) { i ->
+                // Taps and the dimmer belong to the whole item: on an open Mushaf, the outer
+                // strips are the outer edges of the two pages together.
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .then(if (p.eink) Modifier else Modifier.turnShadow(pager, i, p))
+                        .pointerInput(Unit) {
+                            detectTapGestures {
+                                when (TapZone.of(it.x / size.width)) {
+                                    TapZone.Next -> go(1)
+                                    TapZone.Previous -> go(-1)
+                                    TapZone.Middle -> toggleControls()
+                                }
+                            }
+                        }
+                        .then(if (dimmer != null) Modifier.dimGesture(dimmer) else Modifier),
+                ) {
+                    val leaf: @Composable (Int, Modifier) -> Unit = { number, modifier ->
+                        PageFrame(
+                            number = number,
+                            index = index,
+                            mushaf = mushaf,
+                            endsHere = when {
+                                sealable && number == TOTAL_PAGES -> sealLabel
+                                number == endPage -> endLabel
+                                else -> null
+                            },
+                            modifier = modifier,
+                            onFirstLine = if (carry != null && number == startPage) { bounds, size -> target = bounds to size } else null,
+                        )
+                    }
+                    if (leaves == 1) {
+                        leaf(firstOf(i), Modifier.fillMaxSize())
+                    } else {
+                        // As printed: the odd page on the right, the even one on the left.
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                            Row(Modifier.fillMaxSize().then(if (p.eink) Modifier else Modifier.spine(p))) {
+                                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                    leaf(firstOf(i) + 1, Modifier.weight(1f).fillMaxHeight())
+                                    leaf(firstOf(i), Modifier.weight(1f).fillMaxHeight())
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (!p.eink && dim > 0f) {
+            // Never quite black: at most three quarters of the light is taken away.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = dim * 0.75f }
+                    .background(Color.Black),
+            )
+        }
+        if (dimming) DimLevel(dim, Modifier.align(Alignment.CenterEnd))
+
+        if (carry != null && arrival.value < 1f) {
+            Carrying(carry, target, arrival.value, mushaf, startPage, p)
+        }
+
+        AnimatedVisibility(
+            visible = closing != null,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = if (p.eink) EnterTransition.None else slideInVertically(tween(520, easing = FastOutSlowInEasing)) { it / 2 } + fadeIn(tween(420)),
+            exit = if (p.eink) ExitTransition.None else slideOutVertically(tween(320)) { it / 3 } + fadeOut(tween(260)),
+        ) {
+            lastClosing?.let { ClosingCard(it, mushaf, onContinue = { closing = null }, onHome = onBack, onSeal = onCompleteKhatma) }
+        }
+
+        AnimatedVisibility(
+            visible = controls,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = if (p.eink) EnterTransition.None else slideInVertically(tween(260)) { it } + fadeIn(tween(200)),
+            exit = if (p.eink) ExitTransition.None else slideOutVertically(tween(220)) { it } + fadeOut(tween(180)),
+        ) {
+            ReaderBar(khatma = khatma, day = day, look = settings.look, now = now, onLook = onLook, onSearch = onSearch, onIndex = onIndex, onHome = onBack)
+        }
+    }
+}
+
+/** What a slide along the page's edge does to its light. */
+private class Dimmer(val start: () -> Unit, val by: (Float) -> Unit, val end: () -> Unit)
+
+/**
+ * A slide up or down that starts in either outer strip dims or brightens the page: down is
+ * darker. Slides from the middle, and every sideways movement, are left to the pager.
+ */
+private fun Modifier.dimGesture(dimmer: Dimmer): Modifier = pointerInput(dimmer) {
+    var active = false
+    detectVerticalDragGestures(
+        onDragStart = { at ->
+            active = TapZone.of(at.x / size.width) != TapZone.Middle
+            if (active) dimmer.start()
+        },
+        onDragEnd = { if (active) dimmer.end() },
+        onDragCancel = { if (active) dimmer.end() },
+        onVerticalDrag = { change, dy ->
+            if (active) {
+                change.consume()
+                dimmer.by(dy / size.height * 1.4f)
+            }
+        },
+    )
+}
+
+/** While dimming: a slim gauge of the light left, beside the thumb. */
+@Composable
+private fun DimLevel(dim: Float, modifier: Modifier) {
+    val p = LocalPalette.current
+    Box(
+        modifier
+            .padding(end = 14.dp)
+            .size(width = 6.dp, height = 160.dp)
+            .clip(RoundedCornerShape(3.dp))
+            .background(p.ink.copy(alpha = 0.18f)),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(1f - dim)
+                .background(p.accent),
+        )
+    }
+}
+
+/**
+ * The seam between two pages while one turns: each page darkens softly towards its edges,
+ * most at the middle of the turn, like the curve of paper near the spine. Drawn, not
+ * recomposed: the pager's offset is read in the draw phase only.
+ */
+private fun Modifier.turnShadow(pager: PagerState, index: Int, p: Palette): Modifier = drawWithContent {
+    drawContent()
+    val offset = abs((pager.currentPage - index) + pager.currentPageOffsetFraction).coerceAtMost(1f)
+    if (offset < 0.002f) return@drawWithContent
+    val strength = (if (p.dark) 0.45f else 0.16f) * sin(PI * offset).toFloat()
+    val shade = Color.Black.copy(alpha = strength)
+    val width = 30.dp.toPx()
+    drawRect(
+        Brush.horizontalGradient(listOf(shade, Color.Transparent), startX = 0f, endX = width),
+        size = Size(width, size.height),
+    )
+    drawRect(
+        Brush.horizontalGradient(listOf(Color.Transparent, shade), startX = size.width - width, endX = size.width),
+        topLeft = Offset(size.width - width, 0f),
+        size = Size(width, size.height),
+    )
+}
+
+/** The fold of an open Mushaf: the two pages darken softly towards the spine. */
+private fun Modifier.spine(p: Palette): Modifier = drawWithContent {
+    drawContent()
+    val half = 28.dp.toPx()
+    val shade = Color.Black.copy(alpha = if (p.dark) 0.35f else 0.10f)
+    val mid = size.width / 2f
+    drawRect(
+        Brush.horizontalGradient(listOf(Color.Transparent, shade, Color.Transparent), startX = mid - half, endX = mid + half),
+        topLeft = Offset(mid - half, 0f),
+        size = Size(2 * half, size.height),
+    )
+}
+
+/** One page with its printed furniture: surah and juz' above, page number below. */
+@Composable
+private fun PageFrame(
+    number: Int,
+    index: QuranIndex,
+    mushaf: MushafData,
+    endsHere: String?,
+    modifier: Modifier,
+    onFirstLine: ((Rect, Float) -> Unit)?,
+) {
+    val p = LocalPalette.current
+    val mark = LocalMark.current?.takeIf { m -> m.spans.any { it.page == number } }
+    val loaded by produceState<Result<LoadedPage>?>(null, number) {
+        value = try {
+            Result.success(mushaf.load(number))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    Column(
+        modifier
+            // Only the camera cut-out: the system bars come and go over the page, and the page
+            // must not move when they do.
+            .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+            // A printed page has margins: keep the justified lines clear of the screen edge.
+            .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 12.dp),
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(MushafText.surahTitle(index.surahOfPage(number).ar), style = Furniture, color = p.muted)
+            Text(MushafText.juzTitle(index.juzOfPage(number)), style = Furniture, color = p.muted)
+        }
+        Box(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(vertical = 6.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            val result = loaded
+            val page = result?.getOrNull()
+            val surah = index.surahOfPage(number)
+            val arabic = LocalConfiguration.current.locales[0]?.language == "ar"
+            // The page, its surah, and the ayat on it: never the ayat themselves, which a voice
+            // made for prose would mispronounce.
+            val range = LocalAyahIndex.current?.range(number)
+            val name: (Int) -> String = { n -> index.surah(n).let { if (arabic) it.ar else it.en } }
+            val spoken = stringResource(R.string.a11y_page, number, if (arabic) surah.ar else surah.en) + when {
+                range == null -> ""
+                range.first.first == range.second.first ->
+                    stringResource(R.string.list_separator) + stringResource(R.string.a11y_ayat, range.first.second, range.second.second)
+                else -> stringResource(R.string.list_separator) +
+                    stringResource(R.string.a11y_ayat_across, name(range.first.first), range.first.second, name(range.second.first), range.second.second)
+            }
+            when {
+                page != null -> MushafCanvas(
+                    loaded = page,
+                    palette = p,
+                    mark = mark,
+                    surahTitle = { MushafText.surahTitle(index.surah(it).ar) },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .testTag("mushaf-page-$number")
+                        .semantics { contentDescription = spoken },
+                    onFirstLine = onFirstLine,
+                )
+                result != null -> Text(stringResource(R.string.reader_page_error), color = p.muted)
+            }
+        }
+        Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+            Text(
+                MushafText.digits(number),
+                style = Furniture,
+                color = p.muted,
+                modifier = Modifier.align(Alignment.Center),
+            )
+            if (endsHere != null) {
+                // On the physical left, where the page's last line ends (End in this RTL frame).
+                // It keeps to its side of the page number, wrapping rather than running over it.
+                Row(
+                    Modifier
+                        .align(Alignment.CenterEnd)
+                        .fillMaxWidth(0.42f)
+                        .testTag("ends-here"),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        endsHere,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = p.accent,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    HizbStar(color = p.accent, hole = p.background, size = 15.dp)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The opening: Home's card dissolves while its words rise to their line on the page; the page
+ * fades in underneath and takes over.
+ */
+@Composable
+private fun Carrying(carry: Opening.Carry, target: Pair<Rect, Float>?, t: Float, mushaf: MushafData, page: Int, p: Palette) {
+    val prepared by produceState<Pair<GlyphRun, List<String>>?>(null, page) {
+        value = try {
+            GlyphRun(mushaf.typeface(page), carry.ink.toArgb()) to mushaf.firstLine(page)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    Canvas(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }) {
+        carry.card?.let { card ->
+            val fade = (1f - t * 2.2f).coerceIn(0f, 1f)
+            if (fade > 0f) {
+                drawRoundRect(
+                    carry.cardColor.copy(alpha = fade),
+                    topLeft = card.topLeft - origin,
+                    size = card.size,
+                    cornerRadius = CornerRadius(24.dp.toPx()),
+                )
+            }
+        }
+        val (glyphs, words) = prepared ?: return@Canvas
+        val to = target?.first ?: carry.words
+        val box = Rect(
+            lerp(carry.words.left, to.left, t),
+            lerp(carry.words.top, to.top, t),
+            lerp(carry.words.right, to.right, t),
+            lerp(carry.words.bottom, to.bottom, t),
+        ).translate(-origin)
+        val size = lerp(carry.textSize, target?.second ?: carry.textSize, t)
+        // Fades out at the very end, as the page's own line comes in beneath it.
+        val alpha = ((1f - t) / 0.2f).coerceIn(0f, 1f)
+        glyphs.tint(lerp(carry.ink, p.ink, (t * 1.6f).coerceAtMost(1f)).copy(alpha = alpha).toArgb())
+        drawIntoCanvas {
+            it.nativeCanvas.save()
+            it.nativeCanvas.translate(box.left, box.top)
+            glyphs.draw(it.nativeCanvas, words, box.width, box.height, size, GlyphFit.Truncate, alignStart = false, rtlLayout = true)
+            it.nativeCanvas.restore()
+        }
+    }
+}
+
+/** How many readers are on screen: two for a moment when one opens over another. */
+private object ReaderWindows {
+    var open = 0
+}
+
+/** A sitting (or the whole day) just finished: a quiet card over the page, gone on the next turn. */
+@Composable
+private fun ClosingCard(closing: Closing, mushaf: MushafData, onContinue: () -> Unit, onHome: () -> Unit, onSeal: () -> Unit) {
+    val p = LocalPalette.current
+    val h = p.hero
+    Column(
+        Modifier
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+            .padding(horizontal = 18.dp, vertical = 18.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(if (p.eink) 4.dp else 24.dp))
+            .background(h.card)
+            .then(if (p.eink) Modifier.border(1.dp, p.ink, RoundedCornerShape(4.dp)) else Modifier)
+            .padding(horizontal = 22.dp, vertical = 18.dp)
+            .testTag("closing-card"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        HizbStar(color = h.gold, hole = h.card, size = 34.dp)
+        Spacer(Modifier.height(10.dp))
+        when (closing) {
+            is Closing.Day -> {
+                Text(stringResource(R.string.today_done), style = MaterialTheme.typography.titleLarge, color = h.ink)
+                QuranLineView(mushaf, QuranLines.seal, h.gold, Modifier.fillMaxWidth().height(48.dp), textSize = 26.dp)
+            }
+            is Closing.Juz -> {
+                Text(
+                    juzDoneTitle(closing.juz),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = h.ink,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(4.dp))
+                val left = closing.of - closing.juz
+                Text(
+                    pluralStringResource(R.plurals.moment_juz_left, left, left),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = h.muted,
+                )
+                QuranLineView(mushaf, QuranLines.easy, h.gold, Modifier.fillMaxWidth().height(48.dp), textSize = 24.dp)
+            }
+            is Closing.Streak -> {
+                Text(
+                    pluralStringResource(R.plurals.moment_streak, closing.days, closing.days),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = h.ink,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(10.dp))
+                HadithView(Hadith.Consistency, h.ink, h.muted)
+            }
+            is Closing.OnePage -> {
+                Text(stringResource(R.string.one_page_title), style = MaterialTheme.typography.titleLarge, color = h.ink, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(4.dp))
+                Text(stringResource(R.string.one_page_body), style = MaterialTheme.typography.bodyMedium, color = h.muted, textAlign = TextAlign.Center)
+            }
+            is Closing.Seal -> {
+                Text(
+                    stringResource(R.string.seal_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = h.ink,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    stringResource(R.string.seal_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = h.muted,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            is Closing.Sitting -> {
+                Text(
+                    stringResource(R.string.moment_sitting_done, closing.done, closing.of),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = h.ink,
+                )
+                if (closing.next != null) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        stringResource(
+                            R.string.moment_next,
+                            stringResource(closing.next.nameRes()),
+                            pluralStringResource(R.plurals.pages_in_portion, closing.nextPages, closing.nextPages),
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = h.muted,
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            // Home on the physical right, as in the bar.
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TextButton(onClick = onContinue, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.moment_continue), color = h.muted, style = MaterialTheme.typography.titleSmall)
+                }
+                val seal = closing is Closing.Seal
+                Button(
+                    onClick = if (seal) onSeal else onHome,
+                    modifier = Modifier.weight(if (seal) 1.6f else 1f).heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(if (p.eink) 4.dp else 14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = h.gold, contentColor = h.card),
+                ) {
+                    Text(stringResource(if (seal) R.string.complete_khatma else R.string.home), style = MaterialTheme.typography.titleSmall)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The controls, over the page when called. Laid out the same in both languages: the look on
+ * the left, today's progress in the middle, Home on the right within the thumb's reach.
+ */
+@Composable
+private fun ReaderBar(khatma: Khatma?, day: Long, look: Look, now: Prayer, onLook: (Look) -> Unit, onSearch: () -> Unit, onIndex: () -> Unit, onHome: () -> Unit) {
+    val p = LocalPalette.current
+    val shape = RoundedCornerShape(if (p.eink) 4.dp else 14.dp)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(p.surface)
+            .testTag("reader-bar"),
+    ) {
+        HorizontalDivider(color = p.line)
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                LookButton(look, now, shape) { onLook(Look.entries[(look.ordinal + 1) % Look.entries.size]) }
+
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .padding(horizontal = 12.dp),
+                ) {
+                    val today = khatma?.portion(day)
+                    if (khatma != null && today != null && !today.waiting) {
+                        Text(
+                            stringResource(R.string.reader_today, today.read, today.goal),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = p.ink,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        InkBar(if (today.goal == 0) 1f else today.read / today.goal.toFloat())
+                    }
+                }
+
+                // Search, then the index, to go to an ayah, a surah or a juz' without going Home.
+                Box(
+                    Modifier
+                        .size(48.dp)
+                        .clip(shape)
+                        .border(1.dp, p.line, shape)
+                        .clickable(onClick = onSearch)
+                        .testTag("reader-search"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search_quran), tint = p.ink, modifier = Modifier.size(22.dp))
+                }
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    Modifier
+                        .size(48.dp)
+                        .clip(shape)
+                        .border(1.dp, p.line, shape)
+                        .clickable(onClick = onIndex)
+                        .testTag("reader-index"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.List, contentDescription = stringResource(R.string.index), tint = p.ink, modifier = Modifier.size(22.dp))
+                }
+                Spacer(Modifier.width(8.dp))
+
+                Row(
+                    Modifier
+                        .heightIn(min = 48.dp)
+                        .clip(shape)
+                        .border(1.dp, p.line, shape)
+                        .clickable(onClick = onHome)
+                        .padding(horizontal = 16.dp)
+                        .testTag("reader-home"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Filled.Home, contentDescription = null, tint = p.ink, modifier = Modifier.size(22.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.home), style = MaterialTheme.typography.titleSmall, color = p.ink)
+                }
+            }
+        }
+    }
+}
+
+/** The look, shown as what it is: a swatch of its page and its name. A tap moves to the next. */
+@Composable
+private fun LookButton(look: Look, now: Prayer, shape: RoundedCornerShape, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    val name = stringResource(look.label())
+    val swatch = paletteOf(look.at(now))
+    Row(
+        Modifier
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .border(1.5.dp, p.accent, shape)
+            .clickable(onClick = onClick)
+            .padding(start = 10.dp, end = 14.dp)
+            .testTag("reader-look"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .size(24.dp)
+                .clip(CircleShape)
+                .background(swatch.background)
+                .then(if (look == Look.Auto) Modifier.drawBehind { drawAutoHalf() } else Modifier)
+                .border(1.dp, p.ink.copy(alpha = 0.5f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(swatch.ink),
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(name, style = MaterialTheme.typography.titleSmall, color = p.ink)
+    }
+}
+
+/** How long the screen stays on in the reader without a turn or a tap. */
+private const val AWAKE_MILLIS = 10 * 60_000L
+
+/**
+ * The system bars stay hidden while reading, and come back with the controls. Swiping from
+ * an edge still shows them for a moment. If asked, keeps the screen awake.
+ */
+@Composable
+private fun ImmersiveReading(keepScreenOn: Boolean, barsShown: Boolean) {
+    val view = LocalView.current
+    val controller = remember(view) {
+        view.context.findActivity()?.window?.let { WindowCompat.getInsetsController(it, view) }
+    }
+    DisposableEffect(controller, keepScreenOn) {
+        ReaderWindows.open++
+        controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        view.keepScreenOn = keepScreenOn
+        onDispose {
+            ReaderWindows.open--
+            // A reader opened over this one (from a widget or a reminder) keeps the page full
+            // screen: the old one fades out after the new one has hidden the bars.
+            if (ReaderWindows.open == 0) {
+                controller?.show(WindowInsetsCompat.Type.systemBars())
+                view.keepScreenOn = false
+            }
+        }
+    }
+    LaunchedEffect(controller, barsShown) {
+        // With the controls, only the navigation bar returns: the status bar would sit on the
+        // page's own header (the surah and the juz'), and the page never moves out of its way.
+        controller?.hide(WindowInsetsCompat.Type.statusBars())
+        if (barsShown) {
+            controller?.show(WindowInsetsCompat.Type.navigationBars())
+        } else {
+            controller?.hide(WindowInsetsCompat.Type.navigationBars())
+        }
+    }
+}
+
+/** The ayah search opened the reader at: its [spans], lit with the strength [alpha] reads. */
+class Mark(val spans: List<AyahSpan>, val alpha: () -> Float)
+
+val LocalMark = compositionLocalOf<Mark?> { null }
+
+/** The reader was opened for "one page now" (Home, on a day that has fallen behind). */
+val LocalOnePage = compositionLocalOf { false }
+
+private const val MarkHoldMillis = 4500L
+
+/** Which ayat each page holds (for TalkBack's page label); null until it is read. */
+private val LocalAyahIndex = androidx.compose.runtime.compositionLocalOf<AyahIndex?> { null }

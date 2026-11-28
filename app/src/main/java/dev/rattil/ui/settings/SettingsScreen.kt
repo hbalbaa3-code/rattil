@@ -1,0 +1,709 @@
+package dev.rattil.ui.settings
+
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.foundation.Image
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.core.os.LocaleListCompat
+import dev.rattil.BuildConfig
+import dev.rattil.R
+import androidx.compose.ui.res.pluralStringResource
+import dev.rattil.model.Prayer
+import dev.rattil.data.MushafData
+import dev.rattil.model.Cities
+import dev.rattil.model.AppIcon
+import dev.rattil.model.Look
+import dev.rattil.model.Settings
+import dev.rattil.ui.OptionChip
+import dev.rattil.ui.nameRes
+import dev.rattil.ui.rememberDayFormat
+import dev.rattil.ui.Panel
+import dev.rattil.ui.SectionLabel
+import dev.rattil.ui.TopBar
+import dev.rattil.ui.theme.LocalPalette
+import dev.rattil.ui.theme.paletteOf
+import java.time.ZoneId
+import android.Manifest
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.content.Intent
+import android.os.PowerManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import dev.rattil.data.KhatmaFile
+import java.time.LocalDate
+
+@Composable
+fun SettingsScreen(
+    settings: Settings,
+    mushafStatus: MushafData.Status,
+    onLook: (Look) -> Unit,
+    onVolumeKeys: (Boolean) -> Unit,
+    onKeepScreenOn: (Boolean) -> Unit,
+    onSittings: (Boolean) -> Unit,
+    onSittingPrayer: (Prayer) -> Unit,
+    onReminderMinute: (Int?) -> Unit,
+    onCity: (String?) -> Unit,
+    onPageSound: (Boolean) -> Unit,
+    onReminders: (Boolean) -> Unit,
+    onIcon: (AppIcon) -> Unit,
+    onIconFramed: (Boolean) -> Unit,
+    onReaderName: (String) -> Unit,
+    onExport: (Uri, (Boolean) -> Unit) -> Unit,
+    onImport: (Uri, (Boolean) -> Unit) -> Unit,
+    onLicences: () -> Unit,
+    onBack: () -> Unit,
+    lastBackup: Long? = null,
+) {
+    val p = LocalPalette.current
+    // The name's keyboard goes when it is done with, and never follows the reader out of here.
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focus = LocalFocusManager.current
+    DisposableEffect(Unit) { onDispose { keyboard?.hide() } }
+    Column(Modifier.fillMaxSize()) {
+        TopBar(stringResource(R.string.settings), onBack)
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Panel {
+                SectionLabel(stringResource(R.string.settings_look))
+                ChoiceRows(Look.entries) { look, modifier ->
+                    LookSwatch(look, selected = look == settings.look, onClick = { onLook(look) }, modifier = modifier)
+                }
+                if (settings.look == Look.Auto) {
+                    Text(
+                        stringResource(R.string.look_auto_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LocalPalette.current.muted,
+                        modifier = Modifier.padding(top = 10.dp),
+                    )
+                }
+            }
+
+            Panel {
+                SectionLabel(stringResource(R.string.settings_name))
+                var name by rememberSaveable { mutableStateOf(settings.readerName) }
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = {
+                        name = it.take(40)
+                        onReaderName(name)
+                    },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = {
+                        keyboard?.hide()
+                        focus.clearFocus()
+                    }),
+                    placeholder = { Text(stringResource(R.string.settings_name_placeholder), color = p.muted) },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = p.ink,
+                        unfocusedTextColor = p.ink,
+                        focusedBorderColor = p.accent,
+                        unfocusedBorderColor = p.line,
+                        cursorColor = p.accent,
+                    ),
+                    modifier = Modifier.fillMaxWidth().testTag("reader-name"),
+                )
+                Text(
+                    stringResource(R.string.settings_name_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = p.muted,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+
+            Panel {
+                SectionLabel(stringResource(R.string.settings_icon))
+                ChoiceRows(AppIcon.choices) { icon, modifier ->
+                    IconChoice(icon, framed = settings.iconFramedNow, selected = icon == settings.icon.current, onClick = { onIcon(icon) }, modifier = modifier)
+                }
+                Spacer(Modifier.height(8.dp))
+                ToggleRow(stringResource(R.string.settings_icon_frame), settings.iconFramedNow, onIconFramed)
+                Text(
+                    stringResource(R.string.settings_icon_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = p.muted,
+                    modifier = Modifier.padding(top = 10.dp),
+                )
+            }
+
+            Panel {
+                SectionLabel(stringResource(R.string.settings_language))
+                LanguagePicker()
+            }
+
+            Panel {
+                SectionLabel(stringResource(R.string.settings_reading))
+                ToggleRow(stringResource(R.string.settings_volume_keys), settings.volumeKeys, onVolumeKeys)
+                ToggleRow(stringResource(R.string.settings_keep_screen_on), settings.keepScreenOn, onKeepScreenOn)
+                ToggleRow(stringResource(R.string.settings_page_sound), settings.pageSound, onPageSound)
+                Text(
+                    stringResource(R.string.settings_page_sound_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = LocalPalette.current.muted,
+                )
+                if (!LocalPalette.current.eink) {
+                    Text(
+                        stringResource(R.string.settings_dim_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LocalPalette.current.muted,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            }
+
+            Panel {
+                SectionLabel(stringResource(R.string.settings_day))
+                ToggleRow(stringResource(R.string.settings_sittings), settings.sittings, onSittings)
+                Text(
+                    stringResource(R.string.settings_sittings_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = p.muted,
+                    modifier = Modifier.padding(bottom = 12.dp),
+                )
+                if (settings.sittings) {
+                    // Which prayers: one to five, in the order of the day.
+                    Text(stringResource(R.string.settings_sittings_after), style = MaterialTheme.typography.bodyMedium, color = p.ink)
+                    Spacer(Modifier.height(8.dp))
+                    // Each name at its own width, whole: a row that runs out of room wraps.
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Prayer.entries.forEach { prayer ->
+                            OptionChip(stringResource(prayer.nameRes()), prayer in settings.sittingsAfter, { onSittingPrayer(prayer) })
+                        }
+                    }
+                    Text(
+                        pluralStringResource(R.plurals.settings_sittings_count, settings.sittingsAfter.size, settings.sittingsAfter.size),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = p.muted,
+                        modifier = Modifier.padding(top = 8.dp, bottom = 12.dp),
+                    )
+                }
+                CityRow(settings.city, onCity)
+                RemindersRow(settings.reminders, onReminders)
+                if (settings.reminders && !settings.sittings) ReminderTimeRow(settings.reminderMinute, onReminderMinute)
+            }
+
+            BackupPanel(onExport, onImport, lastBackup)
+
+            Panel {
+                SectionLabel(stringResource(R.string.settings_mushaf))
+                Text(
+                    stringResource(
+                        if (mushafStatus == MushafData.Status.Ready) R.string.mushaf_ready else R.string.download_body,
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = p.ink,
+                )
+            }
+
+            Panel {
+                SectionLabel(stringResource(R.string.about_title))
+                Text(stringResource(R.string.about_body), style = MaterialTheme.typography.bodySmall, color = p.muted)
+                Text(
+                    "${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = p.muted,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+                // A word to the maker: the email app opens with the version written in. Nothing
+                // is sent unless the reader sends it.
+                val context = LocalContext.current
+                val subject = stringResource(R.string.feedback_subject, BuildConfig.VERSION_NAME)
+                ActionRow(stringResource(R.string.feedback)) {
+                    val about = "${BuildConfig.VERSION_NAME} · Android ${Build.VERSION.RELEASE} · ${Build.MANUFACTURER} ${Build.MODEL}"
+                    runCatching {
+                        context.startActivity(
+                            Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
+                                .putExtra(Intent.EXTRA_EMAIL, arrayOf(context.getString(R.string.feedback_email)))
+                                .putExtra(Intent.EXTRA_SUBJECT, subject)
+                                .putExtra(Intent.EXTRA_TEXT, "\n\n— $about"),
+                        )
+                    }
+                }
+                ActionRow(stringResource(R.string.licences_title), onLicences)
+            }
+        }
+    }
+}
+
+/**
+ * The sitting reminders. Turning them on asks for the notification permission first (Android
+ * 13+); if it is refused, they stay off and the row says where to allow it.
+ */
+@Composable
+private fun RemindersRow(on: Boolean, onReminders: (Boolean) -> Unit) {
+    val p = LocalPalette.current
+    var refused by remember { mutableStateOf(false) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        refused = !granted
+        onReminders(granted)
+    }
+    val context = LocalContext.current
+    Spacer(Modifier.height(12.dp))
+    ToggleRow(stringResource(R.string.settings_reminders), on) { wanted ->
+        val needsAsking = wanted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        if (needsAsking) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else onReminders(wanted)
+    }
+    Text(
+        stringResource(if (refused) R.string.settings_reminders_refused else R.string.settings_reminders_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = p.muted,
+    )
+
+    // Notifications switched off for Rattil in the phone's settings: the reminders cannot come.
+    var shown by remember { mutableStateOf(dev.rattil.notify.SittingReminders.allowed(context)) }
+    val notices = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        shown = dev.rattil.notify.SittingReminders.allowed(context)
+    }
+    if (on && !shown) {
+        Text(
+            stringResource(R.string.settings_reminders_blocked),
+            style = MaterialTheme.typography.bodySmall,
+            color = p.muted,
+            modifier = Modifier.padding(top = 8.dp).testTag("reminders-blocked"),
+        )
+        ActionRow(stringResource(R.string.settings_reminders_blocked_open)) {
+            runCatching {
+                notices.launch(
+                    Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName),
+                )
+            }
+        }
+    }
+
+    // One UI puts apps it thinks idle to sleep, and their reminders with them. While the
+    // reminders are on and Rattil is still held back, say so and open its page (Battery is
+    // there). Checked again on coming back. No permission: only the phone's own settings.
+    val power = remember { context.getSystemService(PowerManager::class.java) }
+    fun unrestricted() = power?.isIgnoringBatteryOptimizations(context.packageName) == true
+    var free by remember { mutableStateOf(unrestricted()) }
+    val battery = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { free = unrestricted() }
+    if (on && !free) {
+        Text(
+            stringResource(R.string.settings_reminders_battery),
+            style = MaterialTheme.typography.bodySmall,
+            color = p.muted,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        ActionRow(stringResource(R.string.settings_reminders_battery_open)) {
+            runCatching {
+                battery.launch(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
+            }
+        }
+    }
+}
+
+/** Save everything to a file the user keeps, or bring it back from one. */
+@Composable
+private fun BackupPanel(onExport: (Uri, (Boolean) -> Unit) -> Unit, onImport: (Uri, (Boolean) -> Unit) -> Unit, lastBackup: Long?) {
+    val p = LocalPalette.current
+    var message by remember { mutableStateOf<Int?>(null) }
+    var pending by remember { mutableStateOf<Uri?>(null) }
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) onExport(uri) { ok -> message = if (ok) R.string.backup_saved else R.string.backup_failed }
+    }
+    val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> pending = uri }
+
+    Panel {
+        SectionLabel(stringResource(R.string.settings_backup))
+        Text(stringResource(R.string.settings_backup_hint), style = MaterialTheme.typography.bodySmall, color = p.muted)
+        if (lastBackup != null) {
+            val dayFormat = rememberDayFormat()
+            val day = java.time.Instant.ofEpochMilli(lastBackup).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
+            Text(
+                stringResource(R.string.backup_last, dayFormat(day)),
+                style = MaterialTheme.typography.bodySmall,
+                color = p.muted,
+                modifier = Modifier.padding(top = 4.dp).testTag("backup-last"),
+            )
+        }
+        ActionRow(stringResource(R.string.backup_export)) { save.launch(KhatmaFile.name(LocalDate.now())) }
+        ActionRow(stringResource(R.string.backup_import)) { open.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }
+        message?.let {
+            Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = p.accent, modifier = Modifier.padding(top = 8.dp))
+        }
+    }
+
+    pending?.let { uri ->
+        AlertDialog(
+            onDismissRequest = { pending = null },
+            title = { Text(stringResource(R.string.backup_confirm_title)) },
+            text = { Text(stringResource(R.string.backup_confirm_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pending = null
+                    onImport(uri) { ok -> message = if (ok) R.string.backup_restored else R.string.backup_bad }
+                }) { Text(stringResource(R.string.backup_confirm)) }
+            },
+            dismissButton = { TextButton(onClick = { pending = null }) { Text(stringResource(R.string.cancel)) } },
+            containerColor = p.surface,
+            titleContentColor = p.ink,
+            textContentColor = p.ink,
+        )
+    }
+}
+
+/** A row that does something when tapped, with a chevron. */
+@Composable
+private fun ActionRow(label: String, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(onClick = onClick)
+            .padding(top = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = p.ink, modifier = Modifier.weight(1f))
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = p.muted)
+    }
+}
+
+/**
+ * Pictures with a word under each, side by side; with the phone's text made larger (over
+ * 115 %), three to a row, so the words keep whole instead of breaking mid-word.
+ */
+@Composable
+private fun <T> ChoiceRows(items: List<T>, item: @Composable (T, Modifier) -> Unit) {
+    val perRow = if (LocalDensity.current.fontScale > 1.15f) 3 else items.size
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        items.chunked(perRow).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                row.forEach { item(it, Modifier.weight(1f)) }
+                repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LookSwatch(look: Look, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val p = LocalPalette.current
+    val swatch = paletteOf(look)
+    val shape = RoundedCornerShape(if (p.eink) 4.dp else 12.dp)
+    Column(modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(0.8f)
+                .clip(shape)
+                .background(swatch.background)
+                .then(if (look == Look.Auto) Modifier.drawBehind { drawAutoHalf() } else Modifier)
+                .border(if (selected) 2.dp else 1.dp, if (selected) p.accent else p.line, shape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("رتّل", color = if (look == Look.Auto) AutoInk else swatch.ink, style = MaterialTheme.typography.titleLarge)
+        }
+        Text(
+            stringResource(look.label()),
+            style = MaterialTheme.typography.labelSmall,
+            color = if (selected) p.ink else p.muted,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+    }
+}
+
+/** One of the seals, as it will sit on the home screen. On E-Ink, in greys like everything else. */
+@Composable
+private fun IconChoice(icon: AppIcon, framed: Boolean, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val p = LocalPalette.current
+    val shape = RoundedCornerShape(if (p.eink) 4.dp else 12.dp)
+    val name = stringResource(icon.label())
+    Column(
+        modifier
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .testTag("icon-${icon.name.lowercase()}"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .clip(shape)
+                .border(if (selected) 2.dp else 1.dp, if (selected) p.accent else p.line, shape)
+                .padding(5.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                painterResource(icon.preview(framed)),
+                contentDescription = null, // the name is written under it
+                contentScale = if (framed) ContentScale.Crop else ContentScale.Fit,
+                colorFilter = if (p.eink) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) else null,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(if (framed) Modifier.clip(RoundedCornerShape(if (p.eink) 2.dp else 9.dp)) else Modifier),
+            )
+        }
+        Text(
+            name,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (selected) p.ink else p.muted,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+    }
+}
+
+// Auto's swatch: Paper above, Night below, split on the diagonal; the name in a middle grey.
+private val AutoInk = Color(0xFF8A847A)
+
+fun DrawScope.drawAutoHalf() {
+    val night = paletteOf(Look.Night).background
+    drawPath(
+        Path().apply {
+            moveTo(size.width, 0f)
+            lineTo(size.width, size.height)
+            lineTo(0f, size.height)
+            close()
+        },
+        night,
+    )
+}
+
+fun Look.label(): Int = when (this) {
+    Look.Paper -> R.string.look_paper
+    Look.Sepia -> R.string.look_sepia
+    Look.Night -> R.string.look_night
+    Look.Amoled -> R.string.look_amoled
+    Look.EInk -> R.string.look_eink
+    Look.Auto -> R.string.look_auto
+}
+
+/** System / Arabic / English, through AppCompat's per-app language (it restarts the activity). */
+@Composable
+private fun LanguagePicker() {
+    var current by remember { mutableStateOf(AppCompatDelegate.getApplicationLocales().toLanguageTags()) }
+    val options = listOf(
+        "" to stringResource(R.string.lang_system),
+        "ar" to stringResource(R.string.lang_ar),
+        "en" to stringResource(R.string.lang_en),
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { (tag, label) ->
+            OptionChip(
+                label = label,
+                selected = current.substringBefore('-') == tag,
+                onClick = {
+                    current = tag
+                    AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
+                },
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+/** The city prayer times are worked out for; by default the phone's time zone's. */
+@Composable
+private fun CityRow(chosen: String?, onCity: (String?) -> Unit) {
+    val p = LocalPalette.current
+    val arabic = LocalConfiguration.current.locales[0]?.language == "ar"
+    val zone = remember { ZoneId.systemDefault().id }
+    var picking by remember { mutableStateOf(false) }
+    val city = Cities.resolve(chosen, zone)
+    val name = if (arabic) city.ar else city.en
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clickable { picking = true }
+            .padding(vertical = 8.dp),
+    ) {
+        Text(stringResource(R.string.settings_city), style = MaterialTheme.typography.bodyLarge, color = p.ink)
+        Text(
+            if (chosen == null) stringResource(R.string.settings_city_auto, name) else name,
+            style = MaterialTheme.typography.bodyMedium,
+            color = p.accent,
+        )
+    }
+    if (picking) CityPicker(chosen, onCity) { picking = false }
+}
+
+/** The list of cities, the phone's own first; also opened from Home's question. */
+@Composable
+internal fun CityPicker(chosen: String?, onCity: (String?) -> Unit, onDismiss: () -> Unit) {
+    val arabic = LocalConfiguration.current.locales[0]?.language == "ar"
+    val zone = remember { ZoneId.systemDefault().id }
+    val auto = Cities.defaultFor(zone)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_city)) },
+        text = {
+            LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                item {
+                    CityChoice(stringResource(R.string.settings_city_auto, if (arabic) auto.ar else auto.en), chosen == null) {
+                        onCity(null)
+                        onDismiss()
+                    }
+                }
+                items(Cities.all, key = { it.id }) { c ->
+                    CityChoice(if (arabic) c.ar else c.en, c.id == chosen) {
+                        onCity(c.id)
+                        onDismiss()
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
+}
+
+@Composable
+private fun CityChoice(label: String, selected: Boolean, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    Text(
+        label,
+        style = MaterialTheme.typography.bodyLarge,
+        color = if (selected) p.accent else p.ink,
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(vertical = 12.dp),
+    )
+}
+
+@Composable
+private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    val p = LocalPalette.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable { onChange(!checked) }
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = p.ink, modifier = Modifier.weight(1f))
+        Switch(
+            checked = checked,
+            onCheckedChange = onChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = p.background,
+                checkedTrackColor = p.accent,
+                checkedBorderColor = p.accent,
+                uncheckedThumbColor = p.muted,
+                uncheckedTrackColor = p.background,
+                uncheckedBorderColor = p.muted,
+            ),
+        )
+    }
+}
+
+/**
+ * Without sittings, when the one daily reminder comes: after Asr unless a time is chosen.
+ * The phone's own time picker, in its 12 or 24 hour clock.
+ */
+@Composable
+private fun ReminderTimeRow(minute: Int?, onMinute: (Int?) -> Unit) {
+    val p = LocalPalette.current
+    val context = LocalContext.current
+    val time = minute?.let {
+        android.text.format.DateFormat.getTimeFormat(context).format(
+            java.util.Date(java.time.LocalDate.now().atTime(it / 60, it % 60).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()),
+        )
+    }
+    Spacer(Modifier.height(8.dp))
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable {
+                val start = minute ?: (21 * 60)
+                android.app.TimePickerDialog(
+                    context,
+                    { _, h, m -> onMinute(h * 60 + m) },
+                    start / 60,
+                    start % 60,
+                    android.text.format.DateFormat.is24HourFormat(context),
+                ).show()
+            },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.settings_reminder_time), style = MaterialTheme.typography.bodyLarge, color = p.ink, modifier = Modifier.weight(1f))
+        Text(time ?: stringResource(R.string.settings_reminder_after_asr), style = MaterialTheme.typography.bodyMedium, color = p.accent)
+    }
+    if (minute != null) {
+        TextButton(onClick = { onMinute(null) }) {
+            Text(stringResource(R.string.settings_reminder_reset), color = p.muted)
+        }
+    }
+}

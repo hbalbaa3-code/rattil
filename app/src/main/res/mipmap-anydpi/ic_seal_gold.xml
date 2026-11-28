@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The gold seal, photographed on matte black: the icon brings its own background, so it looks
+     the same on every launcher and wallpaper (an empty one is filled differently by each:
+     One UI paints it black). The seal stays inside the safe zone, so no launcher shape cuts the
+     wax. Themed icons and glyph launchers get the word alone. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/seal_plate_gold" />
+    <foreground android:drawable="@mipmap/ic_seal_gold_fg" />
+    <monochrome android:drawable="@mipmap/ic_seal_mono" />
+</adaptive-icon>

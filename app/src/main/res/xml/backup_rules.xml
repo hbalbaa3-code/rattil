@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older: back up the Khatma and settings only, never the Mushaf data
+     (about 160 MB, downloaded again on a new phone). -->
+<full-backup-content>
+    <include domain="file" path="datastore/" />
+</full-backup-content>

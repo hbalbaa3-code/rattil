@@ -1,0 +1,140 @@
+package dev.rattil.ui.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import kotlin.math.cos
+import kotlin.math.sin
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import dev.rattil.model.sunAt
+import dev.rattil.model.SkyPhase
+import dev.rattil.model.skyAt
+import dev.rattil.ui.DayClock
+import dev.rattil.ui.theme.Palette
+
+/**
+ * The home screen's sky: a soft gradient that follows the light outside (dawn after Fajr,
+ * day, dusk towards Maghrib, night after Isha) and melts into the page. On E-Ink, where there
+ * is no colour, a drawn horizon with the sun (or the crescent) along its arc instead.
+ */
+@Composable
+fun Sky(clock: DayClock, palette: Palette, rtl: Boolean, modifier: Modifier = Modifier) {
+    val phase = clock.times.skyAt(clock.minute)
+    if (palette.eink) {
+        val position = remember(clock.times, clock.minute) { clock.times.sunAt(clock.minute) }
+        val top = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
+        Box(modifier.drawBehind { drawInkSky(position, phase, palette, rtl, top) })
+        return
+    }
+    val (top, middle, low) = skyColors(phase, palette.dark)
+    val glow = glowOf(phase, palette.dark)
+    // The sky keeps its colour behind the name and the verse, then melts into the page
+    // behind the card.
+    val gradient = Brush.verticalGradient(
+        0f to top,
+        0.5f to middle,
+        0.78f to low,
+        1f to palette.background,
+    )
+    Box(
+        modifier
+            .background(gradient)
+            .drawBehind { drawGlow(glow, rtl) },
+    )
+}
+
+/** Whether text on the sky should be light (night, or a dark look). */
+fun skyIsDark(phase: SkyPhase, palette: Palette) = !palette.eink && (palette.dark || phase == SkyPhase.Night)
+
+internal class Glow(val x: Float, val y: Float, val radius: Float, val color: Color)
+
+internal fun skyColors(phase: SkyPhase, dark: Boolean): List<Color> = if (dark) {
+    when (phase) {
+        SkyPhase.Dawn -> listOf(Color(0xFF3B3142), Color(0xFF3A3036), Color(0xFF26232A))
+        SkyPhase.Day -> listOf(Color(0xFF1E2C38), Color(0xFF1D252E), Color(0xFF1B1E23))
+        SkyPhase.Dusk -> listOf(Color(0xFF4A2B24), Color(0xFF34231F), Color(0xFF221C1C))
+        SkyPhase.Night -> listOf(Color(0xFF0B1322), Color(0xFF12203A), Color(0xFF1A2233))
+    }
+} else {
+    when (phase) {
+        SkyPhase.Dawn -> listOf(Color(0xFFE9C9A6), Color(0xFFF2DCC2), Color(0xFFF8EBDB))
+        SkyPhase.Day -> listOf(Color(0xFFCBDDE8), Color(0xFFE2EBEE), Color(0xFFF4F1EA))
+        SkyPhase.Dusk -> listOf(Color(0xFFD88B5A), Color(0xFFE8AE7F), Color(0xFFF3D3B2))
+        SkyPhase.Night -> listOf(Color(0xFF1C2742), Color(0xFF2C3753), Color(0xFF465069))
+    }
+}
+
+internal fun glowOf(phase: SkyPhase, dark: Boolean): Glow = when (phase) {
+    SkyPhase.Dawn -> Glow(0.22f, 0.30f, 0.45f, Color(0xFFFFF4DE).copy(alpha = if (dark) 0.25f else 0.9f))
+    SkyPhase.Day -> Glow(0.25f, 0.18f, 0.40f, Color.White.copy(alpha = if (dark) 0.08f else 0.7f))
+    SkyPhase.Dusk -> Glow(0.78f, 0.70f, 0.45f, Color(0xFFFFD3A0).copy(alpha = if (dark) 0.28f else 0.9f))
+    SkyPhase.Night -> Glow(0.20f, 0.24f, 0.16f, Color(0xFFECE8D6).copy(alpha = 0.8f))
+}
+
+/**
+ * The E-Ink sky, in ink only: a hairline horizon and a dotted arc between the name and the
+ * settings button, with a solid sun by day, a half-risen sun at dawn and dusk, and a crescent
+ * by night. It moves along the arc the way the line is read: right to left in Arabic.
+ */
+private fun DrawScope.drawInkSky(position: Float, phase: SkyPhase, palette: Palette, rtl: Boolean, top: Float) {
+    val radius = size.width * 0.13f
+    // A third of the way in from the end edge (the settings side), clear of the name.
+    val cx = if (rtl) size.width * 0.34f else size.width * 0.66f
+    val horizon = top + 112.dp.toPx()
+    val line = 1.dp.toPx()
+
+    drawLine(palette.muted, Offset(cx - radius * 1.25f, horizon), Offset(cx + radius * 1.25f, horizon), strokeWidth = line)
+    drawArc(
+        palette.muted,
+        startAngle = 180f,
+        sweepAngle = 180f,
+        useCenter = false,
+        topLeft = Offset(cx - radius, horizon - radius),
+        size = Size(2 * radius, 2 * radius),
+        style = Stroke(width = line, pathEffect = PathEffect.dashPathEffect(floatArrayOf(line * 1.5f, line * 5f))),
+    )
+    // Angle 0 is the arc's right end, PI its left end.
+    val angle = Math.PI * if (rtl) position.toDouble() else 1.0 - position
+    val body = Offset(cx + radius * cos(angle).toFloat(), horizon - radius * sin(angle).toFloat())
+    val r = 10.dp.toPx()
+    val ink = palette.ink
+    when (phase) {
+        SkyPhase.Day -> drawCircle(ink, r, body)
+        SkyPhase.Dawn, SkyPhase.Dusk -> {
+            drawCircle(palette.background, r, body)
+            drawCircle(ink, r - line, body, style = Stroke(width = 2 * line))
+            // The lower half filled: a sun at the edge of the day.
+            drawArc(ink, 0f, 180f, true, Offset(body.x - r, body.y - r), Size(2 * r, 2 * r))
+        }
+        SkyPhase.Night -> {
+            drawCircle(ink, r, body)
+            drawCircle(palette.background, r * 0.86f, Offset(body.x + r * 0.42f * if (rtl) 1f else -1f, body.y - r * 0.18f))
+        }
+    }
+}
+
+// The glow sits across from the name (positions are fractions of the box, for Arabic;
+// mirrored for English).
+private fun DrawScope.drawGlow(glow: Glow, rtl: Boolean) {
+    val x = if (rtl) glow.x else 1f - glow.x
+    val center = Offset(size.width * x, size.height * glow.y)
+    val radius = size.width * glow.radius
+    drawCircle(
+        Brush.radialGradient(listOf(glow.color, glow.color.copy(alpha = 0f)), center, radius),
+        radius,
+        center,
+    )
+}

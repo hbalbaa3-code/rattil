@@ -1,0 +1,212 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    # Words about the app (README, CLAUDE.md, the store listing) build nothing.
+    paths-ignore: ['**.md', 'store/**', 'LICENSE*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build
+  # Queue pushes instead of cancelling: a cancelled run could stop between build and publish.
+  cancel-in-progress: false
+
+jobs:
+  # What the test bot checks for this push: only what changed (ci/scope.sh). "[full]" in the
+  # commit message, or running this workflow by hand, checks everything.
+  scope:
+    runs-on: ubuntu-latest
+    outputs:
+      bot: ${{ steps.scope.outputs.bot }}
+      journey: ${{ steps.scope.outputs.journey }}
+      areas: ${{ steps.scope.outputs.areas }}
+      smooth: ${{ steps.scope.outputs.smooth }}
+      bundled: ${{ steps.scope.outputs.bundled }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 50
+      - id: scope
+        env:
+          FULL: ${{ (github.event_name != 'push' || contains(github.event.head_commit.message, '[full]')) && '1' || '' }}
+        run: bash ci/scope.sh "${{ github.event.before }}" "${{ github.sha }}"
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      # A newer push is already queued: its run builds, checks and publishes; this one stops.
+      - name: Still the latest push?
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh api "repos/${{ github.repository }}/commits/main" --jq .sha || echo "$GITHUB_SHA")
+          if [ "$latest" != "$GITHUB_SHA" ]; then
+            echo "::notice title=Build::a newer push is on its way; this run stops here"
+            gh run cancel ${{ github.run_id }} -R "${{ github.repository }}"
+            sleep 120
+          fi
+
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Signing key
+        env:
+          KEYSTORE: ${{ secrets.RATTIL_KEYSTORE }}
+          KEY_PASSWORD: ${{ secrets.RATTIL_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/rattil.jks"
+            echo "RATTIL_KEYSTORE_FILE=$RUNNER_TEMP/rattil.jks" >> "$GITHUB_ENV"
+            echo "RATTIL_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo "::notice title=Signing::the key from the repository's secrets"
+          else
+            # Never published unsigned by the owner's key: without it, no update could install.
+            echo "::error title=Signing::the secrets RATTIL_KEYSTORE and RATTIL_KEY_PASSWORD are not set"
+            exit 1
+          fi
+
+      - name: Mushaf for the app bundle
+        run: ci/fill-mushaf-pack.sh
+
+      - name: Build
+        run: |
+          chmod +x gradlew
+          set -o pipefail
+          ./gradlew --no-daemon \
+            :app:testReleaseUnitTest :app:lintRelease :app:assembleRelease :app:bundleRelease \
+            -PbuildNumber=$((${{ github.run_number }} + 100)) 2>&1 | tee build.log
+
+      # Compiler, test and lint errors as one annotation, readable without the raw log.
+      - name: Report build errors
+        if: failure()
+        run: |
+          {
+            grep -E '^e: |error:|What went wrong|Could not|AAPT|FAILED|AssertionError|expected:' build.log | head -80
+            for f in app/build/test-results/*/TEST-*.xml; do
+              [ -f "$f" ] && grep -q '<failure' "$f" && grep -A4 '<failure' "$f" | head -30
+            done
+            for f in app/build/reports/lint-results*.xml; do
+              [ -f "$f" ] && grep -B1 -A3 'severity="Error"\|severity="Fatal"' "$f" | head -60
+            done
+            echo "---- tail ----"
+            tail -25 build.log
+          } > errors.txt || true
+          python3 - <<'PY'
+          text = open("errors.txt").read()[:60000]
+          esc = text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+          print(f"::error title=Build errors::{esc}")
+          PY
+
+      - name: Test summary
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          t = f = e = 0
+          for p in glob.glob("app/build/test-results/**/TEST-*.xml", recursive=True):
+              r = ET.parse(p).getroot()
+              t += int(r.get("tests", 0)); f += int(r.get("failures", 0)); e += int(r.get("errors", 0))
+          print(f"::notice title=Unit tests::{t} run, {f} failed, {e} errors")
+          PY
+
+      # The APK (GitHub) stays small and downloads the Mushaf; the bundle (Play) carries it whole.
+      - name: Check the APK and the Play bundle
+        run: |
+          V=$(grep '^rattil.mushafData=' gradle.properties | cut -d= -f2)
+          APK=app/build/outputs/apk/release/app-release.apk
+          AAB=app/build/outputs/bundle/release/app-release.aab
+          apk=$(stat -c%s "$APK"); aab=$(stat -c%s "$AAB")
+          files=$(unzip -l "$AAB" | grep -c " mushaf/assets/mushaf/v$V/" || true)
+          want=$(python3 -c "import json;print(json.load(open('/tmp/mushaf.json'))['files'])")
+          echo "::notice title=Sizes::APK $((apk/1048576)) MB (downloads the Mushaf); Play bundle $((aab/1048576)) MB with $files Mushaf files in its install-time pack"
+          [ "$apk" -lt 40000000 ] || { echo "::error::the APK carries the Mushaf"; exit 1; }
+          unzip -l "$APK" | grep -q "assets/mushaf/" && { echo "::error::the APK has the Mushaf pack"; exit 1; }
+          [ "$files" -ge "$want" ] || { echo "::error::the bundle's Mushaf pack has $files files, not $want"; exit 1; }
+
+      # Play's rules: native code aligned for 16 KB pages (Android 15+), and no permission
+      # beyond the two Rattil asks for (INTERNET, POST_NOTIFICATIONS) slipping in with a library.
+      - name: Check alignment and permissions
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          if "$BT/zipalign" -c -P 16 4 "$APK"; then align="16 KB aligned"; else echo "::error::the APK is not aligned for 16 KB pages"; exit 1; fi
+          libs=$(unzip -l "$APK" | grep -c '\.so$' || true)
+          perms=$("$BT/aapt2" dump permissions "$APK" | grep -o "name='[^']*'" | cut -d"'" -f2 | sort -u | tr '\n' ' ')
+          echo "::notice title=Permissions::$perms($align, $libs native libraries)"
+          for x in $perms; do
+            case "$x" in
+              android.permission.INTERNET|android.permission.POST_NOTIFICATIONS|android.permission.ACCESS_NETWORK_STATE|android.permission.WAKE_LOCK|android.permission.RECEIVE_BOOT_COMPLETED|android.permission.FOREGROUND_SERVICE|dev.rattil.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION) ;;
+              *) echo "::warning title=Permissions::$x is in the merged manifest" ;;
+            esac
+          done
+
+      # The index bundled in the app must match the Mushaf data the app downloads.
+      - name: Check the bundled Quran index
+        run: |
+          V=$(grep '^rattil.mushafData=' gradle.properties | cut -d= -f2)
+          curl -fsSL "https://github.com/hbalbaa3-code/rattil-data/releases/download/mushaf-v$V/quran-index.json" -o /tmp/index.json
+          cmp /tmp/index.json app/src/main/assets/quran-index.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-apk
+          path: |
+            app/build/outputs/apk/release/app-release.apk
+            app/build/outputs/bundle/release/app-release.aab
+          retention-days: 7
+
+  # The test bot, on a fresh emulator, in parallel with the build. A release waits for it.
+  ui-test:
+    needs: scope
+    if: needs.scope.outputs.bot == 'true'
+    uses: ./.github/workflows/ui-test.yml
+    secrets: inherit
+    with:
+      journey: ${{ needs.scope.outputs.journey == 'true' }}
+      areas: ${{ needs.scope.outputs.areas }}
+      smooth: ${{ needs.scope.outputs.smooth == 'true' }}
+      bundled: ${{ needs.scope.outputs.bundled == 'true' }}
+    permissions:
+      contents: write
+      actions: write
+
+  # Released only when the build (unit tests, lint) and the test bot both pass.
+  publish:
+    needs: [scope, build, ui-test]
+    # The bot may have had nothing to check (no screen touched): then the build decides.
+    if: always() && needs.scope.result == 'success' && needs.build.result == 'success' && (needs.ui-test.result == 'success' || needs.ui-test.result == 'skipped')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-apk
+
+      - name: Publish app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp apk/release/app-release.apk rattil.apk
+          # The bundle is what Google Play takes; the APK is for installing directly.
+          cp bundle/release/app-release.aab rattil.aab
+          n=$((${{ github.run_number }} + 100))
+          gh release create "build-$n" rattil.apk rattil.aab \
+            --title "Rattil 0.1.$n" \
+            --notes "$(git log -1 --pretty=%s)" \
+            --latest

@@ -1,0 +1,309 @@
+# Rattil — working notes
+
+Personal Khatma app ("رتّل — ختمة على مُكث") for the owner's Samsung Galaxy A56. Kotlin +
+Jetpack Compose, Arabic and English. See README.md for features and the project map.
+
+## How changes ship
+
+- No local Android SDK is needed. Every push to `main` runs `.github/workflows/build.yml`:
+  1. **build**: unit tests, lint (errors fail the build), release APK, and a check that the
+     bundled Quran index matches the rattil-data release.
+  2. **ui-test** (`ui-test.yml`, in parallel): the test bot (`app/src/androidTest/.../JourneyTest.kt`)
+     on a fresh emulator: first launch, Mushaf download, a Khatma, reading, every look, Arabic.
+     Screenshots of every step go to the rolling pre-release `ui-shots` (`ui-shots.zip`), pass
+     or fail. Can also be run by hand from Actions.
+  3. **publish**: after **build** and **ui-test** both pass, GitHub Release `build-N` with
+     `rattil.apk` (to install directly) and `rattil.aab` (for Google Play). A failing bot means
+     no release (owner's choice since build 14).
+- The bot runs on Android 15 (API 35, as on the A56), notifications granted up front.
+- GitHub minutes are limited (owner): a push checks only what it changed. `ci/scope.sh` reads
+  the push's files (and the names of changed strings) and decides: the journey (core code,
+  model, data, home, reader, intro, widgets, assets, build files), which tour areas (`intro,
+  home, plan, record, widgets, index, search, reader, settings, notify`; `TourTest` steps carry
+  their area and skip the others), page-turn timing (reader only) and the Play install. Without
+  the journey the tour runs on the Play install (Mushaf inside, nothing to download). A tour
+  part that stops now fails the bot. Pushes touching only `*.md`/`store/` build nothing; a run
+  overtaken by a newer push cancels itself; changes to `ci/` or the workflows, "[full]" in the
+  commit message, or a hand run check everything. The "Bot scope" notice says what ran.
+- After a passing journey the bot measures page turns (`SmoothnessTest`: sixteen volume-key
+  turns with animations on, frame times from the window) and posts them as the "Page turns"
+  notice (`frames.txt` in ui-shots). Emulator, software drawing: compare builds, never gates.
+- The bot also lists anything tappable with no name for TalkBack (`a11y.txt`, the "TalkBack"
+  annotation) on every screenshot, and shoots Home, the plan, Settings and the reader's
+  controls at 130 % and 200 % text (`17*-text*`). Choices are `selectable` (Role.RadioButton),
+  screen titles are headings, and the reader offers next/previous page and the controls as
+  TalkBack actions.
+- The proof: Actions → Test bot → Run workflow with "proof" draws all 604 pages as the reader
+  does (`ProofTest`) and publishes them as the `mushaf-proof` pre-release, to look through.
+- Publishing on Google Play: `store/` (listing texts, Data safety answers, checklist). The
+  privacy policy is `PRIVACY.md` in the public rattil-data repo.
+- Look at the bot's screenshots after any UI change, not only at the test result.
+- This repository is public (free Actions minutes). Its history began clean on 28 Nov 2026; the
+  builds up to 76 live in the private `rattil-private`. Never commit a key, a password or a
+  token here.
+- Signed with the owner's key, which is never in the repository: the Actions secrets
+  `RATTIL_KEYSTORE` (the .jks, base64) and `RATTIL_KEY_PASSWORD`, decoded by the "Signing key"
+  step; without them the build fails rather than publish an APK that cannot update. The owner
+  keeps the file. Updates install over the previous version and keep the Khatma. Never change
+  the key, the `applicationId` (`dev.rattil.app`) or its password.
+- `versionCode` is the Actions run number plus 100 (above the private repo's builds); don't
+  hard-code it. Releases are `build-N` with that number.
+
+## The Mushaf data
+
+The 604 QPC V2 page fonts and page layouts (~110 MB zip, ~160 MB unpacked) are downloaded by
+the app on first use into `files/mushaf/vN` (`data/MushafData.kt`) through Android's
+DownloadManager (goes on with the app closed, no permission), then checked against the
+release's SHA-256 and unpacked all-or-nothing (`data/MushafInstaller.kt`, unit-tested), either
+by `data/MushafDownloadDone` (DOWNLOAD_COMPLETE) or the next time the app opens.
+
+- **Google Play carries it inside the app**: the `:mushaf` module is an install-time asset pack
+  (`com.android.asset-pack`, no Play Core library), filled by `ci/fill-mushaf-pack.sh` from the
+  verified rattil-data zip before `bundleRelease`, never committed. Only `rattil.aab` has it;
+  `rattil.apk` on GitHub stays small and downloads in the app (owner: so updates over GitHub
+  don't fetch the Mushaf each time). `MushafData.bundled` (assets `mushaf/vN/pages/001.json`
+  present) means Ready at once, pages and fonts read from the assets, any downloaded copy
+  deleted. CI checks the APK has no pack and the bundle has every file ("Sizes" notice); the
+  bot installs the bundle's universal APK (bundletool) on a cleared phone and runs
+  `BundledTest` (pages drawn, nothing downloaded; the "Play install" notice; gates).
+- The data is built and published by the separate **public** repo `hbalbaa3-code/rattil-data`
+  (release `mushaf-vN`: `mushaf-vN.zip`, `mushaf-vN.json`, `quran-index.json`). Public because
+  the phone downloads it without a login.
+- `rattil.mushafData` in `gradle.properties` is the version the app downloads. To ship new data:
+  change the pipeline in rattil-data, bump its `VERSION`, let it publish, then bump
+  `rattil.mushafData` here and replace `app/src/main/assets/quran-index.json` with the release's
+  (CI fails if they differ).
+- Fonts are shipped unmodified. Their hint programs blot glyphs at phone sizes, so the page
+  paints use `Paint.HINTING_OFF` (`ui/reader/MushafCanvas.kt`).
+
+## Checking a build from a cloud session
+
+```
+API=https://api.github.com/repos/hbalbaa3-code/rattil
+curl -sS "$API/actions/runs?per_page=1"              # latest run id/status
+curl -sS "$API/actions/runs/<RUN>/jobs"              # job ids (build, ui-test, publish)
+curl -sS "$API/check-runs/<JOB>/annotations"         # errors, test and bot summaries
+curl -sS "$API/releases/tags/ui-shots"               # screenshots asset id
+curl -sSL -H "Accept: application/octet-stream" "$API/releases/assets/<ID>" -o ui-shots.zip
+```
+
+Push, wait for the run, fix any errors, repeat until green. Only report a change as done once
+a release with `rattil.apk` exists for it.
+
+## Conventions
+
+- Planning logic stays pure Kotlin in `model/` with unit tests in `app/src/test`; add a test
+  with any change to it. Page layout math is in `ui/reader/LineLayout.kt`, also tested.
+- New screens or flows get a step in the test bot, with a screenshot.
+- Personality: «على مُكث», steady through the day. Home has a sky that follows the light
+  (`ui/home/Sky.kt`), one strong green card for today, and quiet rows. The app's name is the
+  word «وَرَتِّلِ» drawn from the Mushaf (page 574), and a handful of Quran lines are chosen by the
+  moment (`ui/QuranLines.kt`). Quran text in the UI is ALWAYS glyphs from the Mushaf data
+  (word locations noted in QuranLines), never typed Arabic. Keep the lines few.
+- The day: prayer times (`model/PrayerTimes.kt`, Egyptian angles, pure and tested; from 48° on,
+  the seventh-of-the-night rule for Fajr and Isha) for a city (`model/Cities.kt`, about 120,
+  default from the phone's time zone; no location permission). A chosen city's times and "now"
+  are on its own clock (`Cities.zoneOf`, `dayClockAt`), summer time included; a zone with no city
+  of its own gets the nearest by the clock and Home asks once (`Settings.cityAsked`). These shape the
+  sky and split today's portion into sittings after the prayers the reader picks, one to five
+  (`Settings.sittingPrayers`, `Settings.sittingsOf`, `model/Day.kt`). Used for pacing only,
+  not to call the athan. Reminders follow those prayers; without sittings there is one, at
+  `Settings.reminderMinute` (null: after Asr). Scheduled on the city's clock; one that comes
+  more than 90 minutes late is let go; a reader who is behind hears at most two a day
+  (`Reminders.tooLate`, `mayRemind`).
+- Plans: a finish date, a daily pace (in pages, quarters, hizbs or juz': `PaceUnit`, the
+  Mushaf's average rounded to pages), or Ramadan (`model/Ramadan.kt`, tested): as many Khatmas
+  as the reader picks, one to ten (not one a night, owner's decision after al-Bukhari 5054), the last due on Ramadan's last day by Umm
+  al-Qura; each is a finish-by plan with a `Series`, and sealing one starts the next the
+  following day. A plan that has not begun (`planStart` ahead) is `DayPortion.waiting`: Home
+  shows when it begins, nothing is asked, reading does not count, no reminders.
+- The record (`readingRecord`, tested): each `CompletedKhatma` keeps its days read, longest
+  streak, the days its plan gave it (`plannedDays`) and its day-by-day `log`; the history screen
+  opens with the totals (Khatmas, pages, days read, longest streak), then «قراءتك» (`Stats`,
+  tested) told the same way, numbers only (owner chose it over a dot grid, a calendar and bars:
+  "simplicity"): reading days this month, pages on a reading day, minutes a juz' takes, a figure
+  left out until it is known, then one line «تقرأ غالبًا بعد الفجر». No targets, grades,
+  comparisons or charts. Each Khatma's row tells its story (planned days, days read). Before the first
+  seal, Home's row opens the same screen as «قراءتك».
+- Design: minimal but with character. Amiri (Naskh, `ui/theme/Type.kt`) for the name,
+  headlines, big numbers and surah names; system font for body text and buttons. One
+  ornament only, the hizb star (`ui/StarGeometry.kt`, `ui/Ornament.kt`): juz' ribbon
+  marker, the day's seal, the reader's surah frames. Don't add more ornaments. The wax seal
+  (the icon) appears in the app only where a Khatma is sealed: its letter and the record.
+- Hadith (`model/Hadith.kt`, texts in strings): ONLY from Sahih al-Bukhari and Sahih Muslim
+  (owner's rule); where both have a hadith and its wording differs, al-Bukhari's wording and
+  number (owner's rule). Each with its number, the wording taken from the books themselves
+  (al-Bukhari: Dar Tawq al-Najat after the Sultaniyya; Muslim: the Istanbul edition, Abd
+  al-Baqi's numbers; the OpenITI/Shamela texts of them, never a website's quotation), fully
+  voweled, cited as the scholars do: «عن {narrator} رضي الله عنه/عنها/عنهما، عن النبي صلى الله
+  عليه وسلم قال:» then «the words» then «رواه البخاري (٥٠٢٥)» (`hadith_*_chain`/`_source`,
+  checked by HadithTest, which also pins each matn letter for letter against the books' text;
+  a `dialogue` like 5054 opens «…قال: قال رسول الله ﷺ:» and carries its
+  own quotation marks). Hadith are typed text (they may go in notifications); the Quran is
+  never typed. Each has its place: reminders take turns (`Hadith.rotation`: 5027, Muslim 804,
+  5033, 5020, 6464, 5031, Muslim 817); a reader who is behind hears Muslim 747 at the Fajr
+  reminder and 4937 (the two rewards) at the others; the streak card 6464; the plan screen
+  5054 (not under Ramadan); the record of sealed Khatmas 5025.
+- A hadith, once added, is never removed or swapped out (owner: "a Hadith is a Hadith"). New
+  ones are shown to the owner in full, from the books, before they go in.
+- Ask first: whenever the owner suggests or discusses a change, lay out what will be done and
+  wait for an explicit go before writing code.
+- Milestones (`model/Milestones.kt`, tested): little goals keep a reader going. In the reader,
+  one quiet card per step, the largest if several land together: a sitting, the day's portion
+  (its ayah), each juz' (54:17), a streak of days with the whole portion read (3, then every 7;
+  `Khatma.daysDone`, al-Bukhari 6464). One haptic tick, two for a juz', three for a
+  streak. No confetti: «على مُكث».
+- The sealed letter (`ui/khatma/KhatmaScreens.kt`): finishing a Khatma brings a letter, «بارك
+  الله فيكم يا {name}، لقد منّ الله عليكم بختم كتابه الكريم», from the second Khatma on «وهذه
+  ختمتكم {ordinal}» (`model/Ordinals.kt`, feminine words to thirty), with 38:29; it folds and
+  the seal, in the wax of the chosen icon, is pressed on it with the date (E-Ink: still). The
+  name is optional, only in Settings, kept on the phone (`Settings.readerName`, in backups);
+  each `CompletedKhatma` keeps the name and wax it was sealed with. Dates there carry the Hijri
+  date too (`model/Hijri.kt`, Umm al-Qura from java.time, tested). The record shows sealed
+  letters that open again (`Screen.Letter`). Reminders carry a hadith in their expanded text
+  (`Hadith.forReminder`: the two-rewards one when the reader is behind).
+- App icon: a photographed wax seal with the name «وَرَتِّلِ» engraved (glyphs from page 574,
+  never redrawn), in five waxes: Emerald (default), Oxblood (shown as Carnelian, «عقيق») and Sapphire (gold rubbed into
+  the letters), Gold, Pearl; each with a dark frame (default) or frameless (Settings → App
+  icon: the seals, then "Dark frame behind the seal"). Framed is an adaptive icon on the matte
+  black it was photographed on (`seal_plate_<name>`, `ic_seal_<name>_fg`; themed icons and
+  glyph launchers get the word alone, `ic_seal_mono`): the same on every launcher. Frameless
+  is a plain picture (`ic_seal_<name>_plain`, no adaptive XML): One UI on the owner's A56 and
+  Console draw it straight on the wallpaper, One UI on an S26 Ultra puts it on a white plate,
+  hence not the default (owner: "no other way"). A layer must never share its icon's name, or
+  the icon points at itself and launchers show the Android robot (build 26). Ten
+  `activity-alias`es (`.Icon<Name>` and `.Icon<Name>Plain`, only `.IconEmerald` enabled in the
+  manifest); `Settings.iconAlias` picks one and `AppIcons.apply` switches them in
+  `MainActivity.onStop` (some launchers close the task when its alias is disabled). The
+  stored value `EmeraldPlain` (the "No frame" test of builds 29 to 32) reads as frameless
+  emerald. Made in ComfyUI with FLUX.3 [klein] (credited in Licences); the store icon is
+  `store/icon-512.png` (Play needs a full square: the framed emerald).
+- The reader is the heart of the app: it should feel indulgent, calm and smooth, never like
+  an app screen. Full screen; only the outer strips (22 %) turn pages, a tap in the middle
+  shows the controls over the page (the page never moves: it pads only for the camera
+  cut-out). The page takes the light of the moment (`Palette.inLight`), turns settle without
+  a bounce, a soft shadow marks the seam while turning, the hizb star marks where the sitting
+  ends, and finishing one brings a quiet card with one haptic tick. Nothing is ever laid over
+  the page's words unasked: on the last page the margin says «اقلب الصفحة لإتمام الختمة» and
+  turning on (tap, volume key or a swipe past the end) brings the seal card (`Closing.Seal`). Opening it from Home
+  carries the card's words to their line on the page (`ui/reader/Opening.kt`). E-Ink: none of
+  the motion, still black and white.
+- Wide screens: landscape at 600 dp or more (tablet, open foldable, phone on its side) shows
+  the open Mushaf, two pages per pager item, odd page on the right, a soft fold at the spine
+  (`ReaderBody`, `leaves = 2`); taps and the dimmer belong to the whole spread, turning past a
+  spread reads both pages, and the place survives rotation (`rememberSaveable`). Other screens
+  keep a 640 dp reading width in the middle (`ReadingWidth`; Home's sky stays full width).
+  No verse sharing: Rattil is for the Khatma, not for socialising (owner's decision).
+- Search (`model/QuranSearch.kt`, tested; `ui/search/SearchScreen.kt`): a 🔍 on Home beside ⚙️
+  and in the reader's controls beside the index. What is typed is matched, tashkeel and hamza
+  forms ignored, against Tanzil's Simple Clean text (`assets/search/`, fetched by the
+  `fetch-tanzil` workflow, kept unchanged as its CC BY 3.0 licence asks, credited with
+  tanzil.net in Licences); «٢:٢٥٥» goes straight to the ayah (not advertised), the phrase as typed
+  comes first. The field is the app's own quiet shape, its hint only «كلمات من آية».
+  Results are drawn from the Mushaf glyphs (`assets/ayat.txt`: each ayah's page, line and
+  tokens, `tools/build_ayat_index.py`), never typed; before the download only the references
+  show. A tap opens the page with the ayah washed softly behind its words, then let go
+  (`ReaderScreen` `Mark`, `PagePainter`; E-Ink: still, grey).
+- Reader details: the rub' al-hizb star in the margin where a quarter begins
+  (`ui/reader/QuarterMarks.kt`, the 199 printed signs, generated from the layout data); a
+  night dimmer slid along either edge (`Settings.dim`, not on E-Ink); an optional page-turn
+  sound (`res/raw/page_turn.ogg`, off by default): a real recording, "10 Book Page Flips" by
+  StarNinjas on OpenGameArt, CC0, flip 5. Never a synthesised one (owner tried it: no).
+- Moments: a first-launch introduction (`ui/intro`, once, `Settings.introSeen`); the Khatma's
+  sealed letter and the record of completed Khatmas (`ui/khatma`). Starting a Khatma asks
+  "Where are you now?" (from the start, a juz', a surah or a page) since most people install a
+  Khatma app partway through one; editing the plan offers the same choice (`WherePanel`,
+  applied on save). Home's block under the green card is only the juz' ribbon and
+  one line. Page 574's font ships
+  in `assets/fonts` (unmodified) so the name and its verse are drawn before the download.
+- Counting what was read: a forward turn counts the page(s) turned past (a spread counts two;
+  the pace learns per page). Leaving the reader without turning counts the page on screen if
+  the reader stayed on it long enough (`Pace.pagesStayed`: 20 s, or half their usual page time
+  if longer; never the last page, which is sealed on its turn). Time with the app in the back
+  is not reading time (`MainViewModel.arrive`/`leave`). «قرأتُ وِردي في مصحف ورقي» under the
+  card marks today's portion read in one tap (`Khatma.readOnPaper`), with «تراجع» the same day.
+  The journey bot runs as a slow reader (`secondsPerPage` at its most) so its counts never
+  depend on the emulator's speed.
+- After a Khatma is sealed, the ceremony offers to save a backup file; Settings → Backup shows
+  the last copy's date («آخر نسخة», `lastBackup` in the "session" preferences).
+- Ramadan and Hijri dates may be moved a day either way from Umm al-Qura (`Settings.hijriShift`,
+  chips on the plan screen's Ramadan panel; `Ramadan.of(day, shift)`, `Hijri.of(day, shift)`,
+  `LocalHijriShift`), since Egypt often begins a day apart.
+- Habits (`model/Habits.kt`, tested; owner: improve the experience, not add features): Home's
+  card says what is left of the sitting in this reader's own minutes (`Pace`, learnt from
+  page turns 15 s to 8 min apart, `AppState.secondsPerPage`; also in reminders). Missed days
+  in a finish-by plan are asked about once, under the card (`Gaps`, `Khatma.gapAnswered`):
+  share them over the days left, or add them to the end; after seven days or more, going on at
+  the usual portion comes first. While that question is open, neither the welcome nor the card
+  answers it for the reader (no "shared out" line, no «يشمل ما فاتك»). Not for a Ramadan series. On a day behind (or at Isha) with
+  nothing read, «أو صفحة واحدة الآن» under the button opens the reader for one page
+  (`Screen.Reader.onePage`, `Closing.OnePage`). Back on Home from the reader: «تقبّل الله» and
+  what was read in how long, with what is left (`Arrival.reading`, the welcome's motion
+  without the card rising). Streaks forgive one missed day a week (`GRACE_EVERY`). When the
+  reader reads (`AppState.readingTimes`, two weeks of session starts) can suggest, once a
+  fortnight, the reminder at their time or dropping a sitting they never keep
+  (`Habits.hint`, `hintAnswered`). One question at most under the card, missed days first.
+  The launcher's long-press offers «تابع القراءة» (a dynamic shortcut, published on each
+  start since the icon's alias can change).
+- Coming back (`model/Welcome.kt`, tested; `ui/home/Welcome.kt`): after three hours away or
+  on a new day (`lastSeen` in the "session" preferences, not in backups), Home writes
+  «السلام عليكم يا {name}» into the sky over the tagline and the verse, with one line (today
+  done, back after days with where reading goes on, a streak, what is left), the card rises
+  under it, and after 3.6 s the greeting gives way to the tagline. A tap ends it; E-Ink holds
+  it still for 3 s. Never at the first opening, nor when a widget or reminder opens a page.
+- One clock for the screens (`LocalDayClock`, from `RattilRoot`); the welcome's motion is read
+  only in `graphicsLayer`, so Home is not recomposed every frame. In the reader the screen stays
+  on for ten minutes after the last turn or tap, a held volume key turns one page, and widgets
+  catch up when the reader is left (not on every page). Search draws the first 200 results.
+  TalkBack hears each page's surah and its ayah range (`AyahIndex.range`), never the ayat.
+- After an update, Home says once what is new (`whats_new_*` strings, `WHATS_NEW_ID` in
+  `MainViewModel`: change both with each release worth telling; never after a fresh install).
+  About has «أرسل ملاحظة» (the email app, with the version; `feedback_email`). Settings says when
+  Android has notifications switched off for Rattil, with a way to its settings.
+- CI also checks 16 KB alignment and lists the merged permissions ("Permissions" notice; a
+  warning for any beyond INTERNET, POST_NOTIFICATIONS and WorkManager's own).
+- Screens fade into each other (`RattilRoot`, AnimatedContent), except Home to the reader
+  (carried by Opening) and on E-Ink. The splash keeps the page colour until the state is read,
+  then fades (`MainActivity.calmStart`).
+- Looks: Paper, Sepia, Night, AMOLED, E-Ink, and Auto (`Look.at`: Paper by day, Night from
+  Isha to Fajr). E-Ink's sky is a drawn horizon with the sun or crescent on its arc
+  (`DayTimes.sunAt`).
+- Widgets (`widget/`, Glance): today's card (4×2) and the small sky (2×2, `RingWidget` by its
+  old class name: placed widgets keep working): Home's sky of the moment (`skyColors`,
+  `glowOf`), the sun or crescent on its arc, the next sitting in Amiri and five beads.
+  `WidgetModel.load` works out what Home shows (same
+  `nextShare`, same hero colours); words and pictures are bitmaps (`GlyphRun`, `WidgetArt`),
+  since a widget cannot use the page fonts. `MainViewModel` refreshes them after each change;
+  a tap opens `MainActivity` with `EXTRA_PAGE`. The bot saves their pictures (`08a-widget`). Reading steps in the bot reach Home through the controls (`goHome`).
+- Every colour comes from `LocalPalette` so all five looks work. On E-Ink: black and white
+  only, no ripples, no animated page turns.
+- Words in the UI never explain the obvious or talk down (owner, build 61: «no need for
+  tashkeel» under search treated people as fools). Chips keep each word whole (one line);
+  a row of them wraps (FlowRow) instead of squeezing.
+- Every user-facing string goes in both `values/strings.xml` and `values-ar/strings.xml`
+  (lint fails on a missing translation). Arabic plurals need zero/one/two/few/many/other.
+- Joining parts of a line: `R.string.list_separator` («، » in Arabic, " · " in English), never a
+  typed «·»: beside Arabic-Indic digits it reads as a zero («٤٥ ·» looks like ٤٥٠).
+  «وِرد» always with its kasra. A choice question in Arabic is «أ… أم …؟».
+- Mushaf furniture (surah titles, juz', page numbers on the page) is always Arabic
+  (`ui/Util.kt` `MushafText`).
+- Never format file names, hashes or keys with `String.format`/`%d`/`%x` in the default locale:
+  Arabic turns digits into Arabic-Indic ones.
+- The reader's bottom bar keeps Home on the physical right in both languages (thumb reach),
+  the index just left of it (`openFromIndex` replaces the reader it came from).
+- Permissions: INTERNET (only the Mushaf download) and POST_NOTIFICATIONS (only the opt-in
+  sitting reminders, `notify/SittingReminders.kt`, WorkManager). While reminders are on and
+  the phone still restricts Rattil's battery, Settings says so and opens the app's page (no
+  permission). No new third-party
+  dependencies, permissions or network use without asking the owner.
+- Saved state (`data/AppStore.kt`, `data/StateCodec.kt`, `model/StateRepair.kt`, tested): never
+  silently reset. A file that does not read whole is salvaged field by field (the Khatma and the
+  record first), else yesterday's copy (`rattil.prev.json`) is used; the unreadable file is kept
+  aside (`rattil.json.bad-*`, the last three) and Home says once what happened
+  (`AppStore.Recovery`). Values are clamped (`StateRepair.sanitized`); `AppState.version` for
+  future migrations. A backup with impossible values is refused whole, the current state kept.
+- Backup: Android's auto backup takes only `files/datastore/` (never the Mushaf data:
+  `res/xml/*backup*`); Settings → Backup saves/restores a file (`data/KhatmaFile.kt`, tested).
+  A new field in `AppState` must keep a default, so old backups and stored state still read.
+- Licences and credits (Settings → About → `ui/settings/LicencesScreen.kt`): add any new font,
+  data or sound there.

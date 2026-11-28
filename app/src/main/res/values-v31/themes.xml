@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+: a calm splash in the page colour; MainActivity fades it into Home. -->
+    <style name="Theme.Rattil" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window</item>
+        <item name="android:windowSplashScreenBackground">@color/window</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/window</item>
+    </style>
+</resources>

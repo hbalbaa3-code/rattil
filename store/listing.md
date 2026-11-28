@@ -1,0 +1,111 @@
+# نصوص صفحة المتجر — جاهزة للصق
+
+Play Console → Grow → Store presence → **Main store listing**.
+اللغة الافتراضية: **العربية**. بعدها: Manage translations → Add English.
+(الأعداد بين الأقواس = عدد الحروف، تم عدّها: الحد الأقصى للعنوان ٣٠، وللوصف المختصر ٨٠.)
+
+---
+
+## العربية (الافتراضية)
+
+**اسم التطبيق** (٢٧)
+
+```
+رتّل — Rattil: Quran Khatma
+```
+
+> لو حبيت العنوان العربي الصافي بدل ده: `رتّل — ختمة على مُكث` (٢٠). اخترت عنوانك لأنه اللي كتبته.
+
+**الوصف المختصر** (٧٦)
+
+```
+ختمة هادئة على مدار يومك، بمصحف المدينة كما هو مطبوع. بلا إعلانات ولا تتبّع.
+```
+
+**الوصف الكامل**
+
+```
+رتّل تطبيق لختم القرآن الكريم، صُنع ليكون هادئًا: لا إعلانات، ولا اشتراكات، ولا تبرعات، ولا تتبّع، ولا شيء يشغلك عن القراءة.
+
+اختر كيف تختم: في عدد أيام تحدّده، أو بعدد صفحات كل يوم، أو جزءًا يوميًا. ويسألك رتّل «أين وصلت؟» فتبدأ من حيث أنت: من البداية، أو جزء، أو سورة، أو صفحة. يحفظ رتّل موضعك، وإن فاتك يوم وزّع ما فاتك على الأيام الباقية دون عتاب.
+
+وِردك على مدار اليوم: يُقسَّم وِرد اليوم على خمس جلسات، جلسةٌ بعد كل صلاة، بحسب مواقيت مدينتك (تُحسب على هاتفك دون إذن الموقع)، ونجمة صغيرة في هامش الصفحة تدلّك أين تنتهي جلستك.
+
+مصحف المدينة النبوية كما هو مطبوع: بخطوط مجمع الملك فهد لطباعة المصحف الشريف، صفحةً بصفحة وسطرًا بسطر، بعلامات أرباع الأحزاب في الهامش.
+
+قراءة مريحة للعين: ملء الشاشة، وتقليب الصفحات من طرفيها أو بأزرار الصوت، وصفحة يدفأ لونها مع حلول المساء، وتخفيف للإضاءة ليلًا، ومظاهر ورقية وليلية وسوداء، ومظهر للحبر الإلكتروني (E-Ink). وفي الشاشات العريضة يُفتح المصحف صفحتين متقابلتين.
+
+أهداف صغيرة تعينك على المداومة: بطاقة هادئة عند إتمام الجلسة والجزء والوِرد، بلا ضجيج.
+
+ويضمّ أيضًا: بحثًا عن الآية بما تتذكّره من كلماتها، وتذكيرًا هادئًا بالجلسات (اختياري)، وأداة لشاشتك الرئيسية، ورسالة مختومة عند إتمام كل ختمة وسجلًّا للختمات التامّة، ونسخًا احتياطيًا إلى ملف، والعربية والإنجليزية.
+
+المصحف كاملًا داخل التطبيق، فيعمل رتّل دون إنترنت من أول فتح.
+
+رتّل تطبيق مستقل، وليس تابعًا لمجمع الملك فهد لطباعة المصحف الشريف؛ وخطوط المصحف المستخدمة فيه من إنتاج المجمع.
+```
+
+---
+
+## English
+
+**App name** (27)
+
+```
+رتّل — Rattil: Quran Khatma
+```
+
+**Short description** (73)
+
+```
+A calm Khatma through your day, on the Madinah Mushaf as printed. No ads.
+```
+
+**Full description**
+
+```
+رتّل (Rattil) is a Quran Khatma app made to be calm: no ads, no subscriptions, no donations, no tracking, nothing between you and the page.
+
+Choose how you finish: in a number of days, a number of pages a day, or a juz' a day. Rattil asks "Where are you now?" so you can start from where you actually are: the beginning, a juz', a surah or a page. It keeps your place, and if you miss a day it spreads what was missed over the days left, without guilt.
+
+Your reading, through the day: today's portion is shared into five sittings, one after each prayer, from your city's prayer times (worked out on your phone, no location permission), and a small star in the page's margin shows where your sitting ends.
+
+The Madinah Mushaf as printed: in the King Fahd Complex's own page fonts, page for page and line for line, with the quarter-hizb marks in the margin.
+
+Easy on the eyes: full screen, pages turned at the edges or with the volume keys, a page that warms as the evening comes, a night dimmer, Paper, Sepia, Night and black looks, and a true E-Ink look. On wide screens the Mushaf opens as a two-page spread.
+
+Small goals to keep you going: a quiet card when you finish a sitting, a juz' or the day's portion. No confetti.
+
+Also: search for an ayah by the words you remember, gentle sitting reminders (optional), a home-screen widget, a sealed letter when you finish each Khatma and a record of completed Khatmas, backup to a file, Arabic and English.
+
+The whole Mushaf comes with the app, so Rattil works offline from the first time you open it.
+
+Rattil is an independent app, not affiliated with the King Fahd Complex for the Printing of the Holy Quran; the Mushaf fonts it uses are produced by the Complex.
+```
+
+---
+
+## باقي بيانات الصفحة
+
+| الحقل | القيمة |
+|---|---|
+| App or game | App |
+| Free or paid | **Free** (مش هتقدر تحوّله لمدفوع بعدين) |
+| Category | Books & Reference |
+| Tags | اختر من قائمة Console (الأقرب: Reading / Religion إن وُجدت) |
+| Contact email | بريدك (يظهر للجمهور) |
+| Website | اختياري — ممكن https://github.com/hbalbaa3-code/rattil-data |
+| Privacy policy | https://github.com/hbalbaa3-code/rattil-data/blob/main/PRIVACY.md |
+
+## الصور (في المجلد ده)
+
+| الملف | مكانه في Console |
+|---|---|
+| `icon-512.png` (موجود في الريبو `store/`) | App icon (512×512) |
+| `feature-graphic-ar.png` | Feature graphic — اللغة العربية |
+| `feature-graphic-en.png` | Feature graphic — اللغة الإنجليزية |
+| `screenshots/ar/01..06.png` | Phone screenshots — العربية (1080×1920) |
+| `screenshots/en/01..06.png` | Phone screenshots — الإنجليزية (1080×1920) |
+
+ترتيب اللقطات: وِردك على مدار اليوم ← المصحف ← الخطة ← الأهداف الصغيرة ← المظاهر ← (عربي: الرسالة المختومة / إنجليزي: صفحة الفاتحة).
+
+ملاحظات: اللقطات من بوت الاختبار (build-43) على محاكي؛ الرسالة المختومة فيها الاسم التجريبي «عبد الله» (البوت بيكتبه من build-44).

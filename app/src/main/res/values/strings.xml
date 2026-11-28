@@ -1,0 +1,482 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">رتّل</string>
+    <string name="tagline">Khatma, at your own pace</string>
+    <string name="back">Back</string>
+    <string name="settings">Settings</string>
+    <string name="cancel">Cancel</string>
+    <string name="ok">OK</string>
+
+    <!-- Home -->
+    <string name="start_title">Begin a Khatma</string>
+    <string name="start_body">Pick a finish date or a daily portion. رتّل keeps your place and adjusts the plan when you miss a day.</string>
+    <string name="start_button">Start a Khatma</string>
+    <string name="khatma_done_title">Khatma complete</string>
+    <string name="khatma_done_body">May Allah accept it from you.</string>
+    <string name="today_title">Today\'s portion</string>
+    <string name="today_read">%1$d of %2$d read</string>
+    <string name="today_done">Today\'s portion is done</string>
+    <string name="catch_up">Includes pages from missed days</string>
+    <string name="overdue">The finish date has passed. Set a new one in the plan.</string>
+    <string name="continue_reading">Continue reading</string>
+    <string name="keep_reading">Keep reading</string>
+    <string name="khatma_title">Your Khatma</string>
+    <string name="finish_on">Finishes %1$s</string>
+    <string name="edit_plan">Edit plan</string>
+    <string name="mushaf">Mushaf</string>
+    <string name="page_n">Page %1$d</string>
+    <string name="index">Index</string>
+    <string name="index_sub">Surahs and juz\'</string>
+
+    <plurals name="completed_khatmas">
+        <item quantity="one">%d Khatma completed</item>
+        <item quantity="other">%d Khatmas completed</item>
+    </plurals>
+    <plurals name="pages_a_day">
+        <item quantity="one">%d page a day</item>
+        <item quantity="other">%d pages a day</item>
+    </plurals>
+    <plurals name="days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="unit_days">
+        <item quantity="one">day</item>
+        <item quantity="other">days</item>
+    </plurals>
+    <plurals name="unit_pages_a_day">
+        <item quantity="one">page a day</item>
+        <item quantity="other">pages a day</item>
+    </plurals>
+    <plurals name="pages_in_portion">
+        <item quantity="one">%d page</item>
+        <item quantity="other">%d pages</item>
+    </plurals>
+    <plurals name="verses">
+        <item quantity="one">%d verse</item>
+        <item quantity="other">%d verses</item>
+    </plurals>
+
+    <!-- Plan -->
+    <string name="plan_title">Khatma plan</string>
+    <string name="plan_mode_date">Finish in days</string>
+    <string name="plan_mode_pace">Pages a day</string>
+    <string name="plan_mode_date_hint">Missed days are spread over the days left.</string>
+    <string name="plan_mode_pace_hint">Missed days move the finish date.</string>
+    <string name="plan_pick_date">Or pick a finish date</string>
+    <string name="plan_juz_a_day">1 juz\' a day</string>
+    <string name="plan_start">Start the Khatma</string>
+    <string name="plan_save">Save plan</string>
+    <string name="plan_position_hint">Read on in a paper Mushaf, or want to go back? Pick where you are: today\'s portion is shared out over what is left.</string>
+    <string name="plan_end">Cancel this Khatma</string>
+    <string name="plan_end_title">Cancel this Khatma?</string>
+    <string name="plan_end_body">Your progress in it will be removed. This can\'t be undone.</string>
+    <string name="plan_end_confirm">Cancel the Khatma</string>
+
+    <!-- Index -->
+    <string name="tab_surahs">Surahs</string>
+    <string name="tab_juz">Juz\'</string>
+    <string name="search_surah">Search surahs</string>
+    <string name="juz_n">Juz\' %1$d</string>
+
+    <!-- Settings -->
+    <string name="settings_look">Reading look</string>
+    <string name="look_paper">Paper</string>
+    <string name="look_sepia">Sepia</string>
+    <string name="look_night">Night</string>
+    <string name="look_amoled">AMOLED</string>
+    <string name="look_eink">E-Ink</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_icon">App icon</string>
+    <string name="settings_icon_hint">Your home screen shows the change once you leave رتّل. Without the frame, some phones show the seal straight on your wallpaper; others put it on a white plate.</string>
+    <string name="settings_icon_frame">Dark frame behind the seal</string>
+    <string name="icon_emerald">Emerald</string>
+    <string name="icon_oxblood">Carnelian</string>
+    <string name="icon_sapphire">Sapphire</string>
+    <string name="icon_gold">Gold</string>
+    <string name="icon_pearl">Pearl</string>
+    <string name="lang_system">System</string>
+    <string name="lang_ar" translatable="false">العربية</string>
+    <string name="lang_en" translatable="false">English</string>
+    <string name="settings_reading">Reading</string>
+    <string name="settings_volume_keys">Turn pages with the volume keys</string>
+    <string name="settings_keep_screen_on">Keep the screen on while reading</string>
+    <string name="settings_mushaf">Mushaf pages</string>
+    <string name="about_title">About</string>
+    <string name="about_body">Madinah Mushaf in the King Fahd Glorious Quran Printing Complex fonts (QPC V2). Page layout from Quran.com, through the mushaf-layout dataset. No ads, no tracking; works offline once the Mushaf is downloaded.</string>
+
+
+    <!-- Mushaf download -->
+    <string name="download_title">Download the Mushaf</string>
+    <string name="download_body">The 604 pages are downloaded once (about 110 MB) and kept inside the app. Wi-Fi is best.</string>
+    <string name="download_button">Download</string>
+    <string name="download_progress">%1$d of %2$d MB</string>
+    <string name="download_connecting">Connecting…</string>
+    <string name="download_installing">Preparing the pages…</string>
+    <string name="download_keep_open">You can leave رتّل: the download goes on, and the pages are prepared when it finishes.</string>
+    <string name="download_failed_network">The download stopped. Check the connection and try again.</string>
+    <string name="download_failed_storage">Not enough free space. About 300 MB is needed.</string>
+    <string name="download_failed_corrupt">The download arrived damaged. Try again for a fresh copy.</string>
+    <string name="download_retry">Try again</string>
+    <string name="mushaf_ready">Downloaded, ready to read offline</string>
+    <string name="home">Home</string>
+
+    <!-- The day -->
+    <string name="prayer_fajr">Fajr</string>
+    <string name="prayer_dhuhr">Dhuhr</string>
+    <string name="prayer_asr">Asr</string>
+    <string name="prayer_maghrib">Maghrib</string>
+    <string name="prayer_isha">Isha</string>
+    <string name="sitting_label">%1$s sitting · %2$s</string>
+    <string name="pages_range">Pages %1$d to %2$d</string>
+    <string name="seal_sittings">%1$s · %2$s</string>
+    <string name="quran_ref">%1$s %2$d</string>
+    <string name="settings_day">Times and sittings</string>
+    <string name="settings_sittings">Share the portion into sittings</string>
+    <string name="settings_sittings_hint">Today\'s portion is shared out, each sitting after one of the prayers you choose.</string>
+    <string name="settings_city">City</string>
+    <string name="settings_city_auto">%1$s (from the phone\'s time zone)</string>
+    <plurals name="today_total">
+        <item quantity="one">today %d page</item>
+        <item quantity="other">today %d pages</item>
+    </plurals>
+
+    <!-- Reader -->
+    <string name="complete_khatma">Complete the Khatma</string>
+    <string name="reader_today">%1$d of %2$d today</string>
+    <string name="reader_page_error">This page could not be loaded.</string>
+    <string name="widget_today_name">Today\'s portion</string>
+    <string name="widget_today_desc">Your next sitting, where it begins in the Mushaf, and what is left today</string>
+    <string name="widget_ring_name">Today\'s sky</string>
+    <string name="widget_ring_desc">The sky as it is now, your next sitting, and the day\'s five sittings</string>
+    <string name="widget_count">%1$d / %2$d</string>
+    <string name="look_auto">Auto</string>
+    <string name="look_auto_hint">Paper through the day, Night from Isha until Fajr. The page also warms a little as the evening comes, in every look.</string>
+    <string name="sitting_ends_here">%1$s sitting ends here</string>
+    <string name="portion_ends_here">Today\'s portion ends here</string>
+    <string name="moment_sitting_done">Sitting done · %1$d of %2$d today</string>
+    <string name="moment_next">Next: %1$s sitting · %2$s</string>
+    <string name="moment_continue">Keep reading</string>
+    <string name="reader_look">Look: %1$s</string>
+    <string name="download_notification">رتّل · the Mushaf</string>
+    <string name="completion_title">Your Khatma is complete</string>
+    <string name="completion_dates">%1$s to %2$s</string>
+    <plurals name="completion_days">
+        <item quantity="one">%s day</item>
+        <item quantity="other">%s days</item>
+    </plurals>
+    <plurals name="completion_pages">
+        <item quantity="one">%s page</item>
+        <item quantity="other">%s pages</item>
+    </plurals>
+    <string name="completion_number">Khatma %1$s</string>
+    <string name="completion_next">Begin a new Khatma</string>
+    <string name="history_title">Completed Khatmas</string>
+    <string name="history_sub">Each one, and your own reading</string>
+    <string name="settings_page_sound">Page sound</string>
+    <string name="settings_page_sound_hint">The quiet sound of a real page as each one turns.</string>
+    <string name="settings_dim_hint">To dim the page at night, slide up or down along either edge of it.</string>
+    <string name="intro_line">A Khatma at your own pace, through your day.</string>
+    <string name="intro_begin">Begin</string>
+    <string name="settings_reminders">Sitting reminders</string>
+    <string name="settings_reminders_hint">A quiet reminder after each of your sitting prayers, if its sitting is still unread. Without sittings, one reminder at the time you choose.</string>
+    <string name="settings_reminders_refused">Notifications are not allowed for رتّل. Allow them in the phone\'s settings, then turn this on.</string>
+    <string name="reminder_today">Today\'s portion · %1$s left</string>
+    <string name="reminder_channel">Sitting reminders</string>
+    <string name="reminder_channel_desc">A quiet note after each prayer whose sitting is still unread.</string>
+    <string name="settings_backup">Backup</string>
+    <string name="settings_backup_hint">Your Khatma and settings are saved automatically in your Google account\'s backup. To keep a copy yourself or move it to another phone, save it to a file.</string>
+    <string name="backup_export">Save a copy to a file</string>
+    <string name="backup_import">Restore a copy from a file</string>
+    <string name="backup_saved">Saved.</string>
+    <string name="backup_failed">Could not save the file.</string>
+    <string name="backup_restored">Restored.</string>
+    <string name="backup_bad">This file is not a رتّل backup.</string>
+    <string name="backup_confirm_title">Restore this backup?</string>
+    <string name="backup_confirm_body">It replaces your current Khatma and settings.</string>
+    <string name="backup_confirm">Restore</string>
+    <string name="licences_title">Licences and credits</string>
+    <string name="licence_show">Show the licence</string>
+    <string name="licence_hide">Hide the licence</string>
+    <string name="credit_fonts_title">The Mushaf</string>
+    <string name="credit_fonts_body">The Madinah Mushaf in the QPC V2 page fonts, © King Fahd Glorious Quran Printing Complex, Madinah. Used and passed on free of charge and unmodified, under the Complex\'s end-user licence: never sold or altered.</string>
+    <string name="credit_layout_title">The page layouts</string>
+    <string name="credit_layout_body">Line by line as printed, from Quran.com\'s layout data, through the mushaf-layout dataset by zonetecde (ISC licence).</string>
+    <string name="credit_amiri_title">Amiri</string>
+    <string name="credit_amiri_body">The typeface of the headings and numbers, by the Amiri Project Authors, under the SIL Open Font License 1.1.</string>
+    <string name="credit_sound_title">The page sound</string>
+    <string name="credit_sound_body">“10 Book Page Flips” by StarNinjas on OpenGameArt, released into the public domain (CC0).</string>
+    <string name="credit_icon_title">The app icon</string>
+    <string name="credit_icon_body">The wax seals were made with FLUX.3 [klein] by Black Forest Labs (FLUX Kommunity License). The word engraved in them is the app’s name, drawn from the Mushaf’s own font for page 574.</string>
+    <string name="credit_libraries_title">Software</string>
+    <string name="credit_libraries_body">Kotlin, Jetpack Compose, AndroidX (Glance, WorkManager, DataStore) and kotlinx.serialization, under the Apache License 2.0. Prayer times, which share out the portion and colour the sky, are worked out on the phone, with no internet.</string>
+    <plurals name="a11y_sittings">
+        <item quantity="one">%1$d of %2$d sitting read today</item>
+        <item quantity="other">%1$d of %2$d sittings read today</item>
+    </plurals>
+    <string name="a11y_page">Mushaf page %1$d, %2$s</string>
+
+    <!-- Milestones along the Khatma (the reader's quiet cards). -->
+    <string name="moment_juz_done">Juz\' %1$s is complete</string>
+    <plurals name="moment_juz_left">
+        <item quantity="one">%d juz\' to go</item>
+        <item quantity="other">%d juz\' to go</item>
+    </plurals>
+    <plurals name="moment_streak">
+        <item quantity="one">Your full portion read today</item>
+        <item quantity="other">Your full portion read %d days in a row</item>
+    </plurals>
+
+    <!-- Hadith (Sahih al-Bukhari and Sahih Muslim only), in English. -->
+    <string name="hadith_learn">The best of you are those who learn the Quran and teach it.</string>
+    <string name="hadith_learn_chain">Uthman ibn Affan (may Allah be pleased with him) reported that the Prophet ﷺ said:</string>
+    <string name="hadith_learn_source">Reported by al-Bukhari (5027)</string>
+    <string name="hadith_intercessor">Read the Quran, for on the Day of Resurrection it will come as an intercessor for its companions.</string>
+    <string name="hadith_intercessor_chain">Abu Umamah al-Bahili (may Allah be pleased with him) reported that the Prophet ﷺ said:</string>
+    <string name="hadith_intercessor_source">Reported by Muslim (804)</string>
+    <string name="hadith_two_rewards">The one who reads the Quran and knows it by heart is with the noble, righteous scribes; and the one who reads it, keeping at it though it is hard for him, has two rewards.</string>
+    <string name="hadith_two_rewards_chain">Aisha (may Allah be pleased with her) reported that the Prophet ﷺ said:</string>
+    <string name="hadith_two_rewards_source">Reported by al-Bukhari (4937)</string>
+    <string name="hadith_consistency">Keep to what is right and stay close to it, and know that no one\'s deeds will take him into Paradise, and that the deeds Allah loves most are those kept up the longest, even if they are small.</string>
+    <string name="hadith_consistency_chain">Aisha (may Allah be pleased with her) reported that the Prophet ﷺ said:</string>
+    <string name="hadith_consistency_source">Reported by al-Bukhari (6464)</string>
+    <string name="hadith_missed">Whoever sleeps through his portion, or part of it, and reads it between the Fajr prayer and the Dhuhr prayer, it is written for him as though he had read it in the night.</string>
+    <string name="hadith_missed_chain">Umar ibn al-Khattab (may Allah be pleased with him) reported that the Prophet ﷺ said:</string>
+    <string name="hadith_missed_source">Reported by Muslim (747)</string>
+    <string name="hadith_pace">“Read the Quran in a month.” I said: I have the strength for more; until he said: “Then read it in seven, and do not read it faster than that.”</string>
+    <string name="hadith_pace_chain">Abdullah ibn Amr (may Allah be pleased with him and his father) said: The Messenger of Allah ﷺ said:</string>
+    <string name="hadith_pace_source">Reported by al-Bukhari (5054)</string>
+    <string name="hadith_keep">Keep returning to the Quran, for by the One in whose hand my soul is, it slips away faster than camels from their tethers.</string>
+    <string name="hadith_keep_chain">Abu Musa al-Ash\'ari (may Allah be pleased with him) reported that the Prophet ﷺ said:</string>
+    <string name="hadith_keep_source">Reported by al-Bukhari (5033)</string>
+    <string name="hadith_tethered">The companion of the Quran is like the owner of tethered camels: if he keeps watch over them he holds them, and if he lets them loose they are gone.</string>
+    <string name="hadith_tethered_chain">Abdullah ibn Umar (may Allah be pleased with him and his father) reported that the Prophet ﷺ said:</string>
+    <string name="hadith_tethered_source">Reported by al-Bukhari (5031)</string>
+    <string name="hadith_citron">The one who reads the Quran is like a citron: its taste is good and its scent is good; and the one who does not read the Quran is like a date: its taste is good, and it has no scent…</string>
+    <string name="hadith_citron_chain">Abu Musa al-Ash\'ari (may Allah be pleased with him) reported that the Prophet ﷺ said:</string>
+    <string name="hadith_citron_source">Reported by al-Bukhari (5020)</string>
+    <string name="hadith_two_only">No one is to be envied but two: a man to whom Allah gave the Book and who stands with it through the hours of the night, and a man to whom Allah gave wealth and who gives it in charity through the hours of the night and the day.</string>
+    <string name="hadith_two_only_chain">Abdullah ibn Umar (may Allah be pleased with him and his father) reported that the Prophet ﷺ said:</string>
+    <string name="hadith_two_only_source">Reported by al-Bukhari (5025)</string>
+    <string name="hadith_raised">Allah raises some people by this Book, and brings others low by it.</string>
+    <string name="hadith_raised_chain">Umar ibn al-Khattab (may Allah be pleased with him) reported that the Prophet ﷺ said:</string>
+    <string name="hadith_raised_source">Reported by Muslim (817)</string>
+
+    <!-- The letter that seals a completed Khatma. -->
+    <string name="letter_blessing_named">May Allah bless you, %1$s. Allah has favoured you with completing His Noble Book.</string>
+    <string name="letter_blessing">May Allah bless you. Allah has favoured you with completing His Noble Book.</string>
+    <string name="letter_number">This is your %1$s Khatma.</string>
+    <string name="letter_number_n">This is your Khatma number %1$s.</string>
+    <string name="letter_verse_ref">Sad 38:29</string>
+    <string name="letter_seal">The seal of the Khatma</string>
+    <string name="letter_read">Read the letter</string>
+    <string name="letter_close">Close the letter</string>
+
+    <!-- The reader's name, for the letter. -->
+    <string name="settings_name">Your name</string>
+    <string name="settings_name_placeholder">Optional</string>
+    <string name="settings_name_hint">Written on the letter that seals each Khatma. It is never sent anywhere, and it goes with your Khatma into backups.</string>
+
+    <!-- Starting a Khatma: where the reader is now. -->
+    <string name="plan_where">Where are you now?</string>
+    <string name="plan_where_hint">Already partway through? Pick where you are: the plan counts only what is left.</string>
+    <string name="plan_from_start">From the start</string>
+    <string name="plan_by_juz">Juz\'</string>
+    <string name="plan_by_surah">Surah</string>
+    <string name="plan_by_page">Page</string>
+    <string name="plan_choose_surah">Choose a surah</string>
+    <string name="plan_starts_at">Starting at juz\' %1$s · %2$s · page %3$s</string>
+    <string name="khatma_line">Juz\' %1$s of %2$s · finishes %3$s</string>
+    <!-- The last page: turning past it completes the Khatma. -->
+    <string name="seal_turn">Turn the page to complete the Khatma</string>
+    <string name="seal_title">The end of the Mushaf</string>
+    <string name="seal_body">Complete the Khatma, and its letter is written and sealed.</string>
+    <string name="settings_reminders_battery">Battery saving may delay or stop the reminders. To get them on time, open the app\'s settings, then Battery, and choose Unrestricted.</string>
+    <string name="settings_reminders_battery_open">Open the app\'s settings</string>
+    <string name="widget_sitting">%1$s sitting</string>
+    <string name="plan_continues_at">Going on from juz\' %1$s · %2$s · page %3$s</string>
+    <string name="a11y_next_page">Next page</string>
+    <string name="a11y_previous_page">Previous page</string>
+    <string name="a11y_controls">Show or hide the reading controls</string>
+    <string name="khatma_line_overdue">Juz\' %1$s of %2$s · past the finish date</string>
+    <!-- Coming back to Rattil: Home's greeting after a while away. -->
+    <string name="welcome_hello">Assalamu alaikum</string>
+    <string name="welcome_hello_named">Assalamu alaikum, %1$s</string>
+    <string name="welcome_day_done">Today\'s portion is done. May Allah accept it from you</string>
+    <string name="welcome_back_spread">Welcome back. We go on from page %1$s, and what you missed is shared out over the days left</string>
+    <string name="welcome_back_moves">Welcome back. We go on from page %1$s, and the finish moves back by what you missed</string>
+    <string name="welcome_back_plan">. You can change the plan whenever you like</string>
+    <string name="welcome_streak">Your %1$s day of keeping up, alhamdulillah</string>
+    <string name="welcome_streak_n">Day %1$s of keeping up, alhamdulillah</string>
+    <string name="welcome_left">%1$s · %2$s left today</string>
+    <string name="welcome_left_pages">%1$s of today\'s portion left</string>
+    <plurals name="welcome_sittings">
+        <item quantity="one">%1$s sitting</item>
+        <item quantity="other">%1$s sittings</item>
+    </plurals>
+    <!-- Sittings, the reminder time, Ramadan, pace units and the record. -->
+    <string-array name="sittings_count">
+        <item>One sitting</item>
+        <item>Two sittings</item>
+        <item>Three sittings</item>
+        <item>Four sittings</item>
+        <item>Five sittings</item>
+    </string-array>
+    <string name="settings_sittings_after">After which prayers do you read?</string>
+    <plurals name="settings_sittings_count">
+        <item quantity="one">%d sitting a day</item>
+        <item quantity="other">%d sittings a day</item>
+    </plurals>
+    <string name="settings_reminder_time">Reminder time</string>
+    <string name="settings_reminder_after_asr">After Asr</string>
+    <string name="settings_reminder_reset">Back to after Asr</string>
+    <string name="download_meanwhile">Meanwhile, you can start your Khatma, choose how the page looks, and add your name.</string>
+    <string name="plan_mode_ramadan">Ramadan</string>
+    <string name="plan_mode_ramadan_hint">One Khatma or more in Ramadan, the last by its final day. Each begins the day after the one before is sealed.</string>
+    <plurals name="ramadan_khatmas">
+        <item quantity="one">One Khatma</item>
+        <item quantity="other">%1$s Khatmas</item>
+    </plurals>
+    <plurals name="ramadan_each">
+        <item quantity="one">each in one day</item>
+        <item quantity="other">each in %1$s days</item>
+    </plurals>
+    <string name="ramadan_each_night">a whole Khatma each night</string>
+    <string name="ramadan_span">From %1$s to %2$s</string>
+    <string name="ramadan_span_now">From today to %1$s</string>
+    <string name="ramadan_one">Ramadan Khatma</string>
+    <string name="ramadan_of">Ramadan Khatma %1$s of %2$s</string>
+    <string name="waiting_on">Begins on %1$s, in %2$s, in sha Allah</string>
+    <string name="waiting_tomorrow">Begins tomorrow, %1$s, in sha Allah</string>
+    <string name="waiting_tomorrow_short">Begins tomorrow, in sha Allah</string>
+    <plurals name="waiting_in">
+        <item quantity="one">Begins in %d day</item>
+        <item quantity="other">Begins in %d days</item>
+    </plurals>
+    <string name="welcome_waiting_tomorrow">Your Khatma begins tomorrow, in sha Allah</string>
+    <plurals name="welcome_waiting">
+        <item quantity="one">Your Khatma begins in %1$s day, in sha Allah</item>
+        <item quantity="other">Your Khatma begins in %1$s days, in sha Allah</item>
+    </plurals>
+    <string name="unit_pages">Pages</string>
+    <string name="unit_quarters">Quarters</string>
+    <string name="unit_hizbs">Hizbs</string>
+    <string name="unit_juz">Juz\'</string>
+    <plurals name="unit_quarters_a_day">
+        <item quantity="one">quarter a day</item>
+        <item quantity="other">quarters a day</item>
+    </plurals>
+    <plurals name="unit_hizbs_a_day">
+        <item quantity="one">hizb a day</item>
+        <item quantity="other">hizbs a day</item>
+    </plurals>
+    <plurals name="unit_juz_a_day">
+        <item quantity="one">juz\' a day</item>
+        <item quantity="other">juz\' a day</item>
+    </plurals>
+    <plurals name="quarters_a_day">
+        <item quantity="one">A quarter a day</item>
+        <item quantity="other">%d quarters a day</item>
+    </plurals>
+    <plurals name="hizbs_a_day">
+        <item quantity="one">A hizb a day</item>
+        <item quantity="other">%d hizbs a day</item>
+    </plurals>
+    <plurals name="juz_a_day">
+        <item quantity="one">A juz\' a day</item>
+        <item quantity="other">%d juz\' a day</item>
+    </plurals>
+    <string name="record_khatmas">Khatmas</string>
+    <string name="record_average">Days per Khatma, on average</string>
+    <string name="record_days">Days of reading</string>
+    <string name="record_streak">Longest streak, in days</string>
+    <string name="search_quran">Search the Quran</string>
+    <string name="search_hint">Words of an ayah</string>
+    <string name="search_none">No ayah has all of these words.</string>
+    <string name="search_where">%1$s %2$d · page %3$d</string>
+    <string name="search_needs_mushaf">The ayat are shown in the Mushaf\'s script once it is downloaded.</string>
+    <plurals name="search_found">
+        <item quantity="one">%d ayah</item>
+        <item quantity="other">%d ayat</item>
+    </plurals>
+    <string name="credit_search_title">Search</string>
+    <string name="credit_search_body">Ayah search matches what you type against the Quran text of the Tanzil Project (Simple Clean, tanzil.net), used unchanged under its licence (CC BY 3.0). The ayat found are shown from the Mushaf itself.</string>
+    <string name="one_page_now">Or one page now</string>
+    <string name="one_page_title">A page read today</string>
+    <string name="one_page_body">Go on, or let that be enough for now?</string>
+    <plurals name="minutes_about">
+        <item quantity="one">about a minute</item>
+        <item quantity="other">about %d minutes</item>
+    </plurals>
+    <plurals name="minutes">
+        <item quantity="one">a minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <string name="after_reading">May Allah accept it</string>
+    <string name="after_reading_in">%1$s in %2$s</string>
+    <string name="after_reading_day_done">today\'s portion is done</string>
+    <string name="after_reading_sitting_left">the %1$s sitting is next</string>
+    <string name="after_reading_pages_left">%1$s left today</string>
+    <plurals name="gap_title">
+        <item quantity="one">A day went unread</item>
+        <item quantity="other">%d days went unread</item>
+    </plurals>
+    <string name="gap_body">Share their pages over the days left, or give the Khatma as many more days?</string>
+    <string name="gap_long_title">Welcome back</string>
+    <plurals name="gap_long_body">
+        <item quantity="one">A day without reading. Go on from where you stopped at your usual portion, or share what was missed over the days left?</item>
+        <item quantity="other">%d days without reading. Go on from where you stopped at your usual portion, or share what was missed over the days left?</item>
+    </plurals>
+    <string name="gap_extend">Finish on %1$s</string>
+    <string name="gap_spread">Share them: %1$s</string>
+    <string name="hint_move">You usually read around %1$s. Should the reminder come then?</string>
+    <string name="hint_drop">The sitting after %1$s mostly passes unread. Drop it and share its pages among the others?</string>
+    <string name="hint_yes">Yes</string>
+    <string name="hint_no">No, thanks</string>
+    <string name="recovery_partial">Part of your saved data could not be read. Your Khatma and its letters are kept; some settings went back to how they began.</string>
+    <string name="recovery_yesterday">Your saved data could not be read, so yesterday\'s copy was used. Today\'s reading may need setting again.</string>
+    <string name="recovery_lost">Your saved data could not be read. If you have a backup file, restore it from Settings.</string>
+    <string name="recovery_ok">OK</string>
+    <string name="recovery_restore">Restore from a file</string>
+    <string name="city_guess">Prayer times follow %1$s, the nearest by the clock. Is another city nearer?</string>
+    <string name="city_choose">Choose a city</string>
+    <string name="city_keep">Keep it</string>
+    <string name="welcome_back">Welcome back. We go on from page %1$s</string>
+    <string name="paper_read">I read today\'s portion from a paper Mushaf</string>
+    <string name="paper_undo">Undo</string>
+    <string name="reading_title">Your reading</string>
+    <string name="reading_sub">The days you read, and how</string>
+    <string name="record_pages">Pages</string>
+    <string name="list_separator">" · "</string>
+    <string name="reading_mostly_after">You mostly read after %1$s</string>
+    <string name="completion_backup">Save a copy to a file</string>
+    <string name="backup_last">Last copy saved: %1$s</string>
+    <string name="ramadan_begins">Ramadan begins on %1$s</string>
+    <string name="ramadan_ends">Ramadan ends on %1$s</string>
+    <string name="ramadan_shift_earlier">A day earlier</string>
+    <string name="ramadan_shift_none">Umm al-Qura</string>
+    <string name="ramadan_shift_later">A day later</string>
+    <plurals name="record_planned">
+        <item quantity="one">%1$s day planned</item>
+        <item quantity="other">%1$s days planned</item>
+    </plurals>
+    <plurals name="record_read_on">
+        <item quantity="one">read on %1$s day</item>
+        <item quantity="other">read on %1$s days</item>
+    </plurals>
+    <string name="completion_blessing">May Allah accept it from us and from you</string>
+    <string name="search_first">the first %1$d shown</string>
+    <string name="settings_reminders_blocked">Notifications are off for رتّل in the phone\'s settings, so reminders can\'t arrive.</string>
+    <string name="settings_reminders_blocked_open">Open notification settings</string>
+    <string name="a11y_ayat">ayat %1$d to %2$d</string>
+    <string name="a11y_ayat_across">%1$s %2$d to %3$s %4$d</string>
+    <string name="feedback">Send a note</string>
+    <string name="feedback_subject">رتّل %1$s: a note</string>
+    <string name="feedback_email" translatable="false">h.balbaa3.dev@gmail.com</string>
+    <string name="whats_new_title">What\'s new</string>
+    <string name="whats_new_body">Leaving a page you have read counts it, even without turning.\nRead your portion from a paper Mushaf? One tap under the card.\n«Your reading» in the record: your days, and how you read.\nRamadan may begin a day before or after Umm al-Qura.</string>
+    <string name="plan_end_keep">Keep it</string>
+    <string name="reading_fig_days">Reading days\nthis month</string>
+    <string name="reading_fig_pages">Pages on\na reading day</string>
+    <string name="reading_fig_juz">Minutes\nper juz\'</string>
+</resources>

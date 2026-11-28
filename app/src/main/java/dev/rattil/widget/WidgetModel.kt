@@ -1,0 +1,159 @@
+package dev.rattil.widget
+
+import android.content.Context
+import android.graphics.Bitmap
+import androidx.compose.ui.graphics.toArgb
+import dev.rattil.R
+import dev.rattil.RattilApp
+import dev.rattil.data.MushafData
+import androidx.core.content.res.ResourcesCompat
+import dev.rattil.model.Prayer
+import dev.rattil.model.Sitting
+import dev.rattil.model.skyAt
+import dev.rattil.model.sunAt
+import dev.rattil.model.nextPage
+import dev.rattil.model.nextShare
+import dev.rattil.model.portion
+import dev.rattil.model.prayerAt
+import dev.rattil.model.sittings
+import dev.rattil.ui.GlyphFit
+import dev.rattil.ui.GlyphRun
+import dev.rattil.ui.QuranLines
+import dev.rattil.ui.dayClockAt
+import dev.rattil.ui.nameRes
+import dev.rattil.ui.theme.Hero
+import dev.rattil.ui.theme.paletteOf
+import kotlinx.coroutines.flow.first
+import java.time.LocalDate
+
+/** Everything a widget shows, worked out from the app's state the same way the home screen does. */
+class WidgetModel(
+    val hero: Hero,
+    val kind: Kind,
+    /** Gold line: the sitting, "Today's portion is done", or "Begin a Khatma". */
+    val title: String,
+    /** Beside or under the title: the surah, or a short line. */
+    val subtitle: String,
+    /** "1 of 4 read". */
+    val detail: String,
+    /** "1 / 4", for the small widget. */
+    val count: String,
+    val progress: Float,
+    /** Mushaf words: where the next sitting begins, or the seal's verse. */
+    val words: Bitmap?,
+    val thread: Bitmap?,
+    /** The small widget: the sky of the moment, and its face laid over it. */
+    val skyBack: Bitmap,
+    val skyFront: Bitmap,
+    /** The page a tap opens; null opens the app's home. */
+    val openPage: Int?,
+) {
+    enum class Kind { Start, Reading, Done }
+
+    companion object {
+        private const val WIDTH_DP = 300
+
+        suspend fun load(context: Context): WidgetModel {
+            val container = (context.applicationContext as RattilApp).container
+            val state = container.store.state.first()
+            val res = context.resources
+            val density = res.displayMetrics.density
+            val arabic = res.configuration.locales[0]?.language == "ar"
+            val clock = dayClockAt(state.settings.city)
+            val now = clock.times.prayerAt(clock.minute)
+            val palette = paletteOf(state.settings.look.at(now))
+            val hero = palette.hero
+            val phase = clock.times.skyAt(clock.minute)
+            val sun = clock.times.sunAt(clock.minute)
+            val amiri = runCatching { ResourcesCompat.getFont(context, R.font.amiri_bold) }.getOrNull()
+            val back = WidgetArt.skyBack(palette, phase, arabic, density)
+            fun front(title: String, line: String, sittings: List<Sitting>?, progress: Float) =
+                WidgetArt.skyFront(palette, phase, sun, title, line, sittings, now, progress, amiri, arabic, density)
+
+            val khatma = state.khatma
+                ?: return WidgetModel(
+                    hero, Kind.Start, res.getString(R.string.start_title), res.getString(R.string.tagline),
+                    "", "", 0f, null, null, back,
+                    front(res.getString(R.string.start_title), res.getString(R.string.tagline), null, 0f), null,
+                )
+
+            val day = LocalDate.now().toEpochDay()
+            val portion = khatma.portion(day)
+            val sittings = state.settings.sittingsOf(portion)
+            val ready = container.mushaf.status.value == MushafData.Status.Ready
+            val labels = Prayer.entries.map { res.getString(it.nameRes()) }
+            val thread = sittings?.let { WidgetArt.thread(it, now, labels, hero, density, WIDTH_DP, rtl = arabic) }
+
+            if (portion.waiting) {
+                // A Ramadan Khatma not yet begun: when it begins.
+                val until = (khatma.planStart - day).toInt()
+                val title = if (khatma.series?.total == 1 || khatma.series == null) res.getString(R.string.ramadan_one) else res.getString(R.string.ramadan_of, khatma.series.number.toString(), khatma.series.total.toString())
+                val line = if (until == 1) res.getString(R.string.waiting_tomorrow_short) else res.getQuantityString(R.plurals.waiting_in, until, until)
+                return WidgetModel(
+                    hero, Kind.Start, title, line, "", "", 0f, null, null, back,
+                    front(title, line, null, 0f), khatma.nextPage,
+                )
+            }
+
+            if (portion.done) {
+                val pages = res.getQuantityString(R.plurals.pages_in_portion, portion.goal, portion.goal)
+                val seal = if (ready) runCatching {
+                    GlyphRun(container.mushaf.typeface(QuranLines.seal.page), hero.ink.toArgb())
+                        .bitmap(QuranLines.seal.glyphs, px(WIDTH_DP, density), px(44, density), 28 * density, GlyphFit.Scale)
+                }.getOrNull() else {
+                    null
+                }
+                val subtitle = if (sittings != null) {
+                    res.getString(R.string.seal_sittings, res.getStringArray(R.array.sittings_count)[(sittings.size - 1).coerceIn(0, 4)], pages)
+                } else {
+                    res.getString(R.string.khatma_done_body)
+                }
+                return WidgetModel(
+                    hero, Kind.Done, res.getString(R.string.today_done), subtitle,
+                    "", res.getString(R.string.widget_count, portion.goal, portion.goal), 1f,
+                    seal, thread, back, front(res.getString(R.string.today_done), subtitle, sittings, 1f), khatma.nextPage,
+                )
+            }
+
+            val share = sittings?.nextShare(now)
+            val read = share?.sitting?.read ?: portion.read
+            val goal = share?.sitting?.pages ?: portion.goal
+            val first = share?.sitting?.firstPage ?: portion.firstPage
+            val title = if (share != null) {
+                res.getString(
+                    R.string.sitting_label,
+                    res.getString(share.nameAfter.nameRes()),
+                    res.getQuantityString(R.plurals.pages_in_portion, goal, goal),
+                )
+            } else {
+                res.getString(R.string.today_title)
+            }
+            val surah = container.index.surahOfPage(first).let { if (arabic) it.ar else it.en }
+            val words = if (ready) runCatching {
+                GlyphRun(container.mushaf.typeface(khatma.nextPage), hero.ink.toArgb())
+                    .bitmap(container.mushaf.firstLine(khatma.nextPage), px(WIDTH_DP, density), px(44, density), 26 * density, GlyphFit.Truncate)
+            }.getOrNull() else {
+                null
+            }
+            val detail = res.getString(R.string.today_read, read, goal)
+            val small = if (share != null) {
+                front(
+                    res.getString(R.string.widget_sitting, res.getString(share.nameAfter.nameRes())),
+                    res.getQuantityString(R.plurals.pages_in_portion, goal, goal) + res.getString(R.string.list_separator) + surah,
+                    sittings,
+                    read / goal.toFloat(),
+                )
+            } else {
+                front(res.getString(R.string.today_title), detail, null, read / goal.toFloat())
+            }
+            return WidgetModel(
+                hero, Kind.Reading, title, surah, detail,
+                res.getString(R.string.widget_count, read, goal),
+                read / goal.toFloat(), words, thread, back, small,
+                khatma.nextPage,
+            )
+        }
+
+        private fun px(dp: Int, density: Float) = (dp * density).toInt()
+    }
+}

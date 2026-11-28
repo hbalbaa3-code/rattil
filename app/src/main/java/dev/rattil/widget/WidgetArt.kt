@@ -1,0 +1,258 @@
+package dev.rattil.widget
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.text.TextPaint
+import androidx.compose.ui.graphics.toArgb
+import dev.rattil.model.Prayer
+import dev.rattil.model.Sitting
+import dev.rattil.model.SkyPhase
+import dev.rattil.ui.home.glowOf
+import dev.rattil.ui.home.skyColors
+import dev.rattil.ui.home.skyIsDark
+import dev.rattil.ui.theme.Hero
+import dev.rattil.ui.theme.Palette
+import android.graphics.DashPathEffect
+import android.graphics.LinearGradient
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.RadialGradient
+import android.graphics.Shader
+import android.graphics.Typeface
+import android.text.TextUtils
+import kotlin.math.cos
+import kotlin.math.sin
+
+/**
+ * The widgets' pictures, drawn as images because a widget cannot draw shapes or use custom
+ * fonts itself: the five-sitting thread for today's card, and the small widget's sky.
+ */
+object WidgetArt {
+    /** The day's five sittings: gold when read, a lit ring for now, hollow to come. */
+    fun thread(sittings: List<Sitting>, now: Prayer, labels: List<String>, hero: Hero, density: Float, widthDp: Int, rtl: Boolean): Bitmap {
+        val w = (widthDp * density).toInt()
+        val h = (38 * density).toInt()
+        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val gold = hero.gold.toArgb()
+        val track = hero.track.toArgb()
+        val card = hero.card.toArgb()
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+        val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+        val text = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = 11 * density
+            textAlign = Paint.Align.CENTER
+        }
+        val cy = 10 * density
+        val step = w / sittings.size.toFloat()
+        // In reading order, as on Home: Fajr on the right in Arabic, on the left in English.
+        fun cx(i: Int) = if (rtl) w - step * (i + 0.5f) else step * (i + 0.5f)
+        stroke.color = track
+        stroke.strokeWidth = density
+        canvas.drawLine(cx(sittings.lastIndex), cy, cx(0), cy, stroke)
+        sittings.forEachIndexed { i, s ->
+            val x = cx(i)
+            val current = !s.done && s.prayer == now
+            when {
+                s.done -> {
+                    fill.color = gold
+                    canvas.drawCircle(x, cy, 7 * density, fill)
+                }
+                current -> {
+                    fill.color = card
+                    canvas.drawCircle(x, cy, 9 * density, fill)
+                    stroke.color = gold
+                    stroke.strokeWidth = 2 * density
+                    canvas.drawCircle(x, cy, 8 * density, stroke)
+                    fill.color = gold
+                    canvas.drawCircle(x, cy, 3 * density, fill)
+                }
+                else -> {
+                    fill.color = card
+                    canvas.drawCircle(x, cy, 7 * density, fill)
+                    stroke.color = track
+                    stroke.strokeWidth = 1.5f * density
+                    canvas.drawCircle(x, cy, 6.25f * density, stroke)
+                }
+            }
+            text.color = if (current) gold else hero.muted.toArgb()
+            canvas.drawText(labels[s.prayer.ordinal], x, h - 3 * density, text)
+        }
+        return bitmap
+    }
+
+    /** The colours words take on the sky: light at night or on a dark look, ink by day. */
+    class SkyInk(val ink: Int, val muted: Int, val gold: Int, val line: Int)
+
+    fun skyInk(palette: Palette, phase: SkyPhase): SkyInk = when {
+        palette.eink -> SkyInk(palette.ink.toArgb(), palette.ink.toArgb(), palette.ink.toArgb(), palette.muted.toArgb())
+        skyIsDark(phase, palette) -> SkyInk(0xFFF5EFE0.toInt(), 0xFFC9CCD2.toInt(), 0xFFD9B86C.toInt(), 0x66F5EFE0)
+        else -> SkyInk(0xFF1E1B16.toInt(), 0xFF5E5548.toInt(), 0xFF8C6A33.toInt(), 0x665E5548)
+    }
+
+    /**
+     * The small widget's back: the sky of the moment as Home draws it (its three colours and
+     * its glow), plain paper on E-Ink. Nothing on it can be cut when the launcher crops it.
+     */
+    fun skyBack(palette: Palette, phase: SkyPhase, rtl: Boolean, density: Float): Bitmap {
+        val size = (SKY_DP * density).toInt()
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        if (palette.eink) {
+            canvas.drawColor(palette.background.toArgb())
+            return bitmap
+        }
+        val (top, middle, low) = skyColors(phase, palette.dark)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.shader = LinearGradient(
+            0f, 0f, 0f, size.toFloat(),
+            intArrayOf(top.toArgb(), middle.toArgb(), low.toArgb()), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP,
+        )
+        canvas.drawRect(0f, 0f, size.toFloat(), size.toFloat(), paint)
+        val glow = glowOf(phase, palette.dark)
+        val x = size * if (rtl) glow.x else 1f - glow.x
+        val y = size * glow.y
+        val r = size * glow.radius * 1.4f
+        paint.shader = RadialGradient(x, y, r, glow.color.toArgb(), glow.color.copy(alpha = 0f).toArgb(), Shader.TileMode.CLAMP)
+        canvas.drawCircle(x, y, r, paint)
+        return bitmap
+    }
+
+    /**
+     * The small widget's face, on a clear square laid over the sky: the sun (or the crescent)
+     * on its arc where it is now, the next sitting in Amiri, a short line, and the day's five
+     * sittings as beads (gold when read, a ring for now), or a thin line without sittings.
+     */
+    fun skyFront(
+        palette: Palette,
+        phase: SkyPhase,
+        sun: Float,
+        title: String,
+        line: String,
+        sittings: List<Sitting>?,
+        now: Prayer,
+        progress: Float,
+        amiri: Typeface?,
+        rtl: Boolean,
+        density: Float,
+    ): Bitmap {
+        val size = (SKY_DP * density).toInt()
+        val s = size.toFloat()
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val c = skyInk(palette, phase)
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+        val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+
+        // The arc of the day, a hairline horizon under it, and the sun where it is now.
+        val cx = s / 2f
+        val horizon = s * 0.40f
+        val radius = s * 0.26f
+        stroke.color = c.line
+        stroke.strokeWidth = density
+        canvas.drawLine(cx - radius * 1.3f, horizon, cx + radius * 1.3f, horizon, stroke)
+        stroke.pathEffect = DashPathEffect(floatArrayOf(1.5f * density, 4.5f * density), 0f)
+        canvas.drawArc(RectF(cx - radius, horizon - radius, cx + radius, horizon + radius), 180f, 180f, false, stroke)
+        stroke.pathEffect = null
+        val angle = Math.PI * if (rtl) sun.toDouble() else 1.0 - sun
+        val bx = cx + radius * cos(angle).toFloat()
+        val by = horizon - radius * sin(angle).toFloat()
+        val r = 7.5f * density
+        val body = when {
+            palette.eink -> c.ink
+            phase == SkyPhase.Night -> 0xFFECE8D6.toInt()
+            phase == SkyPhase.Day -> 0xFFFFF6DF.toInt()
+            else -> 0xFFFFD49C.toInt()
+        }
+        when (phase) {
+            SkyPhase.Night -> {
+                fill.color = body
+                canvas.drawCircle(bx, by, r, fill)
+                // The crescent: a disc of the sky's own colour bites into the moon.
+                fill.xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+                canvas.drawCircle(bx + r * 0.42f * if (rtl) 1f else -1f, by - r * 0.18f, r * 0.86f, fill)
+                fill.xfermode = null
+            }
+            else -> {
+                fill.color = body
+                canvas.drawCircle(bx, by, r, fill)
+                if (!palette.eink) {
+                    stroke.color = c.gold
+                    stroke.strokeWidth = 1.2f * density
+                    canvas.drawCircle(bx, by, r, stroke)
+                }
+            }
+        }
+
+        // The words: the title in Amiri, as large as fits, then the line in the system font.
+        val head = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = amiri ?: Typeface.DEFAULT_BOLD
+            color = c.ink
+            textAlign = Paint.Align.CENTER
+            textSize = 21 * density
+        }
+        while (head.measureText(title) > s * 0.9f && head.textSize > 12 * density) head.textSize -= density
+        canvas.drawText(title, cx, s * 0.64f, head)
+        val small = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = c.muted
+            textAlign = Paint.Align.CENTER
+            textSize = 12 * density
+        }
+        if (line.isNotEmpty()) canvas.drawText(TextUtils.ellipsize(line, small, s * 0.9f, TextUtils.TruncateAt.END).toString(), cx, s * 0.76f, small)
+
+        // The day: five beads in reading order, or a line of today's progress.
+        val beadY = s * 0.88f
+        if (sittings != null) {
+            val step = 17 * density
+            val first = cx - step * (sittings.size - 1) / 2f
+            fun bx(i: Int) = if (rtl) s - first - step * i else first + step * i
+            stroke.color = c.line
+            stroke.strokeWidth = density
+            canvas.drawLine(bx(0), beadY, bx(sittings.lastIndex), beadY, stroke)
+            val bead = 4.5f * density
+            sittings.forEachIndexed { i, sitting ->
+                val x = bx(i)
+                when {
+                    sitting.done -> {
+                        fill.color = c.gold
+                        canvas.drawCircle(x, beadY, bead, fill)
+                    }
+                    sitting.prayer == now -> {
+                        fill.xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+                        canvas.drawCircle(x, beadY, bead + 1.5f * density, fill)
+                        fill.xfermode = null
+                        stroke.color = c.gold
+                        stroke.strokeWidth = 1.6f * density
+                        canvas.drawCircle(x, beadY, bead, stroke)
+                        fill.color = c.gold
+                        canvas.drawCircle(x, beadY, bead * 0.4f, fill)
+                    }
+                    else -> {
+                        fill.xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+                        canvas.drawCircle(x, beadY, bead, fill)
+                        fill.xfermode = null
+                        stroke.color = c.line
+                        stroke.strokeWidth = 1.2f * density
+                        canvas.drawCircle(x, beadY, bead - 0.6f * density, stroke)
+                    }
+                }
+            }
+        } else {
+            val half = s * 0.3f
+            stroke.strokeCap = Paint.Cap.ROUND
+            stroke.strokeWidth = 3 * density
+            stroke.color = c.line
+            canvas.drawLine(cx - half, beadY, cx + half, beadY, stroke)
+            val done = 2 * half * progress.coerceIn(0f, 1f)
+            if (done > 0f) {
+                stroke.color = c.gold
+                if (rtl) canvas.drawLine(cx + half - done, beadY, cx + half, beadY, stroke) else canvas.drawLine(cx - half, beadY, cx - half + done, beadY, stroke)
+            }
+        }
+        return bitmap
+    }
+
+    private const val SKY_DP = 160
+}
