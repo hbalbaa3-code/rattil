@@ -12,8 +12,20 @@ enum class SkyPhase { Dawn, Day, Dusk, Night }
 /** The moment of the day a Quran line is chosen for. */
 enum class Moment { Fajr, Day, Dusk, Night }
 
-/** One of the day's five sittings: a share of today's portion after one prayer. */
-data class Sitting(val prayer: Prayer, val firstPage: Int, val lastPage: Int, val read: Int) {
+/** When a sitting is read: after one of the prayers, or at a time of day the reader chose. */
+sealed interface Slot {
+    data class After(val prayer: Prayer) : Slot
+
+    /** [minute] after midnight, on the city's clock. */
+    data class At(val minute: Int) : Slot
+}
+
+/** One of the day's sittings: a share of today's portion, after a prayer or at a set time. */
+data class Sitting(val slot: Slot, val firstPage: Int, val lastPage: Int, val read: Int) {
+    constructor(prayer: Prayer, firstPage: Int, lastPage: Int, read: Int) : this(Slot.After(prayer), firstPage, lastPage, read)
+
+    /** The prayer it follows; null for a sitting at a set time. */
+    val prayer: Prayer? get() = (slot as? Slot.After)?.prayer
     val pages: Int get() = lastPage - firstPage + 1
     val done: Boolean get() = read >= pages
 }
@@ -72,29 +84,52 @@ fun splitIntoSittings(pages: Int, count: Int = 5): IntArray {
  * how much of it is read. Null when the portion is too small to share out (fewer pages than
  * sittings), or while the plan has not begun.
  */
-fun DayPortion.sittings(prayers: List<Prayer> = Prayer.entries): List<Sitting>? {
-    if (waiting || prayers.isEmpty() || goal < prayers.size) return null
-    val shares = splitIntoSittings(goal, prayers.size)
+fun DayPortion.sittings(prayers: List<Prayer> = Prayer.entries): List<Sitting>? =
+    shared(prayers.map { Slot.After(it) })
+
+/** Today's portion as sittings at the times of day the reader chose ([minutes] after midnight). */
+fun DayPortion.sittingsAt(minutes: List<Int>): List<Sitting>? =
+    shared(minutes.distinct().sorted().map { Slot.At(it) })
+
+private fun DayPortion.shared(slots: List<Slot>): List<Sitting>? {
+    if (waiting || slots.isEmpty() || goal < slots.size) return null
+    val shares = splitIntoSittings(goal, slots.size)
     var first = firstPage
     var readLeft = read
-    return prayers.mapIndexed { i, prayer ->
+    return slots.mapIndexed { i, slot ->
         val pages = shares[i]
-        val sitting = Sitting(prayer, first, first + pages - 1, readLeft.coerceIn(0, pages))
+        val sitting = Sitting(slot, first, first + pages - 1, readLeft.coerceIn(0, pages))
         readLeft -= pages
         first += pages
         sitting
     }
 }
 
-/** The share to read next, and the prayer to name it after. */
-data class NextShare(val sitting: Sitting, val nameAfter: Prayer)
+/** The share to read next, and the slot (prayer or time) to name it after. */
+data class NextShare(val sitting: Sitting, val nameAfter: Slot)
+
+/**
+ * The slot of this moment: after prayers, the prayer whose time it is ([now]); at set times,
+ * the latest one already reached by [minute] (null before the first).
+ */
+fun List<Sitting>.slotNow(now: Prayer, minute: Int): Slot? = when (firstOrNull()?.slot) {
+    is Slot.At -> lastOrNull { s -> (s.slot as? Slot.At)?.let { it.minute <= minute } == true }?.slot
+    else -> Slot.After(now)
+}
 
 /**
  * The first unread sitting. When reading has fallen behind the day it is named after the
- * prayer of this moment ("Isha sitting" at night, even if it is the Fajr share), and after
- * its own prayer when reading is ahead.
+ * slot of this moment ("Isha sitting" at night, even if it is the Fajr share; the 9 pm sitting
+ * at night, even if it is the morning's), and after its own slot when reading is ahead.
  */
-fun List<Sitting>.nextShare(now: Prayer): NextShare? {
+fun List<Sitting>.nextShare(now: Prayer, minute: Int = 0): NextShare? {
     val next = firstOrNull { !it.done } ?: return null
-    return NextShare(next, if (next.prayer.ordinal < now.ordinal) now else next.prayer)
+    val name = when (val own = next.slot) {
+        is Slot.After -> Slot.After(if (own.prayer.ordinal < now.ordinal) now else own.prayer)
+        is Slot.At -> (slotNow(now, minute) as? Slot.At)?.takeIf { it.minute > own.minute } ?: own
+    }
+    return NextShare(next, name)
 }
+
+/** Whether the next share is behind the day (named after this moment, not its own slot). */
+val NextShare.behind: Boolean get() = nameAfter != sitting.slot

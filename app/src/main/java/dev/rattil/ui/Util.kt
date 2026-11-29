@@ -95,3 +95,18 @@ fun dev.rattil.model.Prayer.nameRes(): Int = when (this) {
     dev.rattil.model.Prayer.Maghrib -> dev.rattil.R.string.prayer_maghrib
     dev.rattil.model.Prayer.Isha -> dev.rattil.R.string.prayer_isha
 }
+
+/** A sitting's slot as the reader sees it: the prayer's name («العشاء»), or the time («٩:٠٠ م»). */
+@Composable
+fun slotName(slot: dev.rattil.model.Slot): String = when (slot) {
+    is dev.rattil.model.Slot.After -> androidx.compose.ui.res.stringResource(slot.prayer.nameRes())
+    is dev.rattil.model.Slot.At -> rememberMinuteFormat()(slot.minute)
+}
+
+/** [slotName] outside Compose (notifications, widgets). */
+fun slotName(context: android.content.Context, slot: dev.rattil.model.Slot): String = when (slot) {
+    is dev.rattil.model.Slot.After -> context.getString(slot.prayer.nameRes())
+    is dev.rattil.model.Slot.At -> android.text.format.DateFormat.getTimeFormat(context).format(
+        java.util.Date(LocalDate.now().atTime(slot.minute / 60, slot.minute % 60).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()),
+    )
+}

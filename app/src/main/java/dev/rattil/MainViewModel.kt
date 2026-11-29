@@ -1,5 +1,6 @@
 package dev.rattil
 
+import dev.rattil.model.ReadingMode
 import dev.rattil.model.khatma
 import dev.rattil.model.IntroPlan
 import dev.rattil.model.IntroChoice
@@ -410,7 +411,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setKeepScreenOn(on: Boolean) = updateSettings { it.copy(keepScreenOn = on) }
 
-    fun setSittings(on: Boolean) = updateSettings { it.copy(sittings = on) }
+    /** After the prayers, once a day, or at set times. */
+    fun setReadingMode(mode: ReadingMode) = updateSettings { it.withMode(mode) }
+
+    /** The set times (minutes after midnight), one to five. */
+    fun setSittingTimes(times: List<Int>) = updateSettings { s ->
+        val next = times.filter { it in 0 until 24 * 60 }.distinct().sorted().take(Settings.MAX_TIMES)
+        if (next.isEmpty()) s else s.copy(sittingTimes = next)
+    }
 
     /** Turns a sitting after [prayer] on or off; at least one always stays. */
     fun toggleSittingPrayer(prayer: Prayer) = updateSettings { s ->
@@ -450,10 +458,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val month = Ramadan.of(day, s.settings.hijriShift)
                 s.copy(
                     khatma = s.khatma ?: c.plan.khatma(day, c.startPage, month),
-                    settings = s.settings.copy(
+                    settings = s.settings.withMode(c.mode).copy(
                         introSeen = true,
                         readerName = c.name.trim().take(40).ifEmpty { s.settings.readerName },
                         sittingPrayers = c.prayers.distinct().sorted().ifEmpty { s.settings.sittingPrayers },
+                        sittingTimes = if (c.mode == ReadingMode.Times) c.times.distinct().sorted().take(Settings.MAX_TIMES) else s.settings.sittingTimes,
                     ),
                 )
             }
@@ -568,4 +577,4 @@ private const val LAST_BACKUP = "lastBackup"
 private const val WHATS_NEW = "whatsNew"
 
 /** Change with each release whose news should be told (and the whats_new strings with it). */
-private const val WHATS_NEW_ID = "r3"
+private const val WHATS_NEW_ID = "r4"

@@ -84,4 +84,20 @@ class RemindersTest {
         assertFalse(Reminders.mayRemind(2, behind = true))
         assertTrue(Reminders.mayRemind(4, behind = false))
     }
+
+    @Test
+    fun atSetTimes() {
+        val t = DayTimes(fajr = 290, sunrise = 380, dhuhr = 700, asr = 940, maghrib = 1102, isha = 1180)
+        val clock = listOf(21 * 60, 7 * 60)
+        assertEquals(7 * 60, Reminders.nextToday(t, 0, sittings = true, clock = clock))
+        assertEquals(21 * 60, Reminders.nextToday(t, 7 * 60, sittings = true, clock = clock))
+        assertNull(Reminders.nextToday(t, 21 * 60, sittings = true, clock = clock))
+        assertEquals(7 * 60, Reminders.firstTomorrow(t, sittings = true, clock = clock))
+        val portion = DayPortion(firstPage = 1, lastPage = 20, goal = 20, read = 0, finishDay = 0, overdue = false, catchUp = false)
+        val s = portion.sittingsAt(clock)!!
+        assertFalse(Reminders.due(portion, s, Prayer.Fajr, 6 * 60)) // before the first time
+        assertTrue(Reminders.due(portion, s, Prayer.Fajr, 7 * 60))
+        assertFalse(Reminders.due(portion.copy(read = 10), s, Prayer.Asr, 15 * 60))
+        assertTrue(Reminders.due(portion.copy(read = 10), s, Prayer.Isha, 21 * 60))
+    }
 }

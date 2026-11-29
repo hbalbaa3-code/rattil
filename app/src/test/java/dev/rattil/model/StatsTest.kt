@@ -37,6 +37,7 @@ class StatsTest {
         val times = mapOf(today to listOf(5 * 60, 21 * 60), today - 1 to listOf(5 * 60 + 10), today - 2 to listOf(4 * 60 + 50, 6 * 60))
         val v = Stats.of(mapOf(today to 5), today, times, atPrayer, 90f)
         assertEquals(Prayer.Fajr, v.mostlyAfter)
+        assertEquals(5 * 60, v.mostlyAround) // starts 4:50, 5:00, 5:10, 6:00, 21:00: about five
         assertEquals(30, v.juzMinutes) // twenty pages at a minute and a half
     }
 

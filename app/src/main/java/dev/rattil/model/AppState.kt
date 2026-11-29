@@ -62,6 +62,10 @@ enum class AppIcon {
     }
 }
 
+/** How the day's portion is read. */
+@Serializable
+enum class ReadingMode { Prayers, Once, Times }
+
 @Serializable
 data class Settings(
     val look: Look = Look.Paper,
@@ -94,12 +98,44 @@ data class Settings(
     val cityAsked: Boolean = false,
     /** The Hijri month here begins this many days after Umm al-Qura's (-1, 0 or 1; Ramadan.of). */
     val hijriShift: Int = 0,
+    /** With [sittings] on, whether they follow prayers or set times; null (older state): prayers. */
+    val readingMode: ReadingMode? = null,
+    /** At set times: when each sitting is (minutes after midnight, one to five). */
+    val sittingTimes: List<Int> = emptyList(),
 ) {
+    /** How the day's portion is read: after prayers, once a day, or at set times. */
+    val mode: ReadingMode
+        get() = when {
+            !sittings -> ReadingMode.Once
+            readingMode == ReadingMode.Times -> ReadingMode.Times
+            else -> ReadingMode.Prayers
+        }
+
+    /** The set times, sorted and within the day, never none. */
+    val clockTimes: List<Int>
+        get() = sittingTimes.filter { it in 0 until 24 * 60 }.distinct().sorted().take(MAX_TIMES).ifEmpty { DEFAULT_TIMES }
+
+    /** The set times when the day is read by the clock, else null (for Reminders). */
+    val reminderClock: List<Int>? get() = if (mode == ReadingMode.Times) clockTimes else null
+
+    /** These settings read in [next] way; [sittings] kept in step for older code and backups. */
+    fun withMode(next: ReadingMode): Settings = copy(readingMode = next, sittings = next != ReadingMode.Once)
+
     /** The prayers chosen for sittings, never none, in the order of the day. */
     val sittingsAfter: List<Prayer> get() = sittingPrayers.distinct().sorted().ifEmpty { Prayer.entries }
 
     /** Today's [portion] as these settings share it out, or null without sittings. */
-    fun sittingsOf(portion: DayPortion?): List<Sitting>? = if (sittings && portion != null) portion.sittings(sittingsAfter) else null
+    fun sittingsOf(portion: DayPortion?): List<Sitting>? = when {
+        portion == null -> null
+        mode == ReadingMode.Prayers -> portion.sittings(sittingsAfter)
+        mode == ReadingMode.Times -> portion.sittingsAt(clockTimes)
+        else -> null
+    }
+
+    companion object {
+        const val MAX_TIMES = 5
+        val DEFAULT_TIMES = listOf(7 * 60, 14 * 60, 21 * 60)
+    }
 
     /** Whether the icon has its frame, the retired "No frame" test counting as frameless. */
     val iconFramedNow: Boolean get() = iconFramed && !icon.retired

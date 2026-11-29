@@ -1,5 +1,9 @@
 package dev.rattil.ui.settings
 
+import dev.rattil.ui.DaySplit
+import dev.rattil.ui.PrayerChips
+import dev.rattil.ui.ReadingModeChips
+import dev.rattil.model.ReadingMode
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.Image
 import androidx.compose.ui.semantics.Role
@@ -107,7 +111,8 @@ fun SettingsScreen(
     onLook: (Look) -> Unit,
     onVolumeKeys: (Boolean) -> Unit,
     onKeepScreenOn: (Boolean) -> Unit,
-    onSittings: (Boolean) -> Unit,
+    onReadingMode: (ReadingMode) -> Unit,
+    onSittingTimes: (List<Int>) -> Unit,
     onSittingPrayer: (Prayer) -> Unit,
     onReminderMinute: (Int?) -> Unit,
     onCity: (String?) -> Unit,
@@ -227,23 +232,21 @@ fun SettingsScreen(
 
             Panel {
                 SectionLabel(stringResource(R.string.settings_day))
-                ToggleRow(stringResource(R.string.settings_sittings), settings.sittings, onSittings)
-                Text(
-                    stringResource(R.string.settings_sittings_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = p.muted,
-                    modifier = Modifier.padding(bottom = 12.dp),
-                )
-                if (settings.sittings) {
+                // How the day's portion is read: after the prayers, once a day, or at set times.
+                Text(stringResource(R.string.reading_mode_question), style = MaterialTheme.typography.bodyMedium, color = p.ink)
+                Spacer(Modifier.height(8.dp))
+                ReadingModeChips(settings.mode, onReadingMode)
+                Spacer(Modifier.height(12.dp))
+                if (settings.mode == ReadingMode.Times) {
+                    DaySplit(portion = null, sittings = null, times = settings.clockTimes, onTimes = onSittingTimes)
+                    Spacer(Modifier.height(8.dp))
+                }
+                if (settings.mode == ReadingMode.Prayers) {
                     // Which prayers: one to five, in the order of the day.
                     Text(stringResource(R.string.settings_sittings_after), style = MaterialTheme.typography.bodyMedium, color = p.ink)
                     Spacer(Modifier.height(8.dp))
                     // Each name at its own width, whole: a row that runs out of room wraps.
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Prayer.entries.forEach { prayer ->
-                            OptionChip(stringResource(prayer.nameRes()), prayer in settings.sittingsAfter, { onSittingPrayer(prayer) })
-                        }
-                    }
+                    PrayerChips(settings.sittingsAfter, onSittingPrayer)
                     Text(
                         pluralStringResource(R.plurals.settings_sittings_count, settings.sittingsAfter.size, settings.sittingsAfter.size),
                         style = MaterialTheme.typography.bodySmall,
@@ -253,7 +256,7 @@ fun SettingsScreen(
                 }
                 CityRow(settings.city, onCity)
                 RemindersRow(settings.reminders, onReminders)
-                if (settings.reminders && !settings.sittings) ReminderTimeRow(settings.reminderMinute, onReminderMinute)
+                if (settings.reminders && settings.mode == ReadingMode.Once) ReminderTimeRow(settings.reminderMinute, onReminderMinute)
             }
 
             BackupPanel(onExport, onImport, lastBackup)

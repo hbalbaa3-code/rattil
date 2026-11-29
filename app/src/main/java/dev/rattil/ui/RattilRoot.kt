@@ -191,7 +191,8 @@ fun RattilRoot(vm: MainViewModel) {
                             onLook = vm::setLook,
                             onVolumeKeys = vm::setVolumeKeys,
                             onKeepScreenOn = vm::setKeepScreenOn,
-                            onSittings = vm::setSittings,
+                            onReadingMode = vm::setReadingMode,
+                            onSittingTimes = vm::setSittingTimes,
                             onSittingPrayer = vm::toggleSittingPrayer,
                             onReminderMinute = vm::setReminderMinute,
                             onCity = vm::setCity,
@@ -223,6 +224,7 @@ fun RattilRoot(vm: MainViewModel) {
                                 Stats.of(Stats.allDays(state.khatma, state.completed), day, state.readingTimes, { clock.times.prayerAt(it) }, state.secondsPerPage)
                             },
                             icon = state.settings.icon,
+                            byClock = state.settings.mode == dev.rattil.model.ReadingMode.Times,
                             onOpen = { vm.open(Screen.Letter(it)) },
                             onBack = vm::back,
                         )

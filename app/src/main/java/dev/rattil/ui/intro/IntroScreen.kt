@@ -2,6 +2,17 @@
 
 package dev.rattil.ui.intro
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.border
+import dev.rattil.ui.DaySplit
+import dev.rattil.ui.PrayerChips
+import dev.rattil.ui.ReadingModeChips
+import dev.rattil.model.sittingsAt
+import dev.rattil.model.Settings
+import dev.rattil.model.ReadingMode
+import androidx.core.os.LocaleListCompat
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
@@ -106,7 +117,7 @@ import dev.rattil.ui.theme.Naskh
 import kotlinx.coroutines.delay
 
 /** The frames, in order. */
-private enum class Frame { Dawn, Name, Where, Finish, Day, Letter }
+private enum class Frame { Language, Dawn, Name, Where, Finish, Day, Letter }
 
 /** The answers to "When would you like to finish?". */
 private enum class Finish { Month, Date, Pages, Ramadan }
@@ -131,7 +142,7 @@ fun IntroScreen(
     onFinish: (IntroChoice?) -> Unit,
 ) {
     val p = LocalPalette.current
-    var frame by rememberSaveable { mutableStateOf(Frame.Dawn) }
+    var frame by rememberSaveable { mutableStateOf(Frame.Language) }
     var name by rememberSaveable { mutableStateOf("") }
     var startPage by rememberSaveable { mutableIntStateOf(1) }
     var finish by rememberSaveable { mutableStateOf(Finish.Month) }
@@ -139,6 +150,17 @@ fun IntroScreen(
     var pace by rememberSaveable { mutableIntStateOf(IntroPlan.DEFAULT_PACE) }
     // The prayers read after, as a bit per prayer: all five to begin with.
     var prayerBits by rememberSaveable { mutableIntStateOf((1 shl Prayer.entries.size) - 1) }
+    var mode by rememberSaveable { mutableStateOf(ReadingMode.Prayers) }
+    // The set times, kept as text so they survive the language switch (the activity restarts).
+    var timesText by rememberSaveable { mutableStateOf(Settings.DEFAULT_TIMES.joinToString(",")) }
+    val times = timesText.split(',').mapNotNull { it.toIntOrNull() }.ifEmpty { Settings.DEFAULT_TIMES }
+    // A phone in neither language: Arabic, the app's own, until the reader says otherwise.
+    LaunchedEffect(Unit) {
+        val phone = android.content.res.Resources.getSystem().configuration.locales[0]?.language
+        if (AppCompatDelegate.getApplicationLocales().isEmpty && phone != "ar" && phone != "en") {
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("ar"))
+        }
+    }
     val status by mushaf.status.collectAsState()
     val ready = status == MushafData.Status.Ready
     LaunchedEffect(Unit) { onDownload() }
@@ -162,12 +184,12 @@ fun IntroScreen(
     val prayers = Prayer.entries.filter { prayerBits and (1 shl it.ordinal) != 0 }
     val planned = remember(plan, startPage, day, month) { plan.khatma(day, startPage, month) }
     val shown = name.trim()
-    val choice = IntroChoice(shown, startPage, plan, prayers)
+    val choice = IntroChoice(shown, startPage, plan, prayers, mode, times)
 
     val frames = Frame.entries
     val last = frame == frames.last()
     fun next() { frame = frames[(frame.ordinal + 1).coerceAtMost(frames.size - 1)] }
-    BackHandler(enabled = frame != Frame.Dawn) { frame = frames[frame.ordinal - 1] }
+    BackHandler(enabled = frame != frames.first()) { frame = frames[frame.ordinal - 1] }
 
     val grain = if (p.grain) rememberGrain() else null
     Column(
@@ -224,9 +246,10 @@ fun IntroScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = if (f == Frame.Dawn || f == Frame.Name) Arrangement.Center else Arrangement.Top,
+                verticalArrangement = if (f == Frame.Language || f == Frame.Dawn || f == Frame.Name) Arrangement.Center else Arrangement.Top,
             ) {
                 when (f) {
+                    Frame.Language -> LanguageFrame(mushaf)
                     Frame.Dawn -> Dawn(mushaf)
                     Frame.Name -> NameFrame(name, { name = it.take(40) }, onDone = ::next)
                     Frame.Where -> {
@@ -247,12 +270,16 @@ fun IntroScreen(
                         onPace = { pace = it },
                     )
                     Frame.Day -> DayFrame(
+                        mode = mode,
+                        onMode = { mode = it },
                         prayers = prayers,
                         onToggle = { prayer ->
                             val bit = 1 shl prayer.ordinal
                             val next = prayerBits xor bit
                             if (next != 0) prayerBits = next
                         },
+                        times = times,
+                        onTimes = { list -> timesText = list.joinToString(",") },
                         portion = planned.portion(day),
                     )
                     Frame.Letter -> {
@@ -281,7 +308,7 @@ fun IntroScreen(
                 )
             } else {
                 PrimaryButton(
-                    stringResource(if (frame == Frame.Dawn) R.string.intro_continue else R.string.intro_next),
+                    stringResource(if (frame == Frame.Language || frame == Frame.Dawn) R.string.intro_continue else R.string.intro_next),
                     onClick = {
                         keyboard?.hide()
                         next()
@@ -500,40 +527,81 @@ private fun FinishFrame(
     }
 }
 
-/** «بعد أي صلاة تقرأ؟»: the five prayers, and today's portion shared out as they are chosen. */
+/**
+ * «كيف تقرأ وِردك؟»: after the prayers (which ones), once a day, or at times of the reader's own,
+ * with today's portion shared out as they choose.
+ */
 @Composable
-private fun DayFrame(prayers: List<Prayer>, onToggle: (Prayer) -> Unit, portion: dev.rattil.model.DayPortion) {
+private fun DayFrame(
+    mode: ReadingMode,
+    onMode: (ReadingMode) -> Unit,
+    prayers: List<Prayer>,
+    onToggle: (Prayer) -> Unit,
+    times: List<Int>,
+    onTimes: (List<Int>) -> Unit,
+    portion: dev.rattil.model.DayPortion,
+) {
+    Question(stringResource(R.string.reading_mode_question))
+    ReadingModeChips(mode, onMode, centered = true)
+    Spacer(Modifier.height(20.dp))
+    when (mode) {
+        ReadingMode.Prayers -> {
+            PrayerChips(prayers, onToggle, centered = true)
+            Spacer(Modifier.height(24.dp))
+            DaySplit(portion, portion.sittings(prayers))
+        }
+        ReadingMode.Times -> DaySplit(portion, portion.sittingsAt(times), times, onTimes)
+        ReadingMode.Once -> DaySplit(portion, null)
+    }
+}
+
+/**
+ * The very first frame: the name, and the language to go on in. Arabic is offered first and
+ * taken unless the phone itself speaks English; a choice switches everything at once.
+ */
+@Composable
+private fun LanguageFrame(mushaf: MushafData) {
     val p = LocalPalette.current
-    Question(stringResource(R.string.intro_day))
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Prayer.entries.forEach { prayer ->
-            OptionChip(stringResource(prayer.nameRes()), prayer in prayers, { onToggle(prayer) })
+    val arabic = isArabicUi()
+    MushafGlyphs(
+        mushaf = mushaf,
+        page = QuranLines.wordmark.page,
+        glyphs = QuranLines.wordmark.glyphs,
+        color = p.ink,
+        textSize = 96.dp,
+        modifier = Modifier.fillMaxWidth().height(140.dp),
+    )
+    Spacer(Modifier.height(48.dp))
+    Column(Modifier.widthIn(max = 320.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LanguageChoice("العربية", selected = arabic, tag = "intro-lang-ar") {
+            if (!arabic) AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("ar"))
+        }
+        LanguageChoice("English", selected = !arabic, tag = "intro-lang-en") {
+            if (arabic) AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("en"))
         }
     }
-    Spacer(Modifier.height(28.dp))
-    val sittings = portion.sittings(prayers)
-    Column(Modifier.widthIn(max = 320.dp).fillMaxWidth().testTag("intro-split")) {
-        if (sittings == null) {
-            Text(
-                pluralStringResource(R.plurals.pages_in_portion, portion.goal, portion.goal),
-                style = MaterialTheme.typography.titleMedium,
-                color = p.ink,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        } else {
-            sittings.forEachIndexed { i, s ->
-                if (i > 0) HorizontalDivider(color = p.line)
-                Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(s.prayer.nameRes()), style = MaterialTheme.typography.titleMedium.copy(fontFamily = Naskh), color = p.ink)
-                    Spacer(Modifier.weight(1f))
-                    Text(pluralStringResource(R.plurals.pages_in_portion, s.pages, s.pages), style = MaterialTheme.typography.bodyMedium, color = p.muted)
-                }
-            }
-        }
+}
+
+/** One language, written in itself, as a large choice. */
+@Composable
+private fun LanguageChoice(label: String, selected: Boolean, tag: String, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(if (p.eink) 4.dp else 16.dp)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .clip(shape)
+            .background(if (selected) p.accent.copy(alpha = if (p.eink) 1f else 0.12f) else androidx.compose.ui.graphics.Color.Transparent)
+            .border(if (selected) 2.dp else 1.dp, if (selected) p.accent else p.line, shape)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .testTag(tag),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.titleLarge.copy(fontFamily = Naskh),
+            color = if (selected && p.eink) p.background else p.ink,
+        )
     }
 }

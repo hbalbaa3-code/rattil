@@ -10,6 +10,9 @@ data class IntroChoice(
     val startPage: Int,
     val plan: IntroPlan,
     val prayers: List<Prayer>,
+    /** How the day is read: after [prayers], once a day, or at [times]. */
+    val mode: ReadingMode = ReadingMode.Prayers,
+    val times: List<Int> = Settings.DEFAULT_TIMES,
 )
 
 /** How the reader wants to finish, as the intro asks it. */

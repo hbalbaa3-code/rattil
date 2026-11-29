@@ -24,6 +24,8 @@ object Stats {
         val juzMinutes: Int?,
         /** The prayer after which most sittings begin, or null when there are too few. */
         val mostlyAfter: Prayer?,
+        /** Around when most sittings begin (minutes after midnight, to the half hour), or null. */
+        val mostlyAround: Int? = null,
     ) {
         val empty: Boolean get() = daysThisMonth == 0 && usualPages == null
     }
@@ -53,6 +55,8 @@ object Stats {
             .takeIf { it.values.sum() >= MIN_SESSIONS }
             ?.maxByOrNull { it.value }?.key
         val juz = secondsPerPage?.let { (20 * it / 60f).roundToInt().coerceAtLeast(1) }
-        return View(thisMonth, usual, juz, after)
+        val starts = readingTimes.values.flatten().sorted()
+        val around = starts.takeIf { it.size >= MIN_SESSIONS }?.let { ((it[it.size / 2] + 15) / 30 * 30) % (24 * 60) }
+        return View(thisMonth, usual, juz, after, around)
     }
 }

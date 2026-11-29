@@ -1,5 +1,7 @@
 package dev.rattil.ui.home
 
+import dev.rattil.ui.slotName
+import dev.rattil.ui.LocalDayClock
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -41,7 +43,7 @@ fun readingWords(state: AppState, day: Long, note: ReadingNote, now: dev.rattil.
     val left = when {
         portion == null || portion.waiting -> null
         portion.done -> stringResource(R.string.after_reading_day_done)
-        sittings != null -> sittings.nextShare(now)?.let { stringResource(R.string.after_reading_sitting_left, stringResource(it.nameAfter.nameRes())) }
+        sittings != null -> sittings.nextShare(now, LocalDayClock.current?.minute ?: 0)?.let { stringResource(R.string.after_reading_sitting_left, slotName(it.nameAfter)) }
         else -> stringResource(R.string.after_reading_pages_left, pluralStringResource(R.plurals.pages_in_portion, portion.goal - portion.read, portion.goal - portion.read))
     }
     return stringResource(R.string.after_reading) to (if (left != null) read + stringResource(R.string.list_separator) + left else read)

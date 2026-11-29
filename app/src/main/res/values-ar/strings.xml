@@ -158,8 +158,6 @@
     <string name="seal_sittings">%1$s، %2$s</string>
     <string name="quran_ref">%1$s %2$d</string>
     <string name="settings_day">المواقيت والجلسات</string>
-    <string name="settings_sittings">تقسيم الوِرد على جلسات</string>
-    <string name="settings_sittings_hint">يُقسَّم وِرد اليوم على جلسات، كلٌّ منها بعد صلاة من الصلوات التي تختارها.</string>
     <string name="settings_city">المدينة</string>
     <string name="settings_city_auto">%1$s (حسب توقيت الهاتف)</string>
     <plurals name="today_total">
@@ -216,6 +214,13 @@
     <string name="settings_dim_hint">لخفض إضاءة الصفحة ليلًا، اسحب إصبعك لأعلى أو لأسفل على أحد جانبيها.</string>
     <string name="intro_line">ختمة على مُكث، على مدار يومك.</string>
     <string name="intro_begin">ابدأ</string>
+    <string name="mode_prayers">بعد الصلوات</string>
+    <string name="mode_once">مرة واحدة في اليوم</string>
+    <string name="mode_times">في أوقات أختارها</string>
+    <string name="reading_mode_question">كيف تقرأ وِردك؟</string>
+    <string name="times_add">وقت آخر</string>
+    <string name="times_remove">احذف %1$s</string>
+    <string name="reading_mostly_around">تقرأ غالبًا نحو %1$s</string>
     <string name="intro_what">يقسم ختمتك على صلوات يومك، وتقرأ في المصحف نفسه صفحةً صفحة.</string>
     <string name="intro_continue">متابعة</string>
     <string name="intro_skip">تخطَّ</string>
@@ -241,7 +246,6 @@
         <item quantity="many">%1$s صفحة كل يوم</item>
         <item quantity="other">%1$s صفحة كل يوم</item>
     </plurals>
-    <string name="intro_day">بعد أي صلاة تقرأ؟</string>
     <string name="intro_letter">وفي آخرها، رسالة مختومة</string>
     <string name="intro_letter_named">وفي آخرها، رسالة باسمك</string>
     <string name="intro_free">بلا حساب ولا إعلانات. كل شيء على هاتفك.</string>
@@ -628,7 +632,7 @@
     <string name="feedback">أرسل ملاحظة</string>
     <string name="feedback_subject">رتّل %1$s: ملاحظة</string>
     <string name="whats_new_title">ما الجديد</string>
-    <string name="whats_new_body">الصفحة التي تقرؤها ثم تخرج منها تُحسب لك، وإن لم تقلبها.\nقرأت وِردك في مصحف ورقي؟ لمسة واحدة تحت البطاقة.\n«قراءتك» في السجل: أيامك، وكيف تقرأ.\nبداية رمضان قبل أم القرى أو بعدها بيوم، إن شئت.</string>
+    <string name="whats_new_body">يمكنك الآن أن تقرأ وِردك بعد الصلوات، أو مرة واحدة في اليوم، أو في أوقات تختارها: الإعدادات ← المواقيت والجلسات.\nويفتح رتّل بالعربية أو بالإنجليزية، أيًّا كانت لغة الهاتف.</string>
     <string name="plan_end_keep">إبقاء الختمة</string>
     <string name="reading_fig_days">أيام القراءة\nهذا الشهر</string>
     <string name="reading_fig_pages">الصفحات\nفي يوم القراءة</string>

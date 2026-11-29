@@ -488,6 +488,8 @@ fun HistoryScreen(
     onOpen: (number: Int) -> Unit,
     onBack: () -> Unit,
     stats: Stats.View? = null,
+    /** The day is read at set times: say when by the clock, not after which prayer. */
+    byClock: Boolean = false,
 ) {
     val p = LocalPalette.current
     val dayFormat = rememberDayFormat()
@@ -501,7 +503,7 @@ fun HistoryScreen(
             }
             // The reader's own reading, quietly: the days, and how they read.
             if (stats != null && !stats.empty) {
-                item { ReadingPanel(stats, titled = completed.isNotEmpty()) }
+                item { ReadingPanel(stats, titled = completed.isNotEmpty(), byClock = byClock) }
             }
             itemsIndexed(completed.reversed()) { i, record ->
                 val number = completed.size - i
@@ -631,7 +633,7 @@ private fun RecordPanel(r: ReadingRecord) {
  * another (sealed Khatmas above).
  */
 @Composable
-private fun ReadingPanel(stats: Stats.View, titled: Boolean) {
+private fun ReadingPanel(stats: Stats.View, titled: Boolean, byClock: Boolean = false) {
     val p = LocalPalette.current
     val digits = rememberNumberFormat()
     val figures = listOfNotNull(
@@ -675,10 +677,15 @@ private fun ReadingPanel(stats: Stats.View, titled: Boolean) {
                 }
             }
         }
-        stats.mostlyAfter?.let { prayer ->
+        val format = dev.rattil.ui.rememberMinuteFormat()
+        val mostly = when {
+            byClock -> stats.mostlyAround?.let { stringResource(R.string.reading_mostly_around, format(it)) }
+            else -> stats.mostlyAfter?.let { stringResource(R.string.reading_mostly_after, stringResource(it.nameRes())) }
+        }
+        mostly?.let { line ->
             HorizontalDivider(color = p.line, modifier = Modifier.padding(top = 16.dp))
             Text(
-                stringResource(R.string.reading_mostly_after, stringResource(prayer.nameRes())),
+                line,
                 style = MaterialTheme.typography.bodyLarge,
                 color = p.ink,
                 textAlign = TextAlign.Center,

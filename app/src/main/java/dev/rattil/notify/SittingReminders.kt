@@ -1,5 +1,7 @@
 package dev.rattil.notify
 
+import dev.rattil.model.behind
+import dev.rattil.ui.slotName
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -69,12 +71,12 @@ object SittingReminders {
         }
         val now = Instant.now()
         val clock = dayClockAt(state.settings.city, now)
-        val minute = Reminders.nextToday(clock.times, clock.minute, state.settings.sittings, state.settings.sittingsAfter, state.settings.reminderMinute)
+        val minute = Reminders.nextToday(clock.times, clock.minute, state.settings.sittings, state.settings.sittingsAfter, state.settings.reminderMinute, state.settings.reminderClock)
         // On the city's clock, so a change to or from summer time overnight is kept.
         val at = if (minute != null) {
             Reminders.instantOf(clock.date, minute, clock.zone)
         } else {
-            Reminders.instantOf(clock.date.plusDays(1), Reminders.firstTomorrow(clock.times, state.settings.sittings, state.settings.sittingsAfter, state.settings.reminderMinute), clock.zone)
+            Reminders.instantOf(clock.date.plusDays(1), Reminders.firstTomorrow(clock.times, state.settings.sittings, state.settings.sittingsAfter, state.settings.reminderMinute, state.settings.reminderClock), clock.zone)
         }
         work.enqueueUniqueWork(
             WORK,
@@ -94,15 +96,15 @@ object SittingReminders {
         val now = clock.times.prayerAt(clock.minute)
         val portion = khatma.portion(LocalDate.now().toEpochDay())
         val sittings = state.settings.sittingsOf(portion)
-        if (!Reminders.due(portion, sittings, now)) return
+        if (!Reminders.due(portion, sittings, now, clock.minute)) return
 
         val res = context.resources
-        val share = sittings?.nextShare(now)
+        val share = sittings?.nextShare(now, clock.minute)
         val title = if (share != null) {
             val left = share.sitting.pages - share.sitting.read
             res.getString(
                 R.string.sitting_label,
-                res.getString(share.nameAfter.nameRes()),
+                slotName(context, share.nameAfter),
                 res.getQuantityString(R.plurals.pages_in_portion, left, left),
             )
         } else {
@@ -118,7 +120,7 @@ object SittingReminders {
         val body = res.getString(R.string.page_n, page) + res.getString(R.string.list_separator) + surah +
             if (minutes > 0) res.getString(R.string.list_separator) + res.getQuantityString(R.plurals.minutes_about, minutes, minutes) else ""
         // A hadith about the Quran under it, when the notification is opened out.
-        val behind = portion.catchUp || portion.overdue || (share != null && share.sitting.prayer.ordinal < now.ordinal)
+        val behind = portion.catchUp || portion.overdue || (share != null && share.behind)
         // Behind, at most two a day: one more would be a nag.
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val today = LocalDate.now().toEpochDay()

@@ -94,9 +94,10 @@ class DayTest {
     fun nextShareIsNamedForNowWhenBehindAndForItselfWhenAhead() {
         val portion = DayPortion(firstPage = 1, lastPage = 20, goal = 20, read = 4, finishDay = 0, overdue = false, catchUp = false)
         val s = portion.sittings()!!
-        assertEquals(Prayer.Dhuhr, s.nextShare(Prayer.Fajr)!!.nameAfter) // ahead of the day
-        assertEquals(Prayer.Dhuhr, s.nextShare(Prayer.Dhuhr)!!.nameAfter)
-        assertEquals(Prayer.Isha, s.nextShare(Prayer.Isha)!!.nameAfter) // behind: named for now
+        assertEquals(Slot.After(Prayer.Dhuhr), s.nextShare(Prayer.Fajr)!!.nameAfter) // ahead of the day
+        assertEquals(Slot.After(Prayer.Dhuhr), s.nextShare(Prayer.Dhuhr)!!.nameAfter)
+        assertEquals(Slot.After(Prayer.Isha), s.nextShare(Prayer.Isha)!!.nameAfter) // behind: named for now
+        assertTrue(s.nextShare(Prayer.Isha)!!.behind)
         assertEquals(5, s.nextShare(Prayer.Isha)!!.sitting.firstPage)
         val done = portion.copy(read = 20).sittings()!!
         assertNull(done.nextShare(Prayer.Isha))
@@ -111,5 +112,44 @@ class DayTest {
         assertEquals(0.5f, day.sunAt(hm(22, 56)), 0.01f)
         assertTrue(day.sunAt(hm(2, 0)) in 0.7f..0.9f)
         assertEquals(0f, day.sunAt(hm(5, 30)), 0.001f) // after Fajr, before sunrise
+    }
+
+    @Test
+    fun sittingsAtSetTimes() {
+        val portion = DayPortion(firstPage = 1, lastPage = 21, goal = 21, read = 0, finishDay = 0, overdue = false, catchUp = false)
+        // Given out of order, kept in the order of the day.
+        val s = portion.sittingsAt(listOf(hm(21, 0), hm(7, 0), hm(14, 0)))!!
+        assertEquals(listOf(Slot.At(hm(7, 0)), Slot.At(hm(14, 0)), Slot.At(hm(21, 0))), s.map { it.slot })
+        assertEquals(listOf(7, 7, 7), s.map { it.pages })
+        assertNull(s[0].prayer)
+        assertNull(s.slotNow(Prayer.Fajr, hm(6, 0))) // before the first time
+        assertEquals(Slot.At(hm(14, 0)), s.slotNow(Prayer.Asr, hm(15, 30)))
+        // Ahead: named for itself; behind: named for this moment.
+        assertEquals(Slot.At(hm(7, 0)), s.nextShare(Prayer.Fajr, hm(6, 0))!!.nameAfter)
+        val late = s.nextShare(Prayer.Isha, hm(22, 0))!!
+        assertEquals(Slot.At(hm(21, 0)), late.nameAfter)
+        assertEquals(1, late.sitting.firstPage)
+        assertTrue(late.behind)
+        val read = portion.copy(read = 7).sittingsAt(listOf(hm(7, 0), hm(14, 0), hm(21, 0)))!!
+        assertEquals(Slot.At(hm(14, 0)), read.nextShare(Prayer.Dhuhr, hm(9, 0))!!.nameAfter)
+    }
+
+    @Test
+    fun readingModes() {
+        val portion = DayPortion(firstPage = 1, lastPage = 20, goal = 20, read = 0, finishDay = 0, overdue = false, catchUp = false)
+        // Older state: the sittings switch decides.
+        assertEquals(ReadingMode.Prayers, Settings().mode)
+        assertEquals(ReadingMode.Once, Settings(sittings = false).mode)
+        assertNull(Settings(sittings = false).sittingsOf(portion))
+        val times = Settings().withMode(ReadingMode.Times).copy(sittingTimes = listOf(hm(22, 0), hm(6, 30), 9999))
+        assertTrue(times.sittings)
+        assertEquals(listOf(hm(6, 30), hm(22, 0)), times.clockTimes)
+        assertEquals(listOf(hm(6, 30), hm(22, 0)), times.reminderClock)
+        assertEquals(2, times.sittingsOf(portion)!!.size)
+        assertEquals(Settings.DEFAULT_TIMES, Settings().withMode(ReadingMode.Times).clockTimes)
+        val once = Settings().withMode(ReadingMode.Once)
+        assertEquals(false, once.sittings)
+        assertNull(once.sittingsOf(portion))
+        assertNull(once.reminderClock)
     }
 }

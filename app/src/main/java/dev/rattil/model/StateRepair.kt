@@ -62,6 +62,7 @@ object StateRepair {
             hijriShift = state.settings.hijriShift.coerceIn(-Ramadan.MAX_SHIFT, Ramadan.MAX_SHIFT),
             dim = state.settings.dim.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f,
             sittingPrayers = state.settings.sittingPrayers.distinct(),
+            sittingTimes = state.settings.sittingTimes.filter { it in 0 until 24 * 60 }.distinct().sorted().take(Settings.MAX_TIMES),
         ),
     )
 

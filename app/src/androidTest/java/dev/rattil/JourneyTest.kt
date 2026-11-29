@@ -74,7 +74,9 @@ class JourneyTest {
     fun firstLaunchToReading() {
         // 0. The introduction, once: the name written in, its verse and what Rattil is; then
         // the questions, as a new reader answers them; the Mushaf download starts at once.
-        waitFor { has("intro") }
+        waitFor { has("intro-lang-en") }
+        shot("00-intro-language")
+        compose.onNodeWithTag("intro-next").performClick()
         // Its pauses are coroutine delays on the test's clock, which idling does not move.
         compose.mainClock.advanceTimeBy(6_000)
         compose.waitForIdle()
@@ -284,7 +286,7 @@ class JourneyTest {
         shot("13c-settings-ar-1")
         compose.onNodeWithText(text(R.string.settings_icon_frame)).performScrollTo()
         shot("13d-settings-ar-2")
-        compose.onNodeWithText(text(R.string.settings_sittings)).performScrollTo()
+        compose.onNodeWithText(text(R.string.reading_mode_question)).performScrollTo()
         shot("13e-settings-ar-3")
         compose.onNodeWithText(text(R.string.backup_export)).performScrollTo()
         shot("13f-settings-ar-4")

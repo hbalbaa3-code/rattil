@@ -132,8 +132,6 @@
     <string name="seal_sittings">%1$s · %2$s</string>
     <string name="quran_ref">%1$s %2$d</string>
     <string name="settings_day">Times and sittings</string>
-    <string name="settings_sittings">Share the portion into sittings</string>
-    <string name="settings_sittings_hint">Today\'s portion is shared out, each sitting after one of the prayers you choose.</string>
     <string name="settings_city">City</string>
     <string name="settings_city_auto">%1$s (from the phone\'s time zone)</string>
     <plurals name="today_total">
@@ -178,6 +176,13 @@
     <string name="settings_dim_hint">To dim the page at night, slide up or down along either edge of it.</string>
     <string name="intro_line">A Khatma at your own pace, through your day.</string>
     <string name="intro_begin">Begin</string>
+    <string name="mode_prayers">After the prayers</string>
+    <string name="mode_once">Once a day</string>
+    <string name="mode_times">At times I choose</string>
+    <string name="reading_mode_question">How do you read your portion?</string>
+    <string name="times_add">Another time</string>
+    <string name="times_remove">Remove %1$s</string>
+    <string name="reading_mostly_around">You mostly read around %1$s</string>
     <string name="intro_what">It shares your Khatma over the prayers of your day, and you read the Mushaf itself, page by page.</string>
     <string name="intro_continue">Continue</string>
     <string name="intro_skip">Skip</string>
@@ -199,7 +204,6 @@
         <item quantity="one">%1$s page a day</item>
         <item quantity="other">%1$s pages a day</item>
     </plurals>
-    <string name="intro_day">After which prayers do you read?</string>
     <string name="intro_letter">And at its end, a sealed letter</string>
     <string name="intro_letter_named">And at its end, a letter with your name</string>
     <string name="intro_free">No account, no ads. Everything stays on your phone.</string>
@@ -499,7 +503,7 @@
     <string name="feedback_subject">رتّل %1$s: a note</string>
     <string name="feedback_email" translatable="false">h.balbaa3.dev@gmail.com</string>
     <string name="whats_new_title">What\'s new</string>
-    <string name="whats_new_body">Leaving a page you have read counts it, even without turning.\nRead your portion from a paper Mushaf? One tap under the card.\n«Your reading» in the record: your days, and how you read.\nRamadan may begin a day before or after Umm al-Qura.</string>
+    <string name="whats_new_body">Your portion can now be read after the prayers, once a day, or at times you choose: Settings → Times and sittings.\nRattil can open in Arabic or English, whatever the phone\'s language.</string>
     <string name="plan_end_keep">Keep it</string>
     <string name="reading_fig_days">Reading days\nthis month</string>
     <string name="reading_fig_pages">Pages on\na reading day</string>

@@ -1,5 +1,8 @@
 package dev.rattil.ui.home
 
+import dev.rattil.model.slotNow
+import dev.rattil.ui.slotName
+import dev.rattil.ui.LocalDayClock
 import androidx.compose.runtime.derivedStateOf
 import dev.rattil.ui.settings.CityPicker
 import dev.rattil.model.City
@@ -590,7 +593,7 @@ private fun ReadingContent(
     onPaper: () -> Unit,
     asking: Boolean,
 ) {
-    val share = sittings?.nextShare(now)
+    val share = sittings?.nextShare(now, LocalDayClock.current?.minute ?: 0)
     val next = share?.sitting
     val first = next?.firstPage ?: portion.firstPage
     val last = next?.lastPage ?: portion.lastPage
@@ -601,7 +604,7 @@ private fun ReadingContent(
             if (share != null) {
                 stringResource(
                     R.string.sitting_label,
-                    prayerName(share.nameAfter),
+                    slotName(share.nameAfter),
                     pluralStringResource(R.plurals.pages_in_portion, goal, goal),
                 )
             } else {
@@ -779,9 +782,10 @@ private fun Notice(title: String?, body: String, answers: List<Pair<String, () -
     }
 }
 
-/** Five marks for the five prayers: gold when that sitting is read, a lit ring for now. */
+/** A mark for each sitting (prayer or set time): gold when it is read, a lit ring for now. */
 @Composable
 private fun SittingsThread(sittings: List<Sitting>, now: Prayer, h: Hero) {
+    val slotNow = sittings.slotNow(now, LocalDayClock.current?.minute ?: 0)
     val eink = LocalPalette.current.eink
     val spoken = pluralStringResource(R.plurals.a11y_sittings, sittings.size, sittings.count { it.done }, sittings.size)
     Box(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken }) {
@@ -794,7 +798,7 @@ private fun SittingsThread(sittings: List<Sitting>, now: Prayer, h: Hero) {
         )
         Row(Modifier.fillMaxWidth()) {
             sittings.forEach { s ->
-                val current = !s.done && s.prayer == now
+                val current = !s.done && s.slot == slotNow
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
                         when {
@@ -833,7 +837,8 @@ private fun SittingsThread(sittings: List<Sitting>, now: Prayer, h: Hero) {
                     }
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        prayerName(s.prayer),
+                        slotName(s.slot),
+                        maxLines = 1,
                         style = MaterialTheme.typography.labelSmall,
                         color = if (current) h.gold else h.muted,
                     )

@@ -1,5 +1,6 @@
 package dev.rattil.ui.reader
 
+import dev.rattil.ui.slotName
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import dev.rattil.model.AyahIndex
@@ -202,7 +203,7 @@ private sealed interface Closing {
     val page: Int
     val ticks: Int
 
-    data class Sitting(override val page: Int, val done: Int, val of: Int, val next: Prayer?, val nextPages: Int) : Closing {
+    data class Sitting(override val page: Int, val done: Int, val of: Int, val next: dev.rattil.model.Slot?, val nextPages: Int) : Closing {
         override val ticks get() = 1
     }
 
@@ -442,14 +443,14 @@ private fun ReaderBody(
     val page = firstOf(pager.settledPage)
     val portion = khatma?.portion(day)
     val sittings = settings.sittingsOf(portion)
-    val share = sittings?.nextShare(now)
+    val share = sittings?.nextShare(now, clock.minute)
     val endPage = when {
         portion == null || portion.done || portion.waiting -> null
         share != null -> share.sitting.lastPage
         else -> portion.lastPage
     }
     val endLabel = when {
-        share != null -> stringResource(R.string.sitting_ends_here, stringResource(share.nameAfter.nameRes()))
+        share != null -> stringResource(R.string.sitting_ends_here, slotName(share.nameAfter))
         else -> stringResource(R.string.portion_ends_here)
     }
     val sealLabel = stringResource(R.string.seal_turn)
@@ -964,7 +965,7 @@ private fun ClosingCard(closing: Closing, mushaf: MushafData, onContinue: () -> 
                     Text(
                         stringResource(
                             R.string.moment_next,
-                            stringResource(closing.next.nameRes()),
+                            slotName(closing.next),
                             pluralStringResource(R.plurals.pages_in_portion, closing.nextPages, closing.nextPages),
                         ),
                         style = MaterialTheme.typography.bodyMedium,

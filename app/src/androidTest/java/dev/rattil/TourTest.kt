@@ -109,6 +109,20 @@ class TourTest {
             // Every frame, as a reader who gives their name.
             set { AppState(settings = it.settings.copy(introSeen = false, readerName = "")) }
             home()
+            // The language first: the other one at once (the whole intro turns), then back.
+            waitFor { has("intro-lang-ar") }
+            shot("intro-language")
+            val other = if (lang == "ar") "en" else "ar"
+            compose.onNodeWithTag("intro-lang-$other").performClick()
+            Thread.sleep(2_000)
+            compose.waitForIdle()
+            waitFor { has("intro-lang-$other") }
+            shot("intro-language-switched")
+            compose.onNodeWithTag("intro-lang-$lang").performClick()
+            Thread.sleep(2_000)
+            compose.waitForIdle()
+            waitFor { has("intro-lang-$lang") }
+            introNext()
             waitFor { has("intro") }
             compose.mainClock.advanceTimeBy(6_000)
             compose.waitForIdle()
@@ -141,6 +155,14 @@ class TourTest {
             compose.waitForIdle()
             shot("intro-day-four")
             compose.onAllNodesWithText(dhuhr)[0].performClick()
+            // Once a day, and at times of the reader's own.
+            compose.onNodeWithTag("mode-once").performClick()
+            compose.waitForIdle()
+            shot("intro-day-once")
+            compose.onNodeWithTag("mode-times").performClick()
+            compose.waitForIdle()
+            shot("intro-day-times")
+            compose.onNodeWithTag("mode-prayers").performClick()
             introNext()
             waitFor { has("intro-letter") }
             compose.mainClock.advanceTimeBy(1_500)
@@ -339,7 +361,16 @@ class TourTest {
             compose.onRoot().performTouchInput { swipeUp() }
             shot("settings-reminder-time")
             back()
-            set { it.copy(settings = it.settings.copy(sittings = true, reminders = false, reminderMinute = null)) }
+            // At times of the reader's own: the beads carry the times, Settings lists them.
+            set { it.copy(settings = it.settings.withMode(dev.rattil.model.ReadingMode.Times).copy(sittingTimes = listOf(7 * 60, 14 * 60, 21 * 60), reminders = false, reminderMinute = null)) }
+            home()
+            shot("home-times")
+            open(Screen.Settings)
+            waitFor { shown(R.string.settings_look) }
+            compose.onNodeWithTag("time-add").performScrollTo()
+            shot("settings-times")
+            back()
+            set { it.copy(settings = it.settings.withMode(dev.rattil.model.ReadingMode.Prayers).copy(reminders = false, reminderMinute = null)) }
         }
 
         // The record: three Khatmas, two of which kept count, and the reader's own reading.

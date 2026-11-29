@@ -106,9 +106,15 @@ a release with `rattil.apk` exists for it.
   default from the phone's time zone; no location permission). A chosen city's times and "now"
   are on its own clock (`Cities.zoneOf`, `dayClockAt`), summer time included; a zone with no city
   of its own gets the nearest by the clock and Home asks once (`Settings.cityAsked`). These shape the
-  sky and split today's portion into sittings after the prayers the reader picks, one to five
-  (`Settings.sittingPrayers`, `Settings.sittingsOf`, `model/Day.kt`). Used for pacing only,
-  not to call the athan. Reminders follow those prayers; without sittings there is one, at
+  sky. How the day's portion is read («كيف تقرأ وِردك؟», `Settings.mode`, `ReadingMode`; asked in
+  the intro and in Settings): after the prayers the reader picks, one to five
+  (`Settings.sittingPrayers`), once a day, or at one to five times of their own
+  (`Settings.sittingTimes`, `clockTimes`). A sitting's `Slot` is `After(prayer)` or `At(minute)`;
+  `Settings.sittingsOf`, `nextShare`, `slotNow` and `slotName` (the prayer's name or the time) serve
+  both, so Home's beads, the widget, the reader's "sitting ends here" and reminders work either
+  way (`model/Day.kt`, tested). `sittings` stays the on/off switch (older state and backups:
+  `readingMode` null means prayers). Prayer times are for pacing only, never to call the athan.
+  Reminders follow the prayers or the set times; once a day there is one, at
   `Settings.reminderMinute` (null: after Asr). Scheduled on the city's clock; one that comes
   more than 90 minutes late is let go; a reader who is behind hears at most two a day
   (`Reminders.tooLate`, `mayRemind`).
@@ -211,10 +217,13 @@ a release with `rattil.apk` exists for it.
   sound (`res/raw/page_turn.ogg`, off by default): a real recording, "10 Book Page Flips" by
   StarNinjas on OpenGameArt, CC0, flip 5. Never a synthesised one (owner tried it: no).
 - The introduction (`ui/intro/IntroScreen.kt`, `model/Intro.kt`, tested; once,
-  `Settings.introSeen`) is how a new reader starts: the name written in with its verse and what
-  Rattil is, then «بماذا نناديك؟» (optional, «لاحقًا»), «أين وصلت في ختمتك يا {name}؟»
+  `Settings.introSeen`) is how a new reader starts: first the language («العربية» / «English», each
+  written in itself; Arabic unless the phone is in English, a phone in neither gets Arabic; a choice
+  switches the whole intro at once through AppCompat's per-app language, Settings can change it
+  later), then the name written in with its verse and what Rattil is, then «بماذا نناديك؟» (optional, «لاحقًا»), «أين وصلت في ختمتك يا {name}؟»
   (`WherePanel`), «متى تحب أن تختم؟» (a month, a date, pages a day; Ramadan only during it),
-  «بعد أي صلاة تقرأ؟» (today's portion shared out live), and the letter that waits at the end,
+  «كيف تقرأ وِردك؟» (after the prayers, once a day or at set times, today's portion shared out
+  live), and the letter that waits at the end,
   written to them, folded, the seal pressed on its back (never on the words). «ابدأ» makes the
   Khatma, name and sittings; «تخطَّ» on every frame makes a month from page 1. A real button on
   every frame, never "tap to continue". The Mushaf download starts at the first frame (GitHub

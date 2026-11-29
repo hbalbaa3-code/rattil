@@ -1,5 +1,7 @@
 package dev.rattil.widget
 
+import dev.rattil.model.slotNow
+import dev.rattil.ui.slotName
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.toArgb
@@ -68,7 +70,7 @@ class WidgetModel(
             val amiri = runCatching { ResourcesCompat.getFont(context, R.font.amiri_bold) }.getOrNull()
             val back = WidgetArt.skyBack(palette, phase, arabic, density)
             fun front(title: String, line: String, sittings: List<Sitting>?, progress: Float) =
-                WidgetArt.skyFront(palette, phase, sun, title, line, sittings, now, progress, amiri, arabic, density)
+                WidgetArt.skyFront(palette, phase, sun, title, line, sittings, sittings?.slotNow(now, clock.minute), progress, amiri, arabic, density)
 
             val khatma = state.khatma
                 ?: return WidgetModel(
@@ -81,8 +83,9 @@ class WidgetModel(
             val portion = khatma.portion(day)
             val sittings = state.settings.sittingsOf(portion)
             val ready = container.mushaf.status.value == MushafData.Status.Ready
-            val labels = Prayer.entries.map { res.getString(it.nameRes()) }
-            val thread = sittings?.let { WidgetArt.thread(it, now, labels, hero, density, WIDTH_DP, rtl = arabic) }
+            val thread = sittings?.let { list ->
+                WidgetArt.thread(list, list.slotNow(now, clock.minute), list.map { slotName(context, it.slot) }, hero, density, WIDTH_DP, rtl = arabic)
+            }
 
             if (portion.waiting) {
                 // A Ramadan Khatma not yet begun: when it begins.
@@ -115,14 +118,14 @@ class WidgetModel(
                 )
             }
 
-            val share = sittings?.nextShare(now)
+            val share = sittings?.nextShare(now, clock.minute)
             val read = share?.sitting?.read ?: portion.read
             val goal = share?.sitting?.pages ?: portion.goal
             val first = share?.sitting?.firstPage ?: portion.firstPage
             val title = if (share != null) {
                 res.getString(
                     R.string.sitting_label,
-                    res.getString(share.nameAfter.nameRes()),
+                    slotName(context, share.nameAfter),
                     res.getQuantityString(R.plurals.pages_in_portion, goal, goal),
                 )
             } else {
@@ -138,7 +141,7 @@ class WidgetModel(
             val detail = res.getString(R.string.today_read, read, goal)
             val small = if (share != null) {
                 front(
-                    res.getString(R.string.widget_sitting, res.getString(share.nameAfter.nameRes())),
+                    res.getString(R.string.widget_sitting, slotName(context, share.nameAfter)),
                     res.getQuantityString(R.plurals.pages_in_portion, goal, goal) + res.getString(R.string.list_separator) + surah,
                     sittings,
                     read / goal.toFloat(),

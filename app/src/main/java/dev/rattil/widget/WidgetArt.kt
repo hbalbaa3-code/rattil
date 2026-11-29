@@ -1,5 +1,6 @@
 package dev.rattil.widget
 
+import dev.rattil.model.Slot
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -31,7 +32,8 @@ import kotlin.math.sin
  */
 object WidgetArt {
     /** The day's five sittings: gold when read, a lit ring for now, hollow to come. */
-    fun thread(sittings: List<Sitting>, now: Prayer, labels: List<String>, hero: Hero, density: Float, widthDp: Int, rtl: Boolean): Bitmap {
+    /** [labels]: one per sitting (the prayer's name or the time); [now]: the slot of this moment. */
+    fun thread(sittings: List<Sitting>, now: Slot?, labels: List<String>, hero: Hero, density: Float, widthDp: Int, rtl: Boolean): Bitmap {
         val w = (widthDp * density).toInt()
         val h = (38 * density).toInt()
         val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
@@ -54,7 +56,7 @@ object WidgetArt {
         canvas.drawLine(cx(sittings.lastIndex), cy, cx(0), cy, stroke)
         sittings.forEachIndexed { i, s ->
             val x = cx(i)
-            val current = !s.done && s.prayer == now
+            val current = !s.done && s.slot == now
             when {
                 s.done -> {
                     fill.color = gold
@@ -78,7 +80,7 @@ object WidgetArt {
                 }
             }
             text.color = if (current) gold else hero.muted.toArgb()
-            canvas.drawText(labels[s.prayer.ordinal], x, h - 3 * density, text)
+            canvas.drawText(TextUtils.ellipsize(labels.getOrElse(i) { "" }, text, step - 2 * density, TextUtils.TruncateAt.END).toString(), x, h - 3 * density, text)
         }
         return bitmap
     }
@@ -132,7 +134,7 @@ object WidgetArt {
         title: String,
         line: String,
         sittings: List<Sitting>?,
-        now: Prayer,
+        now: Slot?,
         progress: Float,
         amiri: Typeface?,
         rtl: Boolean,
@@ -219,7 +221,7 @@ object WidgetArt {
                         fill.color = c.gold
                         canvas.drawCircle(x, beadY, bead, fill)
                     }
-                    sitting.prayer == now -> {
+                    sitting.slot == now -> {
                         fill.xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
                         canvas.drawCircle(x, beadY, bead + 1.5f * density, fill)
                         fill.xfermode = null

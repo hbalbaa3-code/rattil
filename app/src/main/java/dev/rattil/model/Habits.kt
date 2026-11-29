@@ -124,7 +124,11 @@ object Habits {
         if (answered != null && today - answered < QUIET_DAYS) return null
         val days = (today - LOOK_BACK until today).mapNotNull { d -> times[d]?.takeIf { it.isNotEmpty() } }
         if (days.size < ENOUGH_DAYS) return null
-        return if (settings.sittings) dropSitting(settings, dayTimes, days) else moveReminder(settings, dayTimes, days)
+        return when (settings.mode) {
+            ReadingMode.Prayers -> dropSitting(settings, dayTimes, days)
+            ReadingMode.Once -> moveReminder(settings, dayTimes, days)
+            ReadingMode.Times -> null // the reader set those times themselves
+        }
     }
 
     private fun moveReminder(settings: Settings, t: DayTimes, days: List<List<Int>>): Hint? {
