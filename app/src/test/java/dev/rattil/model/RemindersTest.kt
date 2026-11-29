@@ -97,7 +97,9 @@ class RemindersTest {
         val s = portion.sittingsAt(clock)!!
         assertFalse(Reminders.due(portion, s, Prayer.Fajr, 6 * 60)) // before the first time
         assertTrue(Reminders.due(portion, s, Prayer.Fajr, 7 * 60))
-        assertFalse(Reminders.due(portion.copy(read = 10), s, Prayer.Asr, 15 * 60))
-        assertTrue(Reminders.due(portion.copy(read = 10), s, Prayer.Isha, 21 * 60))
+        val half = portion.copy(read = 10)
+        val morningRead = half.sittingsAt(clock)!!
+        assertFalse(Reminders.due(half, morningRead, Prayer.Asr, 15 * 60)) // the 7:00 sitting is read
+        assertTrue(Reminders.due(half, morningRead, Prayer.Isha, 21 * 60))
     }
 }
