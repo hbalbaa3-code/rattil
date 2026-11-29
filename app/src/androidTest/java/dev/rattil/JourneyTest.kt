@@ -1,5 +1,6 @@
 package dev.rattil
 
+import androidx.compose.ui.test.onRoot
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
@@ -274,10 +275,10 @@ class JourneyTest {
         val lookArabic = runBlocking { (compose.activity.application as RattilApp).container.store.state.first().settings.look }
         for (look in Look.entries) {
             chooseLook(look)
-            compose.runOnUiThread { ViewModelProvider(compose.activity)[MainViewModel::class.java].openReader(3) }
-            waitForPage(3)
-            barShot("12d-bar-ar-${look.ordinal}-${look.name.lowercase()}", 3)
-            goHome(3)
+            compose.onNodeWithText(text(R.string.mushaf)).performScrollTo().performClick()
+            val page = shownPage()
+            barShot("12d-bar-ar-${look.ordinal}-${look.name.lowercase()}", page)
+            goHome(page)
         }
         chooseLook(lookArabic)
         assertEquals("the reader's bar keeps one height in every look and both languages: $barHeights", 1, barHeights.distinct().size)
@@ -426,6 +427,21 @@ class JourneyTest {
     // ---- helpers
 
     private fun text(id: Int, vararg args: Any): String = compose.activity.getString(id, *args)
+
+    /** The page the reader shows now (the one on screen, not a neighbour the pager keeps ready). */
+    private fun shownPage(): Int {
+        var page = -1
+        waitFor(30_000) {
+            val width = compose.onRoot().fetchSemanticsNode().size.width
+            page = compose.onAllNodes(SemanticsMatcher("a reader page") { it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("reader-page-") == true })
+                .fetchSemanticsNodes()
+                .firstOrNull { it.boundsInRoot.left >= -1f && it.boundsInRoot.right <= width + 1f && it.boundsInRoot.width > width / 2f }
+                ?.config?.getOrNull(SemanticsProperties.TestTag)?.removePrefix("reader-page-")?.toIntOrNull() ?: -1
+            page > 0
+        }
+        waitForPage(page)
+        return page
+    }
 
     /** The reader bar's height in each look and language, to be all the same. */
     private val barHeights = mutableListOf<Int>()

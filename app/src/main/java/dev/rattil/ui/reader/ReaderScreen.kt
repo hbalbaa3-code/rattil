@@ -1112,7 +1112,7 @@ private fun ReaderBar(khatma: Khatma?, day: Long, look: Look, now: Prayer, onLoo
 }
 
 /** The bar's height in every look and language: the buttons' 48 dp and two lines of the count. */
-private val BAR_HEIGHT = 52.dp
+private val BAR_HEIGHT = 56.dp
 
 /**
  * The look, shown as what it is: a swatch of its page and its short name («حبر», not «حبر
