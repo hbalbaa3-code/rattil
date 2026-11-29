@@ -162,8 +162,14 @@ a release with `rattil.apk` exists for it.
   streak. No confetti: «على مُكث».
 - The sealed letter (`ui/khatma/KhatmaScreens.kt`): finishing a Khatma brings a letter, «بارك
   الله فيكم يا {name}، لقد منّ الله عليكم بختم كتابه الكريم», from the second Khatma on «وهذه
-  ختمتكم {ordinal}» (`model/Ordinals.kt`, feminine words to thirty), with 38:29; it folds and
-  the seal, in the wax of the chosen icon, is pressed on it with the date (E-Ink: still). The
+  ختمتكم {ordinal}» (`model/Ordinals.kt`, feminine words to thirty), with 38:29 and the days it took.
+  Then, as owner asked (Nov 2026): the colophon is written in at its foot as a pen would, from
+  where the line begins («تمّ بحمد الله», the Hijri then the Gregorian date, a thin rule above,
+  no box: one ornament only), a tick; the sheet folds, slides into an envelope, the flap closes
+  and the seal, in the wax of the chosen icon, is pressed on the flap with a second tick
+  (`SealingLetter`). The seal is never on the paper. The record shows each Khatma as a small sealed
+  envelope; opened (`LetterScreen`), its seal breaks in two, the flap opens and the letter comes
+  out and unfolds. E-Ink: the sealed envelope still (the letter open when read). The
   name is optional, asked once in the intro and kept in Settings, on the phone (`Settings.readerName`, in backups);
   each `CompletedKhatma` keeps the name and wax it was sealed with. Dates there carry the Hijri
   date too (`model/Hijri.kt`, Umm al-Qura from java.time, tested). The record shows sealed
@@ -224,10 +230,10 @@ a release with `rattil.apk` exists for it.
   (`WherePanel`), «متى تحب أن تختم؟» (a month, a date, pages a day; Ramadan only during it),
   «كيف تقرأ وِردك؟» (after the prayers, once a day or at set times, today's portion shared out
   live), and the letter that waits at the end,
-  written to them, folded, the seal pressed on its back (never on the words). «ابدأ» makes the
+  written to them, signed, folded into its envelope and sealed. «ابدأ» makes the
   Khatma, name and sittings; «تخطَّ» on every frame makes a month from page 1. A real button on
   every frame, never "tap to continue". The Mushaf download starts at the first frame (GitHub
-  APK), a quiet line shows it. E-Ink: still frames, the letter open with the seal below.
+  APK), a quiet line shows it. E-Ink: still frames, the letter open.
 - Ramadan is offered (plan screen and intro) only while it is Ramadan (`Ramadan.Month.isNow`,
   Hijri shift included), or while a Ramadan series is running (owner: asking about it the rest
   of the year makes no sense).

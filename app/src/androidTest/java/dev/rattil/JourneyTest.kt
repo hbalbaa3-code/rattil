@@ -97,7 +97,7 @@ class JourneyTest {
         shot("00d-intro-day")
         compose.onNodeWithTag("intro-next").performClick()
         waitFor { has("intro-letter") }
-        compose.mainClock.advanceTimeBy(6_000)
+        compose.mainClock.advanceTimeBy(9_000)
         compose.waitForIdle()
         shot("00e-intro-letter")
         compose.onNodeWithTag("intro-begin").performClick()
@@ -360,6 +360,8 @@ class JourneyTest {
         shot("16-history")
         compose.onNodeWithTag("history-letter-1").performClick()
         waitFor { has("letter-screen") }
+        compose.mainClock.advanceTimeBy(5_000)
+        compose.waitForIdle()
         shot("16a-letter-again")
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()

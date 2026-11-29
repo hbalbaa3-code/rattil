@@ -1,5 +1,11 @@
 package dev.rattil.ui.khatma
 
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import android.os.Build
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
@@ -116,9 +122,10 @@ private val Grey = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation
 /**
  * The whole Quran, read: a letter. A sheet comes up with the blessing, addressed by name if the
  * reader gave one («بارك الله فيكم يا فلان، لقد منّ الله عليكم بختم كتابه الكريم»), and from the
- * second Khatma on, which one this is («وهذه ختمتكم الثانية»). After a moment to read it, the
- * sheet folds and the seal, in the wax of the chosen icon, is pressed onto it with the date.
- * On E-Ink, none of the motion: the sealed letter, still.
+ * second Khatma on, which one this is («وهذه ختمتكم الثانية»). At its foot the colophon is written
+ * in as a pen would, «تمّ بحمد الله» and the date; then the sheet folds, slides into an envelope,
+ * the flap closes and the seal, in the wax of the chosen icon, is pressed on it.
+ * On E-Ink, none of the motion: the sealed envelope, still.
  */
 @Composable
 fun CompletionScreen(
@@ -143,17 +150,27 @@ fun CompletionScreen(
     val digits = rememberNumberFormat()
     var open by rememberSaveable { mutableStateOf(false) }
 
-    val rise = remember { Animatable(if (p.eink) 1f else 0f) }
-    val fold = remember { Animatable(if (p.eink) 1f else 0f) }
-    val press = remember { Animatable(if (p.eink) 1f else 0f) }
-    val after = remember { Animatable(if (p.eink) 1f else 0f) }
+    val still = p.eink
+    val rise = remember { Animatable(if (still) 1f else 0f) }
+    val write = remember { Animatable(if (still) 1f else 0f) }
+    val fold = remember { Animatable(if (still) 1f else 0f) }
+    val tuck = remember { Animatable(if (still) 1f else 0f) }
+    val close = remember { Animatable(if (still) 1f else 0f) }
+    val press = remember { Animatable(if (still) 1f else 0f) }
+    val after = remember { Animatable(if (still) 1f else 0f) }
     LaunchedEffect(Unit) {
         view.tick()
-        if (p.eink) return@LaunchedEffect
+        if (still) return@LaunchedEffect
         rise.animateTo(1f, tween(1100, easing = FastOutSlowInEasing))
-        delay(3_200) // time to read it
+        delay(900)
+        write.animateTo(1f, tween(1500, easing = LinearOutSlowInEasing))
+        view.tick()
+        delay(2_600) // time to read it, signed
         fold.animateTo(1f, tween(950, easing = FastOutSlowInEasing))
-        delay(250)
+        delay(150)
+        tuck.animateTo(1f, tween(1300, easing = FastOutSlowInEasing))
+        close.animateTo(1f, tween(650, easing = FastOutSlowInEasing))
+        delay(120)
         press.animateTo(1f, tween(320, easing = FastOutLinearInEasing))
         view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
         launch {
@@ -175,7 +192,7 @@ fun CompletionScreen(
         if (open) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
                 Spacer(Modifier.height(28.dp))
-                OpenLetter(record, number, icon, mushaf, ready, sealed = true)
+                OpenLetter(record, number, mushaf, ready)
                 TextButton(onClick = { open = false }, modifier = Modifier.heightIn(min = 48.dp).padding(top = 8.dp)) {
                     Text(stringResource(R.string.letter_close), color = p.muted)
                 }
@@ -192,7 +209,7 @@ fun CompletionScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            FoldingLetter(record, number, icon, mushaf, ready, rise.value, fold.value, press.value)
+            SealingLetter(record, number, icon, mushaf, ready, rise.value, write.value, fold.value, tuck.value, close.value, press.value)
             Column(
                 Modifier
                     .padding(top = 18.dp)
@@ -256,109 +273,197 @@ fun CompletionScreen(
     }
 }
 
+/** A letter is this much taller than it is wide. */
+private const val LETTER_RATIO = 1.3f
+
 /**
- * The letter in three moves: it rises ([rise]), its lower half folds up over the upper one
- * ([fold]: the written side until it stands upright, then the blank back), and the seal comes
- * down onto the fold ([press]).
+ * The letter's journey, each move a 0..1 progress: it rises ([rise]), its colophon is written in
+ * ([write]), its lower half folds up over the upper one ([fold]: the written side until upright,
+ * then the blank back), it slides into an envelope ([tuck]), the flap closes over it ([close]) and
+ * the seal comes down onto the flap ([press]). Opened again, the seal breaks ([crack]) and the
+ * moves run back. The seal is never on the paper, so never on the words.
  */
 @Composable
-private fun FoldingLetter(
+private fun SealingLetter(
     record: CompletedKhatma,
     number: Int,
     icon: AppIcon,
     mushaf: MushafData,
     ready: Boolean,
     rise: Float,
+    write: Float,
     fold: Float,
+    tuck: Float,
+    close: Float,
     press: Float,
+    crack: Float = 0f,
 ) {
     val p = LocalPalette.current
-    val dayFormat = rememberDayFormat()
-    val hijri = rememberHijriFormat()
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-        val width = min(maxWidth * 0.9f, 400.dp)
-        val height = width * 1.22f
+        val width = min(maxWidth * 0.84f, 380.dp)
+        val height = width * LETTER_RATIO
         val half = height / 2
         val angle = 180f * fold
         // Once folded, the letter is half as tall: it settles to stay centred.
         val settle = (half / 2) * fold
-        Box(
-            Modifier
-                .size(width, height)
-                .graphicsLayer {
-                    alpha = rise
-                    translationY = (1f - rise) * 40.dp.toPx() + settle.toPx()
-                },
-        ) {
-            // Upper half: always the written side, laid out at full size and cut at the fold.
-            Box(Modifier.size(width, half).clipToBounds()) {
-                LetterSheet(record, number, mushaf, ready, Modifier.fullSheet(width, height))
-            }
-            // Lower half: written side until upright, then the back of the paper.
+        // The envelope: a little wider than the letter, a little taller than it folded.
+        val envW = width * 1.1f
+        val envH = half * 1.14f
+        val envTop = (height - envH) / 2
+        val apex = envH * 0.56f
+        // The envelope comes while the folded letter lifts out of its way, then the letter goes in.
+        val come = (tuck / 0.35f).coerceIn(0f, 1f)
+        val lift = if (tuck < 0.35f) come else 1f - ((tuck - 0.35f) / 0.65f).coerceIn(0f, 1f)
+        val flapAngle = 180f * (1f - close)
+        Box(Modifier.size(envW, height)) {
+            @Composable
+            fun Flap() = Box(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .offset(y = envTop)
+                    .size(envW, apex)
+                    .graphicsLayer {
+                        alpha = come
+                        translationY = (1f - come) * 24.dp.toPx()
+                        rotationX = flapAngle
+                        transformOrigin = TransformOrigin(0.5f, 0f)
+                        cameraDistance = 16f * density
+                    }
+                    .drawBehind { envelopeFlap(p.envelope(0.02f), p.line) },
+            )
+            // Open, the flap stands up behind the letter; closing, it comes down over the front.
+            if (tuck > 0f && flapAngle > 90f) Flap()
             Box(
                 Modifier
-                    .offset(y = half)
-                    .size(width, half)
+                    .align(Alignment.TopCenter)
+                    .size(width, height)
                     .graphicsLayer {
-                        rotationX = angle
-                        transformOrigin = TransformOrigin(0.5f, 0f)
-                        cameraDistance = 14f * density
-                    }
-                    .clipToBounds(),
+                        alpha = rise
+                        translationY = (1f - rise) * 40.dp.toPx() + settle.toPx() - lift * envH.toPx() * 0.8f
+                    },
             ) {
-                if (angle < 90f) {
-                    LetterSheet(record, number, mushaf, ready, Modifier.fullSheet(width, height).offset(y = -half))
-                    // The paper darkens a little as it turns away from the light.
-                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.18f * (angle / 90f))))
-                } else {
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .background(p.paper())
-                            .background(Color.Black.copy(alpha = 0.10f * ((180f - angle) / 90f)))
-                            .border(1.dp, p.line),
-                    )
+                // Upper half: always the written side, laid out at full size and cut at the fold.
+                Box(Modifier.size(width, half).clipToBounds()) {
+                    LetterSheet(record, number, mushaf, ready, Modifier.fullSheet(width, height), write)
+                }
+                // Lower half: written side until upright, then the back of the paper.
+                Box(
+                    Modifier
+                        .offset(y = half)
+                        .size(width, half)
+                        .graphicsLayer {
+                            rotationX = angle
+                            transformOrigin = TransformOrigin(0.5f, 0f)
+                            cameraDistance = 14f * density
+                        }
+                        .clipToBounds(),
+                ) {
+                    if (angle < 90f) {
+                        LetterSheet(record, number, mushaf, ready, Modifier.fullSheet(width, height).offset(y = -half), write)
+                        // The paper darkens a little as it turns away from the light.
+                        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.18f * (angle / 90f))))
+                    } else {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .background(p.paper())
+                                .background(Color.Black.copy(alpha = 0.10f * ((180f - angle) / 90f)))
+                                .border(1.dp, p.line),
+                        )
+                    }
                 }
             }
-            // The seal, pressed onto the folded letter, with the date beneath it.
-            if (press > 0f) {
-                val seal = width * 0.36f
-                Column(
+            if (tuck > 0f) {
+                // The envelope's front: the letter goes in behind it.
+                Box(
                     Modifier
                         .align(Alignment.TopCenter)
-                        .offset(y = half / 2 - seal / 2)
+                        .offset(y = envTop)
+                        .size(envW, envH)
+                        .graphicsLayer {
+                            alpha = come
+                            translationY = (1f - come) * 24.dp.toPx()
+                        }
+                        .then(if (p.eink) Modifier else Modifier.shadow(6.dp, RoundedCornerShape(3.dp)))
+                        .drawBehind { envelopeFront(p.envelope(0.05f), p.line) }
+                        .testTag("letter-envelope"),
+                )
+                if (flapAngle <= 90f) Flap()
+            }
+            // The seal, pressed onto the flap's point; opened again, it breaks in two.
+            if (press > 0f) {
+                val seal = width * 0.32f
+                val picture = painterResource(record.wax(icon).sealPicture())
+                val filter = if (p.eink) Grey else null
+                Box(
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .offset(y = envTop + apex - seal / 2)
+                        .size(seal)
                         .testTag("letter-seal"),
-                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Image(
-                        painterResource(record.wax(icon).sealPicture()),
-                        contentDescription = stringResource(R.string.letter_seal),
-                        colorFilter = if (p.eink) Grey else null,
-                        modifier = Modifier
-                            .size(seal)
-                            .graphicsLayer {
+                    if (crack == 0f) {
+                        Image(
+                            picture,
+                            contentDescription = stringResource(R.string.letter_seal),
+                            colorFilter = filter,
+                            modifier = Modifier.fillMaxSize().graphicsLayer {
                                 val s = 1.9f - 0.9f * press
                                 scaleX = s
                                 scaleY = s
                                 alpha = press
                             },
-                    )
-                    Text(
-                        dayFormat(record.finishedOn),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = p.muted,
-                        modifier = Modifier.graphicsLayer { alpha = press },
-                    )
-                    Text(
-                        hijri(record.finishedOn),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = p.muted,
-                        modifier = Modifier.graphicsLayer { alpha = press },
-                    )
+                        )
+                    } else {
+                        for (side in listOf(-1f, 1f)) {
+                            Image(
+                                picture,
+                                contentDescription = null,
+                                colorFilter = filter,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .graphicsLayer {
+                                        translationX = side * crack * seal.toPx() * 0.4f
+                                        translationY = crack * seal.toPx() * 0.25f
+                                        rotationZ = side * 16f * crack
+                                        alpha = 1f - crack
+                                    }
+                                    .drawWithContent {
+                                        val mid = size.width / 2
+                                        if (side < 0f) clipRect(right = mid) { this@drawWithContent.drawContent() } else clipRect(left = mid) { this@drawWithContent.drawContent() }
+                                    },
+                            )
+                        }
+                    }
                 }
             }
         }
     }
+}
+
+/** The envelope's paper: the letter's, a shade deeper so the two read apart. */
+private fun Palette.envelope(deeper: Float): Color = if (eink) background else lerp(paper(), ink, deeper)
+
+/** The envelope's front: its paper, edge and the two seams that meet under the flap. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.envelopeFront(fill: Color, line: Color) {
+    drawRect(fill)
+    val stroke = 1.dp.toPx()
+    drawRect(line, style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+    val meet = androidx.compose.ui.geometry.Offset(size.width / 2, size.height * 0.58f)
+    drawLine(line, androidx.compose.ui.geometry.Offset(0f, size.height), meet, stroke)
+    drawLine(line, androidx.compose.ui.geometry.Offset(size.width, size.height), meet, stroke)
+}
+
+/** The flap: a triangle hanging from the envelope's top edge. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.envelopeFlap(fill: Color, line: Color) {
+    val path = androidx.compose.ui.graphics.Path().apply {
+        moveTo(0f, 0f)
+        lineTo(size.width, 0f)
+        lineTo(size.width / 2, size.height)
+        close()
+    }
+    drawPath(path, fill)
+    drawPath(path, line, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
 }
 
 /**
@@ -368,42 +473,28 @@ private fun FoldingLetter(
 private fun Modifier.fullSheet(width: Dp, height: Dp): Modifier =
     wrapContentSize(Alignment.TopCenter, unbounded = true).size(width, height)
 
-/** The letter unfolded, as written: to read again, its seal at the foot when [sealed]. */
+/** The letter unfolded, as written: to read again. */
 @Composable
-private fun OpenLetter(record: CompletedKhatma, number: Int, icon: AppIcon, mushaf: MushafData, ready: Boolean, sealed: Boolean) {
-    val p = LocalPalette.current
+private fun OpenLetter(record: CompletedKhatma, number: Int, mushaf: MushafData, ready: Boolean) {
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-        val width = min(maxWidth * 0.9f, 400.dp)
-        val seal = width * 0.26f
-        Box(Modifier.width(width)) {
-            LetterSheet(
-                record, number, mushaf, ready,
-                Modifier.size(width, width * 1.22f + if (sealed) seal * 0.4f else 0.dp),
-                footRoom = if (sealed) seal * 0.45f else 0.dp,
-            )
-            if (sealed) {
-                Image(
-                    painterResource(record.wax(icon).sealPicture()),
-                    contentDescription = stringResource(R.string.letter_seal),
-                    colorFilter = if (p.eink) Grey else null,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .offset(y = seal * 0.5f)
-                        .size(seal),
-                )
-            }
-        }
+        val width = min(maxWidth * 0.84f, 380.dp)
+        LetterSheet(record, number, mushaf, ready, Modifier.size(width, width * LETTER_RATIO))
     }
     Spacer(Modifier.height(36.dp))
 }
 
-/** The written side: the blessing, which Khatma this is, the verse of the Book, and the dates. */
+/**
+ * The written side: the blessing, which Khatma this is, the verse of the Book, the days it took,
+ * and at its foot the colophon, as at the end of a copied Mushaf: «تمّ بحمد الله» and the date,
+ * Hijri then Gregorian. [colophon] writes it in from where the line begins (0..1).
+ */
 @Composable
-private fun LetterSheet(record: CompletedKhatma, number: Int, mushaf: MushafData, ready: Boolean, modifier: Modifier, footRoom: Dp = 0.dp) {
+private fun LetterSheet(record: CompletedKhatma, number: Int, mushaf: MushafData, ready: Boolean, modifier: Modifier, colophon: Float = 1f) {
     val p = LocalPalette.current
     val dayFormat = rememberDayFormat()
     val hijri = rememberHijriFormat()
     val digits = rememberNumberFormat()
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val ordinal = when {
         number < 2 -> null
         isArabicUi() -> Ordinals.arabicFeminine(number)?.let { stringResource(R.string.letter_number, it) }
@@ -421,18 +512,6 @@ private fun LetterSheet(record: CompletedKhatma, number: Int, mushaf: MushafData
             .testTag("letter"),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(
-            dayFormat(record.finishedOn),
-            style = MaterialTheme.typography.labelMedium,
-            color = p.muted,
-            modifier = Modifier.align(Alignment.End),
-        )
-        Text(
-            hijri(record.finishedOn),
-            style = MaterialTheme.typography.labelSmall,
-            color = p.muted,
-            modifier = Modifier.align(Alignment.End),
-        )
         Spacer(Modifier.weight(1f))
         Text(
             if (record.name.isNotBlank()) stringResource(R.string.letter_blessing_named, record.name) else stringResource(R.string.letter_blessing),
@@ -462,20 +541,60 @@ private fun LetterSheet(record: CompletedKhatma, number: Int, mushaf: MushafData
             color = p.muted,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(footRoom))
+        Spacer(Modifier.height(18.dp))
+        // The colophon, written in as a pen would, from where the line begins.
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .drawWithContent {
+                    when {
+                        colophon >= 1f -> drawContent()
+                        colophon <= 0f -> Unit
+                        rtl -> clipRect(left = size.width * (1f - colophon)) { this@drawWithContent.drawContent() }
+                        else -> clipRect(right = size.width * colophon) { this@drawWithContent.drawContent() }
+                    }
+                }
+                .testTag("letter-colophon"),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            HorizontalDivider(Modifier.width(64.dp), color = p.line)
+            Spacer(Modifier.height(10.dp))
+            Text(stringResource(R.string.letter_colophon), style = MaterialTheme.typography.titleLarge.copy(fontFamily = Naskh), color = p.ink)
+            Text(hijri(record.finishedOn), style = MaterialTheme.typography.labelMedium, color = p.muted)
+            Text(dayFormat(record.finishedOn), style = MaterialTheme.typography.labelSmall, color = p.muted)
+        }
     }
 }
 
-/** A completed Khatma's letter, opened again from the record. */
+/**
+ * A completed Khatma's letter, opened again from the record: the sealed envelope, its seal breaks,
+ * the flap opens and the letter comes out and unfolds. E-Ink: the letter, open and still.
+ */
 @Composable
 fun LetterScreen(completed: List<CompletedKhatma>, number: Int, icon: AppIcon, mushaf: MushafData, ready: Boolean, onBack: () -> Unit) {
     val record = completed.getOrNull(number - 1) ?: return
     val digits = rememberNumberFormat()
+    val p = LocalPalette.current
+    val view = LocalView.current
+    val crack = remember { Animatable(if (p.eink) 1f else 0f) }
+    val close = remember { Animatable(if (p.eink) 0f else 1f) }
+    val tuck = remember { Animatable(if (p.eink) 0f else 1f) }
+    val fold = remember { Animatable(if (p.eink) 0f else 1f) }
+    LaunchedEffect(Unit) {
+        if (p.eink) return@LaunchedEffect
+        delay(500)
+        view.tick()
+        crack.animateTo(1f, tween(450, easing = FastOutSlowInEasing))
+        close.animateTo(0f, tween(600, easing = FastOutSlowInEasing))
+        tuck.animateTo(0f, tween(1200, easing = FastOutSlowInEasing))
+        fold.animateTo(0f, tween(900, easing = FastOutSlowInEasing))
+    }
     Column(Modifier.fillMaxSize().testTag("letter-screen")) {
         TopBar(stringResource(R.string.completion_number, digits(number)), onBack)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-            Spacer(Modifier.height(12.dp))
-            OpenLetter(record, number, icon, mushaf, ready, sealed = true)
+            Spacer(Modifier.height(20.dp))
+            SealingLetter(record, number, icon, mushaf, ready, 1f, 1f, fold.value, tuck.value, close.value, 1f, crack.value)
+            Spacer(Modifier.height(36.dp))
         }
     }
 }
@@ -567,23 +686,36 @@ fun HistoryScreen(
     }
 }
 
-/** A folded letter, small, with its seal on it: one entry in the record. */
+/** A small sealed envelope: one entry in the record. */
 @Composable
 private fun SealedEnvelope(wax: AppIcon, size: Dp) {
     val p = LocalPalette.current
-    Box(Modifier.size(size * 1.25f, size), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size * 1.3f, size), contentAlignment = Alignment.TopCenter) {
+        val envH = size * 0.8f
         Box(
             Modifier
-                .size(size * 1.25f, size * 0.78f)
-                .clip(RoundedCornerShape(2.dp))
-                .background(p.paper())
-                .border(1.dp, p.line, RoundedCornerShape(2.dp)),
+                .offset(y = size * 0.1f)
+                .size(size * 1.3f, envH)
+                .drawBehind {
+                    envelopeFront(p.envelope(0.05f), p.line)
+                    val flapH = this.size.height * 0.56f
+                    val path = androidx.compose.ui.graphics.Path().apply {
+                        moveTo(0f, 0f)
+                        lineTo(this@drawBehind.size.width, 0f)
+                        lineTo(this@drawBehind.size.width / 2, flapH)
+                        close()
+                    }
+                    drawPath(path, p.envelope(0.02f))
+                    drawPath(path, p.line, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+                },
         )
         Image(
             painterResource(wax.sealPicture()),
             contentDescription = null,
             colorFilter = if (p.eink) Grey else null,
-            modifier = Modifier.size(size * 0.72f),
+            modifier = Modifier
+                .offset(y = size * 0.1f + envH * 0.56f - size * 0.24f)
+                .size(size * 0.48f),
         )
     }
 }
@@ -698,8 +830,8 @@ private fun ReadingPanel(stats: Stats.View, titled: Boolean, byClock: Boolean = 
 
 /**
  * The letter that waits at the end of the Khatma, as the intro shows it: written to [name] and
- * dated the day the plan finishes. It is read a moment, then folds and the seal is pressed on its
- * blank back, never on its words. E-Ink: open and still, the seal below the words.
+ * signed the day the plan finishes. It is read a moment, then folds, goes into its envelope and
+ * is sealed. E-Ink: the letter, open and still.
  */
 @Composable
 internal fun LetterPreview(name: String, icon: AppIcon, startDay: Long, finishDay: Long, mushaf: MushafData, ready: Boolean) {
@@ -707,23 +839,32 @@ internal fun LetterPreview(name: String, icon: AppIcon, startDay: Long, finishDa
     val record = CompletedKhatma(startDay, finishDay, name, icon.current)
     if (p.eink) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            OpenLetter(record, number = 1, icon = icon, mushaf = mushaf, ready = ready, sealed = true)
+            OpenLetter(record, number = 1, mushaf = mushaf, ready = ready)
         }
         return
     }
     val view = LocalView.current
     val rise = remember { Animatable(0f) }
+    val write = remember { Animatable(0f) }
     val fold = remember { Animatable(0f) }
+    val tuck = remember { Animatable(0f) }
+    val close = remember { Animatable(0f) }
     val press = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         rise.animateTo(1f, tween(900, easing = FastOutSlowInEasing))
-        delay(2_600) // time to read it
+        delay(400)
+        write.animateTo(1f, tween(1400, easing = LinearOutSlowInEasing))
+        view.tick()
+        delay(1_800) // time to read it
         fold.animateTo(1f, tween(950, easing = FastOutSlowInEasing))
-        delay(250)
+        delay(150)
+        tuck.animateTo(1f, tween(1200, easing = FastOutSlowInEasing))
+        close.animateTo(1f, tween(600, easing = FastOutSlowInEasing))
+        delay(100)
         press.animateTo(1f, tween(320, easing = FastOutLinearInEasing))
         view.tick()
     }
     Box(Modifier.testTag("intro-letter")) {
-        FoldingLetter(record, 1, icon, mushaf, ready, rise.value, fold.value, press.value)
+        SealingLetter(record, 1, icon, mushaf, ready, rise.value, write.value, fold.value, tuck.value, close.value, press.value)
     }
 }

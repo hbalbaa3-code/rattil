@@ -353,6 +353,7 @@
     <string name="letter_number_n">وهذه ختمتكم رقم %1$s</string>
     <string name="letter_verse_ref">سورة ص، الآية ٢٩</string>
     <string name="letter_seal">ختم الختمة</string>
+    <string name="letter_colophon">تمّ بحمد الله</string>
     <string name="letter_read">اقرأ الرسالة</string>
     <string name="letter_close">أغلق الرسالة</string>
 

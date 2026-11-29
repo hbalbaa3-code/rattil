@@ -299,6 +299,7 @@
     <string name="letter_number_n">This is your Khatma number %1$s.</string>
     <string name="letter_verse_ref">Sad 38:29</string>
     <string name="letter_seal">The seal of the Khatma</string>
+    <string name="letter_colophon">Completed, praise be to Allah</string>
     <string name="letter_read">Read the letter</string>
     <string name="letter_close">Close the letter</string>
 
