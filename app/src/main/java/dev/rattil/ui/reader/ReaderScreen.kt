@@ -152,6 +152,7 @@ import dev.rattil.ui.juzDoneTitle
 import dev.rattil.ui.findActivity
 import dev.rattil.ui.nameRes
 import dev.rattil.ui.paperGrain
+import dev.rattil.ui.LocalDayClock
 import dev.rattil.ui.currentDayClock
 import dev.rattil.ui.rememberGrain
 import dev.rattil.ui.settings.drawAutoHalf
@@ -443,7 +444,7 @@ private fun ReaderBody(
     val page = firstOf(pager.settledPage)
     val portion = khatma?.portion(day)
     val sittings = settings.sittingsOf(portion)
-    val share = sittings?.nextShare(now, clock.minute)
+    val share = sittings?.nextShare(now, LocalDayClock.current?.minute ?: 0)
     val endPage = when {
         portion == null || portion.done || portion.waiting -> null
         share != null -> share.sitting.lastPage
