@@ -141,8 +141,8 @@
 
     <!-- Reader -->
     <string name="complete_khatma">Complete the Khatma</string>
-    <string name="reader_today">%1$d of %2$d today</string>
-    <string name="reader_today_short">%1$d of %2$d</string>
+    <string name="reader_today">%1$d of %2$d today</string>
+    <string name="reader_today_short">%1$d of %2$d</string>
     <string name="reader_today_min">%1$d/%2$d</string>
     <string name="look_eink_short">E-Ink</string>
     <string name="reader_page_error">This page could not be loaded.</string>

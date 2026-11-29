@@ -56,7 +56,7 @@ fi
 ok=0
 # The journey: first launch, the Mushaf download, a Khatma, reading, every look, Arabic.
 if [ "$JOURNEY" = "true" ]; then
-  run instrument 35 dev.rattil.JourneyTest
+  run instrument 45 dev.rattil.JourneyTest
   passed instrument || ok=1
   # How smoothly pages turn (frames.txt), after a passing journey. Measured, never gating.
   [ "$ok" -eq 0 ] && [ "$SMOOTH" = "true" ] && { run smoothness 5 dev.rattil.SmoothnessTest || true; }

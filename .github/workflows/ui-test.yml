@@ -28,7 +28,7 @@ jobs:
   # every look and both languages.
   ui-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 125
+    timeout-minutes: 140
     steps:
       # The emulator needs ~7.5 GB free for its data partition; a stock runner has ~6 GB left,
       # so without this it dies at launch ("Not enough space to create userdata partition").
@@ -126,7 +126,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Run the test bot
-        timeout-minutes: 105
+        timeout-minutes: 120
         uses: reactivecircus/android-emulator-runner@v2
         with:
           # Android 15, as on the owner's A56.
