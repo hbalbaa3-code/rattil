@@ -1,5 +1,10 @@
 package dev.rattil.ui.reader
 
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.BoxWithConstraints
 import dev.rattil.ui.slotName
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
@@ -998,7 +1003,9 @@ private fun ClosingCard(closing: Closing, mushaf: MushafData, onContinue: () -> 
 
 /**
  * The controls, over the page when called. Laid out the same in both languages: the look on
- * the left, today's progress in the middle, Home on the right within the thumb's reach.
+ * the left, today's progress in the middle, Home on the right within the thumb's reach. One
+ * height in every look and language ([BAR_HEIGHT]): the look's name is short and capped, and
+ * today's count takes the room left in the longest form that fits it (BarCounter).
  */
 @Composable
 private fun ReaderBar(khatma: Khatma?, day: Long, look: Look, now: Prayer, onLook: (Look) -> Unit, onSearch: () -> Unit, onIndex: () -> Unit, onHome: () -> Unit) {
@@ -1016,25 +1023,46 @@ private fun ReaderBar(khatma: Khatma?, day: Long, look: Look, now: Prayer, onLoo
                 Modifier
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                    .height(BAR_HEIGHT)
+                    .testTag("reader-bar-row"),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 LookButton(look, now, shape) { onLook(Look.entries[(look.ordinal + 1) % Look.entries.size]) }
 
-                Column(
+                BoxWithConstraints(
                     Modifier
                         .weight(1f)
-                        .padding(horizontal = 12.dp),
+                        .padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.CenterStart,
                 ) {
                     val today = khatma?.portion(day)
                     if (khatma != null && today != null && !today.waiting) {
-                        Text(
+                        val style = MaterialTheme.typography.labelLarge
+                        val measurer = rememberTextMeasurer()
+                        val room = constraints.maxWidth
+                        val forms = listOf(
                             stringResource(R.string.reader_today, today.read, today.goal),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = p.ink,
+                            stringResource(R.string.reader_today_short, today.read, today.goal),
+                            stringResource(R.string.reader_today_min, today.read, today.goal),
                         )
-                        Spacer(Modifier.height(6.dp))
-                        InkBar(if (today.goal == 0) 1f else today.read / today.goal.toFloat())
+                        // Two lines, or one when large text leaves no room for two above the line.
+                        val lineHeight = remember(style) { measurer.measure("0", style).size.height }
+                        val lines = if (lineHeight * 2 <= constraints.maxHeight - with(LocalDensity.current) { 12.dp.roundToPx() }) 2 else 1
+                        val text = remember(forms, room, style, lines) {
+                            BarCounter.pick(forms) { form ->
+                                BarCounter.fits(
+                                    form, room.toFloat(), lines,
+                                    wordWidth = { w -> measurer.measure(w, style, softWrap = false, maxLines = 1).size.width.toFloat() },
+                                    linesUsed = { t -> measurer.measure(t, style, constraints = Constraints(maxWidth = room)).lineCount },
+                                )
+                            }
+                        }
+                        Column {
+                            Text(text, style = style, color = p.ink, maxLines = lines, overflow = TextOverflow.Clip, modifier = Modifier.testTag("reader-today"))
+                            Spacer(Modifier.height(5.dp))
+                            InkBar(if (today.goal == 0) 1f else today.read / today.goal.toFloat())
+                        }
                     }
                 }
 
@@ -1083,19 +1111,29 @@ private fun ReaderBar(khatma: Khatma?, day: Long, look: Look, now: Prayer, onLoo
     }
 }
 
-/** The look, shown as what it is: a swatch of its page and its name. A tap moves to the next. */
+/** The bar's height in every look and language: the buttons' 48 dp and two lines of the count. */
+private val BAR_HEIGHT = 52.dp
+
+/**
+ * The look, shown as what it is: a swatch of its page and its short name («حبر», not «حبر
+ * إلكتروني»), never wider than [LOOK_MAX] so the count beside it keeps its room. A tap moves on.
+ */
 @Composable
 private fun LookButton(look: Look, now: Prayer, shape: RoundedCornerShape, onClick: () -> Unit) {
     val p = LocalPalette.current
-    val name = stringResource(look.label())
+    val name = stringResource(if (look == Look.EInk) R.string.look_eink_short else look.label())
+    // TalkBack hears the look's whole name, whatever the button shows.
+    val fullName = stringResource(look.label())
     val swatch = paletteOf(look.at(now))
     Row(
         Modifier
-            .heightIn(min = 48.dp)
+            .height(48.dp)
+            .widthIn(max = LOOK_MAX)
             .clip(shape)
             .border(1.5.dp, p.accent, shape)
             .clickable(onClick = onClick)
-            .padding(start = 10.dp, end = 14.dp)
+            .padding(start = 10.dp, end = 12.dp)
+            .semantics { contentDescription = fullName }
             .testTag("reader-look"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1116,9 +1154,12 @@ private fun LookButton(look: Look, now: Prayer, shape: RoundedCornerShape, onCli
             )
         }
         Spacer(Modifier.width(8.dp))
-        Text(name, style = MaterialTheme.typography.titleSmall, color = p.ink)
+        Text(name, style = MaterialTheme.typography.titleSmall, color = p.ink, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
     }
 }
+
+/** The widest the look button grows. */
+private val LOOK_MAX = 112.dp
 
 /** How long the screen stays on in the reader without a turn or a tap. */
 private const val AWAKE_MILLIS = 10 * 60_000L

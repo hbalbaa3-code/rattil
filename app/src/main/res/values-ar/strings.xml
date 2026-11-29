@@ -172,6 +172,9 @@
     <!-- Reader -->
     <string name="complete_khatma">إتمام الختمة</string>
     <string name="reader_today">وِرد اليوم: %1$d من %2$d</string>
+    <string name="reader_today_short">%1$d من %2$d</string>
+    <string name="reader_today_min">%1$d من %2$d</string>
+    <string name="look_eink_short">حبر</string>
     <string name="reader_page_error">تعذّر تحميل هذه الصفحة.</string>
     <string name="widget_today_name">وِرد اليوم</string>
     <string name="widget_today_desc">جلستك القادمة، وأين تبدأ في المصحف، وما بقي من اليوم</string>

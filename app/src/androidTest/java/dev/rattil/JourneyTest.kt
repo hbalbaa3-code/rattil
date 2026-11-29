@@ -173,6 +173,8 @@ class JourneyTest {
             compose.onNodeWithText(text(R.string.mushaf)).performClick()
             waitForPage(3)
             shot("09-look-${look.ordinal}-${look.name.lowercase()}")
+            // The controls in this look: the bar keeps one height whatever the look's name.
+            barShot("09c-bar-en-${look.ordinal}-${look.name.lowercase()}", 3)
             goHome(3)
         }
         chooseLook(Look.Paper)
@@ -268,6 +270,18 @@ class JourneyTest {
         setLanguage("ar")
         waitFor { shown(R.string.edit_plan) }
         shot("12-home-arabic")
+        // The reader's controls in every look, in Arabic: the same height as in English.
+        val lookArabic = runBlocking { (compose.activity.application as RattilApp).container.store.state.first().settings.look }
+        for (look in Look.entries) {
+            chooseLook(look)
+            compose.runOnUiThread { ViewModelProvider(compose.activity)[MainViewModel::class.java].openReader(3) }
+            waitForPage(3)
+            barShot("12d-bar-ar-${look.ordinal}-${look.name.lowercase()}", 3)
+            goHome(3)
+        }
+        chooseLook(lookArabic)
+        assertEquals("the reader's bar keeps one height in every look and both languages: $barHeights", 1, barHeights.distinct().size)
+        waitFor { shown(R.string.edit_plan) }
         // The widgets in Arabic, then as they look with the Night and E-Ink looks.
         val looks = (compose.activity.application as RattilApp).container.store
         saveWidget("12a-widget-arabic", runBlocking { WidgetModel.load(compose.activity) })
@@ -412,6 +426,20 @@ class JourneyTest {
     // ---- helpers
 
     private fun text(id: Int, vararg args: Any): String = compose.activity.getString(id, *args)
+
+    /** The reader bar's height in each look and language, to be all the same. */
+    private val barHeights = mutableListOf<Int>()
+
+    /** The controls over [page], measured and shot, then hidden again. */
+    private fun barShot(name: String, page: Int) {
+        tapMiddle(page)
+        waitFor { has("reader-bar") }
+        compose.waitForIdle()
+        barHeights += compose.onNodeWithTag("reader-bar-row").fetchSemanticsNode().size.height
+        shot(name)
+        tapMiddle(page)
+        waitFor { !has("reader-bar") }
+    }
 
     private fun plural(id: Int, n: Int): String = compose.activity.resources.getQuantityString(id, n, n)
 
