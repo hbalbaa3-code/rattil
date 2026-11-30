@@ -158,6 +158,7 @@ jobs:
           [ -f bundled.log ] && echo "::notice title=Play install::$(grep -q '^OK (' bundled.log && echo 'the Mushaf comes with the app, pages drawn, nothing downloaded' || echo 'FAILED, see bundled.log')"
           [ -f frames.txt ] && echo "::notice title=Page turns::$(cat frames.txt)"
           if [ -f a11y.txt ]; then echo "::warning title=TalkBack::$(cut -f2 a11y.txt | sort | uniq -c | sort -rn | tr '\n' ';' | head -c 900) (unnamed tappable things, by test tag; full list in a11y.txt)"; else echo "::notice title=TalkBack::every tappable thing shot has a name"; fi
+          if [ -f text.txt ]; then echo "::warning title=Words::$(wc -l < text.txt) places where words are cut short, clipped or over other words, at 100 % or 200 % text: $(cut -f1,2 text.txt | sed 's/^\([a-z0-9]*\)-[0-9]*-/\1 /' | sort | uniq -c | sort -rn | head -12 | tr '\n' ';' | head -c 700) (full list in text.txt)"; else echo "::notice title=Words::no words cut short, clipped or over other words, at 100 % and 200 % text"; fi
           for log in instrument tour bundled; do
             [ -f $log.log ] && ! grep -q "^OK (" $log.log || continue
             python3 - "$log.log" <<'PY'

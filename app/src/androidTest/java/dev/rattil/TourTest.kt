@@ -67,6 +67,8 @@ class TourTest {
     private val vm get() = ViewModelProvider(compose.activity)[MainViewModel::class.java]
     private val today = LocalDate.now().toEpochDay()
     private var lang = "en"
+    /** The screenshots' prefix: the language, and the text size when it is not the usual. */
+    private var prefix = "en"
     private var n = 0
 
     /**
@@ -76,16 +78,33 @@ class TourTest {
     private val areas: Set<String>? = InstrumentationRegistry.getArguments().getString("areas")
         ?.takeIf { it.isNotBlank() && it != "all" }?.split(',')?.map { it.trim() }?.toSet()
 
+    /**
+     * Every screen in both languages, then again in both at 200 % text, as older readers set
+     * their phones (`ar200-`, `en200-`). Every shot is also checked for words cut short,
+     * clipped or lying over other words (TextAudit, text.txt).
+     */
     @Test
     fun everyScreenInBothLanguages() {
-        for (tag in listOf("en", "ar")) {
-            lang = tag
-            n = 0
-            compose.runOnUiThread { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag)) }
-            compose.waitForIdle()
-            tour()
+        try {
+            for ((tag, scale) in listOf("en" to 1f, "ar" to 1f, "ar" to 2f, "en" to 2f)) {
+                lang = tag
+                prefix = if (scale == 1f) tag else "$tag${(scale * 100).toInt()}"
+                n = 0
+                fontScale(scale)
+                compose.runOnUiThread { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag)) }
+                compose.waitForIdle()
+                tour()
+            }
+        } finally {
+            fontScale(1f)
+            compose.runOnUiThread { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("")) }
         }
-        compose.runOnUiThread { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("")) }
+    }
+
+    private fun fontScale(scale: Float) {
+        instrumentation.uiAutomation.executeShellCommand("settings put system font_scale $scale").close()
+        Thread.sleep(2_500)
+        compose.waitForIdle()
     }
 
     private fun tour() {
@@ -679,7 +698,7 @@ class TourTest {
         if (areas != null && area !in areas) return
         runCatching(block).onFailure { e ->
             val dir = File(instrumentation.targetContext.getExternalFilesDir(null), "shots/tour").apply { mkdirs() }
-            File(dir, "errors.txt").appendText("$lang $name (after shot $n): ${e.toString().take(400)}\n")
+            File(dir, "errors.txt").appendText("$prefix $name (after shot $n): ${e.toString().take(400)}\n")
             runCatching {
                 compose.runOnUiThread { app.container.mushaf.showForTour(MushafData.Status.Ready) }
                 home()
@@ -808,6 +827,7 @@ class TourTest {
         Thread.sleep(600)
         val bitmap = instrumentation.uiAutomation.takeScreenshot() ?: return
         save(name, bitmap)
+        if (window) TextAudit.check(compose, String.format(java.util.Locale.ROOT, "%s-%02d-%s", prefix, n, name), File(instrumentation.targetContext.getExternalFilesDir(null), "shots/tour"))
     }
 
     private fun saveWidget(name: String, m: WidgetModel) {
@@ -850,7 +870,7 @@ class TourTest {
     private fun save(name: String, bitmap: Bitmap) {
         n++
         val dir = File(instrumentation.targetContext.getExternalFilesDir(null), "shots/tour").apply { mkdirs() }
-        File(dir, String.format(java.util.Locale.ROOT, "%s-%02d-%s.jpg", lang, n, name)).outputStream().use {
+        File(dir, String.format(java.util.Locale.ROOT, "%s-%02d-%s.jpg", prefix, n, name)).outputStream().use {
             bitmap.compress(Bitmap.CompressFormat.JPEG, 88, it)
         }
     }

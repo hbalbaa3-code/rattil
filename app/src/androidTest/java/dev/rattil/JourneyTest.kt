@@ -568,6 +568,7 @@ class JourneyTest {
         Thread.sleep(500) // let the last frame reach the screen
         save(name, instrumentation.uiAutomation.takeScreenshot() ?: return)
         auditLabels(name)
+        TextAudit.check(compose, name, File(instrumentation.targetContext.getExternalFilesDir(null), "shots"))
     }
 
     /**

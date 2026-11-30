@@ -1,0 +1,69 @@
+package dev.rattil
+
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
+import androidx.compose.ui.text.TextLayoutResult
+import java.io.File
+
+/**
+ * The words on a screen, checked as the bot shoots it, at any text size: a line cut short
+ * (ellipsis or lines dropped) or clipped by its box, and words lying over other words. Written
+ * to text.txt beside the screenshots, one line each: screen, what, the words, where.
+ * The Mushaf's own glyphs are drawn, not Text, so they are not looked at here.
+ */
+object TextAudit {
+    fun check(compose: SemanticsNodeInteractionsProvider, screen: String, dir: File) {
+        val nodes = runCatching {
+            compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
+                .fetchSemanticsNodes(atLeastOneRootRequired = false)
+        }.getOrDefault(emptyList())
+        val texts = nodes.mapNotNull { n ->
+            val words = n.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text }?.trim().orEmpty()
+            if (words.isEmpty() || n.size.width == 0 || n.size.height == 0) null else n to words
+        }
+        val found = mutableListOf<String>()
+        for ((node, words) in texts) {
+            val layout = layoutOf(node) ?: continue
+            when {
+                layout.hasVisualOverflow -> found += line(screen, "cut short", words, node.boundsInRoot)
+                layout.size.height > node.size.height + 2 -> found += line(screen, "clipped", words, node.boundsInRoot)
+            }
+        }
+        for (i in texts.indices) {
+            for (j in i + 1 until texts.size) {
+                val (a, wa) = texts[i]
+                val (b, wb) = texts[j]
+                if (a.root != b.root || related(a, b)) continue
+                val both = a.boundsInRoot.intersect(b.boundsInRoot)
+                // A few pixels of touching line boxes are not words over words.
+                if (both.width > 6f && both.height > 6f) found += line(screen, "over", "$wa | $wb", both)
+            }
+        }
+        if (found.isNotEmpty()) File(dir.apply { mkdirs() }, "text.txt").appendText(found.joinToString("") { "$it\n" })
+    }
+
+    private fun layoutOf(node: SemanticsNode): TextLayoutResult? {
+        val results = mutableListOf<TextLayoutResult>()
+        runCatching { node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results) }
+        return results.firstOrNull()
+    }
+
+    private fun related(a: SemanticsNode, b: SemanticsNode): Boolean {
+        fun SemanticsNode.above(other: SemanticsNode): Boolean {
+            var p = other.parent
+            while (p != null) {
+                if (p.id == id) return true
+                p = p.parent
+            }
+            return false
+        }
+        return a.above(b) || b.above(a)
+    }
+
+    private fun line(screen: String, what: String, words: String, at: Rect) =
+        "$screen\t$what\t${words.replace('\n', ' ').take(90)}\t${at.left.toInt()},${at.top.toInt()} ${at.width.toInt()}x${at.height.toInt()}"
+}

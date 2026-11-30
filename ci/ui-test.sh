@@ -76,6 +76,7 @@ if [ "$ok" -eq 0 ] && [ "$AREAS" != "none" ]; then
   passed tour || ok=1
   [ -s "$OUT/tour/errors.txt" ] && ok=1
   [ -f "$OUT/tour/a11y.txt" ] && cat "$OUT/tour/a11y.txt" >> "$OUT/a11y.txt"
+  [ -f "$OUT/tour/text.txt" ] && cat "$OUT/tour/text.txt" >> "$OUT/text.txt"
 fi
 
 # The Play install (BundledTest): the app from the bundle on a cleared phone; its pages must
