@@ -221,10 +221,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** When a backup file was last saved from this phone (millis), or null. */
     var lastBackup by mutableStateOf(session.getLong(LAST_BACKUP, 0L).takeIf { it > 0 })
+        private set
 
     /** When the weekly copy last went into its folder (written by its work, read on each start). */
     var lastAutoBackup by mutableStateOf(session.getLong(dev.rattil.data.AutoBackup.LAST, 0L).takeIf { it > 0 })
-        private set
         private set
 
     fun setHijriShift(shift: Int) = updateSettings { it.copy(hijriShift = shift.coerceIn(-Ramadan.MAX_SHIFT, Ramadan.MAX_SHIFT)) }
