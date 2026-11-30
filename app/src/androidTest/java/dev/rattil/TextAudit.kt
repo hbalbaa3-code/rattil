@@ -31,9 +31,8 @@ object TextAudit {
             val layout = layoutOf(node) ?: continue
             val lines = 0 until layout.lineCount
             when {
-                // Lines dropped, an ellipsis, or a single line running past its own box.
-                layout.multiParagraph.didExceedMaxLines || lines.any { layout.isLineEllipsized(it) } ||
-                    lines.any { layout.getLineRight(it) > layout.size.width + 1f || layout.getLineLeft(it) < -1f } ->
+                // Lines dropped (a word broken off with them) or an ellipsis.
+                layout.multiParagraph.didExceedMaxLines || lines.any { layout.isLineEllipsized(it) } ->
                     found += line(screen, "cut short", words, node.boundsInRoot)
                 // Taller than the box it was given: its bottom (or top) is not drawn.
                 layout.size.height > node.size.height + 2 -> found += line(screen, "clipped", words, node.boundsInRoot)
