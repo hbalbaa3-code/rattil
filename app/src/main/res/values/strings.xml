@@ -481,7 +481,7 @@
     <string name="reading_title">Your reading</string>
     <string name="reading_sub">The days you read, and how</string>
     <string name="record_pages">Pages</string>
-    <string name="list_separator">" · "</string>
+    <string name="list_separator">"\u00A0· "</string>
     <string name="reading_mostly_after">You mostly read after %1$s</string>
     <string name="completion_backup">Save a copy to a file</string>
     <string name="backup_last">Last copy saved: %1$s</string>

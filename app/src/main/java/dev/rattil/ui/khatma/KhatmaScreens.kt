@@ -1,5 +1,6 @@
 package dev.rattil.ui.khatma
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -70,6 +71,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import dev.rattil.ui.FitText
 import dev.rattil.R
 import dev.rattil.ui.HadithView
 import dev.rattil.model.Hadith
@@ -737,22 +739,30 @@ private fun RecordPanel(r: ReadingRecord) {
         r.daysRead?.let { it to R.string.record_days },
         r.longestStreak?.let { it to R.string.record_streak },
     )
-    Row(
+    // Four in a row at the usual size; at large text two rows of two, so every word under a
+    // figure has room and no number is ever broken.
+    val perRow = if (LocalDensity.current.fontScale > 1.15f) 2 else 4
+    Column(
         Modifier
             .fillMaxWidth()
             .padding(top = 8.dp, bottom = 16.dp)
             .testTag("record"),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        figures.forEach { (n, label) ->
-            // A little air between the columns, so no two words under the figures run together.
-            Column(Modifier.weight(1f).padding(horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(digits(n), style = MaterialTheme.typography.headlineMedium.copy(fontFamily = Naskh), color = p.ink)
-                Text(
-                    stringResource(label),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = p.muted,
-                    textAlign = TextAlign.Center,
-                )
+        figures.chunked(perRow).forEach { row ->
+            Row(Modifier.fillMaxWidth()) {
+                row.forEach { (n, label) ->
+                    Column(Modifier.weight(1f).padding(horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        FitText(digits(n), MaterialTheme.typography.headlineMedium.copy(fontFamily = Naskh), p.ink)
+                        Text(
+                            stringResource(label),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = p.muted,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+                repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
@@ -800,7 +810,7 @@ private fun ReadingPanel(stats: Stats.View, titled: Boolean, byClock: Boolean = 
                     )
                 }
                 Column(Modifier.weight(1f).padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(digits(n), style = MaterialTheme.typography.headlineMedium.copy(fontFamily = Naskh), color = p.ink)
+                    FitText(digits(n), MaterialTheme.typography.headlineMedium.copy(fontFamily = Naskh), p.ink)
                     Text(
                         stringResource(label),
                         style = MaterialTheme.typography.labelMedium,

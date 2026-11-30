@@ -33,6 +33,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.sp
 import dev.rattil.R
 import dev.rattil.ui.theme.LocalPalette
 
@@ -104,14 +111,9 @@ fun OptionChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: 
             .padding(horizontal = 14.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            label,
-            color = if (selected) p.background else p.ink,
-            style = MaterialTheme.typography.labelLarge,
-            // A word never breaks inside a chip ("المغر / ب", build 61).
-            maxLines = 1,
-            softWrap = false,
-        )
+        // A word never breaks inside a chip ("المغر / ب", build 61), and at large text it is
+        // never cut either: it steps down to fit.
+        FitText(label, MaterialTheme.typography.labelLarge, if (selected) p.background else p.ink)
     }
 }
 
@@ -148,3 +150,28 @@ fun TopBar(title: String, onBack: () -> Unit) {
         Text(title, style = MaterialTheme.typography.titleLarge, color = p.ink, modifier = Modifier.semantics { heading() })
     }
 }
+
+/**
+ * One line that always shows whole, at any text size the phone is set to: when it would not
+ * fit, it steps its size down only as far as it must (never below [min]), instead of being cut
+ * or breaking a word. For short labels in fixed places: the prayer beads, chips, a look's name.
+ */
+@Composable
+fun FitText(
+    text: String,
+    style: TextStyle,
+    color: Color,
+    modifier: Modifier = Modifier,
+    textAlign: TextAlign = TextAlign.Unspecified,
+    min: TextUnit = 8.sp,
+) {
+    BasicText(
+        text,
+        modifier,
+        style = style.copy(color = color, textAlign = textAlign),
+        maxLines = 1,
+        softWrap = false,
+        autoSize = TextAutoSize.StepBased(minFontSize = min, maxFontSize = style.fontSize, stepSize = 0.5.sp),
+    )
+}
+

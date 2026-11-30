@@ -542,7 +542,8 @@ class TourTest {
         step("search", "search") {
             set { it.copy(khatma = fresh()) }
             home()
-            compose.onNodeWithTag("home-search").performClick()
+            // At large text Home may be scrolled down from the step before: back up to the header.
+            compose.onNodeWithTag("home-search").performScrollTo().performClick()
             waitFor { has("search-field") }
             shot("search-empty")
             val field = compose.onNodeWithTag("search-field")

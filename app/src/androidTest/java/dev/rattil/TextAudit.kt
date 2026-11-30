@@ -29,8 +29,13 @@ object TextAudit {
         val found = mutableListOf<String>()
         for ((node, words) in texts) {
             val layout = layoutOf(node) ?: continue
+            val lines = 0 until layout.lineCount
             when {
-                layout.hasVisualOverflow -> found += line(screen, "cut short", words, node.boundsInRoot)
+                // Lines dropped, an ellipsis, or a single line running past its own box.
+                layout.multiParagraph.didExceedMaxLines || lines.any { layout.isLineEllipsized(it) } ||
+                    lines.any { layout.getLineRight(it) > layout.size.width + 1f || layout.getLineLeft(it) < -1f } ->
+                    found += line(screen, "cut short", words, node.boundsInRoot)
+                // Taller than the box it was given: its bottom (or top) is not drawn.
                 layout.size.height > node.size.height + 2 -> found += line(screen, "clipped", words, node.boundsInRoot)
             }
         }
@@ -38,7 +43,7 @@ object TextAudit {
             for (j in i + 1 until texts.size) {
                 val (a, wa) = texts[i]
                 val (b, wb) = texts[j]
-                if (a.root != b.root || related(a, b)) continue
+                if (a.root != b.root || related(a, b) || layered(a) != layered(b)) continue
                 val both = a.boundsInRoot.intersect(b.boundsInRoot)
                 // A few pixels of touching line boxes are not words over words.
                 if (both.width > 6f && both.height > 6f) found += line(screen, "over", "$wa | $wb", both)
@@ -51,6 +56,20 @@ object TextAudit {
         val results = mutableListOf<TextLayoutResult>()
         runCatching { node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results) }
         return results.firstOrNull()
+    }
+
+    /**
+     * Words laid over others on purpose: Home's greeting over the tagline (one fades as the other
+     * comes), and a reader card over its veiled page. Compared only with their own layer.
+     */
+    private fun layered(n: SemanticsNode): String? {
+        var p: SemanticsNode? = n
+        while (p != null) {
+            val tag = p.config.getOrNull(SemanticsProperties.TestTag)
+            if (tag == "greeting" || tag == "closing-card") return tag
+            p = p.parent
+        }
+        return null
     }
 
     private fun related(a: SemanticsNode, b: SemanticsNode): Boolean {

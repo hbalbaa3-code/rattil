@@ -1,5 +1,6 @@
 package dev.rattil.ui.home
 
+import dev.rattil.ui.FitText
 import dev.rattil.model.slotNow
 import dev.rattil.ui.slotName
 import dev.rattil.ui.LocalDayClock
@@ -430,7 +431,8 @@ private fun Header(
                 RestingVerse(mushaf, line, ink)
             }
             if (greeting != null) {
-                Column(Modifier.fillMaxWidth().padding(end = 12.dp)) {
+                // Laid over the tagline and verse on purpose (one fades as the other comes).
+                Column(Modifier.fillMaxWidth().padding(end = 12.dp).testTag("greeting")) {
                     Text(
                         greeting.first,
                         style = MaterialTheme.typography.headlineSmall.copy(fontFamily = Naskh),
@@ -850,11 +852,11 @@ private fun SittingsThread(sittings: List<Sitting>, now: Prayer, h: Hero) {
                         }
                     }
                     Spacer(Modifier.height(6.dp))
-                    Text(
+                    FitText(
                         slotName(s.slot),
-                        maxLines = 1,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (current) h.gold else h.muted,
+                        MaterialTheme.typography.labelSmall,
+                        if (current) h.gold else h.muted,
+                        modifier = Modifier.padding(horizontal = 1.dp),
                     )
                 }
             }

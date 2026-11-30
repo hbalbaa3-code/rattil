@@ -1,5 +1,6 @@
 package dev.rattil.ui.settings
 
+import dev.rattil.ui.FitText
 import dev.rattil.ui.DaySplit
 import dev.rattil.ui.PrayerChips
 import dev.rattil.ui.ReadingModeChips
@@ -515,13 +516,12 @@ private fun IconChoice(icon: AppIcon, framed: Boolean, selected: Boolean, onClic
                     .then(if (framed) Modifier.clip(RoundedCornerShape(if (p.eink) 2.dp else 9.dp)) else Modifier),
             )
         }
-        Text(
+        FitText(
             name,
-            style = MaterialTheme.typography.labelSmall,
-            color = if (selected) p.ink else p.muted,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
+            MaterialTheme.typography.labelSmall,
+            if (selected) p.ink else p.muted,
             modifier = Modifier.padding(top = 6.dp),
+            textAlign = TextAlign.Center,
         )
     }
 }

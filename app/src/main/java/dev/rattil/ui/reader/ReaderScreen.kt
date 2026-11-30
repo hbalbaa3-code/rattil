@@ -5,6 +5,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.BoxWithConstraints
+import dev.rattil.ui.FitText
 import dev.rattil.ui.slotName
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
@@ -1183,7 +1184,7 @@ private fun LookButton(look: Look, now: Prayer, shape: RoundedCornerShape, onCli
             )
         }
         Spacer(Modifier.width(8.dp))
-        Text(name, style = MaterialTheme.typography.titleSmall, color = p.ink, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+        FitText(name, MaterialTheme.typography.titleSmall, p.ink)
     }
 }
 
