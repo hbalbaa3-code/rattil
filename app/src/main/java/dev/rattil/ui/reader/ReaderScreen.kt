@@ -1079,17 +1079,22 @@ private fun ReaderBar(khatma: Khatma?, day: Long, look: Look, now: Prayer, onLoo
                         // Two lines, or one when large text leaves no room for two above the line.
                         val lineHeight = remember(style) { measurer.measure("0", style).size.height }
                         val lines = if (lineHeight * 2 <= constraints.maxHeight - with(LocalDensity.current) { 12.dp.roundToPx() }) 2 else 1
-                        val text = remember(forms, room, style, lines) {
-                            BarCounter.pick(forms) { form ->
-                                BarCounter.fits(
-                                    form, room.toFloat(), lines,
-                                    wordWidth = { w -> measurer.measure(w, style, softWrap = false, maxLines = 1).size.width.toFloat() },
-                                    linesUsed = { t -> measurer.measure(t, style, constraints = Constraints(maxWidth = room)).lineCount },
-                                )
-                            }
+                        val fits = { form: String ->
+                            BarCounter.fits(
+                                form, room.toFloat(), lines,
+                                wordWidth = { w -> measurer.measure(w, style, softWrap = false, maxLines = 1).size.width.toFloat() },
+                                linesUsed = { t -> measurer.measure(t, style, constraints = Constraints(maxWidth = room)).lineCount },
+                            )
                         }
+                        val text = remember(forms, room, style, lines) { BarCounter.pick(forms, fits) }
+                        // At the largest text sizes not even "2/21" fits: then it steps down to fit, whole.
+                        val whole = remember(text, room, style, lines) { fits(text) }
                         Column {
-                            Text(text, style = style, color = p.ink, maxLines = lines, overflow = TextOverflow.Clip, modifier = Modifier.testTag("reader-today"))
+                            if (whole) {
+                                Text(text, style = style, color = p.ink, maxLines = lines, overflow = TextOverflow.Clip, modifier = Modifier.testTag("reader-today"))
+                            } else {
+                                FitText(text, style, p.ink, Modifier.testTag("reader-today"))
+                            }
                             Spacer(Modifier.height(5.dp))
                             InkBar(if (today.goal == 0) 1f else today.read / today.goal.toFloat())
                         }

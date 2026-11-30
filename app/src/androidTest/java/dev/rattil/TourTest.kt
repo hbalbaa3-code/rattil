@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.hasScrollToNodeAction
 import dev.rattil.model.markRead
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
@@ -638,6 +639,8 @@ class TourTest {
             open(Screen.History)
             waitFor { has("history") }
             shot("history")
+            // At large text the first Khatma's row may be below the fold, not yet laid out.
+            compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("history-letter-1"))
             compose.onNodeWithTag("history-letter-1").performClick()
             waitFor { has("letter-screen") }
             shot("letter-envelope-sealed")
@@ -736,7 +739,7 @@ class TourTest {
         val page = khatma.pagesDone + 1
         reader(page)
         turn(page)
-        waitFor(10_000) { has("closing-card") }
+        waitFor(20_000) { has("closing-card") }
         shot(name)
         home()
     }

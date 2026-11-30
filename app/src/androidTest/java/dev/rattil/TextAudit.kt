@@ -22,12 +22,13 @@ object TextAudit {
             compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
                 .fetchSemanticsNodes(atLeastOneRootRequired = false)
         }.getOrDefault(emptyList())
-        val texts = nodes.mapNotNull { n ->
+        val texts = nodes.filter { layoutOf(it) != null }.mapNotNull { n ->
             val words = n.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text }?.trim().orEmpty()
-            // Only words actually on screen: a page kept ready beside the one shown, or anything
-            // scrolled or clipped mostly out of sight, is not looked at.
+            // Only words actually on screen: a page kept ready beside the one shown, a list row
+            // composed ahead but not placed, or anything mostly out of sight is not looked at.
+            // Words only TalkBack hears (no laid-out text of their own) are not words on screen.
             val seen = n.boundsInRoot
-            val whole = seen.width >= n.size.width * 0.9f && seen.height >= n.size.height * 0.9f
+            val whole = n.layoutInfo.isPlaced && seen.width >= n.size.width * 0.9f && seen.height >= n.size.height * 0.9f
             if (words.isEmpty() || n.size.width == 0 || n.size.height == 0 || !whole) null else n to words
         }
         val found = mutableListOf<String>()
