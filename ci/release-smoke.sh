@@ -19,7 +19,15 @@ for s in window_animation_scale transition_animation_scale animator_duration_sca
   adb shell settings put global "$s" 0 || true
 done
 
-fail() { echo "::error title=Release smoke test::$1"; adb exec-out screencap -p > "$OUT/failed.png" 2>/dev/null; kill "$LOGCAT" 2>/dev/null; exit 1; }
+fail() {
+  echo "::error title=Release smoke test::$1"
+  adb exec-out screencap -p > "$OUT/failed.png" 2>/dev/null
+  # What was in front, and what uiautomator read, in the log itself (artifacts are not always at hand).
+  echo "--- in front:"; adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | head -3
+  echo "--- keyguard:"; adb shell dumpsys window | grep -E "mDreamingLockscreen|isKeyguardShowing|mShowingLockscreen" | head -3
+  echo "--- screen:"; adb shell uiautomator dump /sdcard/ui.xml; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | head -40
+  kill "$LOGCAT" 2>/dev/null; exit 1
+}
 screen() { adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb shell cat /sdcard/ui.xml 2>/dev/null; }
 shot() { adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null || true; }
 alive() { [ -n "$(adb shell pidof "$APP" | tr -d '\r')" ]; }
@@ -45,6 +53,14 @@ print("" if not m else "%d %d" % ((int(m[1]) + int(m[3])) // 2, (int(m[2]) + int
   adb shell input tap $xy
 }
 
+# A fresh emulator may still be asleep or locked: the app would open behind the lock screen.
+adb wait-for-device
+for _ in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 2; done
+adb shell svc power stayon true || true
+adb shell input keyevent KEYCODE_WAKEUP || true
+adb shell wm dismiss-keyguard || true
+adb shell settings put system screen_off_timeout 1800000 || true
+
 adb install -r apks/rattil.apk || fail "the release APK does not install"
 adb shell pm grant "$APP" android.permission.POST_NOTIFICATIONS || true
 
@@ -53,6 +69,8 @@ adb shell am start -W -n "$APP/dev.rattil.MainActivity" > /dev/null
 if ! await "English" 45; then
   # Once more from a fresh start before calling it a failure (a slow first boot of the emulator).
   shot 1-intro-slow
+  adb shell input keyevent KEYCODE_WAKEUP || true
+  adb shell wm dismiss-keyguard || true
   adb shell am force-stop "$APP"
   adb shell am start -W -n "$APP/dev.rattil.MainActivity" > /dev/null
   await "English" 45 || fail "the intro's language choice never showed"
