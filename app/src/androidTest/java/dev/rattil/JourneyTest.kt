@@ -527,22 +527,40 @@ class JourneyTest {
 
     /** The widget's drawn parts on its card colour, as the bot cannot screenshot a launcher. */
     private fun saveWidget(name: String, m: WidgetModel) {
+        // The two widgets as a launcher shows them: today's card (4x2) and, apart from it, the
+        // small sky (2x2), each a rounded card of its own on a plain wallpaper.
         val pad = 24
+        val gap = 40
         val parts = listOfNotNull(m.thread, m.words)
-        // The small widget: its face over its sky, as the launcher lays them.
         val sky = m.skyBack.copy(Bitmap.Config.ARGB_8888, true)
         Canvas(sky).drawBitmap(m.skyFront, 0f, 0f, null)
-        val width = maxOf(parts.maxOfOrNull { it.width } ?: 0, sky.width) + 2 * pad
-        val height = parts.sumOf { it.height + pad } + sky.height + 2 * pad
-        val card = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(card)
-        canvas.drawColor(m.hero.card.toArgb())
-        var y = pad.toFloat()
-        for (part in parts + sky) {
-            canvas.drawBitmap(part, ((width - part.width) / 2).toFloat(), y, null)
-            y += part.height + pad
+        val cardW = (parts.maxOfOrNull { it.width } ?: 0) + 2 * pad
+        val cardH = parts.sumOf { it.height + pad } + pad
+        val width = maxOf(cardW, sky.width) + 2 * gap
+        val height = gap + cardH + gap + sky.height + gap
+        val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        canvas.drawColor(android.graphics.Color.rgb(58, 63, 68))
+        val radius = 48f
+        fun rounded(x: Float, y: Float, w: Int, h: Int, draw: () -> Unit) {
+            canvas.save()
+            canvas.clipPath(android.graphics.Path().apply { addRoundRect(android.graphics.RectF(x, y, x + w, y + h), radius, radius, android.graphics.Path.Direction.CW) })
+            draw()
+            canvas.restore()
         }
-        save(name, card)
+        val cx = ((width - cardW) / 2).toFloat()
+        rounded(cx, gap.toFloat(), cardW, cardH) {
+            canvas.drawColor(m.hero.card.toArgb())
+            var y = gap + pad.toFloat()
+            for (part in parts) {
+                canvas.drawBitmap(part, cx + (cardW - part.width) / 2, y, null)
+                y += part.height + pad
+            }
+        }
+        val sx = ((width - sky.width) / 2).toFloat()
+        val sy = (gap + cardH + gap).toFloat()
+        rounded(sx, sy, sky.width, sky.height) { canvas.drawBitmap(sky, sx, sy, null) }
+        save(name, out)
     }
 
     private fun shot(name: String) {

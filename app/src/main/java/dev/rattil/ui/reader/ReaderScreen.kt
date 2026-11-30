@@ -217,11 +217,12 @@ private sealed interface Closing {
         override val ticks get() = 1
     }
 
-    data class Juz(override val page: Int, val juz: Int, val of: Int) : Closing {
+    /** [more]: today's portion still has pages to read, so reading on is the main choice. */
+    data class Juz(override val page: Int, val juz: Int, val of: Int, val more: Boolean = false) : Closing {
         override val ticks get() = 2
     }
 
-    data class Streak(override val page: Int, val days: Int) : Closing {
+    data class Streak(override val page: Int, val days: Int, val more: Boolean = false) : Closing {
         override val ticks get() = 3
     }
 
@@ -473,8 +474,8 @@ private fun ReaderBody(
         val milestone = if (khatma != null && seenKhatma != null) Milestones.reached(seenKhatma!!, khatma, day, index.juz) else null
         val firstPage = !onePageSaid && khatma != null && openedAt != null && khatma.pagesDone > openedAt
         val finished = when {
-            milestone is Milestone.Streak -> Closing.Streak(page, milestone.days)
-            milestone is Milestone.JuzDone -> Closing.Juz(page, milestone.juz, index.juz.size)
+            milestone is Milestone.Streak -> Closing.Streak(page, milestone.days, more = portion?.done == false)
+            milestone is Milestone.JuzDone -> Closing.Juz(page, milestone.juz, index.juz.size, more = portion?.done == false)
             dayDone && !seenDay -> Closing.Day(page)
             doneSittings > seenSittings && sittings != null ->
                 Closing.Sitting(page, doneSittings, sittings.size, share?.nameAfter, share?.sitting?.pages ?: 0)
@@ -623,6 +624,17 @@ private fun ReaderBody(
 
         if (carry != null && arrival.value < 1f) {
             Carrying(carry, target, arrival.value, mushaf, startPage, p)
+        }
+
+        // Nothing lies over the page's words unasked: while a card is up, the page steps back
+        // behind a veil of its own paper (E-Ink: hidden, never grey). It takes no touches, so
+        // turning on still reads on.
+        AnimatedVisibility(
+            visible = closing != null,
+            enter = if (p.eink) EnterTransition.None else fadeIn(tween(420)),
+            exit = if (p.eink) ExitTransition.None else fadeOut(tween(260)),
+        ) {
+            Box(Modifier.fillMaxSize().background(p.background.copy(alpha = if (p.eink) 1f else 0.9f)).testTag("closing-veil"))
         }
 
         AnimatedVisibility(
@@ -983,18 +995,35 @@ private fun ClosingCard(closing: Closing, mushaf: MushafData, onContinue: () -> 
         Spacer(Modifier.height(14.dp))
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             // Home on the physical right, as in the bar.
+            // Mid-portion (a juz' or a streak reached with pages still to read) reading on is the
+            // main choice; at the end of a sitting or the day, Home is. Places never swap.
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TextButton(onClick = onContinue, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.moment_continue), color = h.muted, style = MaterialTheme.typography.titleSmall)
+                val readOn = (closing as? Closing.Juz)?.more == true || (closing as? Closing.Streak)?.more == true
+                val shape = RoundedCornerShape(if (p.eink) 4.dp else 14.dp)
+                val filled = ButtonDefaults.buttonColors(containerColor = h.gold, contentColor = h.card)
+                if (readOn) {
+                    Button(onClick = onContinue, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = shape, colors = filled) {
+                        Text(stringResource(R.string.moment_continue), style = MaterialTheme.typography.titleSmall)
+                    }
+                } else {
+                    TextButton(onClick = onContinue, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.moment_continue), color = h.muted, style = MaterialTheme.typography.titleSmall)
+                    }
                 }
                 val seal = closing is Closing.Seal
-                Button(
-                    onClick = if (seal) onSeal else onHome,
-                    modifier = Modifier.weight(if (seal) 1.6f else 1f).heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(if (p.eink) 4.dp else 14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = h.gold, contentColor = h.card),
-                ) {
-                    Text(stringResource(if (seal) R.string.complete_khatma else R.string.home), style = MaterialTheme.typography.titleSmall)
+                if (readOn) {
+                    TextButton(onClick = onHome, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.home), color = h.muted, style = MaterialTheme.typography.titleSmall)
+                    }
+                } else {
+                    Button(
+                        onClick = if (seal) onSeal else onHome,
+                        modifier = Modifier.weight(if (seal) 1.6f else 1f).heightIn(min = 48.dp),
+                        shape = shape,
+                        colors = filled,
+                    ) {
+                        Text(stringResource(if (seal) R.string.complete_khatma else R.string.home), style = MaterialTheme.typography.titleSmall)
+                    }
                 }
             }
         }

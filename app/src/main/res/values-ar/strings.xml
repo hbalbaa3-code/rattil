@@ -525,7 +525,7 @@
     <string name="record_khatmas">الختمات</string>
     <string name="record_average">متوسط أيام الختمة</string>
     <string name="record_days">أيام القراءة</string>
-    <string name="record_streak">أطول مواظبة بالأيام</string>
+    <string name="record_streak">أطول مواظبة</string>
     <string name="search_quran">البحث في القرآن</string>
     <string name="search_hint">كلمات من آية</string>
     <string name="search_none">لا توجد آية تجمع هذه الكلمات.</string>

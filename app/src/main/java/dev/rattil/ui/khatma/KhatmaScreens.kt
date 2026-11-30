@@ -744,7 +744,8 @@ private fun RecordPanel(r: ReadingRecord) {
             .testTag("record"),
     ) {
         figures.forEach { (n, label) ->
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            // A little air between the columns, so no two words under the figures run together.
+            Column(Modifier.weight(1f).padding(horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(digits(n), style = MaterialTheme.typography.headlineMedium.copy(fontFamily = Naskh), color = p.ink)
                 Text(
                     stringResource(label),

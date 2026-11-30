@@ -28,6 +28,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -240,13 +241,18 @@ fun IntroScreen(
             },
             label = "intro",
         ) { f ->
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+            val centered = f == Frame.Language || f == Frame.Dawn || f == Frame.Name
             Column(
                 Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp),
+                    .padding(horizontal = 24.dp)
+                    // A question starts a little way down, not pressed to the top with an empty
+                    // band under it; fixed, so it never jumps as the choices change.
+                    .padding(top = if (f == Frame.Where || f == Frame.Finish || f == Frame.Day) maxHeight * 0.08f else 0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = if (f == Frame.Language || f == Frame.Dawn || f == Frame.Name) Arrangement.Center else Arrangement.Top,
+                verticalArrangement = if (centered) Arrangement.Center else Arrangement.Top,
             ) {
                 when (f) {
                     Frame.Language -> LanguageFrame(mushaf)
@@ -288,6 +294,7 @@ fun IntroScreen(
                         LetterPreview(shown, icon, day, planned.targetDay, mushaf, ready)
                     }
                 }
+            }
             }
         }
 

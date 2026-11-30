@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -209,12 +210,14 @@ fun HomeScreen(
     val opening = LocalOpening.current
     DisposableEffect(opening) { onDispose { opening.clear() } }
 
+    val scroll = rememberScrollState()
+    Box(Modifier.fillMaxSize()) {
     Box(
         Modifier
             .fillMaxSize()
             .background(p.background)
             .paperGrain(grain)
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(scroll),
     ) {
         // As tall as the status bar and the header, plus a little under the card's top edge.
         val skyHeight = with(density) { (headerHeight + WindowInsets.statusBars.getTop(this)).toDp() } + SkyOverlap
@@ -231,7 +234,10 @@ fun HomeScreen(
                 .padding(bottom = 24.dp),
         ) {
             Header(
-                modifier = Modifier.onSizeChanged { headerHeight = it.height },
+                // Scrolled away, the name fades before it reaches the clock and the icons.
+                modifier = Modifier
+                    .onSizeChanged { headerHeight = it.height }
+                    .graphicsLayer { if (!p.eink && headerHeight > 0) alpha = 1f - (scroll.value / (headerHeight * 0.6f)).coerceIn(0f, 1f) },
                 mushaf = mushaf,
                 ready = ready,
                 onSky = skyIsDark(phase, p),
@@ -350,6 +356,20 @@ fun HomeScreen(
                     },
             )
         }
+    }
+    // Once the sky has scrolled away, the page's own colour under the clock and the icons, so
+    // nothing runs into them (E-Ink: all or nothing, never grey).
+    Box(
+        Modifier
+            .align(Alignment.TopCenter)
+            .fillMaxWidth()
+            .windowInsetsTopHeight(WindowInsets.statusBars)
+            .graphicsLayer {
+                val t = (scroll.value / 24.dp.toPx()).coerceIn(0f, 1f)
+                alpha = if (p.eink) (if (t > 0f) 1f else 0f) else t
+            }
+            .background(p.background),
+    )
     }
 }
 
@@ -647,24 +667,18 @@ private fun ReadingContent(
             fit = GlyphFit.Truncate,
         )
     }
-    Text(
-        stringResource(R.string.pages_range, first, last) + stringResource(R.string.list_separator) +
-            pluralStringResource(R.plurals.today_total, portion.goal, portion.goal),
-        style = MaterialTheme.typography.bodyMedium,
-        color = h.muted,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth(),
-    )
-
+    // One quiet line under the bar: the pages, how far, and how long is left in this reader's
+    // own minutes (Pace). The day's total is in the beads and the plan, not repeated here.
     Bar(read / goal.toFloat(), h)
-    // What is left of this sitting, in this reader's own minutes.
     val minutes = Pace.minutes(goal - read, secondsPerPage)
+    val sep = stringResource(R.string.list_separator)
     Text(
-        stringResource(R.string.today_read, read, goal) +
-            if (minutes > 0) stringResource(R.string.list_separator) + pluralStringResource(R.plurals.minutes_about, minutes, minutes) else "",
+        stringResource(R.string.pages_range, first, last) + sep + stringResource(R.string.today_read, read, goal) +
+            if (minutes > 0) sep + pluralStringResource(R.plurals.minutes_about, minutes, minutes) else "",
         style = MaterialTheme.typography.bodySmall,
         color = h.muted,
-        modifier = Modifier.testTag("today-minutes"),
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().testTag("today-minutes"),
     )
     when {
         portion.overdue -> Text(stringResource(R.string.overdue), style = MaterialTheme.typography.bodySmall, color = h.muted)

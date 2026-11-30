@@ -422,8 +422,8 @@
     </plurals>
     <string name="record_khatmas">Khatmas</string>
     <string name="record_average">Days per Khatma, on average</string>
-    <string name="record_days">Days of reading</string>
-    <string name="record_streak">Longest streak, in days</string>
+    <string name="record_days">Days read</string>
+    <string name="record_streak">Longest streak</string>
     <string name="search_quran">Search the Quran</string>
     <string name="search_hint">Words of an ayah</string>
     <string name="search_none">No ayah has all of these words.</string>
