@@ -41,7 +41,9 @@ Jetpack Compose, Arabic and English. See README.md for features and the project 
 - The proof: Actions → Test bot → Run workflow with "proof" draws all 604 pages as the reader
   does (`ProofTest`) and publishes them as the `mushaf-proof` pre-release, to look through.
 - Publishing on Google Play: `store/` (listing texts, Data safety answers, checklist). The
-  privacy policy is `PRIVACY.md` in the public rattil-data repo.
+  privacy policy is `PRIVACY.md` in the public rattil-data repo. The developer on Play is
+  **Retrofit Labs**. Owner's decision (30 Nov 2026): no production release until the closed test
+  is done and the King Fahd Complex has answered in writing about the fonts.
 - Look at the bot's screenshots after any UI change, not only at the test result.
 - This repository is public (free Actions minutes). Its history began clean on 28 Nov 2026; the
   builds up to 76 live in the private `rattil-private`. Never commit a key, a password or a

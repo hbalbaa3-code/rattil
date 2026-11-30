@@ -28,7 +28,8 @@
       their own (their name table says "Test Font, KFGQPC"; the basmala font "All rights
       reserved"), and the Complex publishes no terms for them. Written permission was asked for
       on 22 Nov 2026; the Complex asked for a formal letter (23 Nov), sent on 24 and 28 Nov.
-      Whether production waits for that answer is the owner's call (audit F-01). The app's credit
+      Owner's decision (30 Nov 2026): no production release until the closed test is done AND the
+      Complex has answered in writing (audit F-01). The app's credit
       says only what is true: © the Complex, shown unmodified and free of charge, Rattil independent.
 
 ## Quality
