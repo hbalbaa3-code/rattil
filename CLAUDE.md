@@ -39,8 +39,9 @@ Jetpack Compose, Arabic and English. See README.md for features and the project 
   and Arabic, then both again at 200 % text (`ar200-`, `en200-`; about 90 minutes in all). Every
   shot's words are checked (`TextAudit`): a line dropped or ellipsized, text clipped by its box,
   or words over other words (Home's greeting and reader cards only within their own layer),
-  listed in `text.txt` and the "Words" notice. Short labels in fixed places use `FitText`
-  (`ui/Components.kt`): at large text they step down to fit, never cut or break a word; the
+  listed in `text.txt` and the "Words" notice; any at all fails the bot (no release). Short labels in fixed places use `FitText`
+  (`ui/Components.kt`, measured once, not Compose's frame-by-frame auto-size, which hung the
+  bot): at large text they step down to fit, never cut or break a word; the
   record's figures go to two rows above 115 % text. Choices are `selectable` (Role.RadioButton),
   screen titles are headings, and the reader offers next/previous page and the controls as
   TalkBack actions.

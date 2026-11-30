@@ -89,6 +89,8 @@ if [ "$ok" -eq 0 ] && [ "$BUNDLED" = "true" ]; then
   mkdir -p "$OUT/bundled"
   pull shots/bundled bundled/
 fi
+# Words cut short, clipped or over other words, at any text size (TextAudit): no release.
+[ -s "$OUT/text.txt" ] && ok=1
 kill "$LOGCAT" 2>/dev/null || true
 ls -R "$OUT" | head -40
 exit $ok

@@ -33,8 +33,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.runtime.remember
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -155,6 +157,7 @@ fun TopBar(title: String, onBack: () -> Unit) {
  * One line that always shows whole, at any text size the phone is set to: when it would not
  * fit, it steps its size down only as far as it must (never below [min]), instead of being cut
  * or breaking a word. For short labels in fixed places: the prayer beads, chips, a look's name.
+ * Measured once for the room it has (not resized frame by frame).
  */
 @Composable
 fun FitText(
@@ -165,13 +168,19 @@ fun FitText(
     textAlign: TextAlign = TextAlign.Unspecified,
     min: TextUnit = 8.sp,
 ) {
-    BasicText(
-        text,
-        modifier,
-        style = style.copy(color = color, textAlign = textAlign),
-        maxLines = 1,
-        softWrap = false,
-        autoSize = TextAutoSize.StepBased(minFontSize = min, maxFontSize = style.fontSize, stepSize = 0.5.sp),
-    )
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier) {
+        val room = constraints.maxWidth
+        val size = remember(text, style, room) {
+            val full = style.fontSize
+            if (!full.isSp || room == Constraints.Infinity) {
+                full
+            } else {
+                var s = full.value
+                while (s > min.value && measurer.measure(text, style.copy(fontSize = s.sp), softWrap = false, maxLines = 1).size.width > room) s -= 0.5f
+                s.sp
+            }
+        }
+        Text(text, style = style.copy(fontSize = size), color = color, textAlign = textAlign, maxLines = 1, softWrap = false)
+    }
 }
-
