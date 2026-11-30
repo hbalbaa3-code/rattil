@@ -24,7 +24,11 @@ object TextAudit {
         }.getOrDefault(emptyList())
         val texts = nodes.mapNotNull { n ->
             val words = n.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text }?.trim().orEmpty()
-            if (words.isEmpty() || n.size.width == 0 || n.size.height == 0) null else n to words
+            // Only words actually on screen: a page kept ready beside the one shown, or anything
+            // scrolled or clipped mostly out of sight, is not looked at.
+            val seen = n.boundsInRoot
+            val whole = seen.width >= n.size.width * 0.9f && seen.height >= n.size.height * 0.9f
+            if (words.isEmpty() || n.size.width == 0 || n.size.height == 0 || !whole) null else n to words
         }
         val found = mutableListOf<String>()
         for ((node, words) in texts) {
