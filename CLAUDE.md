@@ -12,7 +12,11 @@ Jetpack Compose, Arabic and English. See README.md for features and the project 
      on a fresh emulator: first launch, Mushaf download, a Khatma, reading, every look, Arabic.
      Screenshots of every step go to the rolling pre-release `ui-shots` (`ui-shots.zip`), pass
      or fail. Can also be run by hand from Actions.
-  3. **publish**: after **build** and **ui-test** both pass, GitHub Release `build-N` with
+  3. **release-smoke** (after **build**, beside the bot): the release APK as published (R8) on its
+     own emulator (`ci/release-smoke.sh`): it opens, takes the intro's Skip, comes back from a cold
+     start on Home (the saved state read again) and opens the reader, with no crash. The bot runs
+     the debug build, so this is the only check of what R8 ships (audit L-01). Gates publishing.
+  4. **publish**: after **build**, **release-smoke** and **ui-test** pass, GitHub Release `build-N` with
      `rattil.apk` (to install directly) and `rattil.aab` (for Google Play). A failing bot means
      no release (owner's choice since build 14).
 - The bot runs on Android 15 (API 35, as on the A56), notifications granted up front.
@@ -54,8 +58,10 @@ Jetpack Compose, Arabic and English. See README.md for features and the project 
 
 The 604 QPC V2 page fonts and page layouts (~110 MB zip, ~160 MB unpacked) are downloaded by
 the app on first use into `files/mushaf/vN` (`data/MushafData.kt`) through Android's
-DownloadManager (goes on with the app closed, no permission), then checked against the
-release's SHA-256 and unpacked all-or-nothing (`data/MushafInstaller.kt`, unit-tested), either
+DownloadManager (goes on with the app closed, no permission), then checked against the SHA-256
+pinned in `gradle.properties` (`rattil.mushafSha256` → `BuildConfig.MUSHAF_DATA_SHA256`; the
+release's own manifest must carry the same hash and version, `MushafInstaller.trusted`, so a
+replaced release is refused) and unpacked all-or-nothing (`data/MushafInstaller.kt`, unit-tested), either
 by `data/MushafDownloadDone` (DOWNLOAD_COMPLETE) or the next time the app opens.
 
 - **Google Play carries it inside the app**: the `:mushaf` module is an install-time asset pack
@@ -72,8 +78,10 @@ by `data/MushafDownloadDone` (DOWNLOAD_COMPLETE) or the next time the app opens.
   the phone downloads it without a login.
 - `rattil.mushafData` in `gradle.properties` is the version the app downloads. To ship new data:
   change the pipeline in rattil-data, bump its `VERSION`, let it publish, then bump
-  `rattil.mushafData` here and replace `app/src/main/assets/quran-index.json` with the release's
-  (CI fails if they differ).
+  `rattil.mushafData` and `rattil.mushafSha256` (the new zip's SHA-256) here and replace
+  `app/src/main/assets/quran-index.json` with the release's (CI fails if they differ).
+  `ci/fill-mushaf-pack.sh` checks the pinned hash too. A full phone while unpacking is told as
+  "storage", and the download starts clean next time.
 - Fonts are shipped unmodified. Their hint programs blot glyphs at phone sizes, so the page
   paints use `Paint.HINTING_OFF` (`ui/reader/MushafCanvas.kt`).
 
@@ -103,8 +111,9 @@ a release with `rattil.apk` exists for it.
   (word locations noted in QuranLines), never typed Arabic. Keep the lines few.
 - The day: prayer times (`model/PrayerTimes.kt`, Egyptian angles, pure and tested; from 48° on,
   the seventh-of-the-night rule for Fajr and Isha) for a city (`model/Cities.kt`, about 120,
-  default from the phone's time zone; no location permission). A chosen city's times and "now"
-  are on its own clock (`Cities.zoneOf`, `dayClockAt`), summer time included; a zone with no city
+  default from the phone's time zone; no location permission). A chosen city's times, "now" and
+  "today" are on its own clock (`Cities.zoneOf`, `dayClockAt`, `Cities.dayOf`/`today(cityId)`:
+  Home, the reader's counting, reminders and widgets all count the same day), summer time included; a zone with no city
   of its own gets the nearest by the clock and Home asks once (`Settings.cityAsked`). These shape the
   sky. How the day's portion is read («كيف تقرأ وِردك؟», `Settings.mode`, `ReadingMode`; asked in
   the intro and in Settings): after the prayers the reader picks, one to five
@@ -157,7 +166,8 @@ a release with `rattil.apk` exists for it.
   wait for an explicit go before writing code.
 - Milestones (`model/Milestones.kt`, tested): little goals keep a reader going. In the reader,
   one quiet card per step, the largest if several land together: a sitting, the day's portion
-  (its ayah), each juz' (54:17), a streak of days with the whole portion read (3, then every 7;
+  (its ayah), each juz' (54:17; a juz' that ends partway down a page is done when that page is
+  read: pages 62, 121, 201, 502, `SHARED_JUZ_PAGES`, checked against ayat.txt), a streak of days with the whole portion read (3, then every 7;
   `Khatma.daysDone`, al-Bukhari 6464). One haptic tick, two for a juz', three for a
   streak. No confetti: «على مُكث».
 - The sealed letter (`ui/khatma/KhatmaScreens.kt`): finishing a Khatma brings a letter, «بارك
@@ -289,7 +299,11 @@ a release with `rattil.apk` exists for it.
   About has «أرسل ملاحظة» (the email app, with the version; `feedback_email`). Settings says when
   Android has notifications switched off for Rattil, with a way to its settings.
 - CI also checks 16 KB alignment and lists the merged permissions ("Permissions" notice; a
-  warning for any beyond INTERNET, POST_NOTIFICATIONS and WorkManager's own).
+  warning for any beyond INTERNET, POST_NOTIFICATIONS and WorkManager's own). WorkManager's
+  FOREGROUND_SERVICE and its SystemForegroundService are removed in the manifest: Rattil never
+  runs work in the foreground. Workflow actions are pinned by commit SHA (tag in a comment) and
+  the bundletool jar is checked against its SHA-256; the key password reaches bundletool through
+  a private file, never the command line.
 - Screens fade into each other (`RattilRoot`, AnimatedContent), except Home to the reader
   (carried by Opening) and on E-Ink. The splash keeps the page colour until the state is read,
   then fades (`MainActivity.calmStart`).
@@ -334,4 +348,8 @@ a release with `rattil.apk` exists for it.
   `res/xml/*backup*`); Settings → Backup saves/restores a file (`data/KhatmaFile.kt`, tested).
   A new field in `AppState` must keep a default, so old backups and stored state still read.
 - Licences and credits (Settings → About → `ui/settings/LicencesScreen.kt`): add any new font,
-  data or sound there.
+  data or sound there, with its licence text in `assets/licences/` when it has one (OFL, Apache
+  2.0, ISC, Tanzil's block with the CC BY 3.0 link). Credits say only what is true: the QPC V2
+  fonts carry no licence of their own and the Complex has not answered yet (audit F-01), so the
+  credit says © the Complex, unmodified, free of charge, Rattil independent; never "under the
+  Complex's licence". A backup from a newer Rattil says so (`KhatmaFile.isNewer`).

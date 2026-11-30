@@ -9,6 +9,8 @@ plugins {
 // build 76 of the private one, and Android installs only a higher versionCode over the last).
 val buildNumber = (project.findProperty("buildNumber") as String?)?.toIntOrNull() ?: 1
 val mushafData = providers.gradleProperty("rattil.mushafData").get().toInt()
+val mushafSha256 = providers.gradleProperty("rattil.mushafSha256").get().trim().lowercase()
+require(Regex("[0-9a-f]{64}").matches(mushafSha256)) { "rattil.mushafSha256 must be a SHA-256 in hex" }
 
 android {
     // The Mushaf for Play installs (only in the app bundle; see mushaf/build.gradle.kts).
@@ -25,6 +27,7 @@ android {
         versionName = "0.1.$buildNumber"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("int", "MUSHAF_DATA_VERSION", "$mushafData")
+        buildConfigField("String", "MUSHAF_DATA_SHA256", "\"$mushafSha256\"")
         buildConfigField(
             "String",
             "MUSHAF_DATA_URL",

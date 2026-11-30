@@ -26,7 +26,6 @@ import dev.rattil.ui.nameRes
 import dev.rattil.ui.theme.Hero
 import dev.rattil.ui.theme.paletteOf
 import kotlinx.coroutines.flow.first
-import java.time.LocalDate
 
 /** Everything a widget shows, worked out from the app's state the same way the home screen does. */
 class WidgetModel(
@@ -79,7 +78,7 @@ class WidgetModel(
                     front(res.getString(R.string.start_title), res.getString(R.string.tagline), null, 0f), null,
                 )
 
-            val day = LocalDate.now().toEpochDay()
+            val day = clock.date.toEpochDay()
             val portion = khatma.portion(day)
             val sittings = state.settings.sittingsOf(portion)
             val ready = container.mushaf.status.value == MushafData.Status.Ready

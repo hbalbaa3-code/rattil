@@ -3,7 +3,8 @@
 
 A calm, ad-free Khatma app for Android: a sharp Madinah Mushaf, a plan that adapts when you
 miss a day, and five reading looks including E-Ink. Arabic and English. Offline, no account,
-no tracking, no permissions.
+no tracking. Two permissions only: the internet, for the one Mushaf download of the GitHub APK
+(the Play version carries the Mushaf inside), and notifications, for the optional reminders.
 
 ## Install
 
@@ -98,4 +99,5 @@ ci/ui-test.sh              runs the bot on the CI emulator (workflow ui-test.yml
 - Typography: [Amiri](https://github.com/aliftype/amiri) by Khaled Hosny, SIL Open Font
   License 1.1 (`licenses/Amiri-OFL.txt`), for titles, numbers and surah names.
 
-For personal use. The King Fahd Complex's terms apply before any public release.
+The Complex publishes no terms for these page fonts; its written permission was asked for in
+November 2026 (see `store/checklist.md`).

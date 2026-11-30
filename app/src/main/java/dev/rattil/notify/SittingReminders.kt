@@ -39,7 +39,6 @@ import dev.rattil.ui.source
 import dev.rattil.ui.text
 import kotlinx.coroutines.flow.first
 import java.time.Duration
-import java.time.LocalDate
 import java.time.Instant
 import androidx.work.workDataOf
 
@@ -94,7 +93,7 @@ object SittingReminders {
         val khatma = state.khatma ?: return
         val clock = dayClockAt(state.settings.city)
         val now = clock.times.prayerAt(clock.minute)
-        val portion = khatma.portion(LocalDate.now().toEpochDay())
+        val portion = khatma.portion(clock.date.toEpochDay())
         val sittings = state.settings.sittingsOf(portion)
         if (!Reminders.due(portion, sittings, now, clock.minute)) return
 
@@ -123,7 +122,7 @@ object SittingReminders {
         val behind = portion.catchUp || portion.overdue || (share != null && share.behind)
         // Behind, at most two a day: one more would be a nag.
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val today = LocalDate.now().toEpochDay()
+        val today = clock.date.toEpochDay()
         val sent = if (prefs.getLong("day", -1) == today) prefs.getInt("sent", 0) else 0
         if (!Reminders.mayRemind(sent, behind)) return
         val hadith = Hadith.forReminder(today, now, behind)

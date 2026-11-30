@@ -24,10 +24,12 @@
 
 ## Rights
 - [x] Licences and credits screen in the app (Settings → About).
-- [ ] The Mushaf fonts belong to the King Fahd Complex. Their end-user licence allows using,
-      copying and distributing them free of charge, unmodified and never sold; Rattil is
-      free and ships them as they are. For a public app, asking the Complex for written
-      confirmation is the safest step (their developers' platform: qurancomplex.gov.sa).
+- [ ] The Mushaf fonts belong to the King Fahd Complex. The QPC V2 page fonts carry no licence of
+      their own (their name table says "Test Font, KFGQPC"; the basmala font "All rights
+      reserved"), and the Complex publishes no terms for them. Written permission was asked for
+      on 22 Nov 2026; the Complex asked for a formal letter (23 Nov), sent on 24 and 28 Nov.
+      Whether production waits for that answer is the owner's call (audit F-01). The app's credit
+      says only what is true: © the Complex, shown unmodified and free of charge, Rattil independent.
 
 ## Quality
 - [x] Look through the 604-page proof once (Actions → Test bot → Run workflow → "proof";

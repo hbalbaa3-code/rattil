@@ -28,4 +28,15 @@ class CitiesTest {
         val zones = Cities.all.filter { it.default }.map { it.zone }
         assertEquals("one default city per zone", zones.size, zones.toSet().size)
     }
+
+    @Test
+    fun theDayIsCountedOnTheChosenCitysClock() {
+        val cairo = java.time.ZoneId.of("Africa/Cairo")
+        // 00:30 in Cairo on 1 Dec 2026 is still 22:30 on 30 Nov in London.
+        val at = java.time.ZonedDateTime.of(2026, 12, 1, 0, 30, 0, 0, cairo).toInstant()
+        val nov30 = java.time.LocalDate.of(2026, 11, 30).toEpochDay()
+        assertEquals(nov30, Cities.dayOf("london", at, cairo))
+        assertEquals(nov30 + 1, Cities.dayOf(null, at, cairo))
+        assertEquals(nov30 + 1, Cities.dayOf("no-such-city", at, cairo))
+    }
 }

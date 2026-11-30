@@ -141,6 +141,8 @@ class MushafData(private val context: Context) {
             }
             text!!
             val manifest = DataManifest.parse(text)
+            // Not the data this build was made for: never download it.
+            if (!MushafInstaller.trusted(manifest, version, BuildConfig.MUSHAF_DATA_SHA256)) return Status.Failed(Reason.Corrupt)
             val external = context.getExternalFilesDir(null) ?: return Status.Failed(Reason.Storage)
             if (external.usableSpace < manifest.size + SPARE_BYTES || root.usableSpace < manifest.unpacked + SPARE_BYTES) {
                 return Status.Failed(Reason.Storage)
@@ -188,9 +190,21 @@ class MushafData(private val context: Context) {
         // Leftovers of earlier tries are never read; they go with this one.
         context.getExternalFilesDir(null)?.listFiles { f -> f.name.startsWith("mushaf-v") && f.name.endsWith(".zip") && f != zip }
             ?.forEach { it.delete() }
-        val ok = zip.length() == manifest.size &&
-            MushafInstaller.sha256(zip) == manifest.sha256 &&
-            MushafInstaller.install(zip, manifest, dir)
+        val ok = try {
+            zip.length() == manifest.size &&
+                MushafInstaller.trusted(manifest, version, BuildConfig.MUSHAF_DATA_SHA256) &&
+                MushafInstaller.sha256(zip) == BuildConfig.MUSHAF_DATA_SHA256 &&
+                MushafInstaller.install(zip, manifest, dir)
+        } catch (e: IOException) {
+            // Unpacking failed part way, most often a full phone. Clear it all, so the next try
+            // starts clean instead of failing on the same file, and say which it was.
+            File(dir.parentFile, dir.name + ".tmp").deleteRecursively()
+            zip.delete()
+            downloads.remove(id)
+            prefs.edit().clear().apply()
+            val full = e.message?.contains("ENOSPC") == true || root.usableSpace < manifest.unpacked + SPARE_BYTES
+            return Status.Failed(if (full) Reason.Storage else Reason.Corrupt)
+        }
         zip.delete()
         downloads.remove(id)
         prefs.edit().clear().apply()

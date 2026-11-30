@@ -99,4 +99,38 @@ class MilestonesTest {
         assertEquals("", record.name)
         assertNull(record.seal)
     }
+
+    @Test
+    fun aJuzThatEndsPartwayDownAPageIsDoneOnlyWhenThatPageIsRead() {
+        // Juz' 7 begins at 5:82, line 9 of page 121: juz' 6 ends on page 121, not 120.
+        assertEquals(emptyList<Int>(), Milestones.juzFinished(starts, 119, 120))
+        assertEquals(listOf(6), Milestones.juzFinished(starts, 120, 121))
+        assertEquals(listOf(3), Milestones.juzFinished(starts, 61, 62))
+        assertEquals(listOf(10), Milestones.juzFinished(starts, 200, 201))
+        assertEquals(listOf(25), Milestones.juzFinished(starts, 501, 502))
+        assertEquals(listOf(1), Milestones.juzFinished(starts, 20, 21)) // juz' 2 starts at the top of 22
+    }
+
+    @Test
+    fun sharedJuzPagesMatchTheLayoutData() {
+        // The first ayah of each juz' 2..30; a page is shared when the ayah before it ends there.
+        val firsts = listOf(
+            "2:142", "2:253", "3:93", "4:24", "4:148", "5:82", "6:111", "7:88", "8:41", "9:93",
+            "11:6", "12:53", "15:1", "17:1", "18:75", "21:1", "23:1", "25:21", "27:56", "29:46",
+            "33:31", "36:28", "39:32", "41:47", "46:1", "51:31", "58:1", "67:1", "78:1",
+        )
+        // ayat.txt: surah|ayah|page:line:words;page:line:words...
+        val ayat = java.io.File("src/main/assets/ayat.txt").readLines().filter { it.isNotBlank() }.map { line ->
+            val (s, a, rest) = line.split('|', limit = 3)
+            "$s:$a" to rest.split(';').map { it.substringBefore(':').toInt() }
+        }
+        val at = ayat.withIndex().associate { (i, v) -> v.first to i }
+        val shared = firsts.mapNotNull { key ->
+            val i = at.getValue(key)
+            val page = ayat[i].second.first()
+            page.takeIf { ayat[i - 1].second.last() == it }
+        }.toSet()
+        assertEquals(SHARED_JUZ_PAGES, shared)
+        assertEquals(starts.drop(1), firsts.map { ayat[at.getValue(it)].second.first() })
+    }
 }

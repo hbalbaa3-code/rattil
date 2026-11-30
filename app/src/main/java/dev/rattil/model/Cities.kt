@@ -193,6 +193,13 @@ object Cities {
     fun zoneOf(id: String?, phone: java.time.ZoneId): java.time.ZoneId =
         byId(id)?.let { runCatching { java.time.ZoneId.of(it.zone) }.getOrNull() } ?: phone
 
+    /**
+     * The day (epoch day) it is at [at] for the reader: on the chosen city's clock, as its prayer
+     * times are, else the phone's. Home, the reader, reminders and widgets all count days by it.
+     */
+    fun dayOf(id: String?, at: java.time.Instant, phone: java.time.ZoneId): Long =
+        at.atZone(zoneOf(id, phone)).toLocalDate().toEpochDay()
+
     /** The chosen city, or the time zone's when none is chosen. */
     fun resolve(id: String?, zone: String): City = byId(id) ?: defaultFor(zone)
 

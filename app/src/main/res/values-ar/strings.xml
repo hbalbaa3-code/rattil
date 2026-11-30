@@ -267,6 +267,7 @@
     <string name="backup_failed">تعذّر حفظ الملف.</string>
     <string name="backup_restored">تمّت الاستعادة.</string>
     <string name="backup_bad">هذا الملف ليس نسخة احتياطية من رتّل.</string>
+    <string name="backup_newer">هذه النسخة من إصدار أحدث من رتّل. حدِّث التطبيق، ثم استعِدها.</string>
     <string name="backup_confirm_title">استعادة هذه النسخة؟</string>
     <string name="backup_confirm_body">ستحلّ محلّ ختمتك وإعداداتك الحالية.</string>
     <string name="backup_confirm">استعادة</string>
@@ -274,9 +275,9 @@
     <string name="licence_show">عرض الترخيص</string>
     <string name="licence_hide">إخفاء الترخيص</string>
     <string name="credit_fonts_title">المصحف</string>
-    <string name="credit_fonts_body">مصحف المدينة النبوية بخطوط صفحات ⁨QPC V2⁩، وحقوقها لمجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة. تُتاح هنا مجانًا كما هي دون أي تعديل، وفق رخصة المجمع التي تمنع بيعها أو تعديلها.</string>
+    <string name="credit_fonts_body">مصحف المدينة النبوية بخطوط صفحات ⁨QPC V2⁩، وحقوقها لمجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة. تُعرض كما صنعها المجمع، دون أي تعديل، ومجانًا. و«رتّل» تطبيق مستقل، ليس تابعًا للمجمع.</string>
     <string name="credit_layout_title">تخطيط الصفحات</string>
-    <string name="credit_layout_body">الصفحات مرتّبة سطرًا بسطر كما في المصحف المطبوع، من بيانات ⁨Quran.com⁩ عبر مجموعة ⁨mushaf-layout⁩ من ⁨zonetecde⁩، برخصة ⁨ISC⁩.</string>
+    <string name="credit_layout_body">الصفحات مرتّبة سطرًا بسطر كما في المصحف المطبوع، من بيانات ⁨Quran.com⁩ عبر مجموعة ⁨mushaf-layout⁩ من ⁨zonetecde⁩، وشيفرتها برخصة ⁨ISC⁩.</string>
     <string name="credit_amiri_title">خط أميري</string>
     <string name="credit_amiri_body">خط العناوين والأرقام، من تصميم فريق مشروع أميري، برخصة ⁨SIL Open Font License 1.1⁩.</string>
     <string name="credit_sound_title">صوت الصفحة</string>

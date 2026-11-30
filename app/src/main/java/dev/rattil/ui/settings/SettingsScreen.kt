@@ -122,7 +122,7 @@ fun SettingsScreen(
     onIconFramed: (Boolean) -> Unit,
     onReaderName: (String) -> Unit,
     onExport: (Uri, (Boolean) -> Unit) -> Unit,
-    onImport: (Uri, (Boolean) -> Unit) -> Unit,
+    onImport: (Uri, (Int) -> Unit) -> Unit,
     onLicences: () -> Unit,
     onBack: () -> Unit,
     lastBackup: Long? = null,
@@ -373,7 +373,7 @@ private fun RemindersRow(on: Boolean, onReminders: (Boolean) -> Unit) {
 
 /** Save everything to a file the user keeps, or bring it back from one. */
 @Composable
-private fun BackupPanel(onExport: (Uri, (Boolean) -> Unit) -> Unit, onImport: (Uri, (Boolean) -> Unit) -> Unit, lastBackup: Long?) {
+private fun BackupPanel(onExport: (Uri, (Boolean) -> Unit) -> Unit, onImport: (Uri, (Int) -> Unit) -> Unit, lastBackup: Long?) {
     val p = LocalPalette.current
     var message by remember { mutableStateOf<Int?>(null) }
     var pending by remember { mutableStateOf<Uri?>(null) }
@@ -410,7 +410,7 @@ private fun BackupPanel(onExport: (Uri, (Boolean) -> Unit) -> Unit, onImport: (U
             confirmButton = {
                 TextButton(onClick = {
                     pending = null
-                    onImport(uri) { ok -> message = if (ok) R.string.backup_restored else R.string.backup_bad }
+                    onImport(uri) { result -> message = result }
                 }) { Text(stringResource(R.string.backup_confirm)) }
             },
             dismissButton = { TextButton(onClick = { pending = null }) { Text(stringResource(R.string.cancel)) } },

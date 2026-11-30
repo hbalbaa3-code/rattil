@@ -25,7 +25,7 @@ object Milestones {
      */
     fun juzFinished(juzStarts: List<Int>, before: Int, after: Int, total: Int = TOTAL_PAGES): List<Int> =
         juzStarts.indices.mapNotNull { i ->
-            val last = if (i + 1 < juzStarts.size) juzStarts[i + 1] - 1 else total
+            val last = juzLastPage(juzStarts, i, total)
             (i + 1).takeIf { last in (before + 1)..after && last < total }
         }
 

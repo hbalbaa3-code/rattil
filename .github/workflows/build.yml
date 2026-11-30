@@ -30,7 +30,7 @@ jobs:
       smooth: ${{ steps.scope.outputs.smooth }}
       bundled: ${{ steps.scope.outputs.bundled }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 50
       - id: scope
@@ -63,14 +63,14 @@ jobs:
             sleep 120
           fi
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: 17
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
 
       - name: Signing key
         env:
@@ -158,7 +158,7 @@ jobs:
           echo "::notice title=Permissions::$perms($align, $libs native libraries)"
           for x in $perms; do
             case "$x" in
-              android.permission.INTERNET|android.permission.POST_NOTIFICATIONS|android.permission.ACCESS_NETWORK_STATE|android.permission.WAKE_LOCK|android.permission.RECEIVE_BOOT_COMPLETED|android.permission.FOREGROUND_SERVICE|dev.rattil.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION) ;;
+              android.permission.INTERNET|android.permission.POST_NOTIFICATIONS|android.permission.ACCESS_NETWORK_STATE|android.permission.WAKE_LOCK|android.permission.RECEIVE_BOOT_COMPLETED|dev.rattil.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION) ;;
               *) echo "::warning title=Permissions::$x is in the merged manifest" ;;
             esac
           done
@@ -170,7 +170,7 @@ jobs:
           curl -fsSL "https://github.com/hbalbaa3-code/rattil-data/releases/download/mushaf-v$V/quran-index.json" -o /tmp/index.json
           cmp /tmp/index.json app/src/main/assets/quran-index.json
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release-apk
           path: |
@@ -193,16 +193,58 @@ jobs:
       contents: write
       actions: write
 
-  # Released only when the build (unit tests, lint) and the test bot both pass.
+  # The release APK itself (R8, as published) on its own emulator, beside the bot, which runs
+  # the debug build: it must open, save and read its state, and open the reader (audit L-01).
+  release-smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          mkdir -p apks && cp apk/release/app-release.apk apks/rattil.apk
+
+      - name: Smoke-test the release APK
+        timeout-minutes: 25
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          emulator-boot-timeout: 600
+          emulator-options: -timezone Africa/Cairo -no-snapshot -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash ci/release-smoke.sh
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: release-smoke
+          path: smoke/
+          retention-days: 7
+
+  # Released only when the build (unit tests, lint), the release smoke test and the test bot pass.
   publish:
-    needs: [scope, build, ui-test]
+    needs: [scope, build, release-smoke, ui-test]
     # The bot may have had nothing to check (no screen touched): then the build decides.
-    if: always() && needs.scope.result == 'success' && needs.build.result == 'success' && (needs.ui-test.result == 'success' || needs.ui-test.result == 'skipped')
+    if: always() && needs.scope.result == 'success' && needs.build.result == 'success' && needs.release-smoke.result == 'success' && (needs.ui-test.result == 'success' || needs.ui-test.result == 'skipped')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: release-apk
 

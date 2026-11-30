@@ -18,7 +18,9 @@ tailrec fun Context.findActivity(): Activity? = when (this) {
     else -> null
 }
 
-fun today(): Long = LocalDate.now().toEpochDay()
+/** Today on the chosen city's clock ([cityId]; the phone's when none), as the prayer times are. */
+fun today(cityId: String? = null): Long =
+    dev.rattil.model.Cities.dayOf(cityId, java.time.Instant.now(), java.time.ZoneId.systemDefault())
 
 /** Formats epoch days in the UI language, with its digits ("الخميس ١٧ ديسمبر"). */
 @Composable

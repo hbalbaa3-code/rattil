@@ -39,7 +39,6 @@ import dev.rattil.model.moveTo
 import dev.rattil.model.nextPage
 import dev.rattil.model.replan
 import dev.rattil.notify.SittingReminders
-import dev.rattil.ui.today
 import dev.rattil.widget.Widgets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -223,7 +222,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** The app comes to the front: greet if it was left long enough ago and Home is what shows. */
     fun arrive(now: Long = System.currentTimeMillis()) {
         val last = session.getLong(LAST_SEEN, 0L).takeIf { it > 0 }
-        val zone = java.time.ZoneId.systemDefault()
+        val zone = dev.rattil.model.Cities.zoneOf(state.value?.settings?.city, java.time.ZoneId.systemDefault())
         val lastDay = last?.let { java.time.Instant.ofEpochMilli(it).atZone(zone).toLocalDate().toEpochDay() }
         val today = java.time.LocalDate.now(zone).toEpochDay()
         if (current == Screen.Home && Welcome.due(last, now, lastDay, today)) arrival = dev.rattil.ui.home.Arrival(now, lastDay)
@@ -324,7 +323,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             if (!read) return@update s.copy(lastPage = to, khatma = khatma)
             val pages = khatma!!.pagesDone - s.khatma!!.pagesDone
             val seconds = if (previous == null) null else (now - previous) / 1000f / pages
-            val local = java.time.LocalTime.now()
+            val local = java.time.LocalTime.now(dev.rattil.model.Cities.zoneOf(s.settings.city, java.time.ZoneId.systemDefault()))
             s.copy(
                 lastPage = to,
                 khatma = khatma,
@@ -497,6 +496,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (screen != Screen.Home) screens.add(screen)
     }
 
+    /** Today on the chosen city's clock, the same day the screens and reminders count (audit B-01). */
+    private fun today(): Long = dev.rattil.ui.today(state.value?.settings?.city)
+
     private fun updateSettings(change: (Settings) -> Settings) = update { it.copy(settings = change(it.settings)) }
 
     private fun update(change: (AppState) -> AppState) {
@@ -555,19 +557,29 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Replaces everything with the backup in [uri]; false if it is not a Rattil backup. */
-    fun importFrom(uri: Uri, done: (Boolean) -> Unit) {
+    /**
+     * Replaces everything with the backup in [uri]. [done] gets the message to show: restored,
+     * not a Rattil backup, or one made by a newer Rattil (update first).
+     */
+    fun importFrom(uri: Uri, done: (Int) -> Unit) {
         viewModelScope.launch {
-            val restored = runCatching {
+            val text = runCatching {
                 withContext(Dispatchers.IO) {
                     getApplication<Application>().contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
                 }
-            }.getOrNull()?.let { KhatmaFile.read(it) }
+            }.getOrNull()
+            val restored = text?.let { KhatmaFile.read(it) }
             if (restored != null) {
                 container.store.update { restored.copy(settings = restored.settings.copy(introSeen = true)) }
                 refreshWidgets()
             }
-            done(restored != null)
+            done(
+                when {
+                    restored != null -> R.string.backup_restored
+                    text != null && KhatmaFile.isNewer(text) -> R.string.backup_newer
+                    else -> R.string.backup_bad
+                },
+            )
         }
     }
 }

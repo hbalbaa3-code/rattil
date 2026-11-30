@@ -48,4 +48,14 @@ class KhatmaFileTest {
     fun fileNamesUseIsoDigits() {
         assertEquals("rattil-2026-11-18.json", KhatmaFile.name(LocalDate.of(2026, 11, 18)))
     }
+
+    @Test
+    fun aBackupFromANewerRattilIsToldApart() {
+        val newer = """{"app":"rattil","format":99,"state":{}}"""
+        assertNull(KhatmaFile.read(newer))
+        org.junit.Assert.assertTrue(KhatmaFile.isNewer(newer))
+        org.junit.Assert.assertFalse(KhatmaFile.isNewer("""{"app":"other","format":99,"state":{}}"""))
+        org.junit.Assert.assertFalse(KhatmaFile.isNewer(KhatmaFile.write(dev.rattil.model.AppState())))
+        org.junit.Assert.assertFalse(KhatmaFile.isNewer("not json"))
+    }
 }

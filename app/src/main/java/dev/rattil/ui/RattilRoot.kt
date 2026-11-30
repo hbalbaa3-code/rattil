@@ -50,8 +50,8 @@ fun RattilRoot(vm: MainViewModel) {
     val mushafStatus by vm.mushaf.status.collectAsStateWithLifecycle()
     val recovery by vm.recovery.collectAsStateWithLifecycle()
     val state = loaded ?: return
-    val day = today()
     val clock = rememberDayClock(state.settings.city)
+    val day = clock.date.toEpochDay()
 
     val opening = remember { Opening() }
 

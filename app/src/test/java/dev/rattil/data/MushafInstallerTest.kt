@@ -72,4 +72,23 @@ class MushafInstallerTest {
         assertEquals(1210, m.files)
         assertEquals(10L, m.size)
     }
+
+    @Test
+    fun onlyThePinnedDataIsTrusted() {
+        val pinned = "0c9691d355c9e3cf0e552688118de5c108f155323185921ab0999e9cdef10d90"
+        val good = DataManifest(version = 1, size = 1, sha256 = pinned, unpacked = 1, files = 1)
+        assertTrue(MushafInstaller.trusted(good, 1, pinned))
+        assertTrue(MushafInstaller.trusted(good.copy(sha256 = pinned.uppercase()), 1, pinned))
+        // A replaced release carries its own, matching hash: not trusted all the same.
+        assertFalse(MushafInstaller.trusted(good.copy(sha256 = "ab".repeat(32)), 1, pinned))
+        assertFalse(MushafInstaller.trusted(good.copy(version = 2), 1, pinned))
+    }
+
+    @Test
+    fun theBuildPinsTheHashOfThePublishedData() {
+        // Unit tests run in the module folder; gradle.properties is one level up.
+        val props = java.io.File("../gradle.properties").readLines()
+        val sha = props.first { it.startsWith("rattil.mushafSha256=") }.substringAfter('=').trim()
+        assertTrue(Regex("[0-9a-f]{64}").matches(sha))
+    }
 }

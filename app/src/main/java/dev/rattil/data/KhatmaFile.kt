@@ -4,6 +4,9 @@ import dev.rattil.model.AppState
 import dev.rattil.model.StateRepair
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.time.LocalDate
 
 /**
@@ -38,4 +41,10 @@ object KhatmaFile {
     } catch (_: Exception) {
         null
     }
+
+    /** Whether [text] is a Rattil backup from a newer format than this version reads. */
+    fun isNewer(text: String): Boolean = runCatching {
+        val o = Json.parseToJsonElement(text).jsonObject
+        o["app"]?.jsonPrimitive?.content == APP && (o["format"]?.jsonPrimitive?.intOrNull ?: 0) > FORMAT
+    }.getOrDefault(false)
 }

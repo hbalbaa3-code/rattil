@@ -21,6 +21,14 @@ object MushafInstaller {
     const val MARKER = "manifest.json"
     private const val HEX = "0123456789abcdef"
 
+    /**
+     * Whether a release's [manifest] describes exactly the data this build was made for: its
+     * version, and the SHA-256 pinned in the build ([pinned], from gradle.properties). The
+     * manifest comes from the same place as the zip, so its own hash alone proves nothing.
+     */
+    fun trusted(manifest: DataManifest, version: Int, pinned: String): Boolean =
+        manifest.version == version && manifest.sha256.equals(pinned, ignoreCase = true)
+
     fun sha256(file: File): String {
         val digest = MessageDigest.getInstance("SHA-256")
         file.inputStream().buffered().use { input ->

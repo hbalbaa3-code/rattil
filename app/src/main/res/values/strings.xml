@@ -225,6 +225,7 @@
     <string name="backup_failed">Could not save the file.</string>
     <string name="backup_restored">Restored.</string>
     <string name="backup_bad">This file is not a رتّل backup.</string>
+    <string name="backup_newer">This backup was made by a newer رتّل. Update the app, then restore it.</string>
     <string name="backup_confirm_title">Restore this backup?</string>
     <string name="backup_confirm_body">It replaces your current Khatma and settings.</string>
     <string name="backup_confirm">Restore</string>
@@ -232,9 +233,9 @@
     <string name="licence_show">Show the licence</string>
     <string name="licence_hide">Hide the licence</string>
     <string name="credit_fonts_title">The Mushaf</string>
-    <string name="credit_fonts_body">The Madinah Mushaf in the QPC V2 page fonts, © King Fahd Glorious Quran Printing Complex, Madinah. Used and passed on free of charge and unmodified, under the Complex\'s end-user licence: never sold or altered.</string>
+    <string name="credit_fonts_body">The Madinah Mushaf in the QPC V2 page fonts, © King Fahd Glorious Quran Printing Complex, Madinah. They are shown exactly as the Complex made them, unmodified and free of charge. Rattil is independent and not affiliated with the Complex.</string>
     <string name="credit_layout_title">The page layouts</string>
-    <string name="credit_layout_body">Line by line as printed, from Quran.com\'s layout data, through the mushaf-layout dataset by zonetecde (ISC licence).</string>
+    <string name="credit_layout_body">Line by line as printed, from Quran.com\'s layout data, through the mushaf-layout dataset by zonetecde, whose code is under the ISC licence.</string>
     <string name="credit_amiri_title">Amiri</string>
     <string name="credit_amiri_body">The typeface of the headings and numbers, by the Amiri Project Authors, under the SIL Open Font License 1.1.</string>
     <string name="credit_sound_title">The page sound</string>
