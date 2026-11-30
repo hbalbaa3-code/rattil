@@ -190,6 +190,11 @@
             </intent-filter>
         </receiver>
 
+        <!-- «Later» on a reminder (only Rattil's own notification sends it). -->
+        <receiver
+            android:name=".notify.SittingReminders$Later"
+            android:exported="false" />
+
         <!-- Keeps the in-app language choice on Android 12 and older. -->
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"

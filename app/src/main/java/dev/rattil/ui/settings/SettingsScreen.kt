@@ -102,6 +102,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import dev.rattil.data.AutoBackup
 import dev.rattil.data.KhatmaFile
 import java.time.LocalDate
 
@@ -118,6 +119,7 @@ fun SettingsScreen(
     onReminderMinute: (Int?) -> Unit,
     onCity: (String?) -> Unit,
     onPageSound: (Boolean) -> Unit,
+    onSideways: (dev.rattil.model.Sideways) -> Unit = {},
     onReminders: (Boolean) -> Unit,
     onIcon: (AppIcon) -> Unit,
     onIconFramed: (Boolean) -> Unit,
@@ -127,6 +129,8 @@ fun SettingsScreen(
     onLicences: () -> Unit,
     onBack: () -> Unit,
     lastBackup: Long? = null,
+    lastAutoBackup: Long? = null,
+    onAutoBackup: (Uri?) -> Unit = {},
 ) {
     val p = LocalPalette.current
     // The name's keyboard goes when it is done with, and never follows the reader out of here.
@@ -229,6 +233,21 @@ fun SettingsScreen(
                         modifier = Modifier.padding(top = 8.dp),
                     )
                 }
+                // The phone on its side: two pages as in print, or one large page to scroll.
+                Text(
+                    stringResource(R.string.settings_sideways),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = LocalPalette.current.ink,
+                    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    OptionChip(stringResource(R.string.sideways_two), settings.sideways == dev.rattil.model.Sideways.TwoPages, { onSideways(dev.rattil.model.Sideways.TwoPages) }, modifier = Modifier.testTag("sideways-two"))
+                    OptionChip(stringResource(R.string.sideways_large), settings.sideways == dev.rattil.model.Sideways.LargePage, { onSideways(dev.rattil.model.Sideways.LargePage) }, modifier = Modifier.testTag("sideways-large"))
+                }
             }
 
             Panel {
@@ -260,7 +279,7 @@ fun SettingsScreen(
                 if (settings.reminders && settings.mode == ReadingMode.Once) ReminderTimeRow(settings.reminderMinute, onReminderMinute)
             }
 
-            BackupPanel(onExport, onImport, lastBackup)
+            BackupPanel(onExport, onImport, lastBackup, settings.autoBackupFolder, lastAutoBackup, onAutoBackup)
 
             Panel {
                 SectionLabel(stringResource(R.string.settings_mushaf))
@@ -374,7 +393,14 @@ private fun RemindersRow(on: Boolean, onReminders: (Boolean) -> Unit) {
 
 /** Save everything to a file the user keeps, or bring it back from one. */
 @Composable
-private fun BackupPanel(onExport: (Uri, (Boolean) -> Unit) -> Unit, onImport: (Uri, (Int) -> Unit) -> Unit, lastBackup: Long?) {
+private fun BackupPanel(
+    onExport: (Uri, (Boolean) -> Unit) -> Unit,
+    onImport: (Uri, (Int) -> Unit) -> Unit,
+    lastBackup: Long?,
+    autoFolder: String?,
+    lastAuto: Long?,
+    onAutoBackup: (Uri?) -> Unit,
+) {
     val p = LocalPalette.current
     var message by remember { mutableStateOf<Int?>(null) }
     var pending by remember { mutableStateOf<Uri?>(null) }
@@ -382,6 +408,7 @@ private fun BackupPanel(onExport: (Uri, (Boolean) -> Unit) -> Unit, onImport: (U
         if (uri != null) onExport(uri) { ok -> message = if (ok) R.string.backup_saved else R.string.backup_failed }
     }
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> pending = uri }
+    val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri -> if (uri != null) onAutoBackup(uri) }
 
     Panel {
         SectionLabel(stringResource(R.string.settings_backup))
@@ -398,6 +425,20 @@ private fun BackupPanel(onExport: (Uri, (Boolean) -> Unit) -> Unit, onImport: (U
         }
         ActionRow(stringResource(R.string.backup_export)) { save.launch(KhatmaFile.name(LocalDate.now())) }
         ActionRow(stringResource(R.string.backup_import)) { open.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }
+        // Every week, by itself, into a folder the reader chose.
+        if (autoFolder == null) {
+            ActionRow(stringResource(R.string.backup_auto)) { folder.launch(null) }
+        } else {
+            val dayFormat = rememberDayFormat()
+            Text(
+                stringResource(R.string.backup_auto_on, AutoBackup.folderName(autoFolder)) +
+                    (lastAuto?.let { stringResource(R.string.list_separator) + dayFormat(java.time.Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()) } ?: ""),
+                style = MaterialTheme.typography.bodySmall,
+                color = p.muted,
+                modifier = Modifier.padding(top = 8.dp).testTag("backup-auto"),
+            )
+            ActionRow(stringResource(R.string.backup_auto_stop)) { onAutoBackup(null) }
+        }
         message?.let {
             Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = p.accent, modifier = Modifier.padding(top = 8.dp))
         }

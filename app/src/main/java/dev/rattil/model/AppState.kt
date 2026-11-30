@@ -66,6 +66,10 @@ enum class AppIcon {
 @Serializable
 enum class ReadingMode { Prayers, Once, Times }
 
+/** The phone on its side: the open Mushaf (two pages), or one large page to scroll down. */
+@Serializable
+enum class Sideways { TwoPages, LargePage }
+
 @Serializable
 data class Settings(
     val look: Look = Look.Paper,
@@ -102,6 +106,10 @@ data class Settings(
     val readingMode: ReadingMode? = null,
     /** At set times: when each sitting is (minutes after midnight, one to five). */
     val sittingTimes: List<Int> = emptyList(),
+    /** How a screen on its side shows the Mushaf. */
+    val sideways: Sideways = Sideways.TwoPages,
+    /** A weekly copy of the backup file in a folder the reader chose (a content tree URI). */
+    val autoBackupFolder: String? = null,
 ) {
     /** How the day's portion is read: after prayers, once a day, or at set times. */
     val mode: ReadingMode

@@ -27,6 +27,8 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
@@ -243,10 +245,11 @@ fun IntroScreen(
         ) { f ->
             BoxWithConstraints(Modifier.fillMaxSize()) {
             val centered = f == Frame.Language || f == Frame.Dawn || f == Frame.Name
+            val frameScroll = rememberScrollState()
             Column(
                 Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(frameScroll)
                     .padding(horizontal = 24.dp)
                     // A question starts a little way down, not pressed to the top with an empty
                     // band under it; fixed, so it never jumps as the choices change.
@@ -294,6 +297,23 @@ fun IntroScreen(
                         LetterPreview(shown, icon, day, planned.targetDay, mushaf, ready)
                     }
                 }
+            }
+            // More below: the list fades into the page above the button instead of ending at a line.
+            if (frameScroll.canScrollForward) {
+                Box(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        // E-Ink draws no gradient: a thin rule says the same.
+                        .height(if (p.eink) 1.dp else 28.dp)
+                        .background(
+                            if (p.eink) {
+                                SolidColor(p.line)
+                            } else {
+                                Brush.verticalGradient(listOf(p.background.copy(alpha = 0f), p.background))
+                            },
+                        ),
+                )
             }
             }
         }

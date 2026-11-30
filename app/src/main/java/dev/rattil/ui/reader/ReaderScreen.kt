@@ -9,6 +9,25 @@ import dev.rattil.ui.FitText
 import dev.rattil.ui.slotName
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.Dp
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.layout.layout
+import kotlin.math.roundToInt
 import dev.rattil.model.AyahIndex
 import android.os.Build
 import android.view.HapticFeedbackConstants
@@ -133,6 +152,7 @@ import dev.rattil.data.LoadedPage
 import dev.rattil.data.MushafData
 import dev.rattil.data.QuranIndex
 import dev.rattil.model.AyahSpan
+import dev.rattil.model.Sideways
 import dev.rattil.model.Khatma
 import dev.rattil.model.Look
 import dev.rattil.model.Prayer
@@ -316,23 +336,31 @@ private fun Reader(
 ) {
     // Wide and landscape (a tablet, an open foldable, a phone on its side): the open Mushaf,
     // two pages side by side. The place is kept when the screen turns.
+    // The reader may choose one large page instead (Settings): the page across the whole width,
+    // scrolled down, for larger words.
     val configuration = LocalConfiguration.current
-    val spread = configuration.screenWidthDp > configuration.screenHeightDp && configuration.screenWidthDp >= 600
+    val sideways = configuration.screenWidthDp > configuration.screenHeightDp
+    val large = sideways && settings.sideways == Sideways.LargePage
+    val spread = sideways && !large && configuration.screenWidthDp >= 600
     val place = rememberSaveable { mutableIntStateOf(startPage) }
-    key(spread) {
+    key(spread, large) {
         ReaderBody(
-            startPage, place, if (spread) 2 else 1, index, mushaf, settings, khatma, day, now, turns,
+            startPage, place, if (spread) 2 else 1, large, index, mushaf, settings, khatma, day, now, turns,
             onPageSettled, onCompleteKhatma, onLook, onDim, onIndex, onSearch, onBack,
         )
     }
 }
 
-/** The reader for one layout: [leaves] pages per pager item (1, or 2 for an open Mushaf). */
+/**
+ * The reader for one layout: [leaves] pages per pager item (1, or 2 for an open Mushaf);
+ * [scrolling]: one large page across the width, scrolled down.
+ */
 @Composable
 private fun ReaderBody(
     startPage: Int,
     place: MutableIntState,
     leaves: Int,
+    scrolling: Boolean,
     index: QuranIndex,
     mushaf: MushafData,
     settings: Settings,
@@ -391,6 +419,40 @@ private fun ReaderBody(
         controls = !controls
     }
 
+    // One large page: each pager item scrolls on its own; the volume keys read down the page
+    // before they turn it.
+    val scrolls = remember { mutableMapOf<Int, ScrollState>() }
+    // Pinch to zoom (one page, not scrolled): turning waits while a page is enlarged.
+    val zoom = remember { PageZoom() }
+    val zoomable = leaves == 1 && !scrolling
+    // Read in composition only when it crosses the line, not on every frame of a pinch.
+    val anyZoom by remember { derivedStateOf { zoom.zoomed } }
+
+    fun step(delta: Int) {
+        if (anyZoom) zoom.reset()
+        val vs = if (scrolling) scrolls[pager.currentPage] else null
+        if (vs != null && vs.viewportSize > 0) {
+            val by = vs.viewportSize * 0.85f
+            if (delta > 0 && vs.value < vs.maxValue) {
+                scope.launch { if (instant) vs.scrollBy(by) else vs.animateScrollBy(by) }
+                return
+            }
+            if (delta < 0 && vs.value > 0) {
+                scope.launch { if (instant) vs.scrollBy(-by) else vs.animateScrollBy(-by) }
+                return
+            }
+        }
+        go(delta)
+    }
+
+    // Where reading stopped on a large page: the place is kept when the reader is left, and
+    // coming back to that page scrolls there and marks it softly for a moment.
+    val session = remember { context.getSharedPreferences("session", android.content.Context.MODE_PRIVATE) }
+    val stopped = remember {
+        if (!scrolling) null else session.getInt(STOP_PAGE, 0).takeIf { it == startPage }?.let { it to session.getFloat(STOP_AT, 0f) }
+    }
+    var stopMark by remember { mutableStateOf(false) }
+
     LaunchedEffect(pager) {
         var previous = pager.settledPage
         snapshotFlow { pager.settledPage }.collect { current ->
@@ -401,6 +463,7 @@ private fun ReaderBody(
                 settled(from, to, leaves)
                 previous = current
                 place.intValue = to
+                zoom.reset()
                 // Turning on means reading on: the controls and any closing card step aside.
                 controls = false
                 val shown = closing
@@ -408,7 +471,7 @@ private fun ReaderBody(
             }
         }
     }
-    LaunchedEffect(turns) { turns.collect { go(it) } }
+    LaunchedEffect(turns) { turns.collect { step(it) } }
 
     // The paper sound, if chosen: as the turn passes its middle, not after it has settled.
     val sound = remember { PageSound(context) }
@@ -546,8 +609,8 @@ private fun ReaderBody(
             .paperGrain(grain)
             .semantics {
                 customActions = listOf(
-                    CustomAccessibilityAction(nextLabel) { go(1); true },
-                    CustomAccessibilityAction(previousLabel) { go(-1); true },
+                    CustomAccessibilityAction(nextLabel) { step(1); true },
+                    CustomAccessibilityAction(previousLabel) { step(-1); true },
                     CustomAccessibilityAction(controlsLabel) { controls = !controls; true },
                 )
             }
@@ -561,28 +624,34 @@ private fun ReaderBody(
                     .nestedScroll(pullPastEnd)
                     .graphicsLayer { alpha = ((arrival.value - 0.3f) / 0.7f).coerceIn(0f, 1f) },
                 beyondViewportPageCount = 2,
+                userScrollEnabled = !anyZoom,
                 flingBehavior = PagerDefaults.flingBehavior(state = pager, snapAnimationSpec = Settle),
                 key = { it },
             ) { i ->
                 // Taps and the dimmer belong to the whole item: on an open Mushaf, the outer
                 // strips are the outer edges of the two pages together.
+                val zoomed = anyZoom
                 Box(
                     Modifier
                         .fillMaxSize()
+                        .then(if (zoomable) Modifier.clipToBounds().pinchZoom(zoom) else Modifier)
                         .then(if (p.eink) Modifier else Modifier.turnShadow(pager, i, p))
-                        .pointerInput(Unit) {
-                            detectTapGestures {
+                        .pointerInput(zoomed) {
+                            // Enlarged, a page does not turn: a tap in the middle still brings
+                            // the controls, and a double tap gives the whole page back.
+                            detectTapGestures(onDoubleTap = if (zoomed) { _ -> zoom.reset() } else null) {
                                 when (TapZone.of(it.x / size.width)) {
-                                    TapZone.Next -> go(1)
-                                    TapZone.Previous -> go(-1)
+                                    TapZone.Next -> if (!zoomed) go(1)
+                                    TapZone.Previous -> if (!zoomed) go(-1)
                                     TapZone.Middle -> toggleControls()
                                 }
                             }
                         }
                         .then(if (dimmer != null) Modifier.dimGesture(dimmer) else Modifier),
                 ) {
-                    val leaf: @Composable (Int, Modifier) -> Unit = { number, modifier ->
+                    val leaf: @Composable (Int, Modifier, Boolean) -> Unit = { number, modifier, tall ->
                         PageFrame(
+                            tall = tall,
                             number = number,
                             index = index,
                             mushaf = mushaf,
@@ -595,15 +664,69 @@ private fun ReaderBody(
                             onFirstLine = if (carry != null && number == startPage) { bounds, size -> target = bounds to size } else null,
                         )
                     }
-                    if (leaves == 1) {
-                        leaf(firstOf(i), Modifier.fillMaxSize())
+                    if (scrolling) {
+                        // One large page: as wide as the screen, as tall as its lines need.
+                        val vs = rememberScrollState()
+                        DisposableEffect(i) {
+                            scrolls[i] = vs
+                            onDispose {
+                                // The page on screen goes only when the reader is left: its place is kept.
+                                if (i == pager.currentPage && vs.maxValue > 0) {
+                                    session.edit().putInt(STOP_PAGE, firstOf(i)).putFloat(STOP_AT, vs.value / vs.maxValue.toFloat()).apply()
+                                }
+                                if (scrolls[i] === vs) scrolls.remove(i)
+                            }
+                        }
+                        if (stopped != null && firstOf(i) == stopped.first) {
+                            LaunchedEffect(Unit) {
+                                snapshotFlow { vs.maxValue }.first { it > 0 }
+                                vs.scrollTo((stopped.second * vs.maxValue).toInt())
+                                stopMark = true
+                                delay(1_600)
+                                stopMark = false
+                            }
+                        }
+                        BoxWithConstraints(Modifier.fillMaxSize()) {
+                            // About one line's height, for the mark of where reading stopped.
+                            val pageHeight = with(LocalDensity.current) { mushafPageHeight((maxWidth - 32.dp).toPx()).toDp() }
+                            Box(Modifier.fillMaxSize().verticalScroll(vs).testTag("large-page-${firstOf(i)}")) {
+                                leaf(firstOf(i), Modifier.fillMaxWidth(), true)
+                            }
+                            // Where reading stopped: a soft wash across the top of the view.
+                            if (stopMark && firstOf(i) == stopped?.first) {
+                                Box(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(pageHeight / 15)
+                                        .background((if (p.eink) p.ink else p.accent).copy(alpha = if (p.eink) 0.10f else 0.14f))
+                                        .testTag("stopped-here"),
+                                )
+                            }
+                        }
+                    } else if (leaves == 1) {
+                        leaf(
+                            firstOf(i),
+                            Modifier.fillMaxSize().then(
+                                if (zoomable && i == pager.currentPage) {
+                                    Modifier.graphicsLayer {
+                                        scaleX = zoom.scale
+                                        scaleY = zoom.scale
+                                        translationX = zoom.offset.x
+                                        translationY = zoom.offset.y
+                                    }
+                                } else {
+                                    Modifier
+                                },
+                            ),
+                            false,
+                        )
                     } else {
                         // As printed: the odd page on the right, the even one on the left.
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                             Row(Modifier.fillMaxSize().then(if (p.eink) Modifier else Modifier.spine(p))) {
                                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                                    leaf(firstOf(i) + 1, Modifier.weight(1f).fillMaxHeight())
-                                    leaf(firstOf(i), Modifier.weight(1f).fillMaxHeight())
+                                    leaf(firstOf(i) + 1, Modifier.weight(1f).fillMaxHeight(), false)
+                                    leaf(firstOf(i), Modifier.weight(1f).fillMaxHeight(), false)
                                 }
                             }
                         }
@@ -743,6 +866,7 @@ private fun Modifier.spine(p: Palette): Modifier = drawWithContent {
 /** One page with its printed furniture: surah and juz' above, page number below. */
 @Composable
 private fun PageFrame(
+    tall: Boolean = false,
     number: Int,
     index: QuranIndex,
     mushaf: MushafData,
@@ -781,7 +905,18 @@ private fun PageFrame(
         }
         Box(
             Modifier
-                .weight(1f)
+                // One large page: as tall as its lines need at the full width, not the screen's height.
+                .then(
+                    if (tall) {
+                        Modifier.layout { measurable, constraints ->
+                            val h = mushafPageHeight(constraints.maxWidth.toFloat()).roundToInt() + 12.dp.roundToPx()
+                            val placeable = measurable.measure(constraints.copy(minHeight = h, maxHeight = h))
+                            layout(placeable.width, h) { placeable.place(0, 0) }
+                        }
+                    } else {
+                        Modifier.weight(1f)
+                    },
+                )
                 .fillMaxWidth()
                 .padding(vertical = 6.dp),
             contentAlignment = Alignment.Center,
@@ -1247,3 +1382,57 @@ private const val MarkHoldMillis = 4500L
 
 /** Which ayat each page holds (for TalkBack's page label); null until it is read. */
 private val LocalAyahIndex = androidx.compose.runtime.compositionLocalOf<AyahIndex?> { null }
+
+private const val STOP_PAGE = "stopPage"
+private const val STOP_AT = "stopAt"
+
+/** How far one page is enlarged by pinching, and where it is moved to. */
+private class PageZoom {
+    var scale by mutableFloatStateOf(1f)
+    var offset by mutableStateOf(Offset.Zero)
+    val zoomed get() = scale > 1.01f
+
+    fun reset() {
+        scale = 1f
+        offset = Offset.Zero
+    }
+
+    /** Pinched by [by] around [centroid] and moved by [pan], in a box of [size]: kept on the page. */
+    fun change(by: Float, pan: Offset, centroid: Offset, size: IntSize) {
+        val old = scale
+        val next = (old * by).coerceIn(1f, 3f)
+        val center = Offset(size.width / 2f, size.height / 2f)
+        val focus = if (centroid.isSpecified) centroid - center else Offset.Zero
+        var o = (offset - focus) * (next / old) + focus + pan
+        val maxX = (next - 1f) * size.width / 2f
+        val maxY = (next - 1f) * size.height / 2f
+        o = Offset(o.x.coerceIn(-maxX, maxX), o.y.coerceIn(-maxY, maxY))
+        scale = next
+        offset = if (next <= 1.01f) Offset.Zero else o
+    }
+}
+
+/**
+ * Two fingers enlarge the page (up to three times) and one finger moves an enlarged page. Seen
+ * before the pager and the taps, so neither turns a page while it is enlarged.
+ */
+private fun Modifier.pinchZoom(zoom: PageZoom): Modifier = pointerInput(zoom) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        do {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            val fingers = event.changes.count { it.pressed }
+            if (fingers >= 2) {
+                zoom.change(event.calculateZoom(), event.calculatePan(), event.calculateCentroid(useCurrent = true), size)
+                event.changes.forEach { it.consume() }
+            } else if (zoom.zoomed) {
+                val pan = event.calculatePan()
+                if (pan != Offset.Zero) {
+                    zoom.change(1f, pan, Offset.Unspecified, size)
+                    event.changes.forEach { it.consume() }
+                }
+            }
+        } while (event.changes.any { it.pressed })
+    }
+}
+

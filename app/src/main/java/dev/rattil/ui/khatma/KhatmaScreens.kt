@@ -628,6 +628,9 @@ fun HistoryScreen(
             }
             itemsIndexed(completed.reversed()) { i, record ->
                 val number = completed.size - i
+                // At large text the days go under the dates, so the dates keep a whole line.
+                val stacked = LocalDensity.current.fontScale > 1.15f
+                val days = pluralStringResource(R.plurals.completion_days, record.days, digits(record.days))
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -666,12 +669,9 @@ fun HistoryScreen(
                                 modifier = Modifier.testTag("history-story-$number"),
                             )
                         }
+                        if (stacked) Text(days, style = MaterialTheme.typography.labelLarge, color = p.ink, modifier = Modifier.padding(top = 4.dp))
                     }
-                    Text(
-                        pluralStringResource(R.plurals.completion_days, record.days, digits(record.days)),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = p.ink,
-                    )
+                    if (!stacked) Text(days, style = MaterialTheme.typography.labelLarge, color = p.ink)
                 }
                 HorizontalDivider(color = p.line)
             }

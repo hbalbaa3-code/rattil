@@ -6,6 +6,7 @@ import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import androidx.annotation.VisibleForTesting
 import android.content.Intent
@@ -49,6 +50,8 @@ import androidx.work.workDataOf
  */
 object SittingReminders {
     private const val WORK = "sitting-reminder"
+    private const val LATER = "sitting-later"
+    private val LATER_DELAY: Duration = Duration.ofHours(1)
     private const val CHANNEL = "sittings"
     private const val NOTIFICATION = 1
     private const val KEY_AT = "at"
@@ -89,7 +92,7 @@ object SittingReminders {
 
     /** The reminder itself, if reading is due right now. (The test bot's tour posts one.) */
     @VisibleForTesting
-    internal fun remind(context: Context, state: AppState) {
+    internal fun remind(context: Context, state: AppState, later: Boolean = false) {
         val khatma = state.khatma ?: return
         val clock = dayClockAt(state.settings.city)
         val now = clock.times.prayerAt(clock.minute)
@@ -124,7 +127,8 @@ object SittingReminders {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val today = clock.date.toEpochDay()
         val sent = if (prefs.getLong("day", -1) == today) prefs.getInt("sent", 0) else 0
-        if (!Reminders.mayRemind(sent, behind)) return
+        // One the reader asked for again ("Later") is theirs, not a nag: it is not held back.
+        if (!later && !Reminders.mayRemind(sent, behind)) return
         val hadith = Hadith.forReminder(today, now, behind)
         val expanded = body + "\n\n" + res.getString(hadith.chain) + "\n" + hadith.quoted(res.getString(hadith.text)) + "\n" + res.getString(hadith.source)
 
@@ -148,12 +152,22 @@ object SittingReminders {
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(expanded))
             .setContentIntent(open)
+            .addAction(
+                0,
+                res.getString(R.string.reminder_later),
+                PendingIntent.getBroadcast(
+                    context,
+                    0,
+                    Intent(context, Later::class.java),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                ),
+            )
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .build()
         if (allowed(context)) {
             manager.notify(NOTIFICATION, notification)
-            prefs.edit().putLong("day", today).putInt("sent", sent + 1).apply()
+            if (!later) prefs.edit().putLong("day", today).putInt("sent", sent + 1).apply()
         }
     }
 
@@ -168,4 +182,25 @@ object SittingReminders {
             return Result.success()
         }
     }
+
+    /** «Later» on a reminder: it goes, and comes back in an hour if the reading is still due then. */
+    class Later : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            NotificationManagerCompat.from(context).cancel(NOTIFICATION)
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                LATER,
+                ExistingWorkPolicy.REPLACE,
+                OneTimeWorkRequestBuilder<LaterWorker>().setInitialDelay(LATER_DELAY).build(),
+            )
+        }
+    }
+
+    class LaterWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+        override suspend fun doWork(): Result {
+            val state = (applicationContext as RattilApp).container.store.state.first()
+            if (state.settings.reminders && allowed(applicationContext)) remind(applicationContext, state, later = true)
+            return Result.success()
+        }
+    }
+
 }

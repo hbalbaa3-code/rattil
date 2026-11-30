@@ -17,6 +17,8 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -137,6 +139,25 @@ class JourneyTest {
         shot("07a-controls")
         tapMiddle(3)
         waitFor { !has("reader-bar") }
+        // Two fingers enlarge the page; enlarged, its edge does not turn; a double tap gives it back.
+        compose.onNodeWithTag("reader-page-3").performTouchInput {
+            pinch(center - Offset(40f, 0f), center - Offset(260f, 0f), center + Offset(40f, 0f), center + Offset(260f, 0f), 400)
+        }
+        compose.waitForIdle()
+        shot("07c-zoomed")
+        compose.onNodeWithTag("reader-page-3").performTouchInput { click(Offset(width * 0.05f, height / 2f)) }
+        compose.waitForIdle()
+        Thread.sleep(600)
+        assertTrue("an enlarged page turned", has("reader-page-3"))
+        compose.onNodeWithTag("reader-page-3").performTouchInput { doubleClick(center) }
+        compose.waitForIdle()
+        // TalkBack: the page says which page it is, and turns by its actions, not by its edges.
+        val spoken = compose.onNodeWithTag("mushaf-page-3").fetchSemanticsNode().config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()
+        assertTrue("page 3 is not announced: $spoken", spoken != null && (spoken.contains("3") || spoken.contains("٣")))
+        talkBack(3, R.string.a11y_previous_page)
+        waitForPage(2)
+        talkBack(2, R.string.a11y_next_page)
+        waitForPage(3)
         // The night dimmer: down along the edge dims, up brings the light back.
         compose.onNodeWithTag("mushaf-page-3").performTouchInput {
             swipe(Offset(width * 0.95f, height * 0.25f), Offset(width * 0.95f, height * 0.6f), 500)
@@ -210,6 +231,24 @@ class JourneyTest {
         waitForPage(7)
         shot("09f-open-mushaf-turned")
         goHome(7)
+        // Or one large page (Settings): the volume key reads down the page before it turns, and
+        // coming back finds the place where reading stopped.
+        runBlocking { (compose.activity.application as RattilApp).container.store.update { it.copy(settings = it.settings.copy(sideways = dev.rattil.model.Sideways.LargePage)) } }
+        compose.onNodeWithText(text(R.string.continue_reading)).performScrollTo().performClick()
+        waitForPage(7)
+        waitFor { has("large-page-7") }
+        shot("09f1-large-page")
+        pressKey(KeyEvent.KEYCODE_VOLUME_DOWN)
+        compose.waitForIdle()
+        assertTrue("the volume key turned instead of reading down", has("reader-page-7"))
+        shot("09f2-large-page-down")
+        goHome(7)
+        compose.onNodeWithText(text(R.string.continue_reading)).performScrollTo().performClick()
+        waitForPage(7)
+        waitFor { has("stopped-here") }
+        shot("09f3-large-page-back")
+        goHome(7)
+        runBlocking { (compose.activity.application as RattilApp).container.store.update { it.copy(settings = it.settings.copy(sideways = dev.rattil.model.Sideways.TwoPages)) } }
         compose.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         waitFor { shown(R.string.continue_reading) }
 
@@ -602,4 +641,13 @@ class JourneyTest {
         val dir = File(instrumentation.targetContext.getExternalFilesDir(null), "shots").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
+
+    /** Runs the reader's TalkBack action [label] on page [page], as TalkBack's actions menu would. */
+    private fun talkBack(page: Int, label: Int) {
+        val actions = compose.onNodeWithTag("reader-page-$page").fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions).orEmpty()
+        val action = actions.firstOrNull { it.label == text(label) } ?: error("no \"${text(label)}\" action on page $page: ${actions.map { it.label }}")
+        compose.runOnUiThread { action.action() }
+        compose.waitForIdle()
+    }
+
 }

@@ -197,6 +197,7 @@ fun RattilRoot(vm: MainViewModel) {
                             onReminderMinute = vm::setReminderMinute,
                             onCity = vm::setCity,
                             onPageSound = vm::setPageSound,
+                            onSideways = vm::setSideways,
                             onReminders = vm::setReminders,
                             onIcon = vm::setIcon,
                             onIconFramed = vm::setIconFramed,
@@ -206,6 +207,8 @@ fun RattilRoot(vm: MainViewModel) {
                             onLicences = { vm.open(Screen.Licences) },
                             onBack = vm::back,
                             lastBackup = vm.lastBackup,
+                            lastAutoBackup = vm.lastAutoBackup,
+                            onAutoBackup = vm::setAutoBackup,
                         )
 
                         Screen.Completed -> CompletionScreen(

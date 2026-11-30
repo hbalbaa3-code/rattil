@@ -225,6 +225,14 @@ a release with `rattil.apk` exists for it.
   (`ReaderBody`, `leaves = 2`); taps and the dimmer belong to the whole spread, turning past a
   spread reads both pages, and the place survives rotation (`rememberSaveable`). Other screens
   keep a 640 dp reading width in the middle (`ReadingWidth`; Home's sky stays full width).
+  Settings → Reading lets a screen on its side show one large page instead (`Settings.sideways`,
+  `Sideways.LargePage`, any width): the page at the full width (`mushafPageHeight`), scrolled
+  down; the volume keys and TalkBack's actions read down the page before turning
+  (`ReaderBody.step`), each page opens at its top, and leaving keeps the place (`stopPage`/
+  `stopAt` in the "session" preferences): coming back scrolls there with a soft wash for a
+  moment. The dimmer's edge slide is lost to the scroll there. In portrait two fingers enlarge
+  a page up to 3× (`PageZoom`, `pinchZoom`): one finger moves it, a double tap gives it back,
+  edges and swipes do not turn while enlarged, a volume key or a new page resets it.
   No verse sharing: Rattil is for the Khatma, not for socialising (owner's decision).
 - Search (`model/QuranSearch.kt`, tested; `ui/search/SearchScreen.kt`): a 🔍 on Home beside ⚙️
   and in the reader's controls beside the index. What is typed is matched, tashkeel and hamza
@@ -271,6 +279,12 @@ a release with `rattil.apk` exists for it.
   card marks today's portion read in one tap (`Khatma.readOnPaper`), with «تراجع» the same day.
   The journey bot runs as a slow reader (`secondsPerPage` at its most) so its counts never
   depend on the emulator's speed.
+- The weekly copy (`data/AutoBackup.kt`, tested): Settings → Backup can pick a folder
+  (`OpenDocumentTree`, a persisted grant, no permission; `Settings.autoBackupFolder`, never
+  taken from a restored backup); periodic work writes `rattil-auto-YYYY-MM-DD.json` once a week
+  (and once at once) and removes only its own copies beyond the newest four.
+- A reminder has «لاحقًا»/"Later" (`SittingReminders.Later`): it goes and comes back in an hour
+  if the reading is still due; that one is not held back by the two-a-day limit.
 - After a Khatma is sealed, the ceremony offers to save a backup file; Settings → Backup shows
   the last copy's date («آخر نسخة», `lastBackup` in the "session" preferences).
 - Ramadan and Hijri dates may be moved a day either way from Umm al-Qura (`Settings.hijriShift`,

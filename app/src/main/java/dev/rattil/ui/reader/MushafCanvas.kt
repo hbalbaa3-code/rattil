@@ -37,6 +37,9 @@ private const val LINE_UNITS = 40_000f
 private const val LINE_EMS = 1.5f
 private const val LINES_PER_PAGE = 15
 
+/** How tall a page drawn [width] wide is, every line at the full width (one large page). */
+internal fun mushafPageHeight(width: Float): Float = LINES_PER_PAGE * LINE_EMS * width * UNITS_PER_EM / LINE_UNITS
+
 /** One Mushaf page, drawn line by line in its own QPC V2 font, coloured by the look. */
 @Composable
 fun MushafCanvas(

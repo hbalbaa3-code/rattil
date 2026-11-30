@@ -5,6 +5,11 @@ import android.graphics.Canvas
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.pinch
+import androidx.compose.ui.test.swipeUp
+import android.content.pm.ActivityInfo
+import dev.rattil.model.Sideways
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasClickAction
@@ -594,7 +599,40 @@ class TourTest {
             set { it.copy(settings = it.settings.copy(dim = 0.5f)) }
             shot("reader-controls-dimmed")
             set { it.copy(settings = it.settings.copy(dim = 0f)) }
+            compose.onNodeWithTag("reader-page-50").performTouchInput { click(center) }
+            waitFor { !has("reader-bar") }
+            // Two fingers enlarge the page; a double tap gives it back.
+            compose.onNodeWithTag("reader-page-50").performTouchInput {
+                pinch(center - Offset(40f, 0f), center - Offset(260f, 0f), center + Offset(40f, 0f), center + Offset(260f, 0f), 400)
+            }
+            compose.waitForIdle()
+            shot("reader-zoomed")
+            compose.onNodeWithTag("reader-page-50").performTouchInput { doubleClick(center) }
+            compose.waitForIdle()
             home()
+        }
+
+        // The phone on its side: the open Mushaf, or one large page (Settings), scrolled down.
+        step("section 8b", "reader") {
+            compose.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            try {
+                set { it.copy(settings = it.settings.copy(sideways = Sideways.TwoPages)) }
+                reader(51)
+                shot("reader-sideways-two")
+                home()
+                set { it.copy(settings = it.settings.copy(sideways = Sideways.LargePage)) }
+                reader(50)
+                waitFor { has("large-page-50") }
+                shot("reader-sideways-large")
+                compose.onNodeWithTag("large-page-50").performTouchInput { swipeUp(height * 0.8f, height * 0.2f, 300) }
+                compose.waitForIdle()
+                shot("reader-sideways-large-down")
+                home()
+            } finally {
+                set { it.copy(settings = it.settings.copy(sideways = Sideways.TwoPages)) }
+                compose.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                compose.waitForIdle()
+            }
         }
 
         // The quiet cards, each set up to land on one turn.

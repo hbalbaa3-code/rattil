@@ -779,6 +779,9 @@ private fun Notice(title: String?, body: String, answers: List<Pair<String, () -
     Column(
         modifier
             .fillMaxWidth()
+            // Its own page under it: where the sky reaches down (at night, dark) the words stay clear.
+            .clip(shape)
+            .background(p.background)
             .border(1.dp, p.line, shape)
             .padding(horizontal = 18.dp, vertical = 14.dp),
     ) {

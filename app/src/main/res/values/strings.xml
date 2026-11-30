@@ -29,16 +29,16 @@
     <string name="index_sub">Surahs and juz\'</string>
 
     <plurals name="completed_khatmas">
-        <item quantity="one">%d Khatma completed</item>
-        <item quantity="other">%d Khatmas completed</item>
+        <item quantity="one">%d\u00A0Khatma completed</item>
+        <item quantity="other">%d\u00A0Khatmas completed</item>
     </plurals>
     <plurals name="pages_a_day">
-        <item quantity="one">%d page a day</item>
-        <item quantity="other">%d pages a day</item>
+        <item quantity="one">%d\u00A0page a day</item>
+        <item quantity="other">%d\u00A0pages a day</item>
     </plurals>
     <plurals name="days">
-        <item quantity="one">%d day</item>
-        <item quantity="other">%d days</item>
+        <item quantity="one">%d\u00A0day</item>
+        <item quantity="other">%d\u00A0days</item>
     </plurals>
     <plurals name="unit_days">
         <item quantity="one">day</item>
@@ -49,12 +49,12 @@
         <item quantity="other">pages a day</item>
     </plurals>
     <plurals name="pages_in_portion">
-        <item quantity="one">%d page</item>
-        <item quantity="other">%d pages</item>
+        <item quantity="one">%d\u00A0page</item>
+        <item quantity="other">%d\u00A0pages</item>
     </plurals>
     <plurals name="verses">
-        <item quantity="one">%d verse</item>
-        <item quantity="other">%d verses</item>
+        <item quantity="one">%d\u00A0verse</item>
+        <item quantity="other">%d\u00A0verses</item>
     </plurals>
 
     <!-- Plan -->
@@ -135,8 +135,8 @@
     <string name="settings_city">City</string>
     <string name="settings_city_auto">%1$s (from the phone\'s time zone)</string>
     <plurals name="today_total">
-        <item quantity="one">today %d page</item>
-        <item quantity="other">today %d pages</item>
+        <item quantity="one">today %d\u00A0page</item>
+        <item quantity="other">today %d\u00A0pages</item>
     </plurals>
 
     <!-- Reader -->
@@ -163,12 +163,12 @@
     <string name="completion_title">Your Khatma is complete</string>
     <string name="completion_dates">%1$s to %2$s</string>
     <plurals name="completion_days">
-        <item quantity="one">%s day</item>
-        <item quantity="other">%s days</item>
+        <item quantity="one">%s\u00A0day</item>
+        <item quantity="other">%s\u00A0days</item>
     </plurals>
     <plurals name="completion_pages">
-        <item quantity="one">%s page</item>
-        <item quantity="other">%s pages</item>
+        <item quantity="one">%s\u00A0page</item>
+        <item quantity="other">%s\u00A0pages</item>
     </plurals>
     <string name="completion_number">Khatma %1$s</string>
     <string name="completion_next">Begin a new Khatma</string>
@@ -204,8 +204,8 @@
     <string name="intro_ramadan">In Ramadan</string>
     <string name="intro_finish_on">sealed on %1$s</string>
     <plurals name="intro_pages_daily">
-        <item quantity="one">%1$s page a day</item>
-        <item quantity="other">%1$s pages a day</item>
+        <item quantity="one">%1$s\u00A0page a day</item>
+        <item quantity="other">%1$s\u00A0pages a day</item>
     </plurals>
     <string name="intro_letter">And at its end, a sealed letter</string>
     <string name="intro_letter_named">And at its end, a letter with your name</string>
@@ -215,11 +215,15 @@
     <string name="settings_reminders_hint">A quiet reminder after each of your sitting prayers, if its sitting is still unread. Without sittings, one reminder at the time you choose.</string>
     <string name="settings_reminders_refused">Notifications are not allowed for رتّل. Allow them in the phone\'s settings, then turn this on.</string>
     <string name="reminder_today">Today\'s portion · %1$s left</string>
+    <string name="reminder_later">Later</string>
     <string name="reminder_channel">Sitting reminders</string>
     <string name="reminder_channel_desc">A quiet note after each prayer whose sitting is still unread.</string>
     <string name="settings_backup">Backup</string>
     <string name="settings_backup_hint">Your Khatma and settings are saved automatically in your Google account\'s backup. To keep a copy yourself or move it to another phone, save it to a file.</string>
     <string name="backup_export">Save a copy to a file</string>
+    <string name="backup_auto">Copy it every week to a folder</string>
+    <string name="backup_auto_on">Every week to %1$s</string>
+    <string name="backup_auto_stop">Stop the weekly copy</string>
     <string name="backup_import">Restore a copy from a file</string>
     <string name="backup_saved">Saved.</string>
     <string name="backup_failed">Could not save the file.</string>
@@ -245,20 +249,20 @@
     <string name="credit_libraries_title">Software</string>
     <string name="credit_libraries_body">Kotlin, Jetpack Compose, AndroidX (Glance, WorkManager, DataStore) and kotlinx.serialization, under the Apache License 2.0. Prayer times, which share out the portion and colour the sky, are worked out on the phone, with no internet.</string>
     <plurals name="a11y_sittings">
-        <item quantity="one">%1$d of %2$d sitting read today</item>
-        <item quantity="other">%1$d of %2$d sittings read today</item>
+        <item quantity="one">%1$d\u00A0of %2$d\u00A0sitting read today</item>
+        <item quantity="other">%1$d\u00A0of %2$d\u00A0sittings read today</item>
     </plurals>
     <string name="a11y_page">Mushaf page %1$d, %2$s</string>
 
     <!-- Milestones along the Khatma (the reader's quiet cards). -->
     <string name="moment_juz_done">Juz\' %1$s is complete</string>
     <plurals name="moment_juz_left">
-        <item quantity="one">%d juz\' to go</item>
-        <item quantity="other">%d juz\' to go</item>
+        <item quantity="one">%d\u00A0juz\' to go</item>
+        <item quantity="other">%d\u00A0juz\' to go</item>
     </plurals>
     <plurals name="moment_streak">
         <item quantity="one">Your full portion read today</item>
-        <item quantity="other">Your full portion read %d days in a row</item>
+        <item quantity="other">Your full portion read %d\u00A0days in a row</item>
     </plurals>
 
     <!-- Hadith (Sahih al-Bukhari and Sahih Muslim only), in English. -->
@@ -346,8 +350,8 @@
     <string name="welcome_left">%1$s · %2$s left today</string>
     <string name="welcome_left_pages">%1$s of today\'s portion left</string>
     <plurals name="welcome_sittings">
-        <item quantity="one">%1$s sitting</item>
-        <item quantity="other">%1$s sittings</item>
+        <item quantity="one">%1$s\u00A0sitting</item>
+        <item quantity="other">%1$s\u00A0sittings</item>
     </plurals>
     <!-- Sittings, the reminder time, Ramadan, pace units and the record. -->
     <string-array name="sittings_count">
@@ -359,8 +363,8 @@
     </string-array>
     <string name="settings_sittings_after">After which prayers do you read?</string>
     <plurals name="settings_sittings_count">
-        <item quantity="one">%d sitting a day</item>
-        <item quantity="other">%d sittings a day</item>
+        <item quantity="one">%d\u00A0sitting a day</item>
+        <item quantity="other">%d\u00A0sittings a day</item>
     </plurals>
     <string name="settings_reminder_time">Reminder time</string>
     <string name="settings_reminder_after_asr">After Asr</string>
@@ -369,11 +373,11 @@
     <string name="plan_mode_ramadan_hint">One Khatma or more in Ramadan, the last by its final day. Each begins the day after the one before is sealed.</string>
     <plurals name="ramadan_khatmas">
         <item quantity="one">One Khatma</item>
-        <item quantity="other">%1$s Khatmas</item>
+        <item quantity="other">%1$s\u00A0Khatmas</item>
     </plurals>
     <plurals name="ramadan_each">
         <item quantity="one">each in one day</item>
-        <item quantity="other">each in %1$s days</item>
+        <item quantity="other">each in %1$s\u00A0days</item>
     </plurals>
     <string name="ramadan_each_night">a whole Khatma each night</string>
     <string name="ramadan_span">From %1$s to %2$s</string>
@@ -384,13 +388,13 @@
     <string name="waiting_tomorrow">Begins tomorrow, %1$s, in sha Allah</string>
     <string name="waiting_tomorrow_short">Begins tomorrow, in sha Allah</string>
     <plurals name="waiting_in">
-        <item quantity="one">Begins in %d day</item>
-        <item quantity="other">Begins in %d days</item>
+        <item quantity="one">Begins in %d\u00A0day</item>
+        <item quantity="other">Begins in %d\u00A0days</item>
     </plurals>
     <string name="welcome_waiting_tomorrow">Your Khatma begins tomorrow, in sha Allah</string>
     <plurals name="welcome_waiting">
-        <item quantity="one">Your Khatma begins in %1$s day, in sha Allah</item>
-        <item quantity="other">Your Khatma begins in %1$s days, in sha Allah</item>
+        <item quantity="one">Your Khatma begins in %1$s\u00A0day, in sha Allah</item>
+        <item quantity="other">Your Khatma begins in %1$s\u00A0days, in sha Allah</item>
     </plurals>
     <string name="unit_pages">Pages</string>
     <string name="unit_quarters">Quarters</string>
@@ -410,15 +414,15 @@
     </plurals>
     <plurals name="quarters_a_day">
         <item quantity="one">A quarter a day</item>
-        <item quantity="other">%d quarters a day</item>
+        <item quantity="other">%d\u00A0quarters a day</item>
     </plurals>
     <plurals name="hizbs_a_day">
         <item quantity="one">A hizb a day</item>
-        <item quantity="other">%d hizbs a day</item>
+        <item quantity="other">%d\u00A0hizbs a day</item>
     </plurals>
     <plurals name="juz_a_day">
         <item quantity="one">A juz\' a day</item>
-        <item quantity="other">%d juz\' a day</item>
+        <item quantity="other">%d\u00A0juz\' a day</item>
     </plurals>
     <string name="record_khatmas">Khatmas</string>
     <string name="record_average">Days per Khatma, on average</string>
@@ -430,8 +434,8 @@
     <string name="search_where">%1$s %2$d · page %3$d</string>
     <string name="search_needs_mushaf">The ayat are shown in the Mushaf\'s script once it is downloaded.</string>
     <plurals name="search_found">
-        <item quantity="one">%d ayah</item>
-        <item quantity="other">%d ayat</item>
+        <item quantity="one">%d\u00A0ayah</item>
+        <item quantity="other">%d\u00A0ayat</item>
     </plurals>
     <string name="credit_search_title">Search</string>
     <string name="credit_search_body">Ayah search matches what you type against the Quran text of the Tanzil Project (Simple Clean, tanzil.net), used unchanged under its licence (CC BY 3.0). The ayat found are shown from the Mushaf itself.</string>
@@ -440,11 +444,11 @@
     <string name="one_page_body">Go on, or let that be enough for now?</string>
     <plurals name="minutes_about">
         <item quantity="one">about a minute</item>
-        <item quantity="other">about %d minutes</item>
+        <item quantity="other">about %d\u00A0minutes</item>
     </plurals>
     <plurals name="minutes">
         <item quantity="one">a minute</item>
-        <item quantity="other">%d minutes</item>
+        <item quantity="other">%d\u00A0minutes</item>
     </plurals>
     <string name="after_reading">May Allah accept it</string>
     <string name="after_reading_in">%1$s in %2$s</string>
@@ -453,13 +457,13 @@
     <string name="after_reading_pages_left">%1$s left today</string>
     <plurals name="gap_title">
         <item quantity="one">A day went unread</item>
-        <item quantity="other">%d days went unread</item>
+        <item quantity="other">%d\u00A0days went unread</item>
     </plurals>
     <string name="gap_body">Share their pages over the days left, or give the Khatma as many more days?</string>
     <string name="gap_long_title">Welcome back</string>
     <plurals name="gap_long_body">
         <item quantity="one">A day without reading. Go on from where you stopped at your usual portion, or share what was missed over the days left?</item>
-        <item quantity="other">%d days without reading. Go on from where you stopped at your usual portion, or share what was missed over the days left?</item>
+        <item quantity="other">%d\u00A0days without reading. Go on from where you stopped at your usual portion, or share what was missed over the days left?</item>
     </plurals>
     <string name="gap_extend">Finish on %1$s</string>
     <string name="gap_spread">Share them: %1$s</string>
@@ -491,12 +495,12 @@
     <string name="ramadan_shift_none">Umm al-Qura</string>
     <string name="ramadan_shift_later">A day later</string>
     <plurals name="record_planned">
-        <item quantity="one">%1$s day planned</item>
-        <item quantity="other">%1$s days planned</item>
+        <item quantity="one">%1$s\u00A0day planned</item>
+        <item quantity="other">%1$s\u00A0days planned</item>
     </plurals>
     <plurals name="record_read_on">
-        <item quantity="one">read on %1$s day</item>
-        <item quantity="other">read on %1$s days</item>
+        <item quantity="one">read on %1$s\u00A0day</item>
+        <item quantity="other">read on %1$s\u00A0days</item>
     </plurals>
     <string name="completion_blessing">May Allah accept it from us and from you</string>
     <string name="search_first">the first %1$d shown</string>
@@ -508,9 +512,13 @@
     <string name="feedback_subject">رتّل %1$s: a note</string>
     <string name="feedback_email" translatable="false">h.balbaa3.dev@gmail.com</string>
     <string name="whats_new_title">What\'s new</string>
-    <string name="whats_new_body">Your portion can now be read after the prayers, once a day, or at times you choose: Settings → Times and sittings.\nRattil can open in Arabic or English, whatever the phone\'s language.</string>
+    <string name="whats_new_body">With the phone on its side, the Mushaf can now be one large page to read down: Settings → Reading.
+Two fingers enlarge a page. A copy of your Khatma can be kept every week in a folder: Settings → Backup.</string>
     <string name="plan_end_keep">Keep it</string>
     <string name="reading_fig_days">Reading days\nthis month</string>
     <string name="reading_fig_pages">Pages on\na reading day</string>
     <string name="reading_fig_juz">Minutes\nper juz\'</string>
+    <string name="settings_sideways">With the phone on its side</string>
+    <string name="sideways_two">Two pages</string>
+    <string name="sideways_large">One large page</string>
 </resources>

@@ -5,6 +5,7 @@ import dev.rattil.model.khatma
 import dev.rattil.model.IntroPlan
 import dev.rattil.model.IntroChoice
 import android.app.Application
+import android.content.Intent
 import android.net.Uri
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -201,6 +202,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     var arrival by mutableStateOf<dev.rattil.ui.home.Arrival?>(null)
         private set
 
+    // The work writes the date; Settings shows it as soon as it lands.
+    private val copied = android.content.SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
+        if (key == dev.rattil.data.AutoBackup.LAST) lastAutoBackup = prefs.getLong(key, 0L).takeIf { it > 0 }
+    }
+
     /**
      * What is new in this release, said once on Home after an update (never after a fresh
      * install: [LAST_SEEN] is only there once the app has been used).
@@ -215,6 +221,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** When a backup file was last saved from this phone (millis), or null. */
     var lastBackup by mutableStateOf(session.getLong(LAST_BACKUP, 0L).takeIf { it > 0 })
+
+    /** When the weekly copy last went into its folder (written by its work, read on each start). */
+    var lastAutoBackup by mutableStateOf(session.getLong(dev.rattil.data.AutoBackup.LAST, 0L).takeIf { it > 0 })
+        private set
         private set
 
     fun setHijriShift(shift: Int) = updateSettings { it.copy(hijriShift = shift.coerceIn(-Ramadan.MAX_SHIFT, Ramadan.MAX_SHIFT)) }
@@ -437,6 +447,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setPageSound(on: Boolean) = updateSettings { it.copy(pageSound = on) }
 
+    fun setSideways(way: dev.rattil.model.Sideways) = updateSettings { it.copy(sideways = way) }
+
     fun setIcon(icon: AppIcon) = updateSettings { it.copy(icon = icon, iconFramed = it.iconFramedNow) }
 
     fun setIconFramed(framed: Boolean) = updateSettings { it.copy(icon = it.icon.current, iconFramed = framed) }
@@ -530,12 +542,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     init {
+        session.registerOnSharedPreferenceChangeListener(copied)
         viewModelScope.launch {
             mushaf.status.first { it == MushafData.Status.Ready }
             refreshWidgets()
         }
         // The next reminder follows today's times and reading, whenever the app is opened.
         viewModelScope.launch { runCatching { SittingReminders.schedule(getApplication()) } }
+    }
+
+    override fun onCleared() {
+        session.unregisterOnSharedPreferenceChangeListener(copied)
     }
 
     // ---- Backup to a file the user keeps, and back.
@@ -558,6 +575,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
+     * The weekly copy into [folder] (a tree the reader picked; Rattil keeps its grant), or off.
+     * The first copy is made at once.
+     */
+    fun setAutoBackup(folder: Uri?) {
+        val app = getApplication<Application>()
+        val old = state.value?.settings?.autoBackupFolder
+        val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        if (folder != null) runCatching { app.contentResolver.takePersistableUriPermission(folder, flags) }
+        if (old != null && old != folder?.toString()) runCatching { app.contentResolver.releasePersistableUriPermission(Uri.parse(old), flags) }
+        updateSettings { it.copy(autoBackupFolder = folder?.toString()) }
+        viewModelScope.launch {
+            container.store.state.first { it.settings.autoBackupFolder == folder?.toString() }
+            dev.rattil.data.AutoBackup.schedule(app, folder?.toString(), now = folder != null)
+        }
+    }
+
+    /**
      * Replaces everything with the backup in [uri]. [done] gets the message to show: restored,
      * not a Rattil backup, or one made by a newer Rattil (update first).
      */
@@ -570,7 +604,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }.getOrNull()
             val restored = text?.let { KhatmaFile.read(it) }
             if (restored != null) {
-                container.store.update { restored.copy(settings = restored.settings.copy(introSeen = true)) }
+                // The weekly copy's folder belongs to this phone (its grant does not travel).
+                container.store.update { now -> restored.copy(settings = restored.settings.copy(introSeen = true, autoBackupFolder = now.settings.autoBackupFolder)) }
                 refreshWidgets()
             }
             done(
@@ -589,4 +624,4 @@ private const val LAST_BACKUP = "lastBackup"
 private const val WHATS_NEW = "whatsNew"
 
 /** Change with each release whose news should be told (and the whats_new strings with it). */
-private const val WHATS_NEW_ID = "r4"
+private const val WHATS_NEW_ID = "r5"
