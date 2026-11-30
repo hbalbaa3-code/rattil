@@ -7,9 +7,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.pinch
-import androidx.compose.ui.test.swipeUp
-import android.content.pm.ActivityInfo
-import dev.rattil.model.Sideways
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasClickAction
@@ -610,29 +607,6 @@ class TourTest {
             compose.onNodeWithTag("reader-page-50").performTouchInput { doubleClick(center) }
             compose.waitForIdle()
             home()
-        }
-
-        // The phone on its side: the open Mushaf, or one large page (Settings), scrolled down.
-        step("section 8b", "reader") {
-            compose.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-            try {
-                set { it.copy(settings = it.settings.copy(sideways = Sideways.TwoPages)) }
-                reader(51)
-                shot("reader-sideways-two")
-                home()
-                set { it.copy(settings = it.settings.copy(sideways = Sideways.LargePage)) }
-                reader(50)
-                waitFor { has("large-page-50") }
-                shot("reader-sideways-large")
-                compose.onNodeWithTag("large-page-50").performTouchInput { swipeUp(height * 0.8f, height * 0.2f, 300) }
-                compose.waitForIdle()
-                shot("reader-sideways-large-down")
-                home()
-            } finally {
-                set { it.copy(settings = it.settings.copy(sideways = Sideways.TwoPages)) }
-                compose.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                compose.waitForIdle()
-            }
         }
 
         // The quiet cards, each set up to land on one turn.

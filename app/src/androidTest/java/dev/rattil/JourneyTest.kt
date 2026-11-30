@@ -451,6 +451,8 @@ class JourneyTest {
         compose.onNodeWithContentDescription(text(R.string.settings)).performClick()
         waitFor { shown(R.string.settings_look) }
         shot("$name-3-settings")
+        compose.onNodeWithTag("sideways-two").performScrollTo()
+        shot("$name-3b-settings-sideways")
         compose.onNodeWithText(text(R.string.settings_reminders)).performScrollTo()
         shot("$name-4-settings-reminders")
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()
@@ -461,6 +463,30 @@ class JourneyTest {
         shot("$name-5-reader-controls")
         goHome(50)
         waitFor { shown(R.string.start_button) }
+        // On its side, both ways (the tour cannot turn the phone: it stalls after a turn back).
+        compose.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        try {
+            waitFor { shown(R.string.start_button) }
+            sideways(dev.rattil.model.Sideways.LargePage)
+            compose.runOnUiThread { vm.openReader(50) }
+            waitForPage(50)
+            waitFor { has("large-page-50") }
+            shot("$name-6-sideways-large")
+            goHome(50)
+            sideways(dev.rattil.model.Sideways.TwoPages)
+            compose.runOnUiThread { vm.openReader(51) }
+            waitForPage(51)
+            shot("$name-7-sideways-two")
+            goHome(51)
+        } finally {
+            sideways(dev.rattil.model.Sideways.TwoPages)
+            compose.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
+        waitFor { shown(R.string.start_button) }
+    }
+
+    private fun sideways(way: dev.rattil.model.Sideways) {
+        runBlocking { (compose.activity.application as RattilApp).container.store.update { it.copy(settings = it.settings.copy(sideways = way)) } }
     }
 
     // ---- helpers

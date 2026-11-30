@@ -34,8 +34,9 @@ Jetpack Compose, Arabic and English. See README.md for features and the project 
   turns with animations on, frame times from the window) and posts them as the "Page turns"
   notice (`frames.txt` in ui-shots). Emulator, software drawing: compare builds, never gates.
 - The bot also lists anything tappable with no name for TalkBack (`a11y.txt`, the "TalkBack"
-  annotation) on every screenshot, and shoots Home, the plan, Settings and the reader's
-  controls at 130 % and 200 % text (`17*-text*`). The tour runs every screen four times: English
+  annotation) on every screenshot, and shoots Home, the plan, Settings, the reader's
+  controls and the phone on its side (one large page, two pages) at 130 % and 200 % text
+  (`17*-text*`). The tour never turns the phone: after turning back it stalled (build run 32). The tour runs every screen four times: English
   and Arabic, then both again at 200 % text (`ar200-`, `en200-`; about 90 minutes in all). Every
   shot's words are checked (`TextAudit`): a line dropped or ellipsized, text clipped by its box,
   or words over other words (Home's greeting and reader cards only within their own layer),
