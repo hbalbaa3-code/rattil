@@ -196,14 +196,17 @@ class MushafData(private val context: Context) {
                 MushafInstaller.sha256(zip) == BuildConfig.MUSHAF_DATA_SHA256 &&
                 MushafInstaller.install(zip, manifest, dir)
         } catch (e: IOException) {
-            // Unpacking failed part way, most often a full phone. Clear it all, so the next try
-            // starts clean instead of failing on the same file, and say which it was.
+            // Unpacking stopped part way. Its half-written files go either way.
             File(dir.parentFile, dir.name + ".tmp").deleteRecursively()
+            val full = e.message?.contains("ENOSPC") == true || root.usableSpace < manifest.unpacked + SPARE_BYTES
+            // Anything else may pass (the phone was busy): the zip stays for the next try, which
+            // is told as before.
+            if (!full) throw e
+            // A full phone: say so, not "check the connection", and start clean next time.
             zip.delete()
             downloads.remove(id)
             prefs.edit().clear().apply()
-            val full = e.message?.contains("ENOSPC") == true || root.usableSpace < manifest.unpacked + SPARE_BYTES
-            return Status.Failed(if (full) Reason.Storage else Reason.Corrupt)
+            return Status.Failed(Reason.Storage)
         }
         zip.delete()
         downloads.remove(id)
