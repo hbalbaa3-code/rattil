@@ -449,7 +449,8 @@ private fun ReaderBody(
     // coming back to that page scrolls there and marks it softly for a moment.
     val session = remember { context.getSharedPreferences("session", android.content.Context.MODE_PRIVATE) }
     val stopped = remember {
-        if (!scrolling) null else session.getInt(STOP_PAGE, 0).takeIf { it == startPage }?.let { it to session.getFloat(STOP_AT, 0f) }
+        // Stopped at the very top is no place to show again: the page opens there anyway.
+        if (!scrolling) null else session.getInt(STOP_PAGE, 0).takeIf { it == startPage }?.let { it to session.getFloat(STOP_AT, 0f) }?.takeIf { it.second > 0.02f }
     }
     var stopMark by remember { mutableStateOf(false) }
 
