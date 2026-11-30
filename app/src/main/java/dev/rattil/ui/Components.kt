@@ -33,10 +33,23 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -157,7 +170,8 @@ fun TopBar(title: String, onBack: () -> Unit) {
  * One line that always shows whole, at any text size the phone is set to: when it would not
  * fit, it steps its size down only as far as it must (never below [min]), instead of being cut
  * or breaking a word. For short labels in fixed places: the prayer beads, chips, a look's name.
- * Measured once for the room it has (not resized frame by frame).
+ * Its own small layout: measured for the room it is given, drawn once, and fine inside rows
+ * that ask for intrinsic sizes (Compose's auto-size and BoxWithConstraints were not).
  */
 @Composable
 fun FitText(
@@ -169,18 +183,50 @@ fun FitText(
     min: TextUnit = 8.sp,
 ) {
     val measurer = rememberTextMeasurer()
-    BoxWithConstraints(modifier) {
-        val room = constraints.maxWidth
-        val size = remember(text, style, room) {
-            val full = style.fontSize
-            if (!full.isSp || room == Constraints.Infinity) {
-                full
-            } else {
-                var s = full.value
-                while (s > min.value && measurer.measure(text, style.copy(fontSize = s.sp), softWrap = false, maxLines = 1).size.width > room) s -= 0.5f
-                s.sp
+    val base = style.copy(color = color)
+    val drawn = remember { FitDrawn() }
+    val policy = remember(text, base, min, textAlign) {
+        object : MeasurePolicy {
+            fun natural() = measurer.measure(text, base, softWrap = false, maxLines = 1)
+
+            override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
+                var result = natural()
+                if (base.fontSize.isSp && constraints.hasBoundedWidth) {
+                    var size = base.fontSize.value
+                    while (result.size.width > constraints.maxWidth && size > min.value) {
+                        size -= 0.5f
+                        result = measurer.measure(text, base.copy(fontSize = size.sp), softWrap = false, maxLines = 1)
+                    }
+                }
+                val w = result.size.width.coerceIn(constraints.minWidth, constraints.maxWidth)
+                val h = result.size.height.coerceIn(constraints.minHeight, constraints.maxHeight)
+                val spare = (w - result.size.width).coerceAtLeast(0).toFloat()
+                drawn.result = result
+                drawn.x = when {
+                    textAlign == TextAlign.Center -> spare / 2f
+                    layoutDirection == LayoutDirection.Rtl -> spare
+                    else -> 0f
+                }
+                return layout(w, h) {}
             }
+
+            override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int) = natural().size.width
+            override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int) = natural().size.width
+            override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int) = natural().size.height
+            override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int) = natural().size.height
         }
-        Text(text, style = style.copy(fontSize = size), color = color, textAlign = textAlign, maxLines = 1, softWrap = false)
     }
+    Layout(
+        content = {},
+        modifier = modifier
+            .semantics { this.text = AnnotatedString(text) }
+            .drawBehind { drawn.result?.let { drawText(it, topLeft = Offset(drawn.x, 0f)) } },
+        measurePolicy = policy,
+    )
+}
+
+/** What FitText measured, for its drawing. */
+private class FitDrawn {
+    var result: TextLayoutResult? = null
+    var x = 0f
 }
