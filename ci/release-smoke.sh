@@ -85,12 +85,16 @@ for m in re.finditer(r"<node [^>]*>", t):
     for text in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"", n):
         # The verse of the moment ("Al-Isra 78") changes with the hour, not with the data.
         if re.fullmatch(r"[^\d·]+ \d+", text.strip()): continue
+        # The progress of the Mushaf download moves by itself.
+        if re.search(r"MB|%|[Dd]ownload", text): continue
         for d in re.findall(r"\d+", text): print(d)
 ' | sort
 }
 
 # 1. The update, from the build published before this one.
 if curl -fsSL "https://github.com/hbalbaa3-code/rattil/releases/latest/download/rattil.apk" -o "$OUT/previous.apk"; then
+  # Offline, so the Mushaf download does not move the figures between the two looks.
+  adb shell svc wifi disable || true; adb shell svc data disable || true
   adb install "$OUT/previous.apk" || fail "the previous build does not install"
   adb shell am start -W -n "$APP/dev.rattil.MainActivity" > /dev/null
   await "English" 60 || fail "the previous build: no language choice"
@@ -120,6 +124,7 @@ if curl -fsSL "https://github.com/hbalbaa3-code/rattil/releases/latest/download/
   [ -z "$missing" ] || fail "after the update, figures went missing from Home: $missing (before: $(tr '\n' ' ' < "$OUT/before.txt"); after: $(tr '\n' ' ' < "$OUT/after.txt"))"
   echo "::notice title=Update::the previous build's Khatma came through the update, every figure on Home kept"
   adb shell pm clear "$APP" > /dev/null
+  adb shell svc wifi enable || true; adb shell svc data enable || true
 else
   echo "::warning title=Update::no previous build to update from"
 fi
