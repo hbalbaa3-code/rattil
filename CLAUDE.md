@@ -371,6 +371,10 @@ a release with `rattil.apk` exists for it.
 - Words in the UI never explain the obvious or talk down (owner, build 61: «no need for
   tashkeel» under search treated people as fools). Chips keep each word whole (one line);
   a row of them wraps (FlowRow) instead of squeezing.
+- **Play gets both languages in every install** (`bundle.language.enableSplit = false`; CI
+  checks the bundle's config). With the split on, Play gives a phone only its own language, so on
+  an English phone the in-app Arabic choice did nothing (owner's Note 9, build 146). The bot
+  installs APKs with every language and could not see this.
 - Every user-facing string goes in both `values/strings.xml` and `values-ar/strings.xml`
   (lint fails on a missing translation). Arabic plurals need zero/one/two/few/many/other.
 - Each language is written in itself, never translated from the other (owner, 1 Dec 2026, after

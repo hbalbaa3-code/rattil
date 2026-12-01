@@ -114,6 +114,18 @@ jobs:
             [ "$(stat -c%s "$f")" -lt 40000000 ] || { echo "::error::$f carries the Mushaf"; exit 1; }
             unzip -l "$f" | grep -q "assets/mushaf/v" && { echo "::error::$f has the Mushaf inside"; exit 1; }
           done
+          # Play must give every phone both languages, or choosing Arabic on an English phone
+          # changes nothing (build 146). The bundle's own config says whether it splits them.
+          curl -fsSL https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar -o /tmp/bundletool.jar
+          echo "675786493983787ffa11550bdb7c0715679a44e1643f3ff980a529e9c822595c  /tmp/bundletool.jar" | sha256sum -c -
+          java -jar /tmp/bundletool.jar dump config --bundle="$AAB" > /tmp/bundle-config.json
+          python3 - <<'PY'
+          import json, sys
+          dims = json.load(open('/tmp/bundle-config.json')).get('optimizations', {}).get('splitsConfig', {}).get('splitDimension', [])
+          if not any(d.get('value') == 'LANGUAGE' and d.get('negate') for d in dims):
+              print("::error::The Play bundle splits languages: a phone would get only its own, and the in-app Arabic/English choice would do nothing")
+              sys.exit(1)
+          PY
           true
 
       # Play's rules: native code aligned for 16 KB pages (Android 15+), and no permission

@@ -13,6 +13,12 @@ val mushafSha256 = providers.gradleProperty("rattil.mushafSha256").get().trim().
 require(Regex("[0-9a-f]{64}").matches(mushafSha256)) { "rattil.mushafSha256 must be a SHA-256 in hex" }
 
 android {
+    // Every language in every install. Play splits a bundle by language and gives a phone only
+    // its own, so on an English phone the in-app choice of Arabic changed nothing (owner's Note 9,
+    // build 146, 1 Dec 2026). The strings are a few kilobytes; CI checks this stays off.
+    bundle {
+        language { enableSplit = false }
+    }
 
     namespace = "dev.rattil"
     compileSdk = 36
