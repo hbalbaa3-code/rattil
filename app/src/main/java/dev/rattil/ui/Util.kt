@@ -18,6 +18,44 @@ tailrec fun Context.findActivity(): Activity? = when (this) {
     else -> null
 }
 
+/**
+ * The UI locale with the UI language's own digits: Arabic-Indic in Arabic, 0–9 in English, in
+ * references too, whatever the phone's number setting (owner, 1 Dec 2026: his Samsung, set to
+ * 0–9, mixed «110» with «١١٠» on one screen).
+ */
+fun Locale.withUiDigits(): Locale = runCatching {
+    Locale.Builder().setLocale(this).setUnicodeLocaleKeyword("nu", if (language == "ar") "arab" else "latn").build()
+}.getOrDefault(this)
+
+fun android.content.res.Configuration.withUiDigits(): android.content.res.Configuration =
+    android.content.res.Configuration(this).also { c ->
+        val list = locales
+        c.setLocales(android.os.LocaleList(*Array(list.size()) { list[it].withUiDigits() }))
+    }
+
+/** Resources that write numbers in the UI language's digits, for notifications and widgets. */
+fun Context.uiResources(): android.content.res.Resources =
+    createConfigurationContext(resources.configuration.withUiDigits()).resources
+
+/** Everything inside formats numbers, dates and times with the UI language's digits. */
+@Composable
+fun UiDigits(content: @Composable () -> Unit) {
+    val base = androidx.compose.ui.platform.LocalContext.current
+    val configuration = LocalConfiguration.current
+    val fixed = remember(configuration) { configuration.withUiDigits() }
+    val context = remember(base, fixed) {
+        val resources = base.createConfigurationContext(fixed).resources
+        object : ContextWrapper(base) {
+            override fun getResources(): android.content.res.Resources = resources
+        }
+    }
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalConfiguration provides fixed,
+        androidx.compose.ui.platform.LocalContext provides context,
+        content = content,
+    )
+}
+
 /** Today on the chosen city's clock ([cityId]; the phone's when none), as the prayer times are. */
 fun today(cityId: String? = null): Long =
     dev.rattil.model.Cities.dayOf(cityId, java.time.Instant.now(), java.time.ZoneId.systemDefault())
@@ -121,7 +159,9 @@ fun slotName(slot: dev.rattil.model.Slot): String = when (slot) {
 /** [slotName] outside Compose (notifications, widgets). */
 fun slotName(context: android.content.Context, slot: dev.rattil.model.Slot): String = when (slot) {
     is dev.rattil.model.Slot.After -> context.getString(slot.prayer.nameRes())
-    is dev.rattil.model.Slot.At -> android.text.format.DateFormat.getTimeFormat(context).format(
+    is dev.rattil.model.Slot.At -> android.text.format.DateFormat.getTimeFormat(
+        context.createConfigurationContext(context.resources.configuration.withUiDigits()),
+    ).format(
         java.util.Date(LocalDate.now().atTime(slot.minute / 60, slot.minute % 60).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()),
     )
 }

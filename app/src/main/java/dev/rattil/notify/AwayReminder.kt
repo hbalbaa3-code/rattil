@@ -1,5 +1,6 @@
 package dev.rattil.notify
 
+import dev.rattil.ui.uiResources
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -74,7 +75,7 @@ object AwayReminder {
 
     private fun show(context: Context, state: AppState, stage: Int) {
         val khatma = state.khatma ?: return
-        val res = context.resources
+        val res = context.uiResources()
         val page = khatma.nextPage
         val index = (context.applicationContext as RattilApp).container.index
         val surah = index.surahOfPage(page).let { if (res.configuration.locales[0]?.language == "ar") it.ar else it.en }

@@ -174,7 +174,7 @@ object WidgetArt {
                 canvas.drawCircle(bx, by, r, fill)
                 // The crescent: a disc of the sky's own colour bites into the moon.
                 fill.xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
-                canvas.drawCircle(bx + r * 0.42f * if (rtl) 1f else -1f, by - r * 0.18f, r * 0.86f, fill)
+                canvas.drawCircle(bx + r * 0.42f, by - r * 0.18f, r * 0.86f, fill) // opening right, both languages
                 fill.xfermode = null
             }
             else -> {

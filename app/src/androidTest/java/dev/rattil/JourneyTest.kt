@@ -310,6 +310,14 @@ class JourneyTest {
         setLanguage("ar")
         waitFor { shown(R.string.edit_plan) }
         shot("12-home-arabic")
+        // A phone set to 0–9 (the owner's Samsung, build 152) still shows Arabic digits in Arabic.
+        setLanguage("ar-u-nu-latn")
+        waitFor { shown(R.string.edit_plan) }
+        val latin = allTexts().filter { t -> t.any { it in '0'..'9' } }
+        check(latin.isEmpty()) { "Arabic Home shows 0–9 on a phone set to them: $latin" }
+        check(allTexts().any { t -> t.any { it in '٠'..'٩' } }) { "Arabic Home shows no Arabic digits" }
+        setLanguage("ar")
+        waitFor { shown(R.string.edit_plan) }
         // The reader's controls in every look, in Arabic: the same height as in English.
         val lookArabic = runBlocking { (compose.activity.application as RattilApp).container.store.state.first().settings.look }
         for (look in Look.entries) {
@@ -595,6 +603,18 @@ class JourneyTest {
         compose.onNodeWithContentDescription(text(R.string.settings)).performClick()
         compose.onNodeWithText(text(look.label())).performClick()
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()
+    }
+
+    /** Every text and description on screen, unmerged. */
+    private fun allTexts(): List<String> {
+        val out = mutableListOf<String>()
+        fun walk(n: androidx.compose.ui.semantics.SemanticsNode) {
+            n.config.getOrNull(SemanticsProperties.Text)?.forEach { out += it.text }
+            n.config.getOrNull(SemanticsProperties.ContentDescription)?.let { out += it }
+            n.children.forEach(::walk)
+        }
+        walk(compose.onRoot(useUnmergedTree = true).fetchSemanticsNode())
+        return out
     }
 
     private fun setLanguage(tag: String) {

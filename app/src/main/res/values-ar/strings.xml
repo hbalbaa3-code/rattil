@@ -19,6 +19,7 @@
     <string name="catch_up">يشمل ما فاتك من أيام</string>
     <string name="overdue">مضى موعد الختم. حدّد موعدًا جديدًا من الخطة.</string>
     <string name="continue_reading">تابع القراءة</string>
+    <string name="reading_after_download">يُفتح المصحف حين يكتمل تنزيله</string>
     <string name="keep_reading">واصل القراءة</string>
     <string name="khatma_title">ختمتك</string>
     <string name="finish_on">الختم يوم %1$s</string>

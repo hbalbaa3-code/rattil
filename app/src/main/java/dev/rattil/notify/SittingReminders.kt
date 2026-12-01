@@ -1,5 +1,6 @@
 package dev.rattil.notify
 
+import dev.rattil.ui.uiResources
 import dev.rattil.model.behind
 import dev.rattil.ui.slotName
 import android.Manifest
@@ -100,7 +101,7 @@ object SittingReminders {
         val sittings = state.settings.sittingsOf(portion)
         if (!Reminders.due(portion, sittings, now, clock.minute)) return
 
-        val res = context.resources
+        val res = context.uiResources()
         val share = sittings?.nextShare(now, clock.minute)
         val title = if (share != null) {
             val left = share.sitting.pages - share.sitting.read

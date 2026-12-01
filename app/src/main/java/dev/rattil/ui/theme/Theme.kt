@@ -2,6 +2,11 @@
 
 package dev.rattil.ui.theme
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalRippleConfiguration
@@ -111,25 +116,46 @@ fun Palette.inLight(phase: SkyPhase): Palette {
 
 val LocalPalette = staticCompositionLocalOf { paletteOf(Look.Paper) }
 
+/** A screen whose top is darker or lighter than its look (Home's sky) says so here: light status icons or not. */
+val LocalLightStatusIcons = staticCompositionLocalOf { androidx.compose.runtime.mutableStateOf<Boolean?>(null) }
+
 @Composable
 fun RattilTheme(look: Look, content: @Composable () -> Unit) {
     val palette = paletteOf(look)
     val view = LocalView.current
+    val statusIcons = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Boolean?>(null) }
+    val lightStatusIcons = statusIcons.value ?: palette.dark
     if (!view.isInEditMode) {
         SideEffect {
             val window = view.context.findActivity()?.window ?: return@SideEffect
             WindowCompat.getInsetsController(window, view).apply {
-                isAppearanceLightStatusBars = !palette.dark
+                isAppearanceLightStatusBars = !lightStatusIcons
                 isAppearanceLightNavigationBars = !palette.dark
             }
+            // No system scrim behind the buttons (a white band on Paper and Sepia, a grey one
+            // over the lists on the dark looks: owner's A56, 1 Dec 2026): the page's own colour
+            // is drawn there instead (below).
+            if (android.os.Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         }
     }
     MaterialTheme(colorScheme = palette.colorScheme(), typography = RattilTypography) {
         CompositionLocalProvider(
             LocalPalette provides palette,
+            LocalLightStatusIcons provides statusIcons,
             LocalRippleConfiguration provides if (palette.eink) null else RippleConfiguration(),
-            content = content,
-        )
+        ) {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+                content()
+                // Behind the system buttons, the page: lists end above them, not under them.
+                androidx.compose.foundation.layout.Box(
+                    androidx.compose.ui.Modifier
+                        .align(androidx.compose.ui.Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .windowInsetsBottomHeight(androidx.compose.foundation.layout.WindowInsets.navigationBars)
+                        .background(palette.background),
+                )
+            }
+        }
     }
 }
 

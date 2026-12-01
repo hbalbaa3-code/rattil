@@ -15,6 +15,7 @@ import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import dev.rattil.ui.RattilRoot
+import dev.rattil.ui.UiDigits
 import dev.rattil.ui.settings.AppIcons
 
 /** AppCompat only for the per-app language switch (AppCompatDelegate.setApplicationLocales). */
@@ -24,7 +25,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContent { RattilRoot(viewModel) }
+        setContent { UiDigits { RattilRoot(viewModel) } }
         calmStart()
         if (savedInstanceState == null) openFrom(intent)
     }

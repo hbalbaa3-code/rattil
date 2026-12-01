@@ -536,7 +536,8 @@ private fun LetterSheet(record: CompletedKhatma, number: Int, mushaf: MushafData
             Text(ordinal, style = MaterialTheme.typography.titleMedium, color = p.ink, textAlign = TextAlign.Center)
         }
         Spacer(Modifier.weight(1f))
-        if (ready) {
+        // Page 455's font ships with the app: the verse is there before the download too.
+        if (ready || mushaf.canDraw(QuranLines.blessed.page)) {
             QuranLineView(mushaf, QuranLines.blessed, p.ink, Modifier.fillMaxWidth().height(44.dp), textSize = 22.dp)
             Text(
                 stringResource(R.string.letter_verse_ref),

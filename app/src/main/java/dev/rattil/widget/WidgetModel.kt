@@ -1,5 +1,6 @@
 package dev.rattil.widget
 
+import dev.rattil.ui.uiResources
 import dev.rattil.model.slotNow
 import dev.rattil.ui.slotName
 import android.content.Context
@@ -58,7 +59,7 @@ class WidgetModel(
         suspend fun load(context: Context): WidgetModel {
             val container = (context.applicationContext as RattilApp).container
             val state = container.store.state.first()
-            val res = context.resources
+            val res = context.uiResources()
             val density = res.displayMetrics.density
             val arabic = res.configuration.locales[0]?.language == "ar"
             val clock = dayClockAt(state.settings.city)

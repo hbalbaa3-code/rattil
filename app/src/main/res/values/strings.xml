@@ -19,6 +19,7 @@
     <string name="catch_up">Includes pages from missed days</string>
     <string name="overdue">The finish date has passed. Set a new one in the plan.</string>
     <string name="continue_reading">Continue reading</string>
+    <string name="reading_after_download">You can read once the Mushaf has downloaded</string>
     <string name="keep_reading">Keep reading</string>
     <string name="khatma_title">Your Khatma</string>
     <string name="finish_on">Finishes %1$s</string>

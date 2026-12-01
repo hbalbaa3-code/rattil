@@ -290,7 +290,9 @@ a release with `rattil.apk` exists for it.
   Khatma app partway through one; editing the plan offers the same choice (`WherePanel`,
   applied on save). Home's block under the green card is only the juz' ribbon and
   one line. Page 574's font ships
-  in `assets/fonts` (unmodified) so the name and its verse are drawn before the download.
+  in `assets/fonts` (unmodified) so the name and its verse are drawn before the download;
+  page 455's too (the downloaded file, byte for byte), for the letter's verse (Sad 38:29), so the
+  intro's letter has no hole while the Mushaf downloads (`MushafData.canDraw`).
 - Counting what was read: a forward turn counts the page(s) turned past (a spread counts two;
   the pace learns per page). Leaving the reader without turning counts the page on screen if
   the reader stayed on it long enough (`Pace.pagesStayed`: 20 s, or half their usual page time
@@ -371,6 +373,11 @@ a release with `rattil.apk` exists for it.
 - Words in the UI never explain the obvious or talk down (owner, build 61: «no need for
   tashkeel» under search treated people as fools). Chips keep each word whole (one line);
   a row of them wraps (FlowRow) instead of squeezing.
+- **Digits follow the UI language, never the phone** (owner, 1 Dec 2026): Arabic-Indic in
+  Arabic, references included, 0–9 in English. `UiDigits` (around RattilRoot) and
+  `Context.uiResources()` (notifications, widgets) give every format a locale with `nu=arab` or
+  `nu=latn`; a Samsung set to 0–9 had mixed «110» and «١١٠». The journey checks Home on
+  `ar-u-nu-latn`.
 - **Play gets both languages in every install** (`bundle.language.enableSplit = false`; CI
   checks the bundle's config). With the split on, Play gives a phone only its own language, so on
   an English phone the in-app Arabic choice did nothing (owner's Note 9, build 146). The bot

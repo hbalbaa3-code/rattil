@@ -214,6 +214,15 @@ fun HomeScreen(
     DisposableEffect(opening) { onDispose { opening.clear() } }
 
     val scroll = rememberScrollState()
+    // Over a dark sky the clock and battery are drawn light, until the sky scrolls away from
+    // under them (owner's A56, 1 Dec 2026: dark icons on the night sky).
+    val statusIcons = dev.rattil.ui.theme.LocalLightStatusIcons.current
+    val skyUnderBar by remember { derivedStateOf { scroll.value < headerHeight } }
+    val lightIcons = p.dark || (skyIsDark(phase, p) && skyUnderBar)
+    DisposableEffect(lightIcons) {
+        statusIcons.value = lightIcons
+        onDispose { statusIcons.value = null }
+    }
     Box(Modifier.fillMaxSize()) {
     Box(
         Modifier
@@ -554,7 +563,9 @@ private fun PausedCard(khatma: Khatma, mushaf: MushafData, ready: Boolean, onRea
             stringResource(R.string.paused_until, formatDay(khatma.pause!!.until).replace(' ', '\u00A0')),
             stringResource(R.string.paused_body),
         )
-        OutlinedButton(
+        if (!ready) {
+            ReadingAfterDownload()
+        } else OutlinedButton(
             onClick = { onRead(khatma.nextPage) },
             modifier = Modifier
                 .fillMaxWidth()
@@ -724,8 +735,10 @@ private fun ReadingContent(
         // While Home asks about the missed days, the card does not answer for the reader.
         portion.catchUp && !asking -> Text(stringResource(R.string.catch_up), style = MaterialTheme.typography.bodySmall, color = h.muted)
     }
-    GoldButton(stringResource(R.string.continue_reading)) { onRead(khatma.nextPage) }
-    if (onOnePage != null) {
+    // Before the pages are in, nothing to open yet: the button says when it will be (owner,
+    // 1 Dec 2026: «تابع القراءة» opened an empty page on a phone still downloading).
+    if (ready) GoldButton(stringResource(R.string.continue_reading)) { onRead(khatma.nextPage) } else ReadingAfterDownload()
+    if (onOnePage != null && ready) {
         TextButton(
             onClick = { onOnePage(khatma.nextPage) },
             modifier = Modifier.fillMaxWidth().testTag("one-page"),
@@ -999,6 +1012,30 @@ private fun HeroCard(modifier: Modifier = Modifier, content: @Composable () -> U
             .padding(horizontal = 22.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) { content() }
+}
+
+/** In place of «تابع القراءة» until the Mushaf is downloaded: not a button, a promise. */
+@Composable
+private fun ReadingAfterDownload() {
+    val h = LocalPalette.current.hero
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(h.gold.copy(alpha = 0.14f))
+            .border(1.dp, h.gold.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .testTag("reading-after-download"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            stringResource(R.string.reading_after_download),
+            color = h.gold.copy(alpha = 0.9f),
+            style = MaterialTheme.typography.titleSmall,
+            textAlign = TextAlign.Center,
+        )
+    }
 }
 
 @Composable

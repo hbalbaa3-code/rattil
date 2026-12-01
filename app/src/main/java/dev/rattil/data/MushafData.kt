@@ -239,6 +239,9 @@ class MushafData(private val context: Context) {
     }
 
     /** The font of one Mushaf page, for drawing a few of its words outside the reader. */
+    /** Whether page [number]'s words can be drawn now: downloaded, or shipped inside the app. */
+    fun canDraw(number: Int): Boolean = state.value == Status.Ready || number in BUNDLED_PAGES
+
     suspend fun typeface(number: Int): Typeface = withContext(Dispatchers.IO) { font(number) }
 
     /** An ayah's glyph tokens, span by span, each with its page's font (search results). */
@@ -261,10 +264,10 @@ class MushafData(private val context: Context) {
 
     private fun font(number: Int): Typeface = fonts[number] ?: run {
         val file = File(dir, "fonts/p${pad(number)}.ttf")
-        // Page 574 (the app's name and its verse) also ships inside the app, unmodified, so
-        // the name and the introduction are drawn from the Mushaf before the download.
-        if (!file.isFile && number == BUNDLED_PAGE) {
-            Typeface.createFromAsset(context.assets, "fonts/p574.ttf")
+        // Pages 574 (the app's name and its verse) and 455 (the letter's verse) also ship inside
+        // the app, unmodified, so they are drawn from the Mushaf before the download.
+        if (!file.isFile && number in BUNDLED_PAGES) {
+            Typeface.createFromAsset(context.assets, "fonts/p$number.ttf")
         } else {
             Typeface.createFromFile(file)
         }
@@ -275,7 +278,7 @@ class MushafData(private val context: Context) {
 
     private companion object {
         const val SPARE_BYTES = 50L * 1024 * 1024
-        const val BUNDLED_PAGE = 574
+        val BUNDLED_PAGES = setOf(455, 574)
         const val KEY_ID = "id"
         const val KEY_MANIFEST = "manifest"
     }

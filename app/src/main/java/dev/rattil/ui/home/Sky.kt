@@ -52,7 +52,13 @@ fun Sky(clock: DayClock, palette: Palette, rtl: Boolean, modifier: Modifier = Mo
     Box(
         modifier
             .background(gradient)
-            .drawBehind { drawGlow(glow, rtl) },
+            .drawBehind {
+                drawGlow(glow, rtl)
+                if (phase == SkyPhase.Night) {
+                    val x = if (rtl) glow.x else 1f - glow.x
+                    drawCrescent(Offset(size.width * x, size.height * glow.y), size.width * 0.028f, MOON.copy(alpha = 0.95f))
+                }
+            },
     )
 }
 
@@ -81,9 +87,9 @@ internal fun glowOf(phase: SkyPhase, dark: Boolean): Glow = when (phase) {
     SkyPhase.Dawn -> Glow(0.22f, 0.30f, 0.45f, Color(0xFFFFF4DE).copy(alpha = if (dark) 0.25f else 0.9f))
     SkyPhase.Day -> Glow(0.25f, 0.18f, 0.40f, Color.White.copy(alpha = if (dark) 0.08f else 0.7f))
     SkyPhase.Dusk -> Glow(0.78f, 0.70f, 0.45f, Color(0xFFFFD3A0).copy(alpha = if (dark) 0.28f else 0.9f))
-    // The moon in the open sky between the name and the buttons, not behind them (owner, 1 Dec
-    // 2026: on his Note 9 it sat under search and settings like a smudge).
-    SkyPhase.Night -> Glow(0.43f, 0.24f, 0.16f, Color(0xFFECE8D6).copy(alpha = 0.8f))
+    // The moon's soft light, in the open sky between the name and the buttons; the crescent
+    // itself is drawn on it (drawCrescent). Owner, 1 Dec 2026: the big glow read as a smudge.
+    SkyPhase.Night -> Glow(0.43f, 0.27f, 0.11f, MOON.copy(alpha = 0.30f))
 }
 
 /**
@@ -123,9 +129,21 @@ private fun DrawScope.drawInkSky(position: Float, phase: SkyPhase, palette: Pale
         }
         SkyPhase.Night -> {
             drawCircle(ink, r, body)
-            drawCircle(palette.background, r * 0.86f, Offset(body.x + r * 0.42f * if (rtl) 1f else -1f, body.y - r * 0.18f))
+            // Opening to the right in both languages, as the coloured sky's crescent.
+            drawCircle(palette.background, r * 0.86f, Offset(body.x + r * 0.42f, body.y - r * 0.18f))
         }
     }
+}
+
+private val MOON = Color(0xFFECE8D6)
+
+/** A crescent opening to the right, in Arabic and English alike (owner, 1 Dec 2026). */
+private fun DrawScope.drawCrescent(center: Offset, r: Float, color: Color) {
+    val moon = androidx.compose.ui.graphics.Path().apply { addOval(androidx.compose.ui.geometry.Rect(center, r)) }
+    val bite = androidx.compose.ui.graphics.Path().apply {
+        addOval(androidx.compose.ui.geometry.Rect(Offset(center.x + r * 0.42f, center.y - r * 0.18f), r * 0.86f))
+    }
+    drawPath(androidx.compose.ui.graphics.Path.combine(androidx.compose.ui.graphics.PathOperation.Difference, moon, bite), color)
 }
 
 // The glow sits across from the name (positions are fractions of the box, for Arabic;
