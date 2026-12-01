@@ -233,6 +233,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** The app comes to the front: greet if it was left long enough ago and Home is what shows. */
     fun arrive(now: Long = System.currentTimeMillis()) {
+        runCatching { dev.rattil.notify.AwayReminder.cancel(getApplication()) }
         val last = session.getLong(LAST_SEEN, 0L).takeIf { it > 0 }
         val zone = dev.rattil.model.Cities.zoneOf(state.value?.settings?.city, java.time.ZoneId.systemDefault())
         val lastDay = last?.let { java.time.Instant.ofEpochMilli(it).atZone(zone).toLocalDate().toEpochDay() }
@@ -251,6 +252,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** The app goes to the back (or turns round): remember when, and end any greeting. */
     fun leave(now: Long = System.currentTimeMillis()) {
         session.edit().putLong(LAST_SEEN, now).apply()
+        // Days away from now on bring a warm word (after three, then seven).
+        viewModelScope.launch { runCatching { dev.rattil.notify.AwayReminder.schedule(getApplication(), now) } }
         arrival = null
         pausedAt = now
         // Leaving the app from the reader: the widgets show where reading stopped.
@@ -295,9 +298,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** From a widget: straight to the reader, with Home underneath. Home if the Mushaf is missing. */
-    fun openFromWidget(page: Int) {
+    fun openFromWidget(page: Int, onePage: Boolean = false) {
         home()
-        if (mushaf.status.value == MushafData.Status.Ready) openReader(page)
+        if (mushaf.status.value == MushafData.Status.Ready) openReader(page, onePage)
     }
 
     fun downloadMushaf() = mushaf.download()
@@ -638,4 +641,4 @@ private const val LAST_BACKUP = "lastBackup"
 private const val WHATS_NEW = "whatsNew"
 
 /** Change with each release whose news should be told (and the whats_new strings with it). */
-private const val WHATS_NEW_ID = "r5"
+private const val WHATS_NEW_ID = "r6"

@@ -641,8 +641,8 @@
     <string name="feedback">أرسل ملاحظة</string>
     <string name="feedback_subject">رتّل %1$s: ملاحظة</string>
     <string name="whats_new_title">ما الجديد</string>
-    <string name="whats_new_body">يمكن الآن أن يكون المصحف صفحة كبيرة تقرؤها نزولًا حين يكون الهاتف على جنبه: الإعدادات ← القراءة.
-وتكبر الصفحة بإصبعين، ويمكن حفظ نسخة من ختمتك كل أسبوع في مجلد: الإعدادات ← النسخ الاحتياطي.</string>
+    <string name="whats_new_body">يمكن الآن أن تستريح الخطة أيامًا: خطة الختمة ← استراحة.
+وبعد أيام من الغياب، كلمة رفيقة، وصفحة واحدة تجدد بها العهد.</string>
     <string name="plan_end_keep">إبقاء الختمة</string>
     <string name="reading_fig_days">أيام القراءة\nهذا الشهر</string>
     <string name="reading_fig_pages">الصفحات\nفي يوم القراءة</string>
@@ -664,4 +664,7 @@
         <item quantity="many">%d\u00A0يومًا</item>
         <item quantity="other">%d\u00A0يوم</item>
     </plurals>
+    <string name="away_title">ختمتك بانتظارك</string>
+    <string name="away_renew">جدد العهد بصفحة واحدة</string>
+    <string name="away_channel">حين تغيب</string>
 </resources>

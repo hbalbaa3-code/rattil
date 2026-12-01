@@ -728,6 +728,15 @@ class TourTest {
                 Thread.sleep(1_500)
                 shot("notification", window = false)
                 shell("cmd statusbar collapse")
+                // After days away: «ختمتك بانتظارك», «جدد العهد بصفحة واحدة», the hadith.
+                compose.activity.getSystemService(android.app.NotificationManager::class.java).cancelAll()
+                dev.rattil.notify.AwayReminder.showForTour(compose.activity, runBlocking { store().state.first() }, 3)
+                Thread.sleep(1_000)
+                shell("cmd statusbar expand-notifications")
+                Thread.sleep(1_500)
+                shot("notification-away", window = false)
+                shell("cmd statusbar collapse")
+                compose.activity.getSystemService(android.app.NotificationManager::class.java).cancelAll()
             }
             home()
         }

@@ -302,6 +302,12 @@ a release with `rattil.apk` exists for it.
   (`OpenDocumentTree`, a persisted grant, no permission; `Settings.autoBackupFolder`, never
   taken from a restored backup); periodic work writes `rattil-auto-YYYY-MM-DD.json` once a week
   (and once at once) and removes only its own copies beyond the newest four.
+- Days away (owner, 1 Dec 2026; `model/Away.kt`, tested; `notify/AwayReminder.kt`): leaving the
+  app sets a reminder for three days later, then seven, then silence; opening Rattil puts it off.
+  At the reader's usual time (the middle of their first sessions) or after Asr; never during a
+  break, without a Khatma, or with reminders off. «ختمتك بانتظارك», «جدد العهد بصفحة واحدة», where
+  reading stopped, and a hadith: 6464 at three days, Muslim 804 at seven. A tap opens the reader
+  for one page (`MainActivity.EXTRA_ONE_PAGE`). Its own channel, «حين تغيب».
 - A reminder has «لاحقًا»/"Later" (`SittingReminders.Later`): it goes and comes back in an hour
   if the reading is still due; that one is not held back by the two-a-day limit.
 - After a Khatma is sealed, the ceremony offers to save a backup file; Settings → Backup shows

@@ -512,8 +512,8 @@
     <string name="feedback_subject">رتّل %1$s: a note</string>
     <string name="feedback_email" translatable="false">h.balbaa3.dev@gmail.com</string>
     <string name="whats_new_title">What\'s new</string>
-    <string name="whats_new_body">With the phone on its side, the Mushaf can now be one large page to read down: Settings → Reading.
-Two fingers enlarge a page. A copy of your Khatma can be kept every week in a folder: Settings → Backup.</string>
+    <string name="whats_new_body">The plan can now take a break of a few days: Khatma plan → Take a break.
+After some days away, a gentle word, and one page to renew the bond.</string>
     <string name="plan_end_keep">Keep it</string>
     <string name="reading_fig_days">Reading days\nthis month</string>
     <string name="reading_fig_pages">Pages on\na reading day</string>
@@ -531,4 +531,7 @@ Two fingers enlarge a page. A copy of your Khatma can be kept every week in a fo
         <item quantity="one">%d\u00A0day</item>
         <item quantity="other">%d\u00A0days</item>
     </plurals>
+    <string name="away_title">Your Khatma is waiting</string>
+    <string name="away_renew">Renew the bond with one page</string>
+    <string name="away_channel">When you have been away</string>
 </resources>

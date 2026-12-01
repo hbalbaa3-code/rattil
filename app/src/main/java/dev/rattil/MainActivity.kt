@@ -102,11 +102,14 @@ class MainActivity : AppCompatActivity() {
         }
         // Only a real page: the activity is reachable from outside, and a bad number would be saved.
         val page = intent?.getIntExtra(EXTRA_PAGE, 0) ?: 0
-        if (page in 1..TOTAL_PAGES) viewModel.openFromWidget(page)
+        val onePage = intent?.getBooleanExtra(EXTRA_ONE_PAGE, false) ?: false
+        if (page in 1..TOTAL_PAGES) viewModel.openFromWidget(page, onePage)
     }
 
     companion object {
         const val EXTRA_PAGE = "dev.rattil.extra.PAGE"
+        /** Opened for one page («جدد العهد بصفحة واحدة», after days away). */
+        const val EXTRA_ONE_PAGE = "dev.rattil.extra.ONE_PAGE"
         const val ACTION_CONTINUE = "dev.rattil.action.CONTINUE"
         private const val SHORTCUT_CONTINUE = "continue"
     }
