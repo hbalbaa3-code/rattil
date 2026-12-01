@@ -58,22 +58,14 @@ class MushafData(private val context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
 
-    /**
-     * Installed from Google Play, the Mushaf comes with the app: the `mushaf` install-time asset
-     * pack, read straight from the app's assets (`mushaf/vN/…`), with nothing to download. The
-     * APK on GitHub has no pack and downloads it as before.
-     */
-    private val pack = "mushaf/v$version"
-    val bundled: Boolean = runCatching { context.assets.open("$pack/pages/001.json").close() }.isSuccess
-
-    private val state = MutableStateFlow(if (bundled || File(dir, MushafInstaller.MARKER).isFile) Status.Ready else Status.Missing)
+    // Every install, from Google Play or GitHub, downloads the Mushaf here once (owner, 1 Dec
+    // 2026: a Play asset pack made the listing 164 MB, and its fast-follow form needs Play Asset
+    // Delivery, whose foreground-service permissions Rattil does not take).
+    private val state = MutableStateFlow(if (File(dir, MushafInstaller.MARKER).isFile) Status.Ready else Status.Missing)
     val status: StateFlow<Status> = state.asStateFlow()
 
     init {
-        if (bundled) {
-            // A copy downloaded by a GitHub build is no longer needed.
-            scope.launch { if (root.exists()) root.deleteRecursively() }
-        } else if (state.value != Status.Ready && prefs.contains(KEY_ID)) {
+        if (state.value != Status.Ready && prefs.contains(KEY_ID)) {
             // A download started earlier, perhaps finished while Rattil was closed: pick it up.
             download()
         }
@@ -88,7 +80,7 @@ class MushafData(private val context: Context) {
     /** Starts the download, or follows the one already running, unless the Mushaf is in. */
     @Synchronized
     fun download() {
-        if (bundled || job?.isActive == true || state.value == Status.Ready) return
+        if (job?.isActive == true || state.value == Status.Ready) return
         state.value = Status.Downloading(0, 0)
         job = scope.launch {
             state.value = try {
@@ -240,9 +232,7 @@ class MushafData(private val context: Context) {
 
     private val pages = LruCache<Int, MushafPage>(24)
     private val fonts = LruCache<Int, Typeface>(12)
-    private val basmala: Typeface by lazy {
-        if (bundled) Typeface.createFromAsset(context.assets, "$pack/fonts/bsml.ttf") else Typeface.createFromFile(File(dir, "fonts/bsml.ttf"))
-    }
+    private val basmala: Typeface by lazy { Typeface.createFromFile(File(dir, "fonts/bsml.ttf")) }
 
     suspend fun load(number: Int): LoadedPage = withContext(Dispatchers.IO) {
         LoadedPage(page(number), font(number), basmala)
@@ -265,16 +255,11 @@ class MushafData(private val context: Context) {
     }
 
     private fun page(number: Int): MushafPage = pages[number] ?: run {
-        val text = if (bundled) {
-            context.assets.open("$pack/pages/${pad(number)}.json").use { it.readBytes().decodeToString() }
-        } else {
-            File(dir, "pages/${pad(number)}.json").readText()
-        }
+        val text = File(dir, "pages/${pad(number)}.json").readText()
         MushafPageParser.parse(number, text).also { pages.put(number, it) }
     }
 
     private fun font(number: Int): Typeface = fonts[number] ?: run {
-        if (bundled) return@run Typeface.createFromAsset(context.assets, "$pack/fonts/p${pad(number)}.ttf")
         val file = File(dir, "fonts/p${pad(number)}.ttf")
         // Page 574 (the app's name and its verse) also ships inside the app, unmodified, so
         // the name and the introduction are drawn from the Mushaf before the download.

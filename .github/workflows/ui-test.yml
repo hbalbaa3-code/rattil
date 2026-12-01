@@ -20,7 +20,7 @@ permissions:
   actions: write
 
 jobs:
-  # The app, the bot and the Play install, built once for every emulator below.
+  # The app and the bot, built once for every emulator below.
   apks:
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -66,8 +66,6 @@ jobs:
           fi
 
       - name: Build the app and the bot
-        env:
-          PROOF: ${{ inputs.proof && '1' || '' }}
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest 2>&1 | tee build.log
@@ -75,21 +73,6 @@ jobs:
           mkdir -p apks
           cp app/build/outputs/apk/debug/app-debug.apk apks/
           cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk apks/
-          # The Play install, too: the bundle with the Mushaf's asset pack, as one universal
-          # APK (bundletool), for BundledTest and the tour. Skipped for the proof.
-          if [ "$PROOF" != "1" ]; then
-            ci/fill-mushaf-pack.sh
-            ./gradlew --no-daemon :app:bundleDebug
-            curl -fsSL https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar -o /tmp/bundletool.jar
-            echo "675786493983787ffa11550bdb7c0715679a44e1643f3ff980a529e9c822595c  /tmp/bundletool.jar" | sha256sum -c -
-            # The password goes through a private file, not the command line.
-            ( umask 077; printf '%s' "$RATTIL_KEY_PASSWORD" > /tmp/kp )
-            java -jar /tmp/bundletool.jar build-apks --mode=universal \
-              --bundle=app/build/outputs/bundle/debug/app-debug.aab --output=/tmp/bundled.apks \
-              --ks="$RATTIL_KEYSTORE_FILE" --ks-key-alias=rattil --ks-pass=file:/tmp/kp --key-pass=file:/tmp/kp
-            rm -f /tmp/kp
-            unzip -p /tmp/bundled.apks universal.apk > apks/app-bundled.apk
-          fi
           rm -f "$RUNNER_TEMP/rattil.jks"
           ls -la apks
 
@@ -243,12 +226,11 @@ jobs:
             echo "::notice title=Tour ($p)::$(verdict "$log"), $(ls tour/$p-*.jpg 2>/dev/null | wc -l) screens"
           done
           [ -s tour/errors.txt ] && echo "::error title=Tour::stopped parts: $(tr '\n' ';' < tour/errors.txt | head -c 700)"
-          [ -f bundled.log ] && echo "::notice title=Play install::$(grep -q '^OK (' bundled.log && echo 'the Mushaf comes with the app, pages drawn, nothing downloaded' || echo 'FAILED, see bundled.log')"
           [ -f frames.txt ] && echo "::notice title=Page turns::$(cat frames.txt)"
           if [ -s strict.txt ]; then echo "::error title=Strict mode::$(wc -l < strict.txt) from Rattil's own code: $(head -12 strict.txt | tr '\t\n' ' ;' | head -c 900) (full list in strict.txt)"; else echo "::notice title=Strict mode::no writes or network on the main thread, nothing left open"; fi
           if [ -s a11y.txt ]; then echo "::warning title=TalkBack::$(cut -f2 a11y.txt | sort | uniq -c | sort -rn | tr '\n' ';' | head -c 900) (unnamed tappable things, by test tag; full list in a11y.txt)"; else echo "::notice title=TalkBack::every tappable thing shot has a name"; fi
           if [ -s text.txt ]; then echo "::error title=Words::$(wc -l < text.txt) places where words are cut short, clipped or over other words, at 100 % or 200 % text: $(cut -f1,2 text.txt | sed 's/^\([a-z0-9]*\)-[0-9]*-/\1 /' | sort | uniq -c | sort -rn | head -12 | tr '\n' ';' | head -c 700) (full list in text.txt)"; else echo "::notice title=Words::no words cut short, clipped or over other words, at 100 % and 200 % text"; fi
-          for log in instrument.log oldest-instrument.log tour-*.log bundled.log; do
+          for log in instrument.log oldest-instrument.log tour-*.log; do
             [ -f "$log" ] && ! grep -q "^OK (" "$log" || continue
             python3 - "$log" <<'PY'
           import sys

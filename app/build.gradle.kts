@@ -13,8 +13,6 @@ val mushafSha256 = providers.gradleProperty("rattil.mushafSha256").get().trim().
 require(Regex("[0-9a-f]{64}").matches(mushafSha256)) { "rattil.mushafSha256 must be a SHA-256 in hex" }
 
 android {
-    // The Mushaf for Play installs (only in the app bundle; see mushaf/build.gradle.kts).
-    assetPacks += listOf(":mushaf")
 
     namespace = "dev.rattil"
     compileSdk = 36

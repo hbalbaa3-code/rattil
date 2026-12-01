@@ -254,7 +254,7 @@
     <string name="intro_free">بلا حساب ولا إعلانات. كل شيء على هاتفك.</string>
     <string name="intro_mushaf_coming">يُنزَّل المصحف: %1$s٪</string>
     <string name="settings_reminders">تذكير بالجلسات</string>
-    <string name="settings_reminders_hint">تنبيه هادئ بعد كل صلاة من صلوات جلساتك إن لم تقرأ جلستها بعد. وإن لم يكن وِردك مقسّمًا إلى جلسات، فتنبيه واحد في الموعد الذي تختاره.</string>
+    <string name="settings_reminders_hint">تنبيه هادئ بعد كل صلاة جعلت بعدها جلسة، إن لم تقرأها بعد. وإن لم يكن وِردك مقسّمًا إلى جلسات، فتنبيه واحد في الموعد الذي تختاره.</string>
     <string name="settings_reminders_refused">إشعارات رتّل متوقفة. فعّلها من إعدادات الهاتف، ثم شغّل هذا الخيار.</string>
     <string name="reminder_today">وِرد اليوم، بقي %1$s</string>
     <string name="reminder_later">لاحقًا</string>
@@ -263,8 +263,8 @@
     <string name="settings_backup">النسخ الاحتياطي</string>
     <string name="settings_backup_hint">ختمتك وإعداداتك محفوظة تلقائيًا في نسخة Google الاحتياطية لحسابك. وإن أردت نسخة تحتفظ بها بنفسك أو تنقلها إلى هاتف آخر، فاحفظها في ملف.</string>
     <string name="backup_export">حفظ نسخة في ملف</string>
-    <string name="backup_auto">نسخة كل أسبوع في مجلد</string>
-    <string name="backup_auto_on">كل أسبوع إلى %1$s</string>
+    <string name="backup_auto">حفظ نسخة أسبوعية في مجلد</string>
+    <string name="backup_auto_on">نسخة أسبوعية في مجلد «%1$s»</string>
     <string name="backup_auto_stop">إيقاف النسخة الأسبوعية</string>
     <string name="backup_import">استعادة نسخة من ملف</string>
     <string name="backup_saved">تمّ الحفظ.</string>
@@ -291,12 +291,12 @@
     <string name="credit_libraries_title">البرمجيات</string>
     <string name="credit_libraries_body">⁨Kotlin⁩ و⁨Jetpack Compose⁩ ومكتبات ⁨AndroidX⁩: ⁨Glance⁩ و⁨WorkManager⁩ و⁨DataStore⁩، و⁨kotlinx.serialization⁩، كلها برخصة ⁨Apache 2.0⁩. ومواقيت الصلاة، التي يُقسَّم بها الوِرد وتتلوّن بها السماء، تُحسب داخل التطبيق دون إنترنت.</string>
     <plurals name="a11y_sittings">
-        <item quantity="zero">قُرئت %1$d\u00A0من %2$d\u00A0جلسة اليوم</item>
-        <item quantity="one">قُرئت %1$d\u00A0من جلسة واحدة اليوم</item>
-        <item quantity="two">قُرئت %1$d\u00A0من جلستين اليوم</item>
-        <item quantity="few">قُرئت %1$d\u00A0من %2$d\u00A0جلسات اليوم</item>
-        <item quantity="many">قُرئت %1$d\u00A0من %2$d\u00A0جلسة اليوم</item>
-        <item quantity="other">قُرئت %1$d\u00A0من %2$d\u00A0جلسة اليوم</item>
+        <item quantity="zero">أتممت %1$d\u00A0من %2$d\u00A0جلسة اليوم</item>
+        <item quantity="one">أتممت %1$d\u00A0من جلسة واحدة اليوم</item>
+        <item quantity="two">أتممت %1$d\u00A0من جلستين اليوم</item>
+        <item quantity="few">أتممت %1$d\u00A0من %2$d\u00A0جلسات اليوم</item>
+        <item quantity="many">أتممت %1$d\u00A0من %2$d\u00A0جلسة اليوم</item>
+        <item quantity="other">أتممت %1$d\u00A0من %2$d\u00A0جلسة اليوم</item>
     </plurals>
     <string name="a11y_page">صفحة المصحف %1$d، %2$s</string>
 
@@ -311,7 +311,7 @@
         <item quantity="other">بقي %d\u00A0جزء</item>
     </plurals>
     <plurals name="moment_streak">
-        <item quantity="zero">أتممت وِردك %d\u00A0يوم من المواظبة</item>
+        <item quantity="zero">%d\u00A0يوم من المواظبة على وِردك</item>
         <item quantity="one">أتممت وِردك اليوم</item>
         <item quantity="two">يومان من المواظبة على وِردك</item>
         <item quantity="few">%d\u00A0أيام من المواظبة على وِردك</item>
@@ -547,7 +547,7 @@
     <string name="credit_search_body">يطابق البحثُ ما تكتبه على نصّ القرآن من مشروع ⁨Tanzil⁩ (الإملائي المجرّد، ⁨tanzil.net⁩)، دون أي تغيير فيه، برخصة ⁨CC BY 3.0⁩. وتُعرض الآيات التي يجدها من المصحف نفسه.</string>
     <string name="one_page_now">أو صفحة واحدة الآن</string>
     <string name="one_page_title">قرأت صفحة اليوم</string>
-    <string name="one_page_body">تكمل، أو تكتفي بها الآن؟</string>
+    <string name="one_page_body">أتكمل، أم تكتفي بها الآن؟</string>
     <plurals name="minutes_about">
         <item quantity="zero">نحو %d\u00A0دقيقة</item>
         <item quantity="one">نحو دقيقة</item>
@@ -559,7 +559,7 @@
     <plurals name="minutes">
         <item quantity="zero">%d\u00A0دقيقة</item>
         <item quantity="one">دقيقة</item>
-        <item quantity="two">دقيقتين</item>
+        <item quantity="two">دقيقتان</item>
         <item quantity="few">%d\u00A0دقائق</item>
         <item quantity="many">%d\u00A0دقيقة</item>
         <item quantity="other">%d\u00A0دقيقة</item>
@@ -600,7 +600,7 @@
     <string name="recovery_restore">استعادة من ملف</string>
     <string name="city_guess">مواقيت الصلاة على %1$s، الأقرب بحسب الساعة. أهناك مدينة أقرب إليكم؟</string>
     <string name="city_choose">اختيار مدينة</string>
-    <string name="city_keep">تبقى كما هي</string>
+    <string name="city_keep">أبقِها كما هي</string>
     <string name="welcome_back">مرحبًا بعودتك. نكمل من الصفحة %1$s</string>
     <string name="paper_read">قرأتُ وِردي في مصحف ورقي</string>
     <string name="paper_undo">تراجع</string>
@@ -633,7 +633,7 @@
         <item quantity="other">قُرئت في %1$s\u00A0يوم</item>
     </plurals>
     <string name="completion_blessing">تقبّل الله منّا ومنكم</string>
-    <string name="search_first">تظهر أول %1$d</string>
+    <string name="search_first">تُعرض أول %1$d آية</string>
     <string name="settings_reminders_blocked">الإشعارات موقوفة لرتّل في إعدادات الهاتف، فلن تصل التذكيرات.</string>
     <string name="settings_reminders_blocked_open">افتح إعدادات الإشعارات</string>
     <string name="a11y_ayat">الآيات من %1$d إلى %2$d</string>
@@ -641,21 +641,23 @@
     <string name="feedback">أرسل ملاحظة</string>
     <string name="feedback_subject">رتّل %1$s: ملاحظة</string>
     <string name="whats_new_title">ما الجديد</string>
-    <string name="whats_new_body">يمكن الآن أن تستريح الخطة أيامًا: خطة الختمة ← استراحة.
-وبعد أيام من الغياب، كلمة رفيقة، وصفحة واحدة تجدد بها العهد.</string>
+    <string name="whats_new_body">صار بوسعك أن توقف الخطة أيامًا للسفر أو المرض: خطة الختمة ← استراحة.
+وإن غبت أيامًا، يذكّرك رتّل برفق لتجدّد العهد ولو بصفحة واحدة.</string>
     <string name="plan_end_keep">إبقاء الختمة</string>
     <string name="reading_fig_days">أيام القراءة\nهذا الشهر</string>
-    <string name="reading_fig_pages">الصفحات\nفي يوم القراءة</string>
-    <string name="reading_fig_juz">دقائق\nالجزء</string>
-    <string name="settings_sideways">حين يكون الهاتف على جنبه</string>
-    <string name="sideways_two">صفحتان</string>
-    <string name="sideways_large">صفحة كبيرة</string>
+    <string name="reading_fig_pages">صفحة
+في يوم القراءة</string>
+    <string name="reading_fig_juz">دقيقة
+لكل جزء</string>
+    <string name="settings_sideways">في الوضع الأفقي</string>
+    <string name="sideways_two">صفحتان متقابلتان</string>
+    <string name="sideways_large">صفحة واحدة مكبّرة</string>
     <string name="pause_title">استراحة</string>
-    <string name="pause_hint">لسفر أو مرض أو أي غياب: يسكت التذكير، ويتأخر موعد الختم بعدد أيام الاستراحة.</string>
-    <string name="paused_until">متوقفة حتى %1$s</string>
-    <string name="paused_body">وما تقرؤه في أثنائها يُحسب لك.</string>
+    <string name="pause_hint">للسفر أو المرض أو أي انقطاع: يتوقف التذكير، ويتأخر موعد الختم بقدر أيام الاستراحة.</string>
+    <string name="paused_until">استراحة حتى %1$s</string>
+    <string name="paused_body">وكل ما تقرؤه خلالها يُحسب في ختمتك.</string>
     <string name="pause_resume">استأنف الآن</string>
-    <string name="paused_short">متوقفة مؤقتًا</string>
+    <string name="paused_short">في استراحة</string>
     <plurals name="pause_days">
         <item quantity="zero">%d\u00A0يوم</item>
         <item quantity="one">يوم واحد</item>
@@ -666,5 +668,5 @@
     </plurals>
     <string name="away_title">ختمتك بانتظارك</string>
     <string name="away_renew">جدد العهد بصفحة واحدة</string>
-    <string name="away_channel">حين تغيب</string>
+    <string name="away_channel">التذكير بعد الغياب</string>
 </resources>

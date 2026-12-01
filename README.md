@@ -3,8 +3,8 @@
 
 A calm, ad-free Khatma app for Android: a sharp Madinah Mushaf, a plan that adapts when you
 miss a day, and five reading looks including E-Ink. Arabic and English. Offline, no account,
-no tracking. Two permissions only: the internet, for the one Mushaf download of the GitHub APK
-(the Play version carries the Mushaf inside), and notifications, for the optional reminders.
+no tracking. Two permissions only: the internet, for the one Mushaf download, and notifications,
+for the optional reminders.
 
 ## Install
 

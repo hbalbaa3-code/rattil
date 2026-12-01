@@ -48,6 +48,7 @@ import dev.rattil.notify.SittingReminders
 import dev.rattil.widget.WidgetModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import dev.rattil.model.pausedOn
 import org.junit.Rule
 import org.junit.Test
@@ -92,6 +93,15 @@ class TourTest {
         // CI runs each pass on its own emulator at once ("passes" argument: en, ar, ar200, en200).
         val only = InstrumentationRegistry.getArguments().getString("passes")
             ?.takeIf { it.isNotBlank() && it != "all" }?.split(',')?.map { it.trim() }?.toSet()
+        // The Mushaf, downloaded once as a reader would (every install downloads it in the app).
+        val mushaf = app.container.mushaf
+        if (mushaf.status.value != MushafData.Status.Ready) {
+            mushaf.download()
+            runBlocking {
+                withTimeoutOrNull(8 * 60_000L) { mushaf.status.first { it == MushafData.Status.Ready || it is MushafData.Status.Failed } }
+            }
+            check(mushaf.status.value == MushafData.Status.Ready) { "the Mushaf did not download: ${mushaf.status.value}" }
+        }
         try {
             for ((tag, scale) in listOf("en" to 1f, "ar" to 1f, "ar" to 2f, "en" to 2f)) {
                 val name = if (scale == 1f) tag else "$tag${(scale * 100).toInt()}"

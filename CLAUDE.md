@@ -10,10 +10,10 @@ Jetpack Compose, Arabic and English. See README.md for features and the project 
      bundled Quran index matches the rattil-data release.
   2. **ui-test** (`ui-test.yml`, in parallel): the test bot, every part on its own fresh
      emulator at once (about 45 minutes in all; the emulator's own launcher is switched off, its "isn't responding" box covered the screenshots): the journey (`JourneyTest`: first launch, Mushaf
-     download, a Khatma, reading, every look, Arabic, then `SmoothnessTest` and `BundledTest`) on
+     download, a Khatma, reading, every look, Arabic, then `SmoothnessTest`) on
      Android 15 as on the A56; the journey again on Android 10 (API 29, the oldest Rattil
-     supports); and the tour's four passes (`TourTest` with `-e passes en|ar|ar200|en200`, on
-     the Play install). An emulator that never boots is tried once more (`ui-shots/booted.txt`
+     supports); and the tour's four passes (`TourTest` with `-e passes en|ar|ar200|en200`, each
+     downloading the Mushaf at its start). An emulator that never boots is tried once more (`ui-shots/booted.txt`
      marks a boot); a part that fails is never retried. The `report` job gathers every part's
      screenshots into the rolling pre-release `ui-shots` (`ui-shots.zip`; Android 10's under
      `oldest/`), pass or fail. Can also be run by hand from Actions.
@@ -86,15 +86,14 @@ release's own manifest must carry the same hash and version, `MushafInstaller.tr
 replaced release is refused) and unpacked all-or-nothing (`data/MushafInstaller.kt`, unit-tested), either
 by `data/MushafDownloadDone` (DOWNLOAD_COMPLETE) or the next time the app opens.
 
-- **Google Play carries it inside the app**: the `:mushaf` module is an install-time asset pack
-  (`com.android.asset-pack`, no Play Core library), filled by `ci/fill-mushaf-pack.sh` from the
-  verified rattil-data zip before `bundleRelease`, never committed. Only `rattil.aab` has it;
-  `rattil.apk` on GitHub stays small and downloads in the app (owner: so updates over GitHub
-  don't fetch the Mushaf each time). `MushafData.bundled` (assets `mushaf/vN/pages/001.json`
-  present) means Ready at once, pages and fonts read from the assets, any downloaded copy
-  deleted. CI checks the APK has no pack and the bundle has every file ("Sizes" notice); the
-  bot installs the bundle's universal APK (bundletool) on a cleared phone and runs
-  `BundledTest` (pages drawn, nothing downloaded; the "Play install" notice; gates).
+- **Every install downloads it, Play's too** (owner, 1 Dec 2026). Build 143 and before put it
+  in the Play bundle as an install-time asset pack, which made the Play listing 164 MB; a
+  fast-follow pack needs Google's Play Asset Delivery library, which brings
+  FOREGROUND_SERVICE and FOREGROUND_SERVICE_DATA_SYNC (a dataSync foreground service, and a
+  Play Console declaration with a video), so the owner chose the in-app download for Play as
+  well. CI checks that neither the APK nor the bundle carries the Mushaf ("Sizes" notice).
+  Testers who had the install-time pack download it once after updating. The tour downloads
+  it at its start, as a reader would.
 - The data is built and published by the separate **public** repo `hbalbaa3-code/rattil-data`
   (release `mushaf-vN`: `mushaf-vN.zip`, `mushaf-vN.json`, `quran-index.json`). Public because
   the phone downloads it without a login.
@@ -372,6 +371,10 @@ a release with `rattil.apk` exists for it.
   a row of them wraps (FlowRow) instead of squeezing.
 - Every user-facing string goes in both `values/strings.xml` and `values-ar/strings.xml`
   (lint fails on a missing translation). Arabic plurals need zero/one/two/few/many/other.
+- Each language is written in itself, never translated from the other (owner, 1 Dec 2026, after
+  «حين يكون الهاتف على جنبه»): the Arabic as an Arabic writer would put it («في الوضع الأفقي»).
+  Before every push, read every new or changed Arabic string as Arabic, aloud in the head, and
+  rewrite anything that reads like a translation.
 - Joining parts of a line: `R.string.list_separator` («، » in Arabic, " · " in English), never a
   typed «·»: beside Arabic-Indic digits it reads as a zero («٤٥ ·» looks like ٤٥٠).
   «وِرد» always with its kasra. A choice question in Arabic is «أ… أم …؟».

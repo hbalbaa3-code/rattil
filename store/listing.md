@@ -39,7 +39,7 @@ Play Console → Grow → Store presence → **Main store listing**.
 
 ويضمّ أيضًا: بحثًا عن الآية بما تتذكّره من كلماتها، وتذكيرًا هادئًا بالجلسات (اختياري)، وأداة لشاشتك الرئيسية، ورسالة مختومة باسمك عند إتمام كل ختمة وسجلًّا للختمات التامّة، ونسخًا احتياطيًا إلى ملف، والعربية والإنجليزية.
 
-المصحف كاملًا داخل التطبيق، فيعمل رتّل دون إنترنت من أول فتح.
+يُنزَّل المصحف كاملًا مرة واحدة عند أول فتح (نحو ١١٠ ميغابايت)، ثم يعمل رتّل دون إنترنت.
 
 رتّل تطبيق مستقل، وليس تابعًا لمجمع الملك فهد لطباعة المصحف الشريف؛ وخطوط المصحف المستخدمة فيه من إنتاج المجمع.
 ```
@@ -77,7 +77,7 @@ Small goals to keep you going: a quiet card when you finish a sitting, a juz' or
 
 Also: search for an ayah by the words you remember, gentle sitting reminders (optional), a home-screen widget, a sealed letter with your name when you finish each Khatma and a record of completed Khatmas, backup to a file, Arabic and English.
 
-The whole Mushaf comes with the app, so Rattil works offline from the first time you open it.
+The whole Mushaf is downloaded once when you first open the app (about 110 MB); after that Rattil works offline.
 
 Rattil is an independent app, not affiliated with the King Fahd Complex for the Printing of the Holy Quran; the Mushaf fonts it uses are produced by the Complex.
 ```

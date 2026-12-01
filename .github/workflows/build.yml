@@ -61,9 +61,6 @@ jobs:
             exit 1
           fi
 
-      - name: Mushaf for the app bundle
-        run: ci/fill-mushaf-pack.sh
-
       - name: Build
         run: |
           chmod +x gradlew
@@ -105,19 +102,19 @@ jobs:
           print(f"::notice title=Unit tests::{t} run, {f} failed, {e} errors")
           PY
 
-      # The APK (GitHub) stays small and downloads the Mushaf; the bundle (Play) carries it whole.
+      # Both stay small and download the Mushaf in the app (owner, 1 Dec 2026: a Play pack would
+      # need Play Asset Delivery, whose foreground-service permissions Rattil does not take).
       - name: Check the APK and the Play bundle
         run: |
-          V=$(grep '^rattil.mushafData=' gradle.properties | cut -d= -f2)
           APK=app/build/outputs/apk/release/app-release.apk
           AAB=app/build/outputs/bundle/release/app-release.aab
           apk=$(stat -c%s "$APK"); aab=$(stat -c%s "$AAB")
-          files=$(unzip -l "$AAB" | grep -c " mushaf/assets/mushaf/v$V/" || true)
-          want=$(python3 -c "import json;print(json.load(open('/tmp/mushaf.json'))['files'])")
-          echo "::notice title=Sizes::APK $((apk/1048576)) MB (downloads the Mushaf); Play bundle $((aab/1048576)) MB with $files Mushaf files in its install-time pack"
-          [ "$apk" -lt 40000000 ] || { echo "::error::the APK carries the Mushaf"; exit 1; }
-          unzip -l "$APK" | grep -q "assets/mushaf/" && { echo "::error::the APK has the Mushaf pack"; exit 1; }
-          [ "$files" -ge "$want" ] || { echo "::error::the bundle's Mushaf pack has $files files, not $want"; exit 1; }
+          echo "::notice title=Sizes::APK $((apk/1048576)) MB, Play bundle $((aab/1048576)) MB; both download the Mushaf in the app"
+          for f in "$APK" "$AAB"; do
+            [ "$(stat -c%s "$f")" -lt 40000000 ] || { echo "::error::$f carries the Mushaf"; exit 1; }
+            unzip -l "$f" | grep -q "assets/mushaf/v" && { echo "::error::$f has the Mushaf inside"; exit 1; }
+          done
+          true
 
       # Play's rules: native code aligned for 16 KB pages (Android 15+), and no permission
       # beyond the two Rattil asks for (INTERNET, POST_NOTIFICATIONS) slipping in with a library.
