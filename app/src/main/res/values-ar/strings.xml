@@ -399,8 +399,8 @@
     <string name="welcome_back_spread">مرحبًا بعودتك. نكمل من الصفحة %1$s، وما فاتك يُوزَّع على ما بقي</string>
     <string name="welcome_back_moves">مرحبًا بعودتك. نكمل من الصفحة %1$s، ويتأخّر الختم بقدر ما فات</string>
     <string name="welcome_back_plan">، ولك أن تعدّل الخطة متى شئت</string>
-    <string name="welcome_streak">يومك %1$s من أيام المواظبة، بحمد الله</string>
-    <string name="welcome_streak_n">يومك رقم %1$s من أيام المواظبة، بحمد الله</string>
+    <string name="welcome_streak">اليوم %1$s من مواظبتك، بحمد الله</string>
+    <string name="welcome_streak_n">اليوم %1$s من مواظبتك، بحمد الله</string>
     <string name="welcome_left">بقي لك اليوم %1$s، %2$s</string>
     <string name="welcome_left_pages">بقي من وِرد اليوم %1$s</string>
     <plurals name="welcome_sittings">
@@ -590,7 +590,7 @@
     <string name="gap_extend">نمدّها إلى %1$s</string>
     <string name="gap_spread">نوزّعها: %1$s</string>
     <string name="hint_move">تقرأ غالبًا نحو %1$s. نجعل التذكير في هذا الوقت؟</string>
-    <string name="hint_drop">جلسة %1$s تمرّ في أغلب الأيام دون قراءة. نرفعها ونوزّع صفحاتها على غيرها؟</string>
+    <string name="hint_drop">جلسة %1$s تفوتك في أغلب الأيام. أنلغيها ونوزّع صفحاتها على باقي الجلسات؟</string>
     <string name="hint_yes">نعم</string>
     <string name="hint_no">لا، شكرًا</string>
     <string name="recovery_partial">تعذّرت قراءة جزء من بياناتك المحفوظة، فبقيت ختمتك ورسائلها، وعادت بعض الإعدادات إلى أصلها.</string>
@@ -598,7 +598,7 @@
     <string name="recovery_lost">تعذّرت قراءة بياناتك المحفوظة. إن كانت لديك نسخة في ملف، فاستعِدها من الإعدادات.</string>
     <string name="recovery_ok">حسنًا</string>
     <string name="recovery_restore">استعادة من ملف</string>
-    <string name="city_guess">مواقيت الصلاة على %1$s، الأقرب بحسب الساعة. أهناك مدينة أقرب إليكم؟</string>
+    <string name="city_guess">حُسبت المواقيت على %1$s، أقرب مدينة إلى توقيت هاتفك. أهناك مدينة أقرب إليك؟</string>
     <string name="city_choose">اختيار مدينة</string>
     <string name="city_keep">أبقِها كما هي</string>
     <string name="welcome_back">مرحبًا بعودتك. نكمل من الصفحة %1$s</string>
