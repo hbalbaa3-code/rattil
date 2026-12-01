@@ -66,7 +66,8 @@ adb shell input keyevent KEYCODE_WAKEUP || true
 adb shell wm dismiss-keyguard || true
 adb shell settings put system screen_off_timeout 1800000 || true
 
-# Every number Rattil's own screen shows (pages, counts, dates), one per line, sorted.
+# Every number Rattil's own screen shows (pages, counts, dates), one per line, sorted; not the
+# verse of the moment, which follows the hour.
 numbers() {
   screen | python3 -c '
 import re, sys
@@ -75,6 +76,8 @@ for m in re.finditer(r"<node [^>]*>", t):
     n = m.group(0)
     if "package=\"dev.rattil.app\"" not in n: continue
     for text in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"", n):
+        # The verse of the moment ("Al-Isra 78") changes with the hour, not with the data.
+        if re.fullmatch(r"[^\d·]+ \d+", text.strip()): continue
         for d in re.findall(r"\d+", text): print(d)
 ' | sort
 }
