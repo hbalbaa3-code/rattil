@@ -16,33 +16,6 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # What the test bot checks for this push: only what changed (ci/scope.sh). "[full]" in the
-  # commit message, or running this workflow by hand, checks everything.
-  scope:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      actions: read
-    outputs:
-      bot: ${{ steps.scope.outputs.bot }}
-      journey: ${{ steps.scope.outputs.journey }}
-      areas: ${{ steps.scope.outputs.areas }}
-      smooth: ${{ steps.scope.outputs.smooth }}
-      bundled: ${{ steps.scope.outputs.bundled }}
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          fetch-depth: 50
-      - id: scope
-        env:
-          FULL: ${{ (github.event_name != 'push' || contains(github.event.head_commit.message, '[full]')) && '1' || '' }}
-          GH_TOKEN: ${{ github.token }}
-        # Measured from the last run that passed, not the push before: a push whose run failed or
-        # was overtaken would otherwise leave its changes unchecked.
-        run: |
-          base=$(gh run list -R "${{ github.repository }}" --workflow build.yml --branch main --status success --limit 1 --json headSha --jq '.[0].headSha' || true)
-          bash ci/scope.sh "${base:-${{ github.event.before }}}" "${{ github.sha }}"
-
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -178,27 +151,22 @@ jobs:
             app/build/outputs/bundle/release/app-release.aab
           retention-days: 7
 
-  # The test bot, on a fresh emulator, in parallel with the build. A release waits for it.
+  # The test bot, every part on its own emulator, in parallel with the build. A release waits
+  # for it.
   ui-test:
-    needs: scope
-    if: needs.scope.outputs.bot == 'true'
     uses: ./.github/workflows/ui-test.yml
     secrets: inherit
-    with:
-      journey: ${{ needs.scope.outputs.journey == 'true' }}
-      areas: ${{ needs.scope.outputs.areas }}
-      smooth: ${{ needs.scope.outputs.smooth == 'true' }}
-      bundled: ${{ needs.scope.outputs.bundled == 'true' }}
     permissions:
       contents: write
       actions: write
 
   # The release APK itself (R8, as published) on its own emulator, beside the bot, which runs
-  # the debug build: it must open, save and read its state, and open the reader (audit L-01).
+  # the debug build: the update from the previous build, a first install (it must open, save
+  # and read its state, and open the reader; audit L-01), then ten minutes of random taps.
   release-smoke:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
@@ -214,7 +182,7 @@ jobs:
           mkdir -p apks && cp apk/release/app-release.apk apks/rattil.apk
 
       - name: Smoke-test the release APK
-        timeout-minutes: 25
+        timeout-minutes: 45
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 35
@@ -237,9 +205,7 @@ jobs:
 
   # Released only when the build (unit tests, lint), the release smoke test and the test bot pass.
   publish:
-    needs: [scope, build, release-smoke, ui-test]
-    # The bot may have had nothing to check (no screen touched): then the build decides.
-    if: always() && needs.scope.result == 'success' && needs.build.result == 'success' && needs.release-smoke.result == 'success' && (needs.ui-test.result == 'success' || needs.ui-test.result == 'skipped')
+    needs: [build, release-smoke, ui-test]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5

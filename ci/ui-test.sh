@@ -1,5 +1,11 @@
 #!/usr/bin/env bash
-# Runs the test bot (app/src/androidTest) on the booted emulator, then pulls its screenshots.
+# Runs one part of the test bot (app/src/androidTest) on the booted emulator, then pulls its
+# screenshots. CI runs the parts side by side, each on its own emulator (ui-test.yml):
+#   MODE=journey       the journey (first launch, the Mushaf download, a Khatma, reading, every
+#                      look, Arabic), then page-turn timing and the Play install
+#   MODE=journey-only  the journey alone (the oldest Android Rattil supports)
+#   MODE=tour PASS=en  one pass of the tour (en, ar, ar200 or en200), on the Play install
+#   PROOF=1            all 604 pages for proofreading, nothing else
 # Plain `am instrument` instead of connectedAndroidTest so the app is not uninstalled before
 # the screenshots are pulled.
 set -uo pipefail
@@ -7,6 +13,9 @@ set -uo pipefail
 APP=dev.rattil.app
 OUT=ui-shots
 mkdir -p "$OUT"
+# The emulator is up: a failure from here on is the bot's, not a boot that went wrong (the
+# workflow retries only the latter).
+touch "$OUT/booted.txt"
 
 # The phone's log as it happens, so a run that is cut short still says why.
 adb logcat -c || true
@@ -28,23 +37,21 @@ passed() { grep -q "^OK (" "$OUT/$1.log" 2>/dev/null; }
 fresh() { # a cleared phone, ready for the bot
   adb shell pm clear "$APP" > /dev/null
   # Android 13+ asks before notifications; the tour posts a reminder, so allow them up front.
-  adb shell pm grant "$APP" android.permission.POST_NOTIFICATIONS || true
+  adb shell pm grant "$APP" android.permission.POST_NOTIFICATIONS 2>/dev/null || true
 }
 pull() { adb pull "/sdcard/Android/data/$APP/files/$1/." "$OUT/$2" > /dev/null 2>&1 || true; }
 
-# What this run checks (ci/scope.sh: only what the push changed; a hand run checks all).
-JOURNEY=${JOURNEY:-true}; AREAS=${AREAS:-all}; SMOOTH=${SMOOTH:-true}; BUNDLED=${BUNDLED:-true}
+MODE=${MODE:-journey}; PASS=${PASS:-all}
 
 adb install -r apks/app-debug.apk
 adb install -r apks/app-debug-androidTest.apk
 fresh                                            # a true first launch every run
 # Android's one-time "Viewing full screen" tip would cover the reader in every screenshot.
 adb shell settings put secure immersive_mode_confirmations confirmed
-# The emulator's own launcher sometimes stalls on Android 15 and its "isn't responding" box
-# would cover the screenshots: system error boxes off (the app's own errors still fail tests).
+# The emulator's own launcher sometimes stalls and its "isn't responding" box would cover the
+# screenshots: system error boxes off (the app's own errors still fail tests).
 adb shell settings put global hide_error_dialogs 1 || true
 
-# PROOF=1 draws all 604 pages (ProofTest) and nothing else.
 if [ "${PROOF:-}" = "1" ]; then
   run instrument 50 dev.rattil.ProofTest
   pull proof ""
@@ -54,43 +61,71 @@ if [ "${PROOF:-}" = "1" ]; then
 fi
 
 ok=0
-# The journey: first launch, the Mushaf download, a Khatma, reading, every look, Arabic.
-if [ "$JOURNEY" = "true" ]; then
-  run instrument 45 dev.rattil.JourneyTest
-  passed instrument || ok=1
-  # How smoothly pages turn (frames.txt), after a passing journey. Measured, never gating.
-  [ "$ok" -eq 0 ] && [ "$SMOOTH" = "true" ] && { run smoothness 5 dev.rattil.SmoothnessTest || true; }
-  pull shots ""
-fi
-
-# The tour: the touched parts of the app in every state, in both languages (shots/tour).
-# Without the journey, on the Play install, which has the Mushaf inside: nothing to download.
-if [ "$ok" -eq 0 ] && [ "$AREAS" != "none" ]; then
-  if [ "$JOURNEY" != "true" ]; then
+case "$MODE" in
+  journey|journey-only)
+    run instrument 45 dev.rattil.JourneyTest
+    passed instrument || ok=1
+    if [ "$MODE" = journey ]; then
+      # How smoothly pages turn (frames.txt), after a passing journey. Measured, never gating.
+      [ "$ok" -eq 0 ] && { run smoothness 5 dev.rattil.SmoothnessTest || true; }
+    fi
+    pull shots ""
+    # The Play install (BundledTest): the app from the bundle on a cleared phone; its pages
+    # must draw with nothing downloaded.
+    if [ "$MODE" = journey ]; then
+      adb install -r apks/app-bundled.apk
+      fresh
+      run bundled 5 dev.rattil.BundledTest
+      passed bundled || ok=1
+      mkdir -p "$OUT/bundled"
+      pull shots/bundled bundled/
+    fi
+    ;;
+  tour)
+    # On the Play install, which has the Mushaf inside: nothing to download.
     adb install -r apks/app-bundled.apk
     fresh
-  fi
-  run tour 95 dev.rattil.TourTest "-e areas $AREAS" || true
-  mkdir -p "$OUT/tour"
-  pull shots/tour tour/
-  passed tour || ok=1
-  [ -s "$OUT/tour/errors.txt" ] && ok=1
-  [ -f "$OUT/tour/a11y.txt" ] && cat "$OUT/tour/a11y.txt" >> "$OUT/a11y.txt"
-  [ -f "$OUT/tour/text.txt" ] && cat "$OUT/tour/text.txt" >> "$OUT/text.txt"
-fi
+    run tour 60 dev.rattil.TourTest "-e passes $PASS" || true
+    mkdir -p "$OUT/tour"
+    pull shots/tour tour/
+    passed tour || ok=1
+    [ -s "$OUT/tour/errors.txt" ] && ok=1
+    [ -f "$OUT/tour/a11y.txt" ] && cat "$OUT/tour/a11y.txt" >> "$OUT/a11y.txt"
+    [ -f "$OUT/tour/text.txt" ] && cat "$OUT/tour/text.txt" >> "$OUT/text.txt"
+    ;;
+esac
 
-# The Play install (BundledTest): the app from the bundle on a cleared phone; its pages must
-# draw with nothing downloaded.
-if [ "$ok" -eq 0 ] && [ "$BUNDLED" = "true" ]; then
-  adb install -r apks/app-bundled.apk
-  fresh
-  run bundled 5 dev.rattil.BundledTest
-  passed bundled || ok=1
-  mkdir -p "$OUT/bundled"
-  pull shots/bundled bundled/
-fi
+kill "$LOGCAT" 2>/dev/null || true
+
+# Strict mode (the bot's build only): a write or network call on the main thread, or a file or
+# receiver left open, from Rattil's own code fails the run (strict.txt).
+python3 - "$OUT/logcat.txt" "$OUT/strict.txt" <<'PY'
+import re, sys
+lines = open(sys.argv[1], errors="replace").read().splitlines()
+found, block = [], None
+def close(b):
+    if not b: return
+    ours = [l for l in b["frames"] if "at dev.rattil." in l and "Test" not in l and ".test." not in l]
+    if ours:
+        found.append(f'{b["kind"]}\t{ours[0].strip()}')
+for l in lines:
+    m = re.search(r"/StrictMode\(\s*\d+\):\s?(.*)$", l)
+    if not m:
+        close(block); block = None; continue
+    body = m.group(1)
+    if "StrictMode policy violation" in body or body.startswith("A resource was acquired"):
+        close(block)
+        kind = re.search(r"(\w+Violation)", body)
+        block = {"kind": kind.group(1) if kind else body[:60], "frames": []}
+    elif block is not None:
+        block["frames"].append(body)
+close(block)
+found = sorted(set(found))
+if found:
+    open(sys.argv[2], "w").write("\n".join(found) + "\n")
+PY
+[ -s "$OUT/strict.txt" ] && ok=1
 # Words cut short, clipped or over other words, at any text size (TextAudit): no release.
 [ -s "$OUT/text.txt" ] && ok=1
-kill "$LOGCAT" 2>/dev/null || true
 ls -R "$OUT" | head -40
 exit $ok

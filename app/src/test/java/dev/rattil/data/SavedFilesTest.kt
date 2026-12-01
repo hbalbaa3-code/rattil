@@ -1,0 +1,168 @@
+package dev.rattil.data
+
+import dev.rattil.model.AppIcon
+import dev.rattil.model.AppState
+import dev.rattil.model.CompletedKhatma
+import dev.rattil.model.DayMark
+import dev.rattil.model.Khatma
+import dev.rattil.model.Look
+import dev.rattil.model.PaceUnit
+import dev.rattil.model.PlanMode
+import dev.rattil.model.Prayer
+import dev.rattil.model.ReadingMode
+import dev.rattil.model.Series
+import dev.rattil.model.Settings
+import dev.rattil.model.Sideways
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Test
+
+/**
+ * Saved state and backup files as each version of Rattil wrote them (test resources `saved/`),
+ * every field set away from its default. Every later version must read every one of them
+ * whole, value for value: an update or an old backup never loses anything.
+ *
+ * When the saved format changes (a field added, renamed or given a new meaning), the last test
+ * fails: write the new file as `saved/state-b<build>.json` (and a backup beside it), keep the old
+ * ones, and add the expected state below. Never edit an old file to make a test pass.
+ */
+class SavedFilesTest {
+    private fun text(name: String): String =
+        requireNotNull(javaClass.classLoader!!.getResource("saved/$name")) { "missing saved/$name" }.readText()
+
+    /** Everything a reader can have, as build 133 writes it. */
+    private val b133 = AppState(
+        settings = Settings(
+            look = Look.Sepia,
+            volumeKeys = false,
+            keepScreenOn = false,
+            sittings = true,
+            city = "alexandria",
+            dim = 0.25f,
+            pageSound = true,
+            reminders = true,
+            introSeen = true,
+            icon = AppIcon.Sapphire,
+            iconFramed = false,
+            readerName = "عبد الله",
+            sittingPrayers = listOf(Prayer.Fajr, Prayer.Maghrib, Prayer.Isha),
+            reminderMinute = 1230,
+            cityAsked = true,
+            hijriShift = -1,
+            readingMode = ReadingMode.Times,
+            sittingTimes = listOf(420, 1260),
+            sideways = Sideways.LargePage,
+            autoBackupFolder = "content://com.android.externalstorage.documents/tree/primary%3ADocuments%2FRattil",
+        ),
+        khatma = Khatma(
+            mode = PlanMode.FinishBy,
+            planStart = 20400,
+            planStartDone = 40,
+            targetDay = 20429,
+            pace = 19,
+            pagesDone = 75,
+            dayMark = DayMark(20405, 70),
+            log = mapOf(20400L to 10, 20401L to 12, 20403L to 13),
+            startedOn = 20390,
+            daysDone = setOf(20400L, 20401L, 20403L),
+            series = Series(total = 3, number = 2, endDay = 20429),
+            paceUnit = PaceUnit.Juz,
+            gapAnswered = 20402,
+        ),
+        completed = listOf(
+            CompletedKhatma(
+                startedOn = 20300,
+                finishedOn = 20329,
+                name = "عبد الله",
+                seal = AppIcon.Gold,
+                daysRead = 27,
+                longestStreak = 12,
+                plannedDays = 30,
+                log = mapOf(20300L to 20, 20329L to 24),
+            ),
+        ),
+        lastPage = 76,
+        secondsPerPage = 72.5f,
+        readingTimes = mapOf(20400L to listOf(330, 1260), 20401L to listOf(335)),
+        hintAnswered = 20398,
+        version = 1,
+    )
+
+    /** Build 100 (29 Nov 2026): before the large page and the weekly copy. */
+    private val b100 = b133.copy(settings = b133.settings.copy(sideways = Sideways.TwoPages, autoBackupFolder = null))
+
+    /** Build 77 (28 Nov 2026): before the reading modes. */
+    private val b77 = b100.copy(settings = b100.settings.copy(readingMode = null, sittingTimes = emptyList()))
+
+    private fun readsWhole(name: String, expected: AppState) {
+        val read = StateCodec.decode(text(name))
+        assertNotNull("$name does not read", read)
+        assertFalse("$name read only in part", read!!.lost)
+        assertEquals(name, expected, read.state)
+    }
+
+    @Test fun build133() = readsWhole("state-b133.json", b133)
+
+    @Test fun build100() = readsWhole("state-b100.json", b100)
+
+    @Test fun build77() = readsWhole("state-b77.json", b77)
+
+    @Test
+    fun theEarliestBuilds() {
+        val read = StateCodec.decode(text("state-early.json"))!!
+        assertFalse(read.lost)
+        val s = read.state
+        assertEquals(Look.Night, s.settings.look)
+        assertEquals(AppIcon.EmeraldPlain, s.settings.icon)
+        assertEquals(ReadingMode.Once, s.settings.mode)
+        assertEquals(33, s.khatma!!.pagesDone)
+        assertEquals(PlanMode.DailyPortion, s.khatma!!.mode)
+        assertEquals(20000L, s.khatma!!.startedOn)
+        assertEquals(listOf(CompletedKhatma(startedOn = 19800, finishedOn = 19860)), s.completed)
+        assertEquals(34, s.lastPage)
+    }
+
+    @Test
+    fun backupFromBuild133() = assertEquals(b133, KhatmaFile.read(text("backup-b133.json")))
+
+    @Test
+    fun backupFromBuild77() = assertEquals(b77, KhatmaFile.read(text("backup-b77.json")))
+
+    /** Written and read again by this build, nothing changes. */
+    @Test
+    fun thisBuildReadsWhatItWrites() {
+        assertEquals(b133, StateCodec.decode(StateCodec.encode(b133))!!.state)
+        assertEquals(b133, KhatmaFile.read(KhatmaFile.write(b133)))
+    }
+
+    /**
+     * The guard: this build writes exactly the fields of the newest saved file. A change to the
+     * saved format fails here until a file of the new format is added (see the class comment).
+     */
+    @Test
+    fun theNewestSavedFileHasEveryFieldThisBuildWrites() {
+        val written = paths(Json.parseToJsonElement(StateCodec.encode(b133)))
+        val newest = paths(Json.parseToJsonElement(text("state-b133.json")))
+        assertEquals(
+            "The saved format changed: add saved/state-b<build>.json of the new format (keep the old ones) and its test",
+            newest.sorted(),
+            written.sorted(),
+        )
+    }
+
+    /** Every key path in [e]: settings.look, khatma.series.total, completed[].seal … */
+    private fun paths(e: JsonElement, at: String = ""): Set<String> = when (e) {
+        is JsonObject -> e.flatMap { (k, v) ->
+            // Map keys (days) are data, not fields.
+            val key = if (k.toLongOrNull() != null) "#" else k
+            paths(v, if (at.isEmpty()) key else "$at.$key") + (if (at.isEmpty()) key else "$at.$key")
+        }.toSet()
+        is JsonArray -> e.flatMap { paths(it, "$at[]") }.toSet()
+        else -> emptySet()
+    }
+}

@@ -2,6 +2,7 @@ package dev.rattil
 
 import android.app.Application
 import android.content.Context
+import android.os.StrictMode
 import dev.rattil.data.AppStore
 import dev.rattil.data.MushafData
 import dev.rattil.data.QuranIndex
@@ -10,6 +11,21 @@ import dev.rattil.model.QuranSearch
 
 class RattilApp : Application() {
     val container by lazy { AppContainer(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        // The test bot's build reports writes on the main thread, network on it, and files or
+        // receivers left open (ci/ui-test.sh fails on any from Rattil's own code). Never in a
+        // release.
+        if (BuildConfig.DEBUG) {
+            StrictMode.setThreadPolicy(
+                StrictMode.ThreadPolicy.Builder().detectDiskWrites().detectNetwork().detectResourceMismatches().penaltyLog().build(),
+            )
+            StrictMode.setVmPolicy(
+                StrictMode.VmPolicy.Builder().detectLeakedClosableObjects().detectLeakedRegistrationObjects().penaltyLog().build(),
+            )
+        }
+    }
 }
 
 /** The app's long-lived objects, created once. */

@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
-# The release build, as published (R8, shrunk), on a cleared emulator (audit L-01). The test bot
-# runs the debug build, so this catches what only R8 can break: the app must open, take the
-# intro's "Skip" (which writes the saved state), come back from a cold start with Home showing
-# (which reads it again), and open the reader at a page, without a crash.
+# The release build, as published (R8, shrunk), on a fresh emulator (audit L-01). The test bot
+# runs the debug build, so this catches what only R8 can break, in three parts:
+#  1. The update: the build published before this one is installed and given a Khatma with
+#     today's portion read; this build is installed over it and must open on Home with every
+#     figure still there (no intro, nothing lost).
+#  2. A first install: it must open, take the intro's "Skip" (which writes the saved state),
+#     come back from a cold start with Home showing (which reads it again), and open the
+#     reader at a page, without a crash.
+#  3. Ten minutes of random taps and swipes (Android's monkey): no crash, no freeze.
 set -uo pipefail
 
 APP=dev.rattil.app
@@ -61,6 +66,54 @@ adb shell input keyevent KEYCODE_WAKEUP || true
 adb shell wm dismiss-keyguard || true
 adb shell settings put system screen_off_timeout 1800000 || true
 
+# Every number Rattil's own screen shows (pages, counts, dates), one per line, sorted.
+numbers() {
+  screen | python3 -c '
+import re, sys
+t = sys.stdin.read()
+for m in re.finditer(r"<node [^>]*>", t):
+    n = m.group(0)
+    if "package=\"dev.rattil.app\"" not in n: continue
+    for text in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"", n):
+        for d in re.findall(r"\d+", text): print(d)
+' | sort
+}
+
+# 1. The update, from the build published before this one.
+if curl -fsSL "https://github.com/hbalbaa3-code/rattil/releases/latest/download/rattil.apk" -o "$OUT/previous.apk"; then
+  adb install "$OUT/previous.apk" || fail "the previous build does not install"
+  adb shell am start -W -n "$APP/dev.rattil.MainActivity" > /dev/null
+  await "English" 60 || fail "the previous build: no language choice"
+  tap "English"
+  await "Skip" 30 || fail "the previous build: no Skip"
+  tap "Skip"
+  await "I read today" 30 || fail "the previous build: no Home after Skip"
+  tap "I read today"
+  sleep 3
+  shot 0a-previous-build
+  adb shell am force-stop "$APP"
+  adb shell am start -W -n "$APP/dev.rattil.MainActivity" > /dev/null
+  sleep 6
+  numbers > "$OUT/before.txt"
+  [ -s "$OUT/before.txt" ] || fail "the previous build's Home showed no figures to compare"
+  adb install -r apks/rattil.apk || fail "this build does not install over the previous one (key or version)"
+  adb shell am start -W -n "$APP/dev.rattil.MainActivity" > /dev/null
+  sleep 8
+  crashed && fail "the app crashed after the update (see smoke/logcat.txt)"
+  shot 0b-updated
+  screen | grep -q 'text="Skip"' && fail "after the update the intro came back: the saved state was lost"
+  # What's new, said once after an update, would push the rest down: read it, then put it away.
+  if screen | grep -q "text=\"What's new"; then tap "OK"; sleep 2; fi
+  numbers > "$OUT/after.txt"
+  # What's new may add figures; none may go.
+  missing=$(comm -23 "$OUT/before.txt" "$OUT/after.txt" | tr '\n' ' ')
+  [ -z "$missing" ] || fail "after the update, figures went missing from Home: $missing (before: $(tr '\n' ' ' < "$OUT/before.txt"); after: $(tr '\n' ' ' < "$OUT/after.txt"))"
+  echo "::notice title=Update::the previous build's Khatma came through the update, every figure on Home kept"
+  adb shell pm clear "$APP" > /dev/null
+else
+  echo "::warning title=Update::no previous build to update from"
+fi
+
 adb install -r apks/rattil.apk || fail "the release APK does not install"
 adb shell pm grant "$APP" android.permission.POST_NOTIFICATIONS || true
 
@@ -102,5 +155,18 @@ shot 5-reader
 alive || fail "the app closed opening the reader"
 crashed && fail "the app crashed (see smoke/logcat.txt)"
 
+# 3. Random taps, swipes and keys for about ten minutes, on Home with a Khatma. The seed is
+# the run's, printed, so a crash can be played again. Back to Home first.
+adb shell am start -W -n "$APP/dev.rattil.MainActivity" > /dev/null
+sleep 3
+SEED=${GITHUB_RUN_NUMBER:-1}
+adb shell monkey -p "$APP" -s "$SEED" --throttle 150 --pct-syskeys 0 --pct-appswitch 2 \
+  --ignore-security-exceptions --monitor-native-crashes -v 4000 > "$OUT/monkey.txt" 2>&1 || true
+shot 6-after-monkey
+if grep -qE "// CRASH|// NOT RESPONDING|ANR in $APP" "$OUT/monkey.txt" || crashed || grep -q "ANR in $APP" "$OUT/logcat.txt"; then
+  fail "random taps (monkey, seed $SEED) found a crash or freeze: $(grep -m3 -E 'CRASH|NOT RESPONDING|Exception' "$OUT/monkey.txt" "$OUT/logcat.txt" | head -c 600)"
+fi
+grep -q "Events injected: 4000" "$OUT/monkey.txt" || echo "::warning title=Random taps::stopped early: $(tail -3 "$OUT/monkey.txt" | tr '\n' ' ')"
+
 kill "$LOGCAT" 2>/dev/null || true
-echo "::notice title=Release smoke test::the published build opens, saves and reads its state, and opens the reader"
+echo "::notice title=Release smoke test::the published build opens, saves and reads its state, opens the reader, and took $(grep -oE 'Events injected: [0-9]+' "$OUT/monkey.txt" | grep -oE '[0-9]+' || echo 0) random taps (seed $SEED) without a crash"

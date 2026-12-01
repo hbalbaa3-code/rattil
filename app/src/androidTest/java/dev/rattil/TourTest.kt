@@ -88,10 +88,15 @@ class TourTest {
      */
     @Test
     fun everyScreenInBothLanguages() {
+        // CI runs each pass on its own emulator at once ("passes" argument: en, ar, ar200, en200).
+        val only = InstrumentationRegistry.getArguments().getString("passes")
+            ?.takeIf { it.isNotBlank() && it != "all" }?.split(',')?.map { it.trim() }?.toSet()
         try {
             for ((tag, scale) in listOf("en" to 1f, "ar" to 1f, "ar" to 2f, "en" to 2f)) {
+                val name = if (scale == 1f) tag else "$tag${(scale * 100).toInt()}"
+                if (only != null && name !in only) continue
                 lang = tag
-                prefix = if (scale == 1f) tag else "$tag${(scale * 100).toInt()}"
+                prefix = name
                 n = 0
                 fontScale(scale)
                 compose.runOnUiThread { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag)) }

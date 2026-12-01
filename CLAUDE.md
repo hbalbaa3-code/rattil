@@ -8,28 +8,39 @@ Jetpack Compose, Arabic and English. See README.md for features and the project 
 - No local Android SDK is needed. Every push to `main` runs `.github/workflows/build.yml`:
   1. **build**: unit tests, lint (errors fail the build), release APK, and a check that the
      bundled Quran index matches the rattil-data release.
-  2. **ui-test** (`ui-test.yml`, in parallel): the test bot (`app/src/androidTest/.../JourneyTest.kt`)
-     on a fresh emulator: first launch, Mushaf download, a Khatma, reading, every look, Arabic.
-     Screenshots of every step go to the rolling pre-release `ui-shots` (`ui-shots.zip`), pass
-     or fail. Can also be run by hand from Actions.
+  2. **ui-test** (`ui-test.yml`, in parallel): the test bot, every part on its own fresh
+     emulator at once (about 45 minutes in all): the journey (`JourneyTest`: first launch, Mushaf
+     download, a Khatma, reading, every look, Arabic, then `SmoothnessTest` and `BundledTest`) on
+     Android 15 as on the A56; the journey again on Android 10 (API 29, the oldest Rattil
+     supports); and the tour's four passes (`TourTest` with `-e passes en|ar|ar200|en200`, on
+     the Play install). An emulator that never boots is tried once more (`ui-shots/booted.txt`
+     marks a boot); a part that fails is never retried. The `report` job gathers every part's
+     screenshots into the rolling pre-release `ui-shots` (`ui-shots.zip`; Android 10's under
+     `oldest/`), pass or fail. Can also be run by hand from Actions.
   3. **release-smoke** (after **build**, beside the bot): the release APK as published (R8) on its
-     own emulator (`ci/release-smoke.sh`): it opens, takes the intro's Skip, comes back from a cold
-     start on Home (the saved state read again) and opens the reader, with no crash. The bot runs
-     the debug build, so this is the only check of what R8 ships (audit L-01). Gates publishing.
+     own emulator (`ci/release-smoke.sh`), in three parts: the **update** (the build published
+     before is installed, Skip, today's portion marked read on paper; this build installed over
+     it must open on Home, no intro, with every figure Home showed still there: "Update"
+     notice); a **first install** (intro, Skip, a cold start on Home, the reader; audit L-01);
+     then ten minutes of **random taps** (`monkey`, seed = run number, printed): any crash or
+     freeze fails. The bot runs the debug build, so this is the only check of what R8 ships.
+     Gates publishing.
   4. **publish**: after **build**, **release-smoke** and **ui-test** pass, GitHub Release `build-N` with
      `rattil.apk` (to install directly) and `rattil.aab` (for Google Play). A failing bot means
      no release (owner's choice since build 14).
 - The bot runs on Android 15 (API 35, as on the A56), notifications granted up front.
-- GitHub minutes are limited (owner): a push checks only what it changed. `ci/scope.sh` reads
-  the push's files (and the names of changed strings) and decides: the journey (core code,
-  model, data, home, reader, intro, widgets, assets, build files), which tour areas (`intro,
-  home, plan, record, widgets, index, search, reader, settings, notify`; `TourTest` steps carry
-  their area and skip the others), page-turn timing (reader only) and the Play install. Without
-  the journey the tour runs on the Play install (Mushaf inside, nothing to download). A tour
-  part that stops now fails the bot. Changes are counted from the last run that passed, so a
-  failed or overtaken push is checked by the next one. Pushes touching only `*.md`/`store/` build nothing; a run
-  overtaken by a newer push cancels itself; changes to `ci/` or the workflows, "[full]" in the
-  commit message, or a hand run check everything. The "Bot scope" notice says what ran.
+- The repository is public, so Actions cost nothing (owner, 1 Dec 2026): every push checks
+  everything; the only cost is waiting, hence the parallel parts. Pushes touching only
+  `*.md`/`store/` build nothing; a run overtaken by a newer push stops itself.
+- Strict mode in the bot's build (`RattilApp`, debug only): a write or network call on the main
+  thread, or a file or receiver left open, from Rattil's own code fails the bot (`strict.txt`,
+  the "Strict mode" notice).
+- Saved files are guarded by unit tests: `SavedFilesTest` reads a full saved state and backup
+  as each version wrote them (`app/src/test/resources/saved/`, value for value) and fails when
+  the format changes until a file of the new format is added (never edit an old one);
+  `DamagedFilesTest` reads thousands of damaged copies (cut, changed, junk, wrong types): never
+  a crash, whatever is read is sound, the Khatma and the record kept whenever their own part
+  is whole.
 - After a passing journey the bot measures page turns (`SmoothnessTest`: sixteen volume-key
   turns with animations on, frame times from the window) and posts them as the "Page turns"
   notice (`frames.txt` in ui-shots). Emulator, software drawing: compare builds, never gates.
@@ -37,7 +48,7 @@ Jetpack Compose, Arabic and English. See README.md for features and the project 
   annotation) on every screenshot, and shoots Home, the plan, Settings, the reader's
   controls and the phone on its side (one large page, two pages) at 130 % and 200 % text
   (`17*-text*`). The tour never turns the phone: after turning back it stalled (build run 32). The tour runs every screen four times: English
-  and Arabic, then both again at 200 % text (`ar200-`, `en200-`; about 90 minutes in all). Every
+  and Arabic, then both again at 200 % text (`ar200-`, `en200-`), each pass on its own emulator. Every
   shot's words are checked (`TextAudit`): a line dropped or ellipsized, text clipped by its box,
   or words over other words (Home's greeting and reader cards only within their own layer),
   listed in `text.txt` and the "Words" notice; any at all fails the bot (no release). Short labels in fixed places use `FitText`
