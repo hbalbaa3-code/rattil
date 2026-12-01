@@ -23,7 +23,8 @@ Jetpack Compose, Arabic and English. See README.md for features and the project 
      it must open on Home, no intro, with every figure Home showed still there: "Update"
      notice); a **first install** (intro, Skip, a cold start on Home, the reader; audit L-01);
      then ten minutes of **random taps** (`monkey`, seed = run number, printed): any crash or
-     freeze fails. The bot runs the debug build, so this is the only check of what R8 ships.
+     freeze fails. The update is checked offline (the download's progress, and the verse of the
+     moment, are not compared); the emulator launcher's "isn't responding" box is waited out. The bot runs the debug build, so this is the only check of what R8 ships.
      Gates publishing.
   4. **publish**: after **build**, **release-smoke** and **ui-test** pass, GitHub Release `build-N` with
      `rattil.apk` (to install directly) and `rattil.aab` (for Google Play). A failing bot means
@@ -47,7 +48,7 @@ Jetpack Compose, Arabic and English. See README.md for features and the project 
 - The bot also lists anything tappable with no name for TalkBack (`a11y.txt`, the "TalkBack"
   annotation) on every screenshot, and shoots Home, the plan, Settings, the reader's
   controls and the phone on its side (one large page, two pages) at 130 % and 200 % text
-  (`17*-text*`). The tour never turns the phone: after turning back it stalled (build run 32). The tour runs every screen four times: English
+  (`17*-text*`). The bot turns the phone only on the main thread (`JourneyTest.turn`): asked from its own thread the rebuilt screen raced it and the bot waited for ever (runs 32–38). The tour does not turn the phone. The tour runs every screen four times: English
   and Arabic, then both again at 200 % text (`ar200-`, `en200-`), each pass on its own emulator. Every
   shot's words are checked (`TextAudit`): a line dropped or ellipsized, text clipped by its box,
   or words over other words (Home's greeting and reader cards only within their own layer),
