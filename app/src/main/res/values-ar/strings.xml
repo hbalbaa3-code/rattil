@@ -235,7 +235,6 @@
     <string name="intro_where">أين وصلت في ختمتك؟</string>
     <string name="intro_where_named">أين وصلت في ختمتك يا %1$s؟</string>
     <string name="intro_finish">متى تحب أن تختم؟</string>
-    <string name="intro_finish_named">متى تحب أن تختم يا %1$s؟</string>
     <string name="intro_in_month">في شهر</string>
     <string name="intro_on_date">في تاريخ أختاره</string>
     <string name="intro_pages">صفحات كل يوم</string>

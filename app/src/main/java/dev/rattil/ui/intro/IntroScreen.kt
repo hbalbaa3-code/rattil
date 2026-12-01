@@ -265,7 +265,7 @@ fun IntroScreen(
                         WherePanel(index, startPage, editing = false, onChange = { startPage = it }, titled = false)
                     }
                     Frame.Finish -> FinishFrame(
-                        title = if (shown.isEmpty()) stringResource(R.string.intro_finish) else stringResource(R.string.intro_finish_named, shown),
+                        title = stringResource(R.string.intro_finish),
                         day = day,
                         finish = finish,
                         ramadan = ramadanNow,

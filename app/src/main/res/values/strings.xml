@@ -197,7 +197,6 @@
     <string name="intro_where">Where are you in your Khatma?</string>
     <string name="intro_where_named">Where are you in your Khatma, %1$s?</string>
     <string name="intro_finish">When would you like to finish?</string>
-    <string name="intro_finish_named">When would you like to finish, %1$s?</string>
     <string name="intro_in_month">In a month</string>
     <string name="intro_on_date">By a date I choose</string>
     <string name="intro_pages">Pages each day</string>

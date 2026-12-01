@@ -67,6 +67,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -562,9 +563,20 @@ private fun LetterSheet(record: CompletedKhatma, number: Int, mushaf: MushafData
         ) {
             HorizontalDivider(Modifier.width(64.dp), color = p.line)
             Spacer(Modifier.height(10.dp))
-            Text(stringResource(R.string.letter_colophon), style = MaterialTheme.typography.titleLarge.copy(fontFamily = Naskh), color = p.ink)
-            Text(hijri(record.finishedOn), style = MaterialTheme.typography.labelMedium, color = p.muted)
-            Text(dayFormat(record.finishedOn), style = MaterialTheme.typography.labelSmall, color = p.muted)
+            if (isArabicUi()) {
+                // Signed in the letter's own hand (owner, 1 Dec 2026): «تمّ بحمد الله» as large as the
+                // blessing, the Hijri date under it; the Gregorian dates are in the line above.
+                Text(stringResource(R.string.letter_colophon), style = MaterialTheme.typography.headlineSmall, color = p.ink)
+                Text(
+                    hijri(record.finishedOn),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontFamily = Naskh, fontWeight = FontWeight.Normal),
+                    color = if (p.eink) p.ink else p.ink.copy(alpha = 0.8f),
+                )
+            } else {
+                Text(stringResource(R.string.letter_colophon), style = MaterialTheme.typography.titleLarge.copy(fontFamily = Naskh), color = p.ink)
+                Text(hijri(record.finishedOn), style = MaterialTheme.typography.labelMedium, color = p.muted)
+                Text(dayFormat(record.finishedOn), style = MaterialTheme.typography.labelSmall, color = p.muted)
+            }
         }
     }
 }

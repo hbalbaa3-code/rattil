@@ -201,13 +201,15 @@ a release with `rattil.apk` exists for it.
   الله فيكم يا {name}، لقد منّ الله عليكم بختم كتابه الكريم», from the second Khatma on «وهذه
   ختمتكم {ordinal}» (`model/Ordinals.kt`, feminine words to thirty), with 38:29 and the days it took.
   Then, as owner asked (Nov 2026): the colophon is written in at its foot as a pen would, from
-  where the line begins («تمّ بحمد الله», the Hijri then the Gregorian date, a thin rule above,
-  no box: one ornament only), a tick; the sheet folds, slides into an envelope, the flap closes
+  where the line begins (Arabic: «تمّ بحمد الله» in the letter's own bold Naskh, as large as
+  the blessing, and the Hijri date under it, no Gregorian, owner 1 Dec 2026, after a Ruq'ah
+  mock-up; English: the closing with both dates; a thin rule above, no box: one ornament only), a tick; the sheet folds, slides into an envelope, the flap closes
   and the seal, in the wax of the chosen icon, is pressed on the flap with a second tick
   (`SealingLetter`). The seal is never on the paper. The record shows each Khatma as a small sealed
   envelope; opened (`LetterScreen`), its seal breaks in two, the flap opens and the letter comes
   out and unfolds. E-Ink: the sealed envelope still (the letter open when read). The
-  name is optional, asked once in the intro and kept in Settings, on the phone (`Settings.readerName`, in backups);
+  name is optional, asked once in the intro (and used once there, in the question right after it:
+  repeating it in every question read as a script) and kept in Settings, on the phone (`Settings.readerName`, in backups);
   each `CompletedKhatma` keeps the name and wax it was sealed with. Dates there carry the Hijri
   date too (`model/Hijri.kt`, Umm al-Qura from java.time, tested). The record shows sealed
   letters that open again (`Screen.Letter`). Reminders carry a hadith in their expanded text
