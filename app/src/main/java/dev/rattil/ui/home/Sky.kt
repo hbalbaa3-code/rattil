@@ -81,7 +81,9 @@ internal fun glowOf(phase: SkyPhase, dark: Boolean): Glow = when (phase) {
     SkyPhase.Dawn -> Glow(0.22f, 0.30f, 0.45f, Color(0xFFFFF4DE).copy(alpha = if (dark) 0.25f else 0.9f))
     SkyPhase.Day -> Glow(0.25f, 0.18f, 0.40f, Color.White.copy(alpha = if (dark) 0.08f else 0.7f))
     SkyPhase.Dusk -> Glow(0.78f, 0.70f, 0.45f, Color(0xFFFFD3A0).copy(alpha = if (dark) 0.28f else 0.9f))
-    SkyPhase.Night -> Glow(0.20f, 0.24f, 0.16f, Color(0xFFECE8D6).copy(alpha = 0.8f))
+    // The moon in the open sky between the name and the buttons, not behind them (owner, 1 Dec
+    // 2026: on his Note 9 it sat under search and settings like a smudge).
+    SkyPhase.Night -> Glow(0.43f, 0.24f, 0.16f, Color(0xFFECE8D6).copy(alpha = 0.8f))
 }
 
 /**
