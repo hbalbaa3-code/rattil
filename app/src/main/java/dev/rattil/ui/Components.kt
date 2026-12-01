@@ -198,7 +198,10 @@ fun FitText(
                 var result = natural()
                 if (base.fontSize.isSp && constraints.hasBoundedWidth) {
                     var size = base.fontSize.value
-                    while (result.size.width > constraints.maxWidth && size > min.value) {
+                    // [min] is the smallest it may look, whatever the phone's text size: at 200 %
+                    // a label may step down to the size [min] has at 100 %, so it always fits.
+                    val floor = min.value / fontScale.coerceAtLeast(1f)
+                    while (result.size.width > constraints.maxWidth && size > floor) {
                         size -= 0.5f
                         result = measurer.measure(text, base.copy(fontSize = size.sp), softWrap = false, maxLines = 1)
                     }

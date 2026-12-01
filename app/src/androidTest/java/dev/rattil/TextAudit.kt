@@ -67,13 +67,15 @@ object TextAudit {
 
     /**
      * Words laid over others on purpose: Home's greeting over the tagline (one fades as the other
-     * comes), and a reader card over its veiled page. Compared only with their own layer.
+     * comes), a reader card over its veiled page, and the reader's bar over the page's foot.
+     * Compared only with their own layer.
      */
     private fun layered(n: SemanticsNode): String? {
         var p: SemanticsNode? = n
         while (p != null) {
             val tag = p.config.getOrNull(SemanticsProperties.TestTag)
-            if (tag == "greeting" || tag == "closing-card") return tag
+            // The reader's bar lies over the foot of the page (its number is under the bar).
+            if (tag == "greeting" || tag == "closing-card" || tag == "reader-bar") return tag
             p = p.parent
         }
         return null

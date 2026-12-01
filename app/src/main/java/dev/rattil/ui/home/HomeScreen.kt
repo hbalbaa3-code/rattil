@@ -550,7 +550,8 @@ private fun PausedCard(khatma: Khatma, mushaf: MushafData, ready: Boolean, onRea
     HeroCard(Modifier.testTag("paused-card")) {
         Seal(
             h, mushaf, ready,
-            stringResource(R.string.paused_until, formatDay(khatma.pause!!.until)),
+            // The date whole on its line.
+            stringResource(R.string.paused_until, formatDay(khatma.pause!!.until).replace(' ', '\u00A0')),
             stringResource(R.string.paused_body),
         )
         OutlinedButton(
