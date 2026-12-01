@@ -178,9 +178,12 @@ SEED=${GITHUB_RUN_NUMBER:-1}
 adb shell monkey -p "$APP" -s "$SEED" --throttle 150 --pct-syskeys 0 --pct-appswitch 2 \
   --ignore-security-exceptions --monitor-native-crashes -v 4000 > "$OUT/monkey.txt" 2>&1 || true
 shot 6-after-monkey
-if grep -qE "// CRASH|// NOT RESPONDING|ANR in $APP" "$OUT/monkey.txt" || crashed || grep -q "ANR in $APP" "$OUT/logcat.txt"; then
-  fail "random taps (monkey, seed $SEED) found a crash or freeze: $(grep -m3 -E 'CRASH|NOT RESPONDING|Exception' "$OUT/monkey.txt" "$OUT/logcat.txt" | head -c 600)"
+# Only Rattil's own crash or freeze counts: the emulator's launcher, reached by monkey's app
+# switches, crashed once on its own (build 144, seed 44, a NullPointerException in it).
+if grep -qE "// (CRASH|NOT RESPONDING): $APP |ANR in $APP" "$OUT/monkey.txt" || crashed || grep -q "ANR in $APP" "$OUT/logcat.txt"; then
+  fail "random taps (monkey, seed $SEED) found a crash or freeze: $(grep -m3 -A2 -E "// (CRASH|NOT RESPONDING): $APP |ANR in $APP|FATAL EXCEPTION" "$OUT/monkey.txt" "$OUT/logcat.txt" | head -c 600)"
 fi
+grep -E "// (CRASH|NOT RESPONDING): " "$OUT/monkey.txt" | grep -v "$APP " | head -2 | while read -r l; do echo "::notice title=Random taps::another app failed, not Rattil: $l"; done
 grep -q "Events injected: 4000" "$OUT/monkey.txt" || echo "::warning title=Random taps::stopped early: $(tail -3 "$OUT/monkey.txt" | tr '\n' ' ')"
 
 kill "$LOGCAT" 2>/dev/null || true
