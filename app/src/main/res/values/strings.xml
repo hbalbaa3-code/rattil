@@ -476,7 +476,7 @@
     <string name="recovery_lost">Your saved data could not be read. If you have a backup file, restore it from Settings.</string>
     <string name="recovery_ok">OK</string>
     <string name="recovery_restore">Restore from a file</string>
-    <string name="city_guess">Prayer times follow %1$s, the nearest by the clock. Is another city nearer?</string>
+    <string name="city_guess">Prayer times are set for %1$s, the city nearest your phone\'s time zone. Is there one closer to you?</string>
     <string name="city_choose">Choose a city</string>
     <string name="city_keep">Keep it</string>
     <string name="welcome_back">Welcome back. We go on from page %1$s</string>

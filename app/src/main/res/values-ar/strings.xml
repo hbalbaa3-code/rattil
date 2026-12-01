@@ -211,7 +211,7 @@
     <string name="completion_number">الختمة %1$s</string>
     <string name="completion_next">ابدأ ختمة جديدة</string>
     <string name="history_title">الختمات المكتملة</string>
-    <string name="history_sub">كل ختمة، وقراءتك</string>
+    <string name="history_sub">كل ختمة أتممتها، وقراءتك فيها</string>
     <string name="settings_page_sound">صوت تقليب الصفحات</string>
     <string name="settings_page_sound_hint">صوتٌ خافت لورقٍ حقيقي حين تقلّب الصفحة.</string>
     <string name="settings_dim_hint">لخفض إضاءة الصفحة ليلًا، اسحب إصبعك لأعلى أو لأسفل على أحد جانبيها.</string>
@@ -240,7 +240,7 @@
     <string name="intro_on_date">في تاريخ أختاره</string>
     <string name="intro_pages">صفحات كل يوم</string>
     <string name="intro_ramadan">في رمضان</string>
-    <string name="intro_finish_on">وتختم %1$s</string>
+    <string name="intro_finish_on">وتختم يوم %1$s</string>
     <plurals name="intro_pages_daily">
         <item quantity="zero">%1$s\u00A0صفحة كل يوم</item>
         <item quantity="one">صفحة كل يوم</item>
@@ -255,7 +255,7 @@
     <string name="intro_mushaf_coming">يُنزَّل المصحف: %1$s٪</string>
     <string name="settings_reminders">تذكير بالجلسات</string>
     <string name="settings_reminders_hint">تنبيه هادئ بعد كل صلاة جعلت بعدها جلسة، إن لم تقرأها بعد. وإن لم يكن وِردك مقسّمًا إلى جلسات، فتنبيه واحد في الموعد الذي تختاره.</string>
-    <string name="settings_reminders_refused">إشعارات رتّل متوقفة. فعّلها من إعدادات الهاتف، ثم شغّل هذا الخيار.</string>
+    <string name="settings_reminders_refused">إشعارات رتّل موقوفة في إعدادات الهاتف. فعّلها هناك، ثم شغّل هذا الخيار.</string>
     <string name="reminder_today">وِرد اليوم، بقي %1$s</string>
     <string name="reminder_later">لاحقًا</string>
     <string name="reminder_channel">التذكير بالجلسات</string>
@@ -546,7 +546,7 @@
     <string name="credit_search_title">البحث</string>
     <string name="credit_search_body">يطابق البحثُ ما تكتبه على نصّ القرآن من مشروع ⁨Tanzil⁩ (الإملائي المجرّد، ⁨tanzil.net⁩)، دون أي تغيير فيه، برخصة ⁨CC BY 3.0⁩. وتُعرض الآيات التي يجدها من المصحف نفسه.</string>
     <string name="one_page_now">أو صفحة واحدة الآن</string>
-    <string name="one_page_title">قرأت صفحة اليوم</string>
+    <string name="one_page_title">قرأت اليوم صفحة</string>
     <string name="one_page_body">أتكمل، أم تكتفي بها الآن؟</string>
     <plurals name="minutes_about">
         <item quantity="zero">نحو %d\u00A0دقيقة</item>
@@ -577,7 +577,7 @@
         <item quantity="many">فاتك %d\u00A0يومًا</item>
         <item quantity="other">فاتك %d\u00A0يوم</item>
     </plurals>
-    <string name="gap_body">أنوزّع صفحاتها على الأيام الباقية، أم نمدّ الختمة بقدرها؟</string>
+    <string name="gap_body">أنوزّع صفحاتها على الأيام الباقية، أم نؤخّر موعد الختم بعددها؟</string>
     <string name="gap_long_title">مرحبًا بعودتك</string>
     <plurals name="gap_long_body">
         <item quantity="zero">مضى %d\u00A0يوم دون قراءة. أنكمل من حيث توقفت بوِردك المعتاد، أم نوزّع ما فات على الأيام الباقية؟</item>
@@ -587,9 +587,9 @@
         <item quantity="many">مضى %d\u00A0يومًا دون قراءة. أنكمل من حيث توقفت بوِردك المعتاد، أم نوزّع ما فات على الأيام الباقية؟</item>
         <item quantity="other">مضى %d\u00A0يوم دون قراءة. أنكمل من حيث توقفت بوِردك المعتاد، أم نوزّع ما فات على الأيام الباقية؟</item>
     </plurals>
-    <string name="gap_extend">نمدّها إلى %1$s</string>
+    <string name="gap_extend">نؤخّر الختم إلى %1$s</string>
     <string name="gap_spread">نوزّعها: %1$s</string>
-    <string name="hint_move">تقرأ غالبًا نحو %1$s. نجعل التذكير في هذا الوقت؟</string>
+    <string name="hint_move">تقرأ غالبًا نحو %1$s. أنجعل التذكير في هذا الوقت؟</string>
     <string name="hint_drop">جلسة %1$s تفوتك في أغلب الأيام. أنلغيها ونوزّع صفحاتها على باقي الجلسات؟</string>
     <string name="hint_yes">نعم</string>
     <string name="hint_no">لا، شكرًا</string>
@@ -667,6 +667,6 @@
         <item quantity="other">%d\u00A0يوم</item>
     </plurals>
     <string name="away_title">ختمتك بانتظارك</string>
-    <string name="away_renew">جدد العهد بصفحة واحدة</string>
+    <string name="away_renew">جدّد العهد بصفحة واحدة</string>
     <string name="away_channel">التذكير بعد الغياب</string>
 </resources>
