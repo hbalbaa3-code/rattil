@@ -674,9 +674,12 @@ class TourTest {
             shot("letter-signed")
             // At every text size the signature sits on the paper, not below its edge.
             run {
-                val sheet = compose.onNodeWithTag("letter", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-                val sign = compose.onNodeWithTag("letter-colophon", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-                check(sign.bottom <= sheet.bottom + 1f) { "$prefix: the letter's signature runs off the paper ($sign in $sheet)" }
+                // Positions, not bounds: bounds in root are clipped by the paper itself.
+                val sheet = compose.onNodeWithTag("letter", useUnmergedTree = true).fetchSemanticsNode()
+                val sign = compose.onNodeWithTag("letter-colophon", useUnmergedTree = true).fetchSemanticsNode()
+                val sheetBottom = sheet.positionInRoot.y + sheet.size.height
+                val signBottom = sign.positionInRoot.y + sign.size.height
+                check(signBottom <= sheetBottom + 1f) { "$prefix: the letter's signature runs off the paper ($signBottom > $sheetBottom)" }
             }
             compose.mainClock.advanceTimeBy(3_400)
             shot("letter-folded")
