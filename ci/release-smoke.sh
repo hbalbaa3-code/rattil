@@ -39,9 +39,16 @@ alive() { [ -n "$(adb shell pidof "$APP" | tr -d '\r')" ]; }
 crashed() { grep -q "FATAL EXCEPTION" "$OUT/logcat.txt" && grep -A3 "FATAL EXCEPTION" "$OUT/logcat.txt" | grep -q "$APP"; }
 # Waits up to $2 seconds for text $1 on screen.
 await() {
+  local s
   for _ in $(seq 1 "$2"); do
     crashed && fail "the app crashed (see smoke/logcat.txt)"
-    screen | grep -q "text=\"$1" && return 0
+    s=$(screen)
+    echo "$s" | grep -q "text=\"$1" && return 0
+    # The emulator's own launcher, slow at first boot, puts "Pixel Launcher isn't responding"
+    # over everything (the cause of the smoke's rare first-launch failures): let it wait.
+    if echo "$s" | grep -q "isn't responding"; then
+      echo "$s" | grep -q 'text="Wait"' && tap "Wait"
+    fi
     sleep 1
   done
   return 1

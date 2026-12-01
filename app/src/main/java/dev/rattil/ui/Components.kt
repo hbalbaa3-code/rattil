@@ -1,5 +1,9 @@
 package dev.rattil.ui
 
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.selectable
@@ -225,8 +229,8 @@ fun FitText(
     )
 }
 
-/** What FitText measured, for its drawing. */
+/** What FitText measured, for its drawing (state: new words of the same size are drawn again). */
 private class FitDrawn {
-    var result: TextLayoutResult? = null
-    var x = 0f
+    var result by mutableStateOf<TextLayoutResult?>(null)
+    var x by mutableFloatStateOf(0f)
 }

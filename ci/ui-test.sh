@@ -34,6 +34,9 @@ run() { # name, minutes, class, [extra instrument arguments]
     adb root > /dev/null 2>&1; sleep 3
     local pid; pid=$(adb shell pidof "$APP" | tr -d '\r')
     [ -n "$pid" ] && adb shell debuggerd -j "$pid" > "$OUT/$1-stacks.txt" 2>&1 || true
+    # Is the screen still drawing with nobody touching it (an endless animation or layout)?
+    { adb shell dumpsys gfxinfo "$APP" | grep -E "Total frames rendered|Janky"; sleep 5
+      adb shell dumpsys gfxinfo "$APP" | grep -E "Total frames rendered|Janky"; } > "$OUT/$1-frames.txt" 2>&1 || true
   fi
   return $code
 }

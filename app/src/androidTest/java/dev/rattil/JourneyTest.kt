@@ -221,7 +221,7 @@ class JourneyTest {
 
         // On its side (a tablet, an open foldable): the open Mushaf, two pages at once, the
         // odd page on the right. The edge of the spread turns both.
-        compose.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        turn(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
         waitFor { shown(R.string.continue_reading) }
         compose.onNodeWithText(text(R.string.continue_reading)).performScrollTo().performClick()
         waitForPage(5)
@@ -249,7 +249,7 @@ class JourneyTest {
         shot("09f3-large-page-back")
         goHome(7)
         runBlocking { (compose.activity.application as RattilApp).container.store.update { it.copy(settings = it.settings.copy(sideways = dev.rattil.model.Sideways.TwoPages)) } }
-        compose.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        turn(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
         waitFor { shown(R.string.continue_reading) }
 
         // Settings: the app icon (a seal in five waxes; chosen here, applied on leaving),
@@ -464,9 +464,10 @@ class JourneyTest {
         goHome(50)
         waitFor { shown(R.string.start_button) }
         // On its side, both ways (the tour cannot turn the phone: it stalls after a turn back).
-        compose.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        turn(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
         try {
             waitFor { shown(R.string.start_button) }
+            shot("$name-6a-home-sideways")
             sideways(dev.rattil.model.Sideways.LargePage)
             compose.runOnUiThread { vm.openReader(50) }
             waitForPage(50)
@@ -480,9 +481,20 @@ class JourneyTest {
             goHome(51)
         } finally {
             sideways(dev.rattil.model.Sideways.TwoPages)
-            compose.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            turn(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
         }
         waitFor { shown(R.string.start_button) }
+    }
+
+    /**
+     * Turns the phone: asked on the main thread, as an app would (asked from the bot's own
+     * thread, the screen being rebuilt raced the bot, which then waited for ever), then a moment
+     * for the screen to be rebuilt.
+     */
+    private fun turn(orientation: Int) {
+        val activity = compose.activity
+        compose.runOnUiThread { activity.requestedOrientation = orientation }
+        Thread.sleep(1_500)
     }
 
     private fun sideways(way: dev.rattil.model.Sideways) {
