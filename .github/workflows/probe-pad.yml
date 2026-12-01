@@ -1,0 +1,19 @@
+name: Probe PAD
+on:
+  push:
+    branches: [probe-pad]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: The library's manifest and dependencies
+        run: |
+          set -x
+          B=https://dl.google.com/dl/android/maven2/com/google/android/play
+          for a in asset-delivery/2.3.0/asset-delivery-2.3.0 core-common/2.0.4/core-common-2.0.4; do
+            curl -fsSL "$B/$a.aar" -o x.aar || continue
+            echo "=== $a"; unzip -p x.aar AndroidManifest.xml; unzip -l x.aar | head -20
+            curl -fsSL "$B/$a.pom" | sed -n '/<dependencies>/,/<\/dependencies>/p'
+          done
