@@ -672,6 +672,12 @@ class TourTest {
             shot("letter-signing")
             compose.mainClock.advanceTimeBy(2_000)
             shot("letter-signed")
+            // At every text size the signature sits on the paper, not below its edge.
+            run {
+                val sheet = compose.onNodeWithTag("letter", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+                val sign = compose.onNodeWithTag("letter-colophon", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+                check(sign.bottom <= sheet.bottom + 1f) { "$prefix: the letter's signature runs off the paper ($sign in $sheet)" }
+            }
             compose.mainClock.advanceTimeBy(3_400)
             shot("letter-folded")
             compose.mainClock.advanceTimeBy(1_000)

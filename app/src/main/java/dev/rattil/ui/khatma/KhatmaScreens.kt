@@ -68,6 +68,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -506,7 +510,7 @@ private fun LetterSheet(record: CompletedKhatma, number: Int, mushaf: MushafData
         else -> stringResource(R.string.letter_number, Ordinals.english(number))
     }
     val shape = RoundedCornerShape(if (p.eink) 0.dp else 3.dp)
-    Column(
+    Box(
         modifier
             .then(if (p.eink) Modifier else Modifier.shadow(6.dp, shape))
             .clip(shape)
@@ -514,8 +518,11 @@ private fun LetterSheet(record: CompletedKhatma, number: Int, mushaf: MushafData
             .border(1.dp, p.line, shape)
             .padding(horizontal = 26.dp, vertical = 24.dp)
             .testTag("letter"),
-        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        // Large text (up to 200 %) must still fit the paper, signature and all: the letter's own
+        // text is set a little smaller when it would not (the sheet keeps its size and its fold).
+        FitFontScale {
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.weight(1f))
         Text(
             if (record.name.isNotBlank()) stringResource(R.string.letter_blessing_named, record.name) else stringResource(R.string.letter_blessing),
@@ -578,6 +585,41 @@ private fun LetterSheet(record: CompletedKhatma, number: Int, mushaf: MushafData
                 Text(dayFormat(record.finishedOn), style = MaterialTheme.typography.labelSmall, color = p.muted)
             }
         }
+    }
+        }
+    }
+}
+
+/**
+ * Lays out [content] with the phone's font scale, or, if that would not fit the height given, with
+ * the largest smaller one (to 0.8) that does. Measured once per size and scale, not every frame.
+ */
+@Composable
+private fun FitFontScale(content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    val found = remember { floatArrayOf(-1f, -1f, -1f) } // max height, phone scale, chosen scale
+    SubcomposeLayout { c ->
+        val phone = density.fontScale
+        val scale = if (found[0] == c.maxHeight.toFloat() && found[1] == phone) {
+            found[2]
+        } else {
+            var s = phone
+            var i = 0
+            while (s > 0.8f) {
+                val natural = subcompose("probe$i") {
+                    CompositionLocalProvider(LocalDensity provides Density(density.density, s)) { content() }
+                }.first().measure(c.copy(minHeight = 0, maxHeight = Constraints.Infinity)).height
+                if (natural <= c.maxHeight) break
+                s = maxOf(0.8f, s - 0.1f)
+                i++
+            }
+            found[0] = c.maxHeight.toFloat(); found[1] = phone; found[2] = s
+            s
+        }
+        val placeable = subcompose("sheet") {
+            CompositionLocalProvider(LocalDensity provides Density(density.density, scale)) { content() }
+        }.first().measure(c)
+        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
     }
 }
 

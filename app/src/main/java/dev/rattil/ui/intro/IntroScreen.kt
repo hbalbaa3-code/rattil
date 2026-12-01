@@ -73,6 +73,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -323,6 +324,7 @@ fun IntroScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             val keyboard = LocalSoftwareKeyboardController.current
+            val focus = LocalFocusManager.current
             if (last) {
                 PrimaryButton(stringResource(R.string.intro_begin), onClick = { onFinish(choice) }, modifier = Modifier.testTag("intro-begin"))
                 Text(
@@ -336,6 +338,8 @@ fun IntroScreen(
                 PrimaryButton(
                     stringResource(if (frame == Frame.Language || frame == Frame.Dawn) R.string.intro_continue else R.string.intro_next),
                     onClick = {
+                        // Focus off the name too: a hide alone is sometimes lost as the field goes.
+                        focus.clearFocus(force = true)
                         keyboard?.hide()
                         next()
                     },
@@ -345,6 +349,7 @@ fun IntroScreen(
                 if (frame == Frame.Name) {
                     TextButton(
                         onClick = {
+                            focus.clearFocus(force = true)
                             keyboard?.hide()
                             name = ""
                             next()
@@ -457,6 +462,7 @@ private fun Dawn(mushaf: MushafData) {
 private fun NameFrame(name: String, onName: (String) -> Unit, onDone: () -> Unit) {
     val p = LocalPalette.current
     val keyboard = LocalSoftwareKeyboardController.current
+    val focus = LocalFocusManager.current
     val hint = stringResource(R.string.intro_name_field)
     Question(stringResource(R.string.intro_name_title))
     BasicTextField(
@@ -467,6 +473,7 @@ private fun NameFrame(name: String, onName: (String) -> Unit, onDone: () -> Unit
         cursorBrush = SolidColor(p.accent),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
         keyboardActions = KeyboardActions(onNext = {
+            focus.clearFocus(force = true)
             keyboard?.hide()
             onDone()
         }),
