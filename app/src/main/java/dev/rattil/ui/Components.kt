@@ -48,6 +48,7 @@ import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.semantics.text
+import androidx.compose.ui.semantics.getTextLayoutResult
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
@@ -223,7 +224,12 @@ fun FitText(
     Layout(
         content = {},
         modifier = modifier
-            .semantics { this.text = AnnotatedString(text) }
+            .semantics {
+                this.text = AnnotatedString(text)
+                // The word check (TextAudit) reads what was drawn: a label wider than its room
+                // even at its smallest is a fault it reports.
+                getTextLayoutResult { out -> drawn.result?.let { out.add(it); true } ?: false }
+            }
             .drawBehind { drawn.result?.let { drawText(it, topLeft = Offset(drawn.x, 0f)) } },
         measurePolicy = policy,
     )

@@ -96,6 +96,7 @@ import dev.rattil.ui.paperGrain
 import dev.rattil.ui.rememberDayFormat
 import dev.rattil.ui.rememberGrain
 import dev.rattil.ui.rememberHijriFormat
+import dev.rattil.ui.rememberHijriRange
 import dev.rattil.ui.rememberNumberFormat
 import dev.rattil.ui.theme.LocalPalette
 import dev.rattil.ui.theme.Palette
@@ -614,7 +615,7 @@ fun HistoryScreen(
 ) {
     val p = LocalPalette.current
     val dayFormat = rememberDayFormat()
-    val hijri = rememberHijriFormat()
+    val hijriRange = rememberHijriRange()
     val digits = rememberNumberFormat()
     Column(Modifier.fillMaxSize().testTag("history")) {
         TopBar(stringResource(if (completed.isEmpty()) R.string.reading_title else R.string.history_title), onBack)
@@ -650,12 +651,16 @@ fun HistoryScreen(
                             style = MaterialTheme.typography.titleLarge,
                             color = p.ink,
                         )
+                        // Each date kept whole on its line; the Hijri span beside the Gregorian one.
                         Text(
-                            stringResource(R.string.completion_dates, dayFormat(record.startedOn), dayFormat(record.finishedOn)),
+                            stringResource(R.string.completion_dates, dayFormat(record.startedOn).replace(' ', '\u00A0'), dayFormat(record.finishedOn).replace(' ', '\u00A0')),
                             style = MaterialTheme.typography.bodySmall,
                             color = p.muted,
+                            modifier = Modifier.testTag("history-dates-$number"),
                         )
-                        Text(hijri(record.finishedOn), style = MaterialTheme.typography.bodySmall, color = p.muted)
+                        hijriRange(record.startedOn, record.finishedOn)?.let { (from, to) ->
+                            Text(stringResource(R.string.completion_dates, from, to), style = MaterialTheme.typography.bodySmall, color = p.muted)
+                        }
                         // Its story: what the plan gave it, and the days it was read on.
                         val story = listOfNotNull(
                             record.plannedDays.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.record_planned, it, digits(it)) },

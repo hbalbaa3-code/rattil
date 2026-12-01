@@ -56,8 +56,10 @@ fresh                                            # a true first launch every run
 # Android's one-time "Viewing full screen" tip would cover the reader in every screenshot.
 adb shell settings put secure immersive_mode_confirmations confirmed
 # The emulator's own launcher sometimes stalls and its "isn't responding" box would cover the
-# screenshots: system error boxes off (the app's own errors still fail tests).
+# screenshots: system error boxes off (the app's own errors still fail tests), and the launcher
+# itself off (it covered almost every Arabic 200 % shot, run 40; the bot never needs it).
 adb shell settings put global hide_error_dialogs 1 || true
+adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher > /dev/null 2>&1 || true
 
 if [ "${PROOF:-}" = "1" ]; then
   run instrument 50 dev.rattil.ProofTest

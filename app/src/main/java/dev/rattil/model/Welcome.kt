@@ -28,6 +28,9 @@ object Welcome {
         /** The plan begins in [days] days (a Ramadan Khatma set up before Ramadan). */
         data class Waiting(val days: Int) : Line
 
+        /** In a break the reader asked for, until [until] (an epoch day). */
+        data class Paused(val until: Long) : Line
+
         data object DayDone : Line
 
         /**
@@ -48,6 +51,7 @@ object Welcome {
         // The missed days are asked about under the card: the greeting does not answer for the reader.
         val asking = Gaps.question(khatma, today) != null
         if (khatma == null || portion == null) return Line.None
+        if (portion.waiting && khatma.pausedOn(today)) return Line.Paused(khatma.pause!!.until)
         if (portion.waiting) return Line.Waiting((khatma.planStart - today).toInt())
         if (portion.read >= portion.goal) return Line.DayDone
         val away = if (lastDay == null) 0 else (today - lastDay).toInt()

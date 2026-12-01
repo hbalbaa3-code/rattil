@@ -650,4 +650,18 @@
     <string name="settings_sideways">حين يكون الهاتف على جنبه</string>
     <string name="sideways_two">صفحتان</string>
     <string name="sideways_large">صفحة كبيرة</string>
+    <string name="pause_title">استراحة</string>
+    <string name="pause_hint">لسفر أو مرض أو أي غياب: يسكت التذكير، ويتأخر موعد الختم بعدد أيام الاستراحة.</string>
+    <string name="paused_until">متوقفة حتى %1$s</string>
+    <string name="paused_body">وما تقرؤه في أثنائها يُحسب لك.</string>
+    <string name="pause_resume">استأنف الآن</string>
+    <string name="paused_short">متوقفة مؤقتًا</string>
+    <plurals name="pause_days">
+        <item quantity="zero">%d\u00A0يوم</item>
+        <item quantity="one">يوم واحد</item>
+        <item quantity="two">يومان</item>
+        <item quantity="few">%d\u00A0أيام</item>
+        <item quantity="many">%d\u00A0يومًا</item>
+        <item quantity="other">%d\u00A0يوم</item>
+    </plurals>
 </resources>

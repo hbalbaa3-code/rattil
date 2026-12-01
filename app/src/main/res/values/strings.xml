@@ -521,4 +521,14 @@ Two fingers enlarge a page. A copy of your Khatma can be kept every week in a fo
     <string name="settings_sideways">With the phone on its side</string>
     <string name="sideways_two">Two pages</string>
     <string name="sideways_large">One large page</string>
+    <string name="pause_title">Take a break</string>
+    <string name="pause_hint">Travel, illness or any time away: reminders rest, and the finish date moves on by the days of the break.</string>
+    <string name="paused_until">Paused until %1$s</string>
+    <string name="paused_body">What you read meanwhile still counts.</string>
+    <string name="pause_resume">Resume now</string>
+    <string name="paused_short">Paused for now</string>
+    <plurals name="pause_days">
+        <item quantity="one">%d\u00A0day</item>
+        <item quantity="other">%d\u00A0days</item>
+    </plurals>
 </resources>

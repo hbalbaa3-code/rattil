@@ -41,6 +41,9 @@ object TextAudit {
                     found += line(screen, "cut short", words, node.boundsInRoot)
                 // Taller than the box it was given: its bottom (or top) is not drawn.
                 layout.size.height > node.size.height + 2 -> found += line(screen, "clipped", words, node.boundsInRoot)
+                // Wider than its box (a fitted label at its smallest): its ends run over what is
+                // beside it. Text sized by Compose is never wider than its box, so only these.
+                layout.size.width > node.size.width + 2 -> found += line(screen, "too wide", words, node.boundsInRoot)
             }
         }
         for (i in texts.indices) {

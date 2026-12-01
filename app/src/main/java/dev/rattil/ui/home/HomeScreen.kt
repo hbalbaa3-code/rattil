@@ -106,6 +106,7 @@ import dev.rattil.model.momentAt
 import dev.rattil.model.nextPage
 import dev.rattil.model.nextShare
 import dev.rattil.model.portion
+import dev.rattil.model.pausedOn
 import dev.rattil.model.prayerAt
 import dev.rattil.model.sittings
 import dev.rattil.model.skyAt
@@ -173,6 +174,7 @@ fun HomeScreen(
     onUndoPaper: (() -> Unit)? = null,
     whatsNew: Boolean = false,
     onWhatsNewSeen: () -> Unit = {},
+    onResume: () -> Unit = {},
 ) {
     val p = LocalPalette.current
     val clock = currentDayClock(state.settings.city)
@@ -286,6 +288,9 @@ fun HomeScreen(
                         ready = ready,
                         onPlan = onPlan,
                     )
+                } else if (khatma.pausedOn(day)) {
+                    PausedCard(khatma, mushaf, ready, onRead, onResume)
+                    KhatmaSection(khatma, index, day, onPlan)
                 } else if (khatma.portion(day).waiting) {
                     WaitingCard(khatma, day, mushaf, ready)
                     KhatmaSection(khatma, index, day, onPlan)
@@ -531,6 +536,37 @@ private fun WaitingCard(khatma: Khatma, day: Long, mushaf: MushafData, ready: Bo
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
+    }
+}
+
+/**
+ * A break the reader asked for: until when, that reading still counts, and the way back to
+ * the plan before the break is over.
+ */
+@Composable
+private fun PausedCard(khatma: Khatma, mushaf: MushafData, ready: Boolean, onRead: (Int) -> Unit, onResume: () -> Unit) {
+    val h = LocalPalette.current.hero
+    val formatDay = rememberDayFormat()
+    HeroCard(Modifier.testTag("paused-card")) {
+        Seal(
+            h, mushaf, ready,
+            stringResource(R.string.paused_until, formatDay(khatma.pause!!.until)),
+            stringResource(R.string.paused_body),
+        )
+        OutlinedButton(
+            onClick = { onRead(khatma.nextPage) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp),
+            shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = h.gold),
+            border = BorderStroke(1.dp, h.gold),
+        ) {
+            Text(stringResource(R.string.continue_reading), style = MaterialTheme.typography.titleSmall)
+        }
+        TextButton(onClick = onResume, modifier = Modifier.fillMaxWidth().testTag("pause-resume")) {
+            Text(stringResource(R.string.pause_resume), color = h.gold, style = MaterialTheme.typography.titleSmall)
+        }
     }
 }
 

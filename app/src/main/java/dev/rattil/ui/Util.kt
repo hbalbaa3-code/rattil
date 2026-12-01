@@ -71,6 +71,19 @@ fun rememberHijriFormat(): (Long) -> String {
     }
 }
 
+/** The Hijri ends of a span, the year once when they share it (see [dev.rattil.model.Hijri.range]). */
+@Composable
+fun rememberHijriRange(): (Long, Long) -> Pair<String, String>? {
+    val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+    val digits = rememberNumberFormat()
+    val shift = LocalHijriShift.current
+    return remember(locale, shift) {
+        val arabic = locale.language == "ar"
+        val range: (Long, Long) -> Pair<String, String>? = { a, b -> dev.rattil.model.Hijri.range(a, b, arabic, digits, shift) }
+        range
+    }
+}
+
 /** Formats whole numbers with the UI language's digits. */
 @Composable
 fun rememberNumberFormat(): (Int) -> String {

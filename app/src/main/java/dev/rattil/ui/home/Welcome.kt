@@ -15,6 +15,7 @@ import dev.rattil.model.sittings
 import dev.rattil.ui.nameRes
 import dev.rattil.ui.isArabicUi
 import dev.rattil.ui.rememberNumberFormat
+import dev.rattil.ui.rememberDayFormat
 
 /**
  * A coming back to Home: after a while away, or from the reader with [reading] done; [id]
@@ -53,6 +54,7 @@ fun readingWords(state: AppState, day: Long, note: ReadingNote, now: dev.rattil.
 @Composable
 fun welcomeWords(state: AppState, day: Long, lastDay: Long?): Pair<String, String?> {
     val digits = rememberNumberFormat()
+    val formatDay = rememberDayFormat()
     val name = state.settings.readerName.trim()
     val hello = if (name.isNotEmpty()) stringResource(R.string.welcome_hello_named, name) else stringResource(R.string.welcome_hello)
     val khatma = state.khatma
@@ -65,6 +67,7 @@ fun welcomeWords(state: AppState, day: Long, lastDay: Long?): Pair<String, Strin
         } else {
             pluralStringResource(R.plurals.welcome_waiting, l.days, digits(l.days))
         }
+        is Welcome.Line.Paused -> stringResource(R.string.paused_until, formatDay(l.until))
         Welcome.Line.DayDone -> stringResource(R.string.welcome_day_done)
         is Welcome.Line.Back -> when (l.spread) {
             null -> stringResource(R.string.welcome_back, digits(l.page))

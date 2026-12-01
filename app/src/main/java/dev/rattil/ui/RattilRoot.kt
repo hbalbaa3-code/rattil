@@ -112,6 +112,7 @@ fun RattilRoot(vm: MainViewModel) {
                             onCity = vm::setCity,
                             onKeepCity = vm::keepCity,
                             onPaper = vm::readOnPaper,
+                            onResume = vm::resumePlan,
                             whatsNew = vm.whatsNew,
                             onWhatsNewSeen = vm::whatsNewShown,
                             onUndoPaper = vm.paperUndo?.takeIf { it.first == day }?.let { { vm.undoPaper() } },
@@ -178,6 +179,14 @@ fun RattilRoot(vm: MainViewModel) {
                             onMove = vm::moveKhatma,
                             hijriShift = state.settings.hijriShift,
                             onHijriShift = vm::setHijriShift,
+                            onPause = { days ->
+                                vm.pausePlan(days)
+                                vm.back()
+                            },
+                            onResume = {
+                                vm.resumePlan()
+                                vm.back()
+                            },
                             onEnd = {
                                 vm.endKhatma()
                                 vm.back()

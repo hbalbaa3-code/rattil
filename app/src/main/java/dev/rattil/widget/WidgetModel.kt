@@ -16,6 +16,7 @@ import dev.rattil.model.sunAt
 import dev.rattil.model.nextPage
 import dev.rattil.model.nextShare
 import dev.rattil.model.portion
+import dev.rattil.model.pausedOn
 import dev.rattil.model.prayerAt
 import dev.rattil.model.sittings
 import dev.rattil.ui.GlyphFit
@@ -84,6 +85,16 @@ class WidgetModel(
             val ready = container.mushaf.status.value == MushafData.Status.Ready
             val thread = sittings?.let { list ->
                 WidgetArt.thread(list, list.slotNow(now, clock.minute), list.map { slotName(context, it.slot) }, hero, density, WIDTH_DP, rtl = arabic)
+            }
+
+            if (khatma.pausedOn(day)) {
+                // A break the reader asked for: nothing asked of today.
+                val title = res.getString(R.string.khatma_title)
+                val line = res.getString(R.string.paused_short)
+                return WidgetModel(
+                    hero, Kind.Start, title, line, "", "", 0f, null, null, back,
+                    front(title, line, null, 0f), khatma.nextPage,
+                )
             }
 
             if (portion.waiting) {

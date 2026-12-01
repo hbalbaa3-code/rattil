@@ -36,6 +36,8 @@ import dev.rattil.model.TOTAL_PAGES
 import dev.rattil.model.Khatma
 import dev.rattil.model.markRead
 import dev.rattil.model.readOnPaper
+import dev.rattil.model.resume
+import dev.rattil.model.pauseFor
 import dev.rattil.model.moveTo
 import dev.rattil.model.nextPage
 import dev.rattil.model.replan
@@ -350,6 +352,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      */
     var paperUndo by mutableStateOf<Pair<Long, Khatma>?>(null)
         private set
+
+    /** A break of [days] from today: reminders rest, the finish date moves on (see [pauseFor]). */
+    fun pausePlan(days: Int) {
+        val day = today()
+        update { s -> s.copy(khatma = s.khatma?.pauseFor(days, day)) }
+    }
+
+    /** Back to the plan before the break is over. */
+    fun resumePlan() {
+        val day = today()
+        update { s -> s.copy(khatma = s.khatma?.resume(day)) }
+    }
 
     fun readOnPaper() {
         val k = state.value?.khatma ?: return

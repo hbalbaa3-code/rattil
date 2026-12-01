@@ -1273,9 +1273,14 @@ private fun ReaderBar(khatma: Khatma?, day: Long, look: Look, now: Prayer, onLoo
                         .testTag("reader-home"),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Filled.Home, contentDescription = null, tint = p.ink, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.home), style = MaterialTheme.typography.titleSmall, color = p.ink)
+                    // At large text the word gives its room to today's count: the house alone says
+                    // Home (and TalkBack still hears it).
+                    val roomy = LocalDensity.current.fontScale <= 1.3f
+                    Icon(Icons.Filled.Home, contentDescription = if (roomy) null else stringResource(R.string.home), tint = p.ink, modifier = Modifier.size(22.dp))
+                    if (roomy) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.home), style = MaterialTheme.typography.titleSmall, color = p.ink)
+                    }
                 }
             }
         }

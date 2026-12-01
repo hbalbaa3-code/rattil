@@ -75,6 +75,8 @@ import dev.rattil.model.TOTAL_PAGES
 import dev.rattil.model.basePace
 import dev.rattil.model.doneAtStartOf
 import dev.rattil.model.nextPage
+import dev.rattil.model.isComplete
+import dev.rattil.model.pausedOn
 import dev.rattil.ui.OptionChip
 import dev.rattil.ui.Panel
 import dev.rattil.ui.PrimaryButton
@@ -106,6 +108,8 @@ fun PlanScreen(
     onBack: () -> Unit,
     hijriShift: Int = 0,
     onHijriShift: (Int) -> Unit = {},
+    onPause: (days: Int) -> Unit = {},
+    onResume: () -> Unit = {},
 ) {
     val p = LocalPalette.current
     val formatDay = rememberDayFormat()
@@ -257,6 +261,31 @@ fun PlanScreen(
                     }
                 },
             )
+
+            // A break for travel, illness or any time away known ahead: reminders rest and the
+            // finish date moves on. Not for Ramadan, whose last day is fixed.
+            if (khatma != null && khatma.series == null && !khatma.isComplete) {
+                Panel(Modifier.testTag("plan-pause")) {
+                    SectionLabel(stringResource(R.string.pause_title))
+                    if (khatma.pausedOn(day)) {
+                        Text(stringResource(R.string.paused_until, formatDay(khatma.pause!!.until)), style = MaterialTheme.typography.bodyMedium, color = p.ink)
+                        TextButton(onClick = onResume, modifier = Modifier.testTag("plan-resume")) {
+                            Text(stringResource(R.string.pause_resume), color = p.accent)
+                        }
+                    } else {
+                        Text(stringResource(R.string.pause_hint), style = MaterialTheme.typography.bodySmall, color = p.muted)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(top = 10.dp),
+                        ) {
+                            for (n in listOf(3, 7, 14)) {
+                                OptionChip(pluralStringResource(R.plurals.pause_days, n, n), false, { onPause(n) }, modifier = Modifier.testTag("pause-$n"))
+                            }
+                        }
+                    }
+                }
+            }
 
             if (khatma != null) {
                 TextButton(onClick = { confirmEnd = true }, modifier = Modifier.align(Alignment.CenterHorizontally)) {

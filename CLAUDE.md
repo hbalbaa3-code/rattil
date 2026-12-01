@@ -9,7 +9,7 @@ Jetpack Compose, Arabic and English. See README.md for features and the project 
   1. **build**: unit tests, lint (errors fail the build), release APK, and a check that the
      bundled Quran index matches the rattil-data release.
   2. **ui-test** (`ui-test.yml`, in parallel): the test bot, every part on its own fresh
-     emulator at once (about 45 minutes in all): the journey (`JourneyTest`: first launch, Mushaf
+     emulator at once (about 45 minutes in all; the emulator's own launcher is switched off, its "isn't responding" box covered the screenshots): the journey (`JourneyTest`: first launch, Mushaf
      download, a Khatma, reading, every look, Arabic, then `SmoothnessTest` and `BundledTest`) on
      Android 15 as on the A56; the journey again on Android 10 (API 29, the oldest Rattil
      supports); and the tour's four passes (`TourTest` with `-e passes en|ar|ar200|en200`, on
@@ -52,7 +52,7 @@ Jetpack Compose, Arabic and English. See README.md for features and the project 
   and Arabic, then both again at 200 % text (`ar200-`, `en200-`), each pass on its own emulator. Every
   shot's words are checked (`TextAudit`): a line dropped or ellipsized, text clipped by its box,
   or words over other words (Home's greeting and reader cards only within their own layer),
-  listed in `text.txt` and the "Words" notice; any at all fails the bot (no release). Short labels in fixed places use `FitText`
+  listed in `text.txt` and the "Words" notice (fitted labels too: `FitText` exposes what it drew, and one wider than its room even at its smallest is "too wide"); any at all fails the bot (no release). Short labels in fixed places use `FitText`
   (`ui/Components.kt`: its own small Layout, measured for its room and drawn; Compose's auto-size
   hung the bot and BoxWithConstraints breaks inside intrinsic rows): at large text they step down to fit, never cut or break a word; the
   record's figures go to two rows above 115 % text. Choices are `selectable` (Role.RadioButton),
@@ -155,13 +155,19 @@ a release with `rattil.apk` exists for it.
   al-Qura; each is a finish-by plan with a `Series`, and sealing one starts the next the
   following day. A plan that has not begun (`planStart` ahead) is `DayPortion.waiting`: Home
   shows when it begins, nothing is asked, reading does not count, no reminders.
+- A break (owner, 1 Dec 2026): the plan screen's «استراحة» pauses the plan for 3, 7 or 14 days
+  from today (`Khatma.pauseFor`, `Pause`, `pausedOn`; tested in `PauseTest`): the plan begins
+  again the day after (`planStart`), a finish-by plan keeps its pace and finishes later by the
+  days paused, no reminders and no missed-days question, what is read meanwhile still counts,
+  and a streak goes on over the break. Home shows «متوقفة حتى …» with «استأنف الآن»
+  (`resume`: the unused days given back); the widget says it is paused. Not for a Ramadan series.
 - The record (`readingRecord`, tested): each `CompletedKhatma` keeps its days read, longest
   streak, the days its plan gave it (`plannedDays`) and its day-by-day `log`; the history screen
   opens with the totals (Khatmas, pages, days read, longest streak), then «قراءتك» (`Stats`,
   tested) told the same way, numbers only (owner chose it over a dot grid, a calendar and bars:
   "simplicity"): reading days this month, pages on a reading day, minutes a juz' takes, a figure
   left out until it is known, then one line «تقرأ غالبًا بعد الفجر». No targets, grades,
-  comparisons or charts. Each Khatma's row tells its story (planned days, days read). Before the first
+  comparisons or charts. Each Khatma's row tells its story (planned days, days read), its dates kept whole on their line and the Hijri span beside the Gregorian one (`Hijri.range`: the year once when both ends share it). Before the first
   seal, Home's row opens the same screen as «قراءتك».
 - Design: minimal but with character. Amiri (Naskh, `ui/theme/Type.kt`) for the name,
   headlines, big numbers and surah names; system font for body text and buttons. One
@@ -367,7 +373,8 @@ a release with `rattil.apk` exists for it.
   (`ui/Util.kt` `MushafText`).
 - Never format file names, hashes or keys with `String.format`/`%d`/`%x` in the default locale:
   Arabic turns digits into Arabic-Indic ones.
-- The reader's bottom bar keeps Home on the physical right in both languages (thumb reach),
+- The reader's bottom bar keeps Home on the physical right in both languages (thumb reach;
+  above 130 % text the house alone, its word left to TalkBack, so today's count has room),
   the index just left of it (`openFromIndex` replaces the reader it came from).
 - Permissions: INTERNET (only the Mushaf download) and POST_NOTIFICATIONS (only the opt-in
   sitting reminders, `notify/SittingReminders.kt`, WorkManager). While reminders are on and

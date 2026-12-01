@@ -35,4 +35,21 @@ object Hijri {
         val month = (if (arabic) arabicMonths else englishMonths)[d.month - 1]
         return "${digits(d.day)} $month ${digits(d.year)} " + if (arabic) "هـ" else "AH"
     }
+
+    /**
+     * The two ends of a span, for "from … to …": the year only once when both ends share it
+     * ("12 Rabi' al-Awwal", "30 Rabi' al-Akhir 1448 AH"). Each end is kept whole (no line break
+     * inside a date).
+     */
+    fun range(from: Long, to: Long, arabic: Boolean, digits: (Int) -> String, shift: Int = 0): Pair<String, String>? {
+        val a = of(from, shift) ?: return null
+        val b = of(to, shift) ?: return null
+        val months = if (arabic) arabicMonths else englishMonths
+        val era = if (arabic) "هـ" else "AH"
+        val first = if (a.year == b.year) "${digits(a.day)} ${months[a.month - 1]}" else "${digits(a.day)} ${months[a.month - 1]} ${digits(a.year)} $era"
+        val last = "${digits(b.day)} ${months[b.month - 1]} ${digits(b.year)} $era"
+        return first.whole() to last.whole()
+    }
+
+    private fun String.whole() = replace(' ', '\u00A0')
 }

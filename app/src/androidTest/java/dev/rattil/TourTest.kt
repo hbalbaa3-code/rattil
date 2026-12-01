@@ -48,6 +48,7 @@ import dev.rattil.notify.SittingReminders
 import dev.rattil.widget.WidgetModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import dev.rattil.model.pausedOn
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -478,7 +479,20 @@ class TourTest {
             compose.onNodeWithText(text(R.string.plan_end)).performClick()
             shot("plan-end-dialog")
             compose.onNodeWithText(text(R.string.plan_end_keep)).performClick()
-            back()
+            // A break: the choice, Home while it lasts, and back to the plan before its end.
+            compose.onNodeWithTag("plan-pause").performScrollTo()
+            shot("plan-pause")
+            compose.onNodeWithTag("pause-7").performClick()
+            waitFor { has("paused-card") }
+            check(runBlocking { store().state.first() }.khatma?.pausedOn(today) == true) { "the break did not start" }
+            shot("home-paused")
+            open(Screen.Plan)
+            waitFor { shown(R.string.plan_where) }
+            compose.onNodeWithTag("plan-pause").performScrollTo()
+            shot("plan-paused")
+            compose.onNodeWithTag("plan-resume").performClick()
+            waitFor { !has("paused-card") }
+            check(runBlocking { store().state.first() }.khatma?.pausedOn(today) == false) { "resume did not end the break" }
         }
 
         // The index: surahs, juz', a search.

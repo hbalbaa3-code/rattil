@@ -1,6 +1,8 @@
 package dev.rattil.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.LocalDate
@@ -36,4 +38,18 @@ class HijriTest {
         assertEquals(Hijri.Date(1447, 8, 29), Hijri.of(day("2026-02-18"), shift = 1))
         assertEquals(Hijri.Date(1447, 9, 1), Hijri.of(day("2026-02-19"), shift = 1))
     }
+
+    @Test
+    fun aSpanNamesTheYearOnceWhenBothEndsShareIt() {
+        val digits: (Int) -> String = { it.toString() }
+        // 1 to 30 Ramadan 1447, then a span across the new year 1448.
+        val (a, b) = Hijri.range(day("2026-02-18"), day("2026-03-19"), arabic = false, digits = digits)!!
+        assertEquals("1\u00A0Ramadan", a)
+        assertTrue(b.endsWith("\u00A01447\u00A0AH"))
+        val (c, d) = Hijri.range(day("2026-05-27"), day("2026-07-01"), arabic = true, digits = digits)!!
+        assertTrue("$c", c.contains("1447"))
+        assertTrue("$d", d.contains("1448") && d.endsWith("هـ"))
+        assertFalse(c.contains(' ') || d.contains(' '))
+    }
+
 }

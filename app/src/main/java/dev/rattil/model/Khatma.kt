@@ -50,7 +50,58 @@ data class Khatma(
     val paceUnit: PaceUnit = PaceUnit.Page,
     /** The day the reader last answered what to do with missed days (see [Gaps]). */
     val gapAnswered: Long? = null,
+    /** The latest break the reader asked for (see [pauseFor]); kept after it ends, for streaks. */
+    val pause: Pause? = null,
 )
+
+/**
+ * A break in the plan, days [from] to [until] inclusive: for travel, illness or any time away
+ * the reader knows is coming. Nothing is asked and no reminder comes; what is read still
+ * counts; the plan begins again the day after, its finish date moved on by the days paused.
+ */
+@Serializable
+data class Pause(val from: Long, val until: Long)
+
+/** The most days one break can last. */
+const val MAX_PAUSE_DAYS = 30
+
+/** Whether [day] falls in the reader's break. */
+fun Khatma.pausedOn(day: Long): Boolean = pause != null && day in pause.from..pause.until
+
+/**
+ * A break of [days] from [today] on: the plan begins again the day after it. A finish-by plan
+ * keeps its daily pace, its finish date moved on by the days paused (one already past its
+ * date goes on at its usual pace). Not for a Ramadan series, whose last day is fixed.
+ */
+fun Khatma.pauseFor(days: Int, today: Long): Khatma {
+    if (series != null || isComplete) return this
+    val n = days.coerceIn(1, MAX_PAUSE_DAYS)
+    val until = today + n - 1
+    val target = when {
+        mode != PlanMode.FinishBy -> targetDay
+        targetDay >= today -> targetDay + n
+        else -> until + ceilDiv(TOTAL_PAGES - pagesDone, basePace.coerceAtLeast(1))
+    }
+    return copy(
+        planStart = until + 1,
+        planStartDone = pagesDone,
+        targetDay = max(target, until + 1),
+        pause = Pause(today, until),
+    )
+}
+
+/** The break ended early, on [today]: the plan begins again today, the unused days given back. */
+fun Khatma.resume(today: Long): Khatma {
+    val p = pause ?: return this
+    if (!pausedOn(today)) return this
+    val unused = p.until - today + 1
+    return copy(
+        planStart = today,
+        planStartDone = doneAtStartOf(today),
+        targetDay = if (mode == PlanMode.FinishBy) max(targetDay - unused, today) else targetDay,
+        pause = if (today > p.from) Pause(p.from, today - 1) else null,
+    )
+}
 
 /** Khatma [number] of [total] planned together, the last of them due by [endDay] (Ramadan's last day). */
 @Serializable
@@ -181,7 +232,7 @@ fun DayPortion.daysLeft(day: Long): Int = (finishDay - day + 1).toInt().coerceAt
  * something up elsewhere in the Mushaf never moves the Khatma.
  */
 fun Khatma.markRead(page: Int, day: Long): Khatma =
-    if (page != pagesDone + 1 || page > TOTAL_PAGES || day < planStart) this else record(page, day)
+    if (page != pagesDone + 1 || page > TOTAL_PAGES || (day < planStart && !pausedOn(day))) this else record(page, day)
 
 /**
  * Today's portion read from a paper Mushaf, in one tap: the place moves to the portion's end.
@@ -226,7 +277,8 @@ fun Khatma.longestStreak(): Int {
     var lastGrace = Long.MIN_VALUE / 2
     for (d in daysDone.sorted()) {
         when {
-            previous != null && d == previous + 1 -> run++
+            // Days of a break are not missed days: the run goes on over them.
+            previous != null && (d == previous + 1 || (previous + 1 until d).all { pausedOn(it) }) -> run++
             previous != null && d == previous + 2 && (d - 1) - lastGrace >= GRACE_EVERY -> {
                 run++
                 lastGrace = d - 1
@@ -262,6 +314,11 @@ fun Khatma.streak(day: Long): Int {
     while (true) {
         if (d in daysDone) {
             n++
+            d--
+            continue
+        }
+        // A break is gone over, not counted and not forgiven.
+        if (pausedOn(d) && (n > 0 || pending)) {
             d--
             continue
         }
