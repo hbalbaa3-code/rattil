@@ -23,6 +23,7 @@ class DamagedFilesTest {
     private val junk = "{}[]\":,0123456789-.aeEnulltrfs \n\\"
 
     private fun damage(text: String, r: Random): String {
+        if (text.isEmpty()) return text
         val at = r.nextInt(text.length)
         return when (r.nextInt(6)) {
             0 -> text.substring(0, at) // cut short
@@ -30,11 +31,13 @@ class DamagedFilesTest {
             2 -> text.removeRange(at, minOf(text.length, at + 1 + r.nextInt(40))) // a part lost
             3 -> text.substring(0, at) + String(CharArray(1 + r.nextInt(12)) { junk[r.nextInt(junk.length)] }) + text.substring(at) // junk let in
             4 -> { // a number changed to another, possibly impossible, one
-                val m = Regex("-?\\d+(\\.\\d+)?").findAll(text).toList().let { it[r.nextInt(it.size)] }
+                val all = Regex("-?\\d+(\\.\\d+)?").findAll(text).toList().ifEmpty { return text }
+                val m = all[r.nextInt(all.size)]
                 text.replaceRange(m.range, listOf("-1", "0", "99999", "1e9", "-2147483649", "3.5", "NaN").random(r))
             }
             else -> { // a value swapped for one of the wrong type
-                val m = Regex(":(\"[^\"]*\"|-?\\d+(\\.\\d+)?|true|false|null)").findAll(text).toList().let { it[r.nextInt(it.size)] }
+                val all = Regex(":(\"[^\"]*\"|-?\\d+(\\.\\d+)?|true|false|null)").findAll(text).toList().ifEmpty { return text }
+                val m = all[r.nextInt(all.size)]
                 text.replaceRange(m.range, ":" + listOf("\"x\"", "7", "true", "null", "[]", "{}").random(r))
             }
         }

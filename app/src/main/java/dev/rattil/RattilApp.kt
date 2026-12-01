@@ -18,6 +18,10 @@ class RattilApp : Application() {
         // receivers left open (ci/ui-test.sh fails on any from Rattil's own code). Never in a
         // release.
         if (BuildConfig.DEBUG) {
+            // Android makes the app's own folders on first use; let that happen now, at start,
+            // and watch everything after it.
+            filesDir
+            getSharedPreferences("session", MODE_PRIVATE)
             StrictMode.setThreadPolicy(
                 StrictMode.ThreadPolicy.Builder().detectDiskWrites().detectNetwork().detectResourceMismatches().penaltyLog().build(),
             )

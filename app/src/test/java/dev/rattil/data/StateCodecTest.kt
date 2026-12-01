@@ -71,6 +71,24 @@ class StateCodecTest {
         assertEquals(state.completed, read.state.completed)
     }
 
+    /** Damage in two places (the Khatma's day marker, one sealed letter) costs only those. */
+    @Test
+    fun twoDamagedPlacesCostOnlyThemselves() {
+        val two = state.copy(
+            khatma = khatma.copy(dayMark = dev.rattil.model.DayMark(20_001, 1)),
+            completed = state.completed + CompletedKhatma(startedOn = 19_970, finishedOn = 19_999),
+        )
+        val text = StateCodec.encode(two)
+            .replace("\"doneAtStart\":1", "\"doneAtStart\":20E405")
+            .replace("\"startedOn\":19970", "\"startedOn\":{}")
+        val read = StateCodec.decode(text)!!
+        assertTrue(read.lost)
+        assertEquals(two.khatma!!.copy(dayMark = null), read.state.khatma)
+        assertEquals(state.completed, read.state.completed)
+        assertEquals("عبد الله", read.state.settings.readerName)
+        assertEquals(Look.Night, read.state.settings.look)
+    }
+
     @Test
     fun impossibleValuesAreRepairedNotFatal() {
         val text = StateCodec.encode(state.copy(khatma = Plans.dailyPortion(20_000, pace = 5), lastPage = 3))

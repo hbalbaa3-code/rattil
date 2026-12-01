@@ -98,9 +98,14 @@ class TourTest {
                 lang = tag
                 prefix = name
                 n = 0
-                fontScale(scale)
-                compose.runOnUiThread { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag)) }
-                compose.waitForIdle()
+                // CI sets a pass's language and text size before the app opens (ci/ui-test.sh), so
+                // the first screen is not torn down and built again right away.
+                val config = compose.activity.resources.configuration
+                if (kotlin.math.abs(config.fontScale - scale) > 0.01f) fontScale(scale)
+                if (config.locales[0]?.language != tag) {
+                    compose.runOnUiThread { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag)) }
+                    compose.waitForIdle()
+                }
                 tour()
             }
         } finally {

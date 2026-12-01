@@ -227,6 +227,8 @@ jobs:
             done
           done
           rm -f ui-shots/booted.txt ui-shots/oldest/booted.txt
+          # One line per finding, however many parts saw it.
+          for f in strict.txt text.txt a11y.txt; do [ -f "ui-shots/$f" ] && sort -u -o "ui-shots/$f" "ui-shots/$f"; done
           ls ui-shots | head -50
 
       - name: Test bot summary

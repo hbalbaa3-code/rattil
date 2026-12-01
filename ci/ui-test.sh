@@ -30,6 +30,10 @@ run() { # name, minutes, class, [extra instrument arguments]
   if [ "$code" -eq 124 ]; then
     echo "TIMED OUT after $2 minutes" >> "$OUT/$1.log"
     adb exec-out screencap -p > "$OUT/$1-timeout.png" 2>/dev/null || true
+    # What every thread of the app (and the bot, in the same process) was waiting on.
+    adb root > /dev/null 2>&1; sleep 3
+    local pid; pid=$(adb shell pidof "$APP" | tr -d '\r')
+    [ -n "$pid" ] && adb shell debuggerd -j "$pid" > "$OUT/$1-stacks.txt" 2>&1 || true
   fi
   return $code
 }
@@ -85,6 +89,9 @@ case "$MODE" in
     # On the Play install, which has the Mushaf inside: nothing to download.
     adb install -r apks/app-bundled.apk
     fresh
+    # The pass's language and text size before the app opens (the tour then leaves them).
+    case "$PASS" in ar*) adb shell cmd locale set-app-locales "$APP" --locales ar || true ;; esac
+    case "$PASS" in *200) adb shell settings put system font_scale 2.0 ;; esac
     run tour 60 dev.rattil.TourTest "-e passes $PASS" || true
     mkdir -p "$OUT/tour"
     pull shots/tour tour/
