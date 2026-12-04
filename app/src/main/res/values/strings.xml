@@ -512,7 +512,7 @@
     <string name="feedback_subject">رتّل %1$s: a note</string>
     <string name="feedback_email" translatable="false">h.balbaa3.dev@gmail.com</string>
     <string name="whats_new_title">What\'s new</string>
-    <string name="whats_new_body">Your portion can now be read in quarters, each sitting ending at a quarter mark: Khatma plan → Quarters.
+    <string name="whats_new_body">Your portion can now be read in quarters, each sitting ending at a quarter mark: Khatma plan → In quarters.
 And the finish date is picked on a calendar of Rattil\'s own.</string>
     <string name="plan_end_keep">Keep it</string>
     <string name="reading_fig_days">Reading days\nthis month</string>
@@ -540,8 +540,8 @@ And the finish date is picked on a calendar of Rattil\'s own.</string>
         <item quantity="other">%d\u00A0quarters</item>
     </plurals>
     <string name="split_question">In quarters or in pages?</string>
-    <string name="split_quarters">Quarters</string>
-    <string name="split_pages">Pages</string>
+    <string name="split_quarters">In quarters</string>
+    <string name="split_pages">In pages</string>
     <string name="sitting_ends_quarter">%1$s sitting ends at the quarter mark</string>
     <string name="portion_ends_quarter">Today\'s portion ends at the quarter mark</string>
     <string name="sitting_ends_surah">%1$s sitting ends where Surah %2$s begins</string>

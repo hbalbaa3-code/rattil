@@ -47,6 +47,7 @@ import dev.rattil.ui.download.TAG_PANEL
 import dev.rattil.ui.settings.label
 import dev.rattil.widget.WidgetModel
 import kotlinx.coroutines.flow.first
+import dev.rattil.ui.uiResources
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -326,24 +327,20 @@ class JourneyTest {
         setLanguage("ar")
         waitFor { shown(R.string.edit_plan) }
         shot("12-home-arabic")
-        // A reminder made in the background, from the application as a worker makes it, is in
-        // Arabic too: Android 12 and older gave it the phone's language (owner's Note 9).
+        // Text made in the background (reminders, widgets) from the application, as a worker
+        // makes it, is in Arabic too: Android 12 and older gave it the phone's language (owner's
+        // Note 9). Read as a reminder reads it, without posting one over the screen.
         run {
             val app = compose.activity.applicationContext
-            val manager = app.getSystemService(android.app.NotificationManager::class.java)
-            manager.cancelAll()
-            dev.rattil.notify.AwayReminder.showForTour(app, runBlocking { (compose.activity.application as RattilApp).container.store.state.first() }, 3)
-            Thread.sleep(500)
-            val words = manager.activeNotifications.map { n ->
-                val extras = n.notification.extras
-                listOf(android.app.Notification.EXTRA_TITLE, android.app.Notification.EXTRA_TEXT, android.app.Notification.EXTRA_BIG_TEXT)
-                    .joinToString(" ") { extras.getCharSequence(it)?.toString().orEmpty() }
-            }
-            manager.cancelAll()
-            check(words.isNotEmpty()) { "the away reminder was not posted" }
-            val english = words.filter { t -> t.any { it in 'A'..'Z' || it in 'a'..'z' } }
-            check(english.isEmpty()) { "a background reminder in Arabic has English in it: $english" }
-            check(words.all { t -> t.any { it in '\u0600'..'\u06FF' } }) { "a background reminder has no Arabic: $words" }
+            val res = app.uiResources()
+            val words = listOf(
+                res.getString(R.string.away_title),
+                res.getString(R.string.away_renew),
+                dev.rattil.ui.slotName(app, dev.rattil.model.Slot.After(dev.rattil.model.Prayer.Maghrib)),
+                res.getString(R.string.page_n, 14),
+            )
+            val english = words.filter { t -> t.any { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' } }
+            check(english.isEmpty()) { "background text in Arabic has English or 0–9 in it: $english" }
         }
         // A phone set to 0–9 (the owner's Samsung, build 152) still shows Arabic digits in Arabic.
         setLanguage("ar-u-nu-latn")

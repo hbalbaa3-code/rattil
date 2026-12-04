@@ -208,7 +208,7 @@ private fun DayCell(
     val past = epoch < day
     if (epoch in day..chosen) {
         // The reading days as one band, round at its ends and at the week's edges.
-        val start = epoch == day || column == 0
+        val start = epoch == day || column == 0 || date.dayOfMonth == 1
         val end = epoch == chosen || column == 6 || date.dayOfMonth == month.lengthOfMonth()
         val r = 21.dp
         Box(

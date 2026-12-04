@@ -680,7 +680,7 @@
     </plurals>
     <string name="split_question">أرباعًا أم صفحات؟</string>
     <string name="split_quarters">أرباعًا</string>
-    <string name="split_pages">صفحات</string>
+    <string name="split_pages">صفحاتٍ</string>
     <string name="sitting_ends_quarter">تنتهي جلسة %1$s عند علامة الربع</string>
     <string name="portion_ends_quarter">ينتهي وِرد اليوم عند علامة الربع</string>
     <string name="sitting_ends_surah">تنتهي جلسة %1$s عند سورة %2$s</string>
