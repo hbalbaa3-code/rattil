@@ -34,6 +34,7 @@ private val credits = listOf(
     Credit(R.string.credit_fonts_title, R.string.credit_fonts_body),
     Credit(R.string.credit_layout_title, R.string.credit_layout_body, "licences/ISC.txt"),
     Credit(R.string.credit_search_title, R.string.credit_search_body, "licences/Tanzil.txt"),
+    Credit(R.string.credit_quarters_title, R.string.credit_quarters_body, "licences/MIT-quran-meta.txt"),
     Credit(R.string.credit_amiri_title, R.string.credit_amiri_body, "licences/OFL-1.1.txt"),
     Credit(R.string.credit_icon_title, R.string.credit_icon_body),
     Credit(R.string.credit_libraries_title, R.string.credit_libraries_body, "licences/Apache-2.0.txt"),

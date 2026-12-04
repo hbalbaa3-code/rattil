@@ -541,6 +541,8 @@
         <item quantity="many">%d\u00A0آية</item>
         <item quantity="other">%d\u00A0آية</item>
     </plurals>
+    <string name="credit_quarters_title">الأرباع</string>
+    <string name="credit_quarters_body">مواضع بدايات الأرباع من مكتبة ⁨quran-meta⁩ لمشروع ⁨Quran-Center⁩، برخصة ⁨MIT⁩، وقد طوبقت على علامات الربع في المصحف نفسه.</string>
     <string name="credit_search_title">البحث</string>
     <string name="credit_search_body">يطابق البحثُ ما تكتبه على نصّ القرآن من مشروع ⁨Tanzil⁩ (الإملائي المجرّد، ⁨tanzil.net⁩)، دون أي تغيير فيه، برخصة ⁨CC BY 3.0⁩. وتُعرض الآيات التي يجدها من المصحف نفسه.</string>
     <string name="one_page_now">أو صفحة واحدة الآن</string>

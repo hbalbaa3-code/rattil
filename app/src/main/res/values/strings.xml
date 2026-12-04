@@ -435,6 +435,8 @@
         <item quantity="one">%d\u00A0ayah</item>
         <item quantity="other">%d\u00A0ayat</item>
     </plurals>
+    <string name="credit_quarters_title">Quarters</string>
+    <string name="credit_quarters_body">Where each quarter of a hizb begins, from quran-meta by Quran-Center, under the MIT licence, matched to the Mushaf\'s own quarter signs.</string>
     <string name="credit_search_title">Search</string>
     <string name="credit_search_body">Ayah search matches what you type against the Quran text of the Tanzil Project (Simple Clean, tanzil.net), used unchanged under its licence (CC BY 3.0). The ayat found are shown from the Mushaf itself.</string>
     <string name="one_page_now">Or one page now</string>
