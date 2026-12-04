@@ -27,8 +27,13 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        // For reminders and widgets, made where AppCompat's choice does not reach (Android 12-).
-        UiLanguage.keep(this, AppCompatDelegate.getApplicationLocales().toLanguageTags())
+        // For reminders and widgets, made where AppCompat's choice does not reach (Android 12 and
+        // older; 13 and later give the whole app its language). Only there: asked for on Android
+        // 15 while the activity was being recreated for a new language, the screen never drew a
+        // frame again (the bot hung there in builds 154 to 156).
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            UiLanguage.keep(this, AppCompatDelegate.getApplicationLocales().toLanguageTags())
+        }
         setContent { UiDigits { RattilRoot(viewModel) } }
         calmStart()
         if (savedInstanceState == null) openFrom(intent)
