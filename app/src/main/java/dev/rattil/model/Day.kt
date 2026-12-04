@@ -21,7 +21,14 @@ sealed interface Slot {
 }
 
 /** One of the day's sittings: a share of today's portion, after a prayer or at a set time. */
-data class Sitting(val slot: Slot, val firstPage: Int, val lastPage: Int, val read: Int) {
+data class Sitting(
+    val slot: Slot,
+    val firstPage: Int,
+    val lastPage: Int,
+    val read: Int,
+    /** Read in quarters: how many it holds, ending where the last of them ends (0: in pages). */
+    val quarters: Int = 0,
+) {
     constructor(prayer: Prayer, firstPage: Int, lastPage: Int, read: Int) : this(Slot.After(prayer), firstPage, lastPage, read)
 
     /** The prayer it follows; null for a sitting at a set time. */
@@ -82,7 +89,9 @@ fun splitIntoSittings(pages: Int, count: Int = 5): IntArray {
 /**
  * Today's portion as sittings, one after each of [prayers] (the five by default), each with
  * how much of it is read. Null when the portion is too small to share out (fewer pages than
- * sittings), or while the plan has not begun.
+ * sittings), or while the plan has not begun. Read in quarters, each sitting takes whole
+ * quarters, the earlier ones the extra; with fewer quarters than sittings the last sittings
+ * are free that day and left out.
  */
 fun DayPortion.sittings(prayers: List<Prayer> = Prayer.entries): List<Sitting>? =
     shared(prayers.map { Slot.After(it) })
@@ -92,7 +101,9 @@ fun DayPortion.sittingsAt(minutes: List<Int>): List<Sitting>? =
     shared(minutes.distinct().sorted().map { Slot.At(it) })
 
 private fun DayPortion.shared(slots: List<Slot>): List<Sitting>? {
-    if (waiting || slots.isEmpty() || goal < slots.size) return null
+    if (waiting || slots.isEmpty()) return null
+    if (quarters > 0) return sharedInQuarters(slots)
+    if (goal < slots.size) return null
     val shares = splitIntoSittings(goal, slots.size)
     var first = firstPage
     var readLeft = read
@@ -101,6 +112,26 @@ private fun DayPortion.shared(slots: List<Slot>): List<Sitting>? {
         val sitting = Sitting(slot, first, first + pages - 1, readLeft.coerceIn(0, pages))
         readLeft -= pages
         first += pages
+        sitting
+    }
+}
+
+/** Quarters for each of [count] sittings: as even as can be, the earlier ones the extra; 0 is a free one. */
+fun splitQuarters(quarters: Int, count: Int): IntArray =
+    if (quarters >= count) splitIntoSittings(quarters, count) else IntArray(count) { if (it < quarters) 1 else 0 }
+
+private fun DayPortion.sharedInQuarters(slots: List<Slot>): List<Sitting> {
+    val counts = splitQuarters(quarters, slots.size)
+    var q = firstQuarter - 1
+    var first = firstPage
+    var readLeft = read
+    return slots.indices.filter { counts[it] > 0 }.map { i ->
+        q += counts[i]
+        val last = maxOf(first, minOf(Quarters.endPage(q), lastPage))
+        val pages = last - first + 1
+        val sitting = Sitting(slots[i], first, last, readLeft.coerceIn(0, pages), counts[i])
+        readLeft -= pages
+        first = last + 1
         sitting
     }
 }

@@ -38,15 +38,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -75,6 +71,10 @@ import dev.rattil.model.TOTAL_PAGES
 import dev.rattil.model.basePace
 import dev.rattil.model.doneAtStartOf
 import dev.rattil.model.nextPage
+import dev.rattil.model.inQuarters
+import dev.rattil.ui.SplitChoice
+import dev.rattil.model.baseQuarters
+import dev.rattil.model.quartersPossible
 import dev.rattil.model.isComplete
 import dev.rattil.model.pausedOn
 import dev.rattil.ui.OptionChip
@@ -90,7 +90,6 @@ private val DAY_PRESETS = listOf(7, 15, 30, 60, 90)
 private val PACE_PRESETS = listOf(1, 2, 5, 10, 20)
 private const val PAGES_PER_JUZ = 20
 private const val MAX_DAYS = 730
-private const val MILLIS_PER_DAY = 86_400_000L
 
 /**
  * Starts a Khatma, or re-plans the current one. [onSave] gets the mode, the finish day
@@ -101,8 +100,8 @@ fun PlanScreen(
     khatma: Khatma?,
     index: QuranIndex,
     day: Long,
-    onSave: (mode: PlanMode, targetDay: Long, pace: Int, startPage: Int, unit: PaceUnit) -> Unit,
-    onRamadan: (total: Int, startPage: Int) -> Unit,
+    onSave: (mode: PlanMode, targetDay: Long, pace: Int, startPage: Int, unit: PaceUnit, quarters: Boolean) -> Unit,
+    onRamadan: (total: Int, startPage: Int, quarters: Boolean) -> Unit,
     onMove: (nextPage: Int) -> Unit,
     onEnd: () -> Unit,
     onBack: () -> Unit,
@@ -130,8 +129,17 @@ fun PlanScreen(
     var startPage by rememberSaveable { mutableIntStateOf(khatma?.nextPage ?: 1) }
     var pickDate by remember { mutableStateOf(false) }
     var confirmEnd by remember { mutableStateOf(false) }
+    // In quarters or pages: a new plan reads in quarters; one from before keeps pages until changed.
+    var quarters by rememberSaveable { mutableStateOf(khatma?.quarters ?: true) }
 
     val done = if (khatma != null && startPage == khatma.nextPage) khatma.doneAtStartOf(day) else startPage - 1
+    // The plan as it would be saved, to know whether it comes to half a juz' a day or more.
+    val preview = when {
+        ramadan && month != null -> Ramadan.first(month, total, day, done + 1)
+        mode == PlanMode.FinishBy -> Plans.finishBy(day, target, done + 1)
+        else -> Plans.dailyPortion(day, pace, done + 1)
+    }
+    val quartersPossible = preview.quartersPossible
 
     Column(Modifier.fillMaxSize()) {
         TopBar(stringResource(R.string.plan_title), onBack)
@@ -248,16 +256,29 @@ fun PlanScreen(
                         pluralStringResource(R.plurals.days, days, days)
                 }
                 if (summary != null) Text(summary, style = MaterialTheme.typography.titleMedium, color = p.ink)
+                if (quartersPossible) {
+                    Spacer(Modifier.height(16.dp))
+                    SplitChoice(quarters, { quarters = it })
+                    if (quarters && !ramadan) {
+                        val n = preview.baseQuarters
+                        Text(
+                            pluralStringResource(R.plurals.quarters_a_day, n, n),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = p.muted,
+                            modifier = Modifier.padding(top = 8.dp).testTag("plan-quarters"),
+                        )
+                    }
+                }
             }
 
             PrimaryButton(
                 stringResource(if (khatma == null) R.string.plan_start else R.string.plan_save),
                 onClick = {
                     if (ramadan) {
-                        onRamadan(total, startPage)
+                        onRamadan(total, startPage, quarters)
                     } else {
                         if (khatma != null && startPage != khatma.nextPage) onMove(startPage)
-                        onSave(mode, target, pace, startPage, unit)
+                        onSave(mode, target, pace, startPage, unit, quarters)
                     }
                 },
             )
@@ -307,6 +328,7 @@ fun PlanScreen(
             initial = target,
             onPick = { target = it },
             onDismiss = { pickDate = false },
+            share = { t -> Plans.finishBy(day, t, done + 1).copy(quarters = quarters).dailyShare() },
         )
     }
     if (confirmEnd) {
@@ -493,32 +515,8 @@ private fun StepButton(symbol: String, enabled: Boolean, onClick: () -> Unit) {
     }
 }
 
-@Composable
-internal fun FinishDateDialog(day: Long, initial: Long, onPick: (Long) -> Unit, onDismiss: () -> Unit) {
-    val selectable = remember(day) {
-        object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis / MILLIS_PER_DAY >= day
-        }
-    }
-    val state = rememberDatePickerState(
-        initialSelectedDateMillis = initial * MILLIS_PER_DAY,
-        selectableDates = selectable,
-    )
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = {
-                state.selectedDateMillis?.let { onPick(it / MILLIS_PER_DAY) }
-                onDismiss()
-            }) { Text(stringResource(R.string.ok)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-        },
-    ) {
-        DatePicker(state = state)
-    }
-}
+/** What a plan asks each day: quarters when read in them, else pages (for the calendar). */
+internal fun Khatma.dailyShare(): Pair<Int, Boolean> = if (inQuarters) baseQuarters to true else basePace to false
 
 private fun PaceUnit.label() = when (this) {
     PaceUnit.Page -> R.string.unit_pages

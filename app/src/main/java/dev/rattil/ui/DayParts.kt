@@ -54,6 +54,27 @@ fun ReadingModeChips(mode: ReadingMode, onMode: (ReadingMode) -> Unit, centered:
     }
 }
 
+/** «أرباعًا أم صفحات؟»: offered when the plan comes to half a juz' a day or more. */
+@Composable
+fun SplitChoice(quarters: Boolean, onQuarters: (Boolean) -> Unit, centered: Boolean = false) {
+    val p = LocalPalette.current
+    Text(
+        stringResource(R.string.split_question),
+        style = MaterialTheme.typography.titleMedium.copy(fontFamily = Naskh),
+        color = p.ink,
+        textAlign = if (centered) TextAlign.Center else TextAlign.Start,
+        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+    )
+    FlowRow(
+        horizontalArrangement = if (centered) Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally) else Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        OptionChip(stringResource(R.string.split_quarters), quarters, { onQuarters(true) }, modifier = Modifier.testTag("split-quarters"))
+        OptionChip(stringResource(R.string.split_pages), !quarters, { onQuarters(false) }, modifier = Modifier.testTag("split-pages"))
+    }
+}
+
 /** The five prayers to read after, one to five, each name whole. */
 @Composable
 fun PrayerChips(chosen: List<Prayer>, onToggle: (Prayer) -> Unit, centered: Boolean = false) {
@@ -79,6 +100,8 @@ fun DaySplit(
     sittings: List<Sitting>?,
     times: List<Int>? = null,
     onTimes: ((List<Int>) -> Unit)? = null,
+    /** After prayers: the prayers chosen, so a free one still has its row. */
+    slots: List<dev.rattil.model.Slot>? = null,
 ) {
     val p = LocalPalette.current
     val context = LocalContext.current
@@ -109,9 +132,12 @@ fun DaySplit(
                             .testTag("time-$i"),
                     )
                     Spacer(Modifier.weight(1f))
-                    sittings?.getOrNull(i)?.let { s ->
-                        Text(pluralStringResource(R.plurals.pages_in_portion, s.pages, s.pages), style = MaterialTheme.typography.bodyMedium, color = p.muted)
-                    }
+                    val s = sittings?.getOrNull(i)
+                    Text(
+                        if (s != null) shareSize(s.pages, s.quarters) else if (sittings != null) "—" else "",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = p.muted,
+                    )
                     if (times.size > 1) {
                         IconButton(onClick = { onTimes(times - minute) }) {
                             Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.times_remove, format(minute)), tint = p.muted, modifier = Modifier.size(18.dp))
@@ -127,24 +153,27 @@ fun DaySplit(
             }
             if (sittings == null && portion != null && !portion.waiting) {
                 Text(
-                    pluralStringResource(R.plurals.pages_in_portion, portion.goal, portion.goal),
+                    shareSize(portion.goal, portion.quarters),
                     style = MaterialTheme.typography.bodySmall,
                     color = p.muted,
                     modifier = Modifier.padding(top = 4.dp),
                 )
             }
         } else if (sittings != null) {
-            sittings.forEachIndexed { i, s ->
+            // Every chosen slot: one left free that day (fewer quarters than sittings) shows «—».
+            val rows = slots ?: sittings.map { it.slot }
+            rows.forEachIndexed { i, slot ->
+                val s = sittings.firstOrNull { it.slot == slot }
                 if (i > 0) HorizontalDivider(color = p.line)
                 Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(slotName(s.slot), style = MaterialTheme.typography.titleMedium.copy(fontFamily = Naskh), color = p.ink)
+                    Text(slotName(slot), style = MaterialTheme.typography.titleMedium.copy(fontFamily = Naskh), color = if (s != null) p.ink else p.muted)
                     Spacer(Modifier.weight(1f))
-                    Text(pluralStringResource(R.plurals.pages_in_portion, s.pages, s.pages), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                    Text(if (s != null) shareSize(s.pages, s.quarters) else "—", style = MaterialTheme.typography.bodyMedium, color = p.muted)
                 }
             }
         } else if (portion != null && !portion.waiting) {
             Text(
-                pluralStringResource(R.plurals.pages_in_portion, portion.goal, portion.goal),
+                shareSize(portion.goal, portion.quarters),
                 style = MaterialTheme.typography.titleMedium,
                 color = p.ink,
                 textAlign = TextAlign.Center,

@@ -20,6 +20,8 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.core.content.res.ResourcesCompat
 import dev.rattil.R
 import dev.rattil.data.LoadedPage
@@ -40,20 +42,29 @@ private const val LINES_PER_PAGE = 15
 /** How tall a page drawn [width] wide is, every line at the full width (one large page). */
 internal fun mushafPageHeight(width: Float): Float = LINES_PER_PAGE * LINE_EMS * width * UNITS_PER_EM / LINE_UNITS
 
-/** One Mushaf page, drawn line by line in its own QPC V2 font, coloured by the look. */
+/**
+ * One Mushaf page, drawn line by line in its own QPC V2 font, coloured by the look. [margin] is
+ * the page's margin, inside the canvas: the canvas is its own layer, which cuts whatever is drawn
+ * past its edge, and a letter's stroke may reach past the line's end, as the quarter stars sit
+ * past it (owner, build 153: first letters cut on pages 12, 14, 15).
+ */
 @Composable
 fun MushafCanvas(
     loaded: LoadedPage,
     palette: Palette,
     surahTitle: (Int) -> String,
     modifier: Modifier = Modifier,
+    margin: Dp = 0.dp,
+    marginY: Dp = 0.dp,
     mark: Mark? = null,
     onFirstLine: ((bounds: Rect, textSize: Float) -> Unit)? = null,
 ) {
     val density = LocalDensity.current.density
     val context = LocalContext.current
     val naskh = remember { ResourcesCompat.getFont(context, R.font.amiri_bold) ?: Typeface.SERIF }
-    val painter = remember(loaded, palette, density) { PagePainter(loaded, palette, naskh, surahTitle, density) }
+    val inset = margin.value * density
+    val insetY = marginY.value * density
+    val painter = remember(loaded, palette, density, inset, insetY) { PagePainter(loaded, palette, naskh, surahTitle, density, inset, insetY) }
     val report = onFirstLine?.let { callback ->
         Modifier.onGloballyPositioned { coordinates ->
             val size = coordinates.size
@@ -77,6 +88,10 @@ internal class PagePainter(
     naskh: Typeface,
     private val surahTitle: (Int) -> String,
     private val density: Float,
+    /** The margin on either side, inside the canvas, where strokes and the quarter stars may go. */
+    private val inset: Float = 0f,
+    /** The same above and below: the marks over the top line reach above its slot. */
+    private val insetY: Float = 0f,
 ) {
     private val ink = palette.ink.toArgb()
     private val accent = palette.accent.toArgb()
@@ -106,20 +121,20 @@ internal class PagePainter(
 
     /** The box of the page's first line of verses and its text size, for the opening. */
     fun firstLine(width: Float, height: Float): Pair<Rect, Float>? {
-        val slot = height / LINES_PER_PAGE
-        val size = min(width * UNITS_PER_EM / LINE_UNITS, slot / LINE_EMS)
+        val slot = (height - 2 * insetY) / LINES_PER_PAGE
+        val size = min((width - 2 * inset) * UNITS_PER_EM / LINE_UNITS, slot / LINE_EMS)
         val lineWidth = size * LINE_UNITS / UNITS_PER_EM
         val lines = loaded.page.lines
         val i = lines.indexOfFirst { it is MushafLine.Text }
         if (i < 0) return null
-        val top = ((LINES_PER_PAGE - lines.size) / 2f + i) * slot
+        val top = insetY + ((LINES_PER_PAGE - lines.size) / 2f + i) * slot
         val left = (width - lineWidth) / 2f
         return Rect(left, top, left + lineWidth, top + slot) to size
     }
 
     fun draw(canvas: NativeCanvas, width: Float, height: Float, mark: List<AyahSpan>? = null, lit: Float = 0f) {
-        val slot = height / LINES_PER_PAGE
-        val size = min(width * UNITS_PER_EM / LINE_UNITS, slot / LINE_EMS)
+        val slot = (height - 2 * insetY) / LINES_PER_PAGE
+        val size = min((width - 2 * inset) * UNITS_PER_EM / LINE_UNITS, slot / LINE_EMS)
         val lineWidth = size * LINE_UNITS / UNITS_PER_EM
         val left = (width - lineWidth) / 2f
         val right = left + lineWidth
@@ -133,7 +148,7 @@ internal class PagePainter(
         val firstSlot = (LINES_PER_PAGE - lines.size) / 2f
         val opening = loaded.page.number <= 2
         lines.forEachIndexed { i, line ->
-            val top = (firstSlot + i) * slot
+            val top = insetY + (firstSlot + i) * slot
             val centerY = top + slot / 2f
             when (line) {
                 is MushafLine.SurahHeader -> drawHeader(canvas, line.surah, left, right, top, slot)
@@ -148,7 +163,7 @@ internal class PagePainter(
         for (n in QuarterMarks.on(loaded.page.number)) {
             val i = n - 1
             if (i !in lines.indices) continue
-            star(canvas, right + 9f * density, (firstSlot + i + 0.5f) * slot, 5.6f * density)
+            star(canvas, right + 9f * density, insetY + (firstSlot + i + 0.5f) * slot, 5.6f * density)
         }
     }
 

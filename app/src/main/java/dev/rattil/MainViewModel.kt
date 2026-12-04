@@ -40,6 +40,7 @@ import dev.rattil.model.resume
 import dev.rattil.model.pauseFor
 import dev.rattil.model.moveTo
 import dev.rattil.model.nextPage
+import dev.rattil.model.resumeAyah
 import dev.rattil.model.replan
 import dev.rattil.notify.SittingReminders
 import dev.rattil.widget.Widgets
@@ -112,9 +113,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun openReader(page: Int, onePage: Boolean = false) {
         arrival = null // a widget or a reminder went straight to the page: no greeting behind it
-        update { it.copy(lastPage = page) }
+        // Read in quarters, going on where a quarter begins partway down the page last read
+        // opens that page, the quarter's first ayah lit (Khatma.resumeAyah).
+        val khatma = state.value?.khatma?.takeIf { page == it.nextPage }
+        val resume = khatma?.resumeAyah()
+        val at = if (khatma != null && resume != null) khatma.pagesDone else page
+        update { it.copy(lastPage = at) }
         startReading()
-        open(Screen.Reader(page, onePage = onePage))
+        open(Screen.Reader(at, resume?.let { AyahRef(it.first, it.second) }, onePage = onePage))
     }
 
     // ---- A reading session: how long a page takes, when the reader reads, and one line on
@@ -384,23 +390,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         update { s -> if (s.khatma?.startedOn == before.startedOn) s.copy(khatma = before) else s }
     }
 
-    fun savePlan(mode: PlanMode, targetDay: Long, pace: Int, startPage: Int, unit: PaceUnit = PaceUnit.Page) = update { s ->
+    fun savePlan(mode: PlanMode, targetDay: Long, pace: Int, startPage: Int, unit: PaceUnit = PaceUnit.Page, quarters: Boolean = true) = update { s ->
         val day = today()
         val khatma = s.khatma?.replan(mode, targetDay, pace, day)?.copy(series = null) ?: when (mode) {
             PlanMode.FinishBy -> Plans.finishBy(day, targetDay, startPage)
             PlanMode.DailyPortion -> Plans.dailyPortion(day, pace, startPage)
         }
-        s.copy(khatma = khatma.copy(paceUnit = unit))
+        s.copy(khatma = khatma.copy(paceUnit = unit, quarters = quarters))
     }
 
     /**
      * [total] Khatmas in Ramadan (model/Ramadan.kt). A new plan, or the first of its Khatmas,
      * begins from [startPage]; a later one of a running series only changes how many remain.
      */
-    fun saveRamadan(total: Int, startPage: Int) = update { s ->
+    fun saveRamadan(total: Int, startPage: Int, quarters: Boolean = true) = update { s ->
         val day = today()
         val month = Ramadan.of(day, s.settings.hijriShift) ?: return@update s
-        s.copy(khatma = Ramadan.edit(s.khatma, month, total, day, startPage))
+        s.copy(khatma = Ramadan.edit(s.khatma, month, total, day, startPage).copy(quarters = quarters))
     }
 
     fun moveKhatma(nextPage: Int) = update { s -> s.copy(khatma = s.khatma?.moveTo(nextPage, today())) }
@@ -485,9 +491,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val c = choice ?: IntroChoice("", 1, IntroPlan.Month, s.settings.sittingsAfter)
                 val month = Ramadan.of(day, s.settings.hijriShift)
                 s.copy(
-                    khatma = s.khatma ?: c.plan.khatma(day, c.startPage, month),
+                    khatma = s.khatma ?: c.plan.khatma(day, c.startPage, month).copy(quarters = c.quarters),
                     settings = s.settings.withMode(c.mode).copy(
                         introSeen = true,
+                        reminders = c.reminders || s.settings.reminders,
                         readerName = c.name.trim().take(40).ifEmpty { s.settings.readerName },
                         sittingPrayers = c.prayers.distinct().sorted().ifEmpty { s.settings.sittingPrayers },
                         sittingTimes = if (c.mode == ReadingMode.Times) c.times.distinct().sorted().take(Settings.MAX_TIMES) else s.settings.sittingTimes,
@@ -641,4 +648,4 @@ private const val LAST_BACKUP = "lastBackup"
 private const val WHATS_NEW = "whatsNew"
 
 /** Change with each release whose news should be told (and the whats_new strings with it). */
-private const val WHATS_NEW_ID = "r6"
+private const val WHATS_NEW_ID = "r7"

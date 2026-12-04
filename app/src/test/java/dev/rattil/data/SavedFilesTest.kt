@@ -97,6 +97,9 @@ class SavedFilesTest {
     /** Build 141 (1 Dec 2026): a break in the plan (Khatma.pause). */
     private val b141 = b133.copy(khatma = b133.khatma!!.copy(pause = Pause(20395, 20399)))
 
+    /** Build 154 (4 Dec 2026): the day read in quarters (Khatma.quarters). */
+    private val b154 = b141.copy(khatma = b141.khatma!!.copy(quarters = true))
+
     /** Build 100 (29 Nov 2026): before the large page and the weekly copy. */
     private val b100 = b133.copy(settings = b133.settings.copy(sideways = Sideways.TwoPages, autoBackupFolder = null))
 
@@ -109,6 +112,8 @@ class SavedFilesTest {
         assertFalse("$name read only in part", read!!.lost)
         assertEquals(name, expected, read.state)
     }
+
+    @Test fun build154() = readsWhole("state-b154.json", b154)
 
     @Test fun build141() = readsWhole("state-b141.json", b141)
 
@@ -134,6 +139,9 @@ class SavedFilesTest {
     }
 
     @Test
+    fun backupFromBuild154() = assertEquals(b154, KhatmaFile.read(text("backup-b154.json")))
+
+    @Test
     fun backupFromBuild141() = assertEquals(b141, KhatmaFile.read(text("backup-b141.json")))
 
     @Test
@@ -145,8 +153,8 @@ class SavedFilesTest {
     /** Written and read again by this build, nothing changes. */
     @Test
     fun thisBuildReadsWhatItWrites() {
-        assertEquals(b141, StateCodec.decode(StateCodec.encode(b141))!!.state)
-        assertEquals(b141, KhatmaFile.read(KhatmaFile.write(b141)))
+        assertEquals(b154, StateCodec.decode(StateCodec.encode(b154))!!.state)
+        assertEquals(b154, KhatmaFile.read(KhatmaFile.write(b154)))
     }
 
     /**
@@ -155,8 +163,8 @@ class SavedFilesTest {
      */
     @Test
     fun theNewestSavedFileHasEveryFieldThisBuildWrites() {
-        val written = paths(Json.parseToJsonElement(StateCodec.encode(b141)))
-        val newest = paths(Json.parseToJsonElement(text("state-b141.json")))
+        val written = paths(Json.parseToJsonElement(StateCodec.encode(b154)))
+        val newest = paths(Json.parseToJsonElement(text("state-b154.json")))
         assertEquals(
             "The saved format changed: add saved/state-b<build>.json of the new format (keep the old ones) and its test",
             newest.sorted(),

@@ -242,8 +242,6 @@
     <string name="credit_layout_body">Line by line as printed, from Quran.com\'s layout data, through the mushaf-layout dataset by zonetecde, whose code is under the ISC licence.</string>
     <string name="credit_amiri_title">Amiri</string>
     <string name="credit_amiri_body">The typeface of the headings and numbers, by the Amiri Project Authors, under the SIL Open Font License 1.1.</string>
-    <string name="credit_sound_title">The page sound</string>
-    <string name="credit_sound_body">“10 Book Page Flips” by StarNinjas on OpenGameArt, released into the public domain (CC0).</string>
     <string name="credit_icon_title">The app icon</string>
     <string name="credit_icon_body">The wax seals were made with FLUX.3 [klein] by Black Forest Labs (FLUX Kommunity License). The word engraved in them is the app’s name, drawn from the Mushaf’s own font for page 574.</string>
     <string name="credit_libraries_title">Software</string>
@@ -512,8 +510,8 @@
     <string name="feedback_subject">رتّل %1$s: a note</string>
     <string name="feedback_email" translatable="false">h.balbaa3.dev@gmail.com</string>
     <string name="whats_new_title">What\'s new</string>
-    <string name="whats_new_body">The plan can now take a break of a few days: Khatma plan → Take a break.
-After some days away, a gentle word, and one page to renew the bond.</string>
+    <string name="whats_new_body">Your portion can now be read in quarters, each sitting ending at a quarter mark: Khatma plan → Quarters.
+And the finish date is picked on a calendar of Rattil\'s own.</string>
     <string name="plan_end_keep">Keep it</string>
     <string name="reading_fig_days">Reading days\nthis month</string>
     <string name="reading_fig_pages">Pages on\na reading day</string>
@@ -534,4 +532,35 @@ After some days away, a gentle word, and one page to renew the bond.</string>
     <string name="away_title">Your Khatma is waiting</string>
     <string name="away_renew">Renew the bond with one page</string>
     <string name="away_channel">When you have been away</string>
+    <!-- Reading in quarters of a hizb (owner, 4 Dec 2026). -->
+    <plurals name="quarters_count">
+        <item quantity="one">%d\u00A0quarter</item>
+        <item quantity="other">%d\u00A0quarters</item>
+    </plurals>
+    <string name="split_question">In quarters or in pages?</string>
+    <string name="split_quarters">Quarters</string>
+    <string name="split_pages">Pages</string>
+    <string name="sitting_ends_quarter">%1$s sitting ends at the quarter mark</string>
+    <string name="portion_ends_quarter">Today\'s portion ends at the quarter mark</string>
+    <string name="sitting_ends_surah">%1$s sitting ends where Surah %2$s begins</string>
+    <string name="portion_ends_surah">Today\'s portion ends where Surah %1$s begins</string>
+    <!-- The reminders, asked for in the setup (owner, 3 Dec 2026). -->
+    <string name="intro_remind_title">Shall we remind you?</string>
+    <string name="intro_remind_body">A gentle nudge for your daily portion, and a hand to bring you back if you drift.</string>
+    <string name="intro_remind_yes">Yes, remind me</string>
+    <string name="intro_remind_no">Not now</string>
+    <!-- Rattil's own calendar for the finish date. -->
+    <string name="calendar_previous">Previous month</string>
+    <string name="calendar_next">Next month</string>
+    <string name="calendar_finishes">Finishes</string>
+    <!-- Monday first; shown from the week's first day. -->
+    <string-array name="weekdays_short">
+        <item>Mon</item>
+        <item>Tue</item>
+        <item>Wed</item>
+        <item>Thu</item>
+        <item>Fri</item>
+        <item>Sat</item>
+        <item>Sun</item>
+    </string-array>
 </resources>

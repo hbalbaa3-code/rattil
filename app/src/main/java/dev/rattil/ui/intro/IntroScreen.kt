@@ -14,6 +14,13 @@ import dev.rattil.model.ReadingMode
 import androidx.core.os.LocaleListCompat
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import android.os.Build
+import android.content.pm.PackageManager
+import android.Manifest
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -92,6 +99,9 @@ import dev.rattil.data.MushafData
 import dev.rattil.data.QuranIndex
 import dev.rattil.model.AppIcon
 import dev.rattil.model.IntroChoice
+import dev.rattil.ui.SplitChoice
+import dev.rattil.model.quartersPossible
+import dev.rattil.model.Slot
 import dev.rattil.model.IntroPlan
 import dev.rattil.model.Prayer
 import dev.rattil.model.Ramadan
@@ -110,6 +120,7 @@ import dev.rattil.ui.khatma.LetterPreview
 import dev.rattil.ui.nameRes
 import dev.rattil.ui.paperGrain
 import dev.rattil.ui.plan.FinishDateDialog
+import dev.rattil.ui.plan.dailyShare
 import dev.rattil.ui.plan.Stepper
 import dev.rattil.ui.plan.WherePanel
 import dev.rattil.ui.rememberDayFormat
@@ -120,7 +131,7 @@ import dev.rattil.ui.theme.Naskh
 import kotlinx.coroutines.delay
 
 /** The frames, in order. */
-private enum class Frame { Language, Dawn, Name, Where, Finish, Day, Letter }
+private enum class Frame { Language, Dawn, Name, Where, Finish, Day, Remind, Letter }
 
 /** The answers to "When would you like to finish?". */
 private enum class Finish { Month, Date, Pages, Ramadan }
@@ -154,6 +165,10 @@ fun IntroScreen(
     // The prayers read after, as a bit per prayer: all five to begin with.
     var prayerBits by rememberSaveable { mutableIntStateOf((1 shl Prayer.entries.size) - 1) }
     var mode by rememberSaveable { mutableStateOf(ReadingMode.Prayers) }
+    // Half a juz' a day or more: read in quarters unless the reader picks pages.
+    var quarters by rememberSaveable { mutableStateOf(true) }
+    // «أنذكّرك؟»: the reminders, the daily ones and those after days away, asked for once.
+    var reminders by rememberSaveable { mutableStateOf(false) }
     // The set times, kept as text so they survive the language switch (the activity restarts).
     var timesText by rememberSaveable { mutableStateOf(Settings.DEFAULT_TIMES.joinToString(",")) }
     val times = timesText.split(',').mapNotNull { it.toIntOrNull() }.ifEmpty { Settings.DEFAULT_TIMES }
@@ -185,13 +200,29 @@ fun IntroScreen(
         Finish.Ramadan -> IntroPlan.Ramadan
     }
     val prayers = Prayer.entries.filter { prayerBits and (1 shl it.ordinal) != 0 }
-    val planned = remember(plan, startPage, day, month) { plan.khatma(day, startPage, month) }
+    val planned = remember(plan, startPage, day, month, quarters) { plan.khatma(day, startPage, month).copy(quarters = quarters) }
     val shown = name.trim()
-    val choice = IntroChoice(shown, startPage, plan, prayers, mode, times)
+    val choice = IntroChoice(shown, startPage, plan, prayers, mode, times, quarters, reminders)
 
     val frames = Frame.entries
     val last = frame == frames.last()
     fun next() { frame = frames[(frame.ordinal + 1).coerceAtMost(frames.size - 1)] }
+    // «نعم، ذكّرني»: Android 13 and later ask for notifications first; older phones need not.
+    val context = LocalContext.current
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        reminders = granted
+        next()
+    }
+    fun remindYes() {
+        val asking = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        if (asking) {
+            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            reminders = true
+            next()
+        }
+    }
     BackHandler(enabled = frame != frames.first()) { frame = frames[frame.ordinal - 1] }
 
     val grain = if (p.grain) rememberGrain() else null
@@ -253,7 +284,7 @@ fun IntroScreen(
                     .padding(horizontal = 24.dp)
                     // A question starts a little way down, not pressed to the top with an empty
                     // band under it; fixed, so it never jumps as the choices change.
-                    .padding(top = if (f == Frame.Where || f == Frame.Finish || f == Frame.Day) maxHeight * 0.08f else 0.dp),
+                    .padding(top = if (f == Frame.Where || f == Frame.Finish || f == Frame.Day || f == Frame.Remind) maxHeight * 0.08f else 0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = if (centered) Arrangement.Center else Arrangement.Top,
             ) {
@@ -277,6 +308,7 @@ fun IntroScreen(
                         onFinish = { finish = it },
                         onTarget = { target = it },
                         onPace = { pace = it },
+                        share = { t -> IntroPlan.ByDate(t).khatma(day, startPage, month).copy(quarters = quarters).dailyShare() },
                     )
                     Frame.Day -> DayFrame(
                         mode = mode,
@@ -290,7 +322,20 @@ fun IntroScreen(
                         times = times,
                         onTimes = { list -> timesText = list.joinToString(",") },
                         portion = planned.portion(day),
+                        quartersPossible = planned.quartersPossible,
+                        quarters = quarters,
+                        onQuarters = { quarters = it },
                     )
+                    Frame.Remind -> {
+                        Question(stringResource(R.string.intro_remind_title))
+                        Text(
+                            stringResource(R.string.intro_remind_body),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = p.ink,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().testTag("intro-remind"),
+                        )
+                    }
                     Frame.Letter -> {
                         Question(stringResource(if (shown.isEmpty()) R.string.intro_letter else R.string.intro_letter_named))
                         // The letter at the size the ceremony gives it: smaller, its last line is cut.
@@ -334,6 +379,15 @@ fun IntroScreen(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 12.dp),
                 )
+            } else if (frame == Frame.Remind) {
+                PrimaryButton(stringResource(R.string.intro_remind_yes), onClick = ::remindYes, modifier = Modifier.testTag("remind-yes"))
+                TextButton(
+                    onClick = {
+                        reminders = false
+                        next()
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("remind-later"),
+                ) { Text(stringResource(R.string.intro_remind_no), color = p.muted) }
             } else {
                 PrimaryButton(
                     stringResource(if (frame == Frame.Language || frame == Frame.Dawn) R.string.intro_continue else R.string.intro_next),
@@ -513,6 +567,7 @@ private fun FinishFrame(
     onFinish: (Finish) -> Unit,
     onTarget: (Long) -> Unit,
     onPace: (Int) -> Unit,
+    share: ((Long) -> Pair<Int, Boolean>)? = null,
 ) {
     val p = LocalPalette.current
     val formatDay = rememberDayFormat()
@@ -556,7 +611,7 @@ private fun FinishFrame(
         modifier = Modifier.testTag("intro-finish-summary"),
     )
     if (pickDate) {
-        FinishDateDialog(day = day, initial = target, onPick = onTarget, onDismiss = { pickDate = false })
+        FinishDateDialog(day = day, initial = target, onPick = onTarget, onDismiss = { pickDate = false }, share = share)
     }
 }
 
@@ -573,16 +628,25 @@ private fun DayFrame(
     times: List<Int>,
     onTimes: (List<Int>) -> Unit,
     portion: dev.rattil.model.DayPortion,
+    quartersPossible: Boolean,
+    quarters: Boolean,
+    onQuarters: (Boolean) -> Unit,
 ) {
     Question(stringResource(R.string.reading_mode_question))
     ReadingModeChips(mode, onMode, centered = true)
     Spacer(Modifier.height(20.dp))
+    if (mode == ReadingMode.Prayers) {
+        PrayerChips(prayers, onToggle, centered = true)
+        Spacer(Modifier.height(20.dp))
+    }
+    if (quartersPossible) {
+        SplitChoice(quarters, onQuarters, centered = true)
+        Spacer(Modifier.height(16.dp))
+    } else {
+        Spacer(Modifier.height(4.dp))
+    }
     when (mode) {
-        ReadingMode.Prayers -> {
-            PrayerChips(prayers, onToggle, centered = true)
-            Spacer(Modifier.height(24.dp))
-            DaySplit(portion, portion.sittings(prayers))
-        }
+        ReadingMode.Prayers -> DaySplit(portion, portion.sittings(prayers), slots = prayers.map { Slot.After(it) })
         ReadingMode.Times -> DaySplit(portion, portion.sittingsAt(times), times, onTimes)
         ReadingMode.Once -> DaySplit(portion, null)
     }

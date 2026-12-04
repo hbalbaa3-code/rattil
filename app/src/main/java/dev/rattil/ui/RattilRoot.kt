@@ -168,12 +168,12 @@ fun RattilRoot(vm: MainViewModel) {
                             khatma = state.khatma,
                             index = vm.index,
                             day = day,
-                            onSave = { mode, target, pace, startPage, unit ->
-                                vm.savePlan(mode, target, pace, startPage, unit)
+                            onSave = { mode, target, pace, startPage, unit, quarters ->
+                                vm.savePlan(mode, target, pace, startPage, unit, quarters)
                                 vm.back()
                             },
-                            onRamadan = { total, startPage ->
-                                vm.saveRamadan(total, startPage)
+                            onRamadan = { total, startPage, quarters ->
+                                vm.saveRamadan(total, startPage, quarters)
                                 vm.back()
                             },
                             onMove = vm::moveKhatma,

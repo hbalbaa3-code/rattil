@@ -206,7 +206,16 @@ class TourTest {
             compose.waitForIdle()
             shot("intro-day-times")
             compose.onNodeWithTag("mode-prayers").performClick()
+            // In quarters (a month is a juz' a day), then in pages: the same day, cut two ways.
+            compose.onNodeWithTag("split-pages").performScrollTo().performClick()
+            compose.waitForIdle()
+            shot("intro-day-pages")
+            compose.onNodeWithTag("split-quarters").performScrollTo().performClick()
             introNext()
+            // «أنذكّرك؟», answered yes: the reminders are on (notifications are allowed up front).
+            waitFor { has("intro-remind") }
+            shot("intro-remind")
+            compose.onNodeWithTag("remind-yes").performClick()
             waitFor { has("intro-letter") }
             compose.mainClock.advanceTimeBy(1_500)
             compose.waitForIdle()
@@ -219,6 +228,10 @@ class TourTest {
             compose.mainClock.advanceTimeBy(1_000)
             shot("intro-home")
             check(runBlocking { app.container.store.state.first() }.settings.readerName.isNotEmpty()) { "the name was not kept" }
+            check(runBlocking { app.container.store.state.first() }.settings.reminders) { "«نعم، ذكّرني» did not turn the reminders on" }
+            check(runBlocking { app.container.store.state.first() }.khatma?.quarters == true) { "the Khatma was not read in quarters" }
+            // Home with the day in quarters, its first sitting two of them.
+            shot("intro-home-quarters")
             // The parts after begin as before: no Khatma yet, no name.
             set { it.copy(khatma = null, settings = it.settings.copy(readerName = "")) }
             home()
@@ -264,6 +277,20 @@ class TourTest {
             shot("plan-new-surah-chosen")
             compose.onNodeWithText(text(R.string.plan_by_page)).performClick()
             shot("plan-new-page")
+            // Rattil's own calendar: this month, the next, a day chosen, then kept.
+            compose.onNodeWithText(text(R.string.plan_pick_date)).performScrollTo().performClick()
+            waitFor { has("calendar") }
+            shot("plan-calendar")
+            compose.onNodeWithTag("calendar-next").performClick()
+            compose.waitForIdle()
+            compose.onNodeWithTag("calendar-day-15").performClick()
+            compose.waitForIdle()
+            shot("plan-calendar-next")
+            compose.onNodeWithTag("calendar-ok").performScrollTo().performClick()
+            waitFor { !has("calendar") }
+            // Half a juz' a day or more: in quarters or pages.
+            compose.onNodeWithTag("split-quarters").performScrollTo()
+            shot("plan-new-split")
             compose.onNodeWithText(text(R.string.plan_mode_pace)).performScrollTo().performClick()
             shot("plan-new-pace")
             compose.onNodeWithText(text(R.string.plan_start)).performScrollTo()
@@ -649,6 +676,26 @@ class TourTest {
             card("card-day", fresh().copy(mode = PlanMode.DailyPortion, pace = 1, planStartDone = 44, pagesDone = 44), sittings = false)
             card("card-juz", fresh().copy(mode = PlanMode.DailyPortion, pace = 30, planStartDone = 20, pagesDone = 20), sittings = false)
             card("card-streak", fresh().copy(mode = PlanMode.DailyPortion, pace = 1, planStartDone = 44, pagesDone = 44, daysDone = setOf(today - 1, today - 2)), sittings = false)
+            // Read in quarters: the Fajr sitting holds quarters 17 and 18 and ends partway down
+            // page 46, at the sign of the 19th. Its end marked there; reading on goes back to
+            // that sign, the 19th quarter's first ayah lit.
+            val quarters = fresh().copy(
+                mode = PlanMode.DailyPortion, pace = 20, quarters = true, planStartDone = 41, pagesDone = 45, dayMark = DayMark(today, 41),
+            )
+            set { it.copy(khatma = quarters, settings = it.settings.withMode(dev.rattil.model.ReadingMode.Prayers).copy(sittingPrayers = dev.rattil.model.Prayer.entries)) }
+            home()
+            shot("home-quarters")
+            compose.runOnUiThread { vm.open(Screen.Reader(46)) }
+            waitFor(30_000) { has("mushaf-page-46") }
+            shot("reader-quarter-ends")
+            turn(46)
+            waitFor(20_000) { has("closing-card") }
+            shot("card-sitting-quarters")
+            compose.onNodeWithText(text(R.string.moment_continue)).performClick()
+            waitFor(10_000) { !has("closing-card") && has("reader-page-46") }
+            compose.mainClock.advanceTimeBy(900)
+            shot("reader-quarter-begins")
+            home()
         }
 
         // The end: the last page, its card, the letter folding and sealed, the record.

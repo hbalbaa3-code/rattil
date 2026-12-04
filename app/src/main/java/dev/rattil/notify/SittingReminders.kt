@@ -2,6 +2,7 @@ package dev.rattil.notify
 
 import dev.rattil.ui.uiResources
 import dev.rattil.model.behind
+import dev.rattil.ui.shareSize
 import dev.rattil.ui.slotName
 import android.Manifest
 import android.app.NotificationChannel
@@ -108,11 +109,12 @@ object SittingReminders {
             res.getString(
                 R.string.sitting_label,
                 slotName(context, share.nameAfter),
-                res.getQuantityString(R.plurals.pages_in_portion, left, left),
+                // In quarters, how many it holds until a page of it is read.
+                res.shareSize(left, if (share.sitting.read == 0) share.sitting.quarters else 0),
             )
         } else {
             val left = portion.goal - portion.read
-            res.getString(R.string.reminder_today, res.getQuantityString(R.plurals.pages_in_portion, left, left))
+            res.getString(R.string.reminder_today, res.shareSize(left, if (portion.read == 0) portion.quarters else 0))
         }
         val page = khatma.nextPage
         val index = (context.applicationContext as RattilApp).container.index

@@ -50,8 +50,11 @@ object Pace {
 object Gaps {
     const val LONG_DAYS = 7
 
-    /** [days] missed in a row up to yesterday; [extendTo] the end if they are added on; [spreadPace] pages a day if shared out. */
-    data class Gap(val days: Int, val extendTo: Long, val spreadPace: Int, val long: Boolean)
+    /**
+     * [days] missed in a row up to yesterday; [extendTo] the end if they are added on;
+     * [spreadPace] pages a day if shared out, or [spreadQuarters] quarters when read in them.
+     */
+    data class Gap(val days: Int, val extendTo: Long, val spreadPace: Int, val long: Boolean, val spreadQuarters: Int = 0)
 
     /** Days in a row before [today] with nothing read, back to the plan's start. */
     fun missedDays(khatma: Khatma, today: Long): Int {
@@ -74,7 +77,7 @@ object Gaps {
         // Asked once for each run of missed days.
         val gapStart = today - missed
         if (khatma.gapAnswered != null && khatma.gapAnswered >= gapStart) return null
-        return Gap(missed, khatma.targetDay + missed, portion.goal, missed >= LONG_DAYS)
+        return Gap(missed, khatma.targetDay + missed, portion.goal, missed >= LONG_DAYS, portion.quarters)
     }
 
     /** Share the missed pages out: the plan as it is, the question answered. */

@@ -13,6 +13,10 @@ data class IntroChoice(
     /** How the day is read: after [prayers], once a day, or at [times]. */
     val mode: ReadingMode = ReadingMode.Prayers,
     val times: List<Int> = Settings.DEFAULT_TIMES,
+    /** Read in quarters when the plan comes to half a juz' a day or more. */
+    val quarters: Boolean = true,
+    /** «أنذكّرك؟» answered yes (and notifications allowed): the reminders on. */
+    val reminders: Boolean = false,
 )
 
 /** How the reader wants to finish, as the intro asks it. */

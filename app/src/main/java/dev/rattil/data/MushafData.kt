@@ -8,6 +8,7 @@ import android.graphics.Typeface
 import android.util.LruCache
 import dev.rattil.BuildConfig
 import dev.rattil.R
+import dev.rattil.ui.uiResources
 import dev.rattil.model.AyahSpan
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -83,19 +84,37 @@ class MushafData(private val context: Context) {
         if (job?.isActive == true || state.value == Status.Ready) return
         state.value = Status.Downloading(0, 0)
         job = scope.launch {
-            state.value = try {
-                fetch()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: IOException) {
-                Status.Failed(Reason.Network)
-            } catch (_: Exception) {
-                // A malformed manifest or archive: start over on retry.
-                forget()
-                Status.Failed(Reason.Corrupt)
+            var tries = 0
+            while (true) {
+                refused = false
+                val result = try {
+                    fetch()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: IOException) {
+                    Status.Failed(Reason.Network)
+                } catch (_: Exception) {
+                    // A malformed manifest or archive: start over on retry.
+                    forget()
+                    Status.Failed(Reason.Corrupt)
+                }
+                // A file that came down damaged is fetched once more, quietly, before the reader
+                // hears of it (a bot run met one, build 152); data this build was not made for
+                // ([refused]) would only come down the same, so it is told at once.
+                if (result == Status.Failed(Reason.Corrupt) && !refused && tries++ < CORRUPT_RETRIES) {
+                    forget()
+                    state.value = Status.Downloading(0, 0)
+                    continue
+                }
+                state.value = result
+                break
             }
         }
     }
+
+    /** The release is not the data this build was made for (its manifest refused). */
+    @Volatile
+    private var refused = false
 
     /** Whether [id] is the download Rattil started (the completion broadcast says which one finished). */
     fun owns(id: Long): Boolean = id >= 0 && prefs.getLong(KEY_ID, -1) == id
@@ -134,14 +153,17 @@ class MushafData(private val context: Context) {
             text!!
             val manifest = DataManifest.parse(text)
             // Not the data this build was made for: never download it.
-            if (!MushafInstaller.trusted(manifest, version, BuildConfig.MUSHAF_DATA_SHA256)) return Status.Failed(Reason.Corrupt)
+            if (!MushafInstaller.trusted(manifest, version, BuildConfig.MUSHAF_DATA_SHA256)) {
+                refused = true
+                return Status.Failed(Reason.Corrupt)
+            }
             val external = context.getExternalFilesDir(null) ?: return Status.Failed(Reason.Storage)
             if (external.usableSpace < manifest.size + SPARE_BYTES || root.usableSpace < manifest.unpacked + SPARE_BYTES) {
                 return Status.Failed(Reason.Storage)
             }
             File(external, zipName).delete()
             val request = DownloadManager.Request(Uri.parse(BuildConfig.MUSHAF_DATA_URL + zipName))
-                .setTitle(context.getString(R.string.download_notification))
+                .setTitle(context.uiResources().getString(R.string.download_notification))
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
                 .setDestinationInExternalFilesDir(context, null, zipName)
                 .setAllowedOverMetered(true)
@@ -277,6 +299,8 @@ class MushafData(private val context: Context) {
     private fun pad(number: Int) = number.toString().padStart(3, '0')
 
     private companion object {
+        /** Times a damaged download is fetched again before it is told. */
+        const val CORRUPT_RETRIES = 1
         const val SPARE_BYTES = 50L * 1024 * 1024
         val BUNDLED_PAGES = setOf(455, 574)
         const val KEY_ID = "id"

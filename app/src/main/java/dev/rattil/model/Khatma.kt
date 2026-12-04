@@ -52,7 +52,39 @@ data class Khatma(
     val gapAnswered: Long? = null,
     /** The latest break the reader asked for (see [pauseFor]); kept after it ends, for streaks. */
     val pause: Pause? = null,
+    /**
+     * The day read in quarters of a hizb (أرباع), each sitting ending where a quarter ends,
+     * when the plan comes to half a juz' a day or more ([inQuarters]); else in pages. Older
+     * Khatmas read in pages.
+     */
+    val quarters: Boolean = false,
 )
+
+/**
+ * Quarters a day this plan asks for, as it was made: a finish-by plan's quarters left over its
+ * days, a daily pace's nearest count of quarters.
+ */
+val Khatma.baseQuarters: Int
+    get() = when (mode) {
+        PlanMode.DailyPortion -> PaceUnit.Quarter.countOf(pace)
+        PlanMode.FinishBy -> ceilDiv(Quarters.COUNT - Quarters.doneBy(planStartDone), (targetDay - planStart + 1).toInt().coerceAtLeast(1))
+    }
+
+/** Whether the plan comes to half a juz' a day or more, so it may be read in quarters. */
+val Khatma.quartersPossible: Boolean get() = baseQuarters >= Quarters.MIN_A_DAY
+
+/** Read in quarters: chosen, and the plan large enough for it. */
+val Khatma.inQuarters: Boolean get() = quarters && quartersPossible
+
+/**
+ * Where reading goes on, when it is not simply the next page: read in quarters, a quarter that
+ * begins partway down the last page read opens there, its first ayah lit (surah, ayah).
+ */
+fun Khatma.resumeAyah(): Pair<Int, Int>? {
+    if (!inQuarters || isComplete || pagesDone <= 0) return null
+    val q = Quarters.endingMidPage(pagesDone) ?: return null
+    return Quarters.firstAyah(q + 1)
+}
 
 /**
  * A break in the plan, days [from] to [until] inclusive: for travel, illness or any time away
@@ -164,6 +196,9 @@ data class DayPortion(
     val catchUp: Boolean,
     /** The plan has not begun yet (a Ramadan Khatma set up before Ramadan): nothing is asked. */
     val waiting: Boolean = false,
+    /** Read in quarters: how many the portion holds (0: read in pages), and the first of them. */
+    val quarters: Int = 0,
+    val firstQuarter: Int = 0,
 ) {
     val done: Boolean get() = !waiting && read >= goal
 }
@@ -196,6 +231,7 @@ fun Khatma.portion(day: Long): DayPortion {
     if (left <= 0) {
         return DayPortion(TOTAL_PAGES, TOTAL_PAGES, 0, read, day, overdue = false, catchUp = false)
     }
+    if (inQuarters) return quarterPortion(day, start, read)
     val goal: Int
     val finishDay: Long
     var overdue = false
@@ -221,6 +257,46 @@ fun Khatma.portion(day: Long): DayPortion {
         finishDay = finishDay,
         overdue = overdue,
         catchUp = mode == PlanMode.FinishBy && !overdue && goal > basePace,
+    )
+}
+
+/**
+ * The portion for [day] read in quarters: whole quarters from the first not wholly read, the
+ * last page being where the last of them ends. Like pages, a finish-by plan shares what is
+ * left over the days left (missed days included), a daily pace keeps its count.
+ */
+private fun Khatma.quarterPortion(day: Long, start: Int, read: Int): DayPortion {
+    val done = Quarters.doneBy(start)
+    val left = Quarters.COUNT - done
+    val base = baseQuarters.coerceAtLeast(1)
+    var overdue = false
+    val count: Int
+    val finishDay: Long
+    when (mode) {
+        PlanMode.FinishBy -> if (day > targetDay) {
+            overdue = true
+            count = min(left, base)
+            finishDay = day + ceilDiv(left, base) - 1
+        } else {
+            count = ceilDiv(left, (targetDay - day + 1).toInt())
+            finishDay = targetDay
+        }
+        PlanMode.DailyPortion -> {
+            count = min(left, base)
+            finishDay = day + ceilDiv(left, base) - 1
+        }
+    }
+    val last = Quarters.endPage(done + count).coerceIn(start + 1, TOTAL_PAGES)
+    return DayPortion(
+        firstPage = start + 1,
+        lastPage = last,
+        goal = last - start,
+        read = read,
+        finishDay = finishDay,
+        overdue = overdue,
+        catchUp = mode == PlanMode.FinishBy && !overdue && count > base,
+        quarters = count,
+        firstQuarter = done + 1,
     )
 }
 

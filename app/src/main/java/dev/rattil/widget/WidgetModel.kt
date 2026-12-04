@@ -2,6 +2,7 @@ package dev.rattil.widget
 
 import dev.rattil.ui.uiResources
 import dev.rattil.model.slotNow
+import dev.rattil.ui.shareSize
 import dev.rattil.ui.slotName
 import android.content.Context
 import android.graphics.Bitmap
@@ -137,7 +138,7 @@ class WidgetModel(
                 res.getString(
                     R.string.sitting_label,
                     slotName(context, share.nameAfter),
-                    res.getQuantityString(R.plurals.pages_in_portion, goal, goal),
+                    res.shareSize(goal, if (read == 0) share.sitting.quarters else 0),
                 )
             } else {
                 res.getString(R.string.today_title)
@@ -153,7 +154,7 @@ class WidgetModel(
             val small = if (share != null) {
                 front(
                     res.getString(R.string.widget_sitting, slotName(context, share.nameAfter)),
-                    res.getQuantityString(R.plurals.pages_in_portion, goal, goal) + res.getString(R.string.list_separator) + surah,
+                    res.shareSize(goal, if (read == 0) share.sitting.quarters else 0) + res.getString(R.string.list_separator) + surah,
                     sittings,
                     read / goal.toFloat(),
                 )

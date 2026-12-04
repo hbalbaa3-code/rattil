@@ -284,8 +284,6 @@
     <string name="credit_layout_body">الصفحات مرتّبة سطرًا بسطر كما في المصحف المطبوع، من بيانات ⁨Quran.com⁩ عبر مجموعة ⁨mushaf-layout⁩ من ⁨zonetecde⁩، وشيفرتها برخصة ⁨ISC⁩.</string>
     <string name="credit_amiri_title">خط أميري</string>
     <string name="credit_amiri_body">خط العناوين والأرقام، من تصميم فريق مشروع أميري، برخصة ⁨SIL Open Font License 1.1⁩.</string>
-    <string name="credit_sound_title">صوت الصفحة</string>
-    <string name="credit_sound_body">«⁨10 Book Page Flips⁩» من ⁨StarNinjas⁩ على ⁨OpenGameArt⁩، في الملك العام (⁨CC0⁩).</string>
     <string name="credit_icon_title">أيقونة التطبيق</string>
     <string name="credit_icon_body">صُنعت أختام الشمع بنموذج ⁨FLUX.3 [klein]⁩ من ⁨Black Forest Labs⁩، برخصة ⁨FLUX Kommunity⁩. والكلمة المنقوشة عليها اسم التطبيق، بخط المصحف نفسه من الصفحة ٥٧٤.</string>
     <string name="credit_libraries_title">البرمجيات</string>
@@ -641,8 +639,8 @@
     <string name="feedback">أرسل ملاحظة</string>
     <string name="feedback_subject">رتّل %1$s: ملاحظة</string>
     <string name="whats_new_title">ما الجديد</string>
-    <string name="whats_new_body">صار بوسعك أن توقف الخطة أيامًا للسفر أو المرض: خطة الختمة ← استراحة.
-وإن غبت أيامًا، يذكّرك رتّل برفق لتجدّد العهد ولو بصفحة واحدة.</string>
+    <string name="whats_new_body">صار بوسعك أن تقرأ وِردك أرباعًا، فتنتهي كل جلسة عند علامة الربع: خطة الختمة ← أرباعًا.
+ويوم الختم يُختار الآن من تقويم رتّل، وفيه التاريخ الهجري تحت كل يوم.</string>
     <string name="plan_end_keep">إبقاء الختمة</string>
     <string name="reading_fig_days">أيام القراءة\nهذا الشهر</string>
     <string name="reading_fig_pages">صفحة
@@ -669,4 +667,39 @@
     <string name="away_title">ختمتك بانتظارك</string>
     <string name="away_renew">جدّد العهد بصفحة واحدة</string>
     <string name="away_channel">التذكير بعد الغياب</string>
+    <!-- القراءة بالأرباع (طلب المالك، ٤ ديسمبر ٢٠٢٦). -->
+    <plurals name="quarters_count">
+        <item quantity="zero">%d\u00A0ربع</item>
+        <item quantity="one">ربع واحد</item>
+        <item quantity="two">ربعان</item>
+        <item quantity="few">%d\u00A0أرباع</item>
+        <item quantity="many">%d\u00A0ربعًا</item>
+        <item quantity="other">%d\u00A0ربع</item>
+    </plurals>
+    <string name="split_question">أرباعًا أم صفحات؟</string>
+    <string name="split_quarters">أرباعًا</string>
+    <string name="split_pages">صفحات</string>
+    <string name="sitting_ends_quarter">تنتهي جلسة %1$s عند علامة الربع</string>
+    <string name="portion_ends_quarter">ينتهي وِرد اليوم عند علامة الربع</string>
+    <string name="sitting_ends_surah">تنتهي جلسة %1$s عند سورة %2$s</string>
+    <string name="portion_ends_surah">ينتهي وِرد اليوم عند سورة %1$s</string>
+    <!-- التذكير، يُسأل عنه في الإعداد (طلب المالك، ٣ ديسمبر ٢٠٢٦). -->
+    <string name="intro_remind_title">أنذكّرك؟</string>
+    <string name="intro_remind_body">نذكّرك بوِردك كل يوم، ونأخذ بيدك إن طال الغياب.</string>
+    <string name="intro_remind_yes">نعم، ذكّرني</string>
+    <string name="intro_remind_no">ليس الآن</string>
+    <!-- تقويم رتّل لاختيار يوم الختم. -->
+    <string name="calendar_previous">الشهر السابق</string>
+    <string name="calendar_next">الشهر التالي</string>
+    <string name="calendar_finishes">الختم يوم</string>
+    <!-- من الاثنين، ويُعرض من أول الأسبوع (السبت). -->
+    <string-array name="weekdays_short">
+        <item>اثنين</item>
+        <item>ثلاثاء</item>
+        <item>أربعاء</item>
+        <item>خميس</item>
+        <item>جمعة</item>
+        <item>سبت</item>
+        <item>أحد</item>
+    </string-array>
 </resources>

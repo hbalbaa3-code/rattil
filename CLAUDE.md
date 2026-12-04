@@ -105,6 +105,12 @@ by `data/MushafDownloadDone` (DOWNLOAD_COMPLETE) or the next time the app opens.
   "storage", and the download starts clean next time.
 - Fonts are shipped unmodified. Their hint programs blot glyphs at phone sizes, so the page
   paints use `Paint.HINTING_OFF` (`ui/reader/MushafCanvas.kt`).
+- The page canvas is its own layer (offscreen, for smooth turns), which cuts anything drawn past
+  it: it reaches over the page's margins (`overMargins`, `PAGE_MARGIN` 16 dp, `PAGE_MARGIN_Y` 6 dp)
+  and keeps them inside (`PagePainter` `inset`/`insetY`), so a first letter's stroke and the
+  quarter stars are whole (owner, build 153: letters cut on pages 12, 14, 15; strokes reach about
+  7 dp past a line). The journey draws all 604 pages at 360 and 412 dp (`PageEdges`) and fails if
+  any ink touches the layer's edge (`edges.txt`). The proof, drawn on a larger sheet, never showed it.
 
 ## Checking a build from a cloud session
 
@@ -148,6 +154,19 @@ a release with `rattil.apk` exists for it.
   `Settings.reminderMinute` (null: after Asr). Scheduled on the city's clock; one that comes
   more than 90 minutes late is let go; a reader who is behind hears at most two a day
   (`Reminders.tooLate`, `mayRemind`).
+- Quarters (owner, 4 Dec 2026; `model/Quarters.kt`, tested in `QuartersTest`): a plan of half a
+  juz' a day or more (`Quarters.MIN_A_DAY`, 4) can be read in quarters of a hizb
+  (`Khatma.quarters`, `inQuarters`; new plans default to it, older Khatmas keep pages): the day is
+  whole quarters (`DayPortion.quarters`, a finish-by plan sharing what is left, missed days too),
+  each sitting takes whole quarters (the earlier ones the extra) and ends where its last quarter
+  ends (`Quarters.endPage`); with fewer quarters than sittings the last chosen sittings are free
+  that day (left out of the list, «—» in the setup). The 240 starts come from quran-meta's Hafs list
+  (MIT) placed on our layout; the 199 with a printed ۞ match `QuarterMarks` line for line, the 41
+  that open a surah begin at its header. A share ending partway down a page says so at its foot
+  («… عند علامة الربع», or «عند سورة …»); going on opens that page with the next quarter's first
+  ayah lit (`Khatma.resumeAyah`, `MainViewModel.openReader`), as does «تابع القراءة» on the
+  sitting's card. Asked as «أرباعًا أم صفحات؟» in the setup's reading page and on the plan screen;
+  English "quarter" (rub' has no settled English spelling; juz' and hizb stay).
 - Plans: a finish date, a daily pace (in pages, quarters, hizbs or juz': `PaceUnit`, the
   Mushaf's average rounded to pages), or Ramadan (`model/Ramadan.kt`, tested): as many Khatmas
   as the reader picks, one to ten (not one a night, owner's decision after al-Bukhari 5054), the last due on Ramadan's last day by Umm
@@ -268,7 +287,11 @@ a release with `rattil.apk` exists for it.
   (`ui/reader/QuarterMarks.kt`, the 199 printed signs, generated from the layout data); a
   night dimmer slid along either edge (`Settings.dim`, not on E-Ink); an optional page-turn
   sound (`res/raw/page_turn.ogg`, off by default): a real recording, "10 Book Page Flips" by
-  StarNinjas on OpenGameArt, CC0, flip 5. Never a synthesised one (owner tried it: no).
+  StarNinjas on OpenGameArt, CC0, flip 5 (public domain, so not listed in Licences since build
+  154). Never a synthesised one (owner tried it: no).
+- «أنذكّرك؟» (owner, 3 Dec 2026): a setup page after the reading page, «نذكّرك بوِردك كل يوم،
+  ونأخذ بيدك إن طال الغياب.», «نعم، ذكّرني» (asks for notifications on Android 13+, then turns the
+  reminders on, the away reminder with them) or «ليس الآن». The journey says not now, the tour yes.
 - The introduction (`ui/intro/IntroScreen.kt`, `model/Intro.kt`, tested; once,
   `Settings.introSeen`) is how a new reader starts: first the language («العربية» / «English», each
   written in itself; Arabic unless the phone is in English, a phone in neither gets Arabic; a choice
@@ -311,6 +334,12 @@ a release with `rattil.apk` exists for it.
   break, without a Khatma, or with reminders off. «ختمتك بانتظارك», «جدد العهد بصفحة واحدة», where
   reading stopped, and a hadith: 6464 at three days, Muslim 804 at seven. A tap opens the reader
   for one page (`MainActivity.EXTRA_ONE_PAGE`). Its own channel, «حين تغيب».
+- A card in the reader (a sitting, the day, a juz', a streak, one page, the seal) holds the page
+  until one of its buttons is pressed: taps, swipes, the volume keys and TalkBack's turns wait
+  (owner, build 153: a quick tap read past «تمّت الجلسة» unseen).
+- A damaged download (wrong size or hash, or an archive that will not open) is fetched once more
+  quietly before «Corrupt» is told (`MushafData.CORRUPT_RETRIES`); a release this build was not
+  made for (`refused`) is told at once.
 - A reminder has «لاحقًا»/"Later" (`SittingReminders.Later`): it goes and comes back in an hour
   if the reading is still due; that one is not held back by the two-a-day limit.
 - After a Khatma is sealed, the ceremony offers to save a backup file; Settings → Backup shows
@@ -373,6 +402,18 @@ a release with `rattil.apk` exists for it.
 - Words in the UI never explain the obvious or talk down (owner, build 61: «no need for
   tashkeel» under search treated people as fools). Chips keep each word whole (one line);
   a row of them wraps (FlowRow) instead of squeezing.
+- **Background text speaks the app's language** (owner's Note 9, Android 10, build 153: an
+  English reminder in an Arabic app): Android 12 and older give AppCompat's per-app language only
+  to the screens, so `MainActivity` keeps the choice (`UiLanguage`) and `Context.uiContext()` /
+  `uiResources()` (reminders, the away reminder, widgets, the download's notification, `slotName`)
+  use it. The journey posts the away reminder from the application in Arabic and fails on any
+  Latin letter (both the Android 15 and the Android 10 run).
+- The finish date is picked on Rattil's own calendar (`ui/plan/FinishCalendar.kt`, owner, 3 Dec
+  2026: the Arabic better than the English): the week from Saturday in Arabic (the phone's first
+  day in English), day names whole (`weekdays_short`), the Hijri date under each day and the
+  month's Hijri span in Arabic, today ringed, the reading days banded, the day gold, and under it
+  the date (weekday always, any year), the days and the day's share. Not Material's DatePicker,
+  which took the phone's digits and one-letter days.
 - **Digits follow the UI language, never the phone** (owner, 1 Dec 2026): Arabic-Indic in
   Arabic, references included, 0–9 in English. `UiDigits` (around RattilRoot) and
   `Context.uiResources()` (notifications, widgets) give every format a locale with `nu=arab` or

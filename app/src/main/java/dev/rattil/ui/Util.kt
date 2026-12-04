@@ -33,9 +33,47 @@ fun android.content.res.Configuration.withUiDigits(): android.content.res.Config
         c.setLocales(android.os.LocaleList(*Array(list.size()) { list[it].withUiDigits() }))
     }
 
-/** Resources that write numbers in the UI language's digits, for notifications and widgets. */
-fun Context.uiResources(): android.content.res.Resources =
-    createConfigurationContext(resources.configuration.withUiDigits()).resources
+/**
+ * The language chosen in Rattil, kept by Rattil itself. Android 13 and later give the whole app
+ * its own language; Android 12 and older only give it to Rattil's screens, so a reminder or a
+ * widget made in the background came out in the phone's language (owner's Note 9, Android 10,
+ * 3 Dec 2026). [MainActivity] writes it down each time it opens, so the background reads it.
+ */
+object UiLanguage {
+    private const val PREFS = "ui-language"
+    private const val KEY = "tags"
+
+    fun keep(context: Context, tags: String) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (prefs.getString(KEY, null) != tags) prefs.edit().putString(KEY, tags).apply()
+    }
+
+    fun kept(context: Context): String? =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)?.takeIf { it.isNotBlank() }
+}
+
+/** A context in Rattil's own language and its digits, for notifications and widgets. */
+fun Context.uiContext(): Context {
+    val config = android.content.res.Configuration(resources.configuration)
+    if (android.os.Build.VERSION.SDK_INT < 33) {
+        UiLanguage.kept(this)?.let { config.setLocales(android.os.LocaleList.forLanguageTags(it)) }
+    }
+    return createConfigurationContext(config.withUiDigits())
+}
+
+/** Resources in Rattil's own language and its digits, for notifications and widgets. */
+fun Context.uiResources(): android.content.res.Resources = uiContext().resources
+
+/** A share's size: its quarters when read in them, else its pages. */
+@Composable
+fun shareSize(pages: Int, quarters: Int): String =
+    if (quarters > 0) androidx.compose.ui.res.pluralStringResource(dev.rattil.R.plurals.quarters_count, quarters, quarters)
+    else androidx.compose.ui.res.pluralStringResource(dev.rattil.R.plurals.pages_in_portion, pages, pages)
+
+/** [shareSize] outside Compose (notifications, widgets). */
+fun android.content.res.Resources.shareSize(pages: Int, quarters: Int): String =
+    if (quarters > 0) getQuantityString(dev.rattil.R.plurals.quarters_count, quarters, quarters)
+    else getQuantityString(dev.rattil.R.plurals.pages_in_portion, pages, pages)
 
 /** Everything inside formats numbers, dates and times with the UI language's digits. */
 @Composable
@@ -67,7 +105,8 @@ fun rememberDayFormat(): (Long) -> String {
     return remember(locale) {
         val style = DecimalStyle.of(locale)
         val thisYear = DateTimeFormatter.ofPattern("EEEE d MMMM", locale).withDecimalStyle(style)
-        val otherYear = DateTimeFormatter.ofPattern("d MMMM yyyy", locale).withDecimalStyle(style)
+        // Another year's date keeps its weekday too (owner, 3 Dec 2026: «يوم ١ يناير ٢٠٢٧» lacked «الجمعة»).
+        val otherYear = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", locale).withDecimalStyle(style)
         val year = LocalDate.now().year
         val format: (Long) -> String = { day ->
             val date = LocalDate.ofEpochDay(day)
@@ -158,10 +197,8 @@ fun slotName(slot: dev.rattil.model.Slot): String = when (slot) {
 
 /** [slotName] outside Compose (notifications, widgets). */
 fun slotName(context: android.content.Context, slot: dev.rattil.model.Slot): String = when (slot) {
-    is dev.rattil.model.Slot.After -> context.getString(slot.prayer.nameRes())
-    is dev.rattil.model.Slot.At -> android.text.format.DateFormat.getTimeFormat(
-        context.createConfigurationContext(context.resources.configuration.withUiDigits()),
-    ).format(
+    is dev.rattil.model.Slot.After -> context.uiResources().getString(slot.prayer.nameRes())
+    is dev.rattil.model.Slot.At -> android.text.format.DateFormat.getTimeFormat(context.uiContext()).format(
         java.util.Date(LocalDate.now().atTime(slot.minute / 60, slot.minute % 60).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()),
     )
 }

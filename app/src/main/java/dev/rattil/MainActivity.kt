@@ -10,12 +10,14 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import dev.rattil.model.TOTAL_PAGES
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import dev.rattil.ui.RattilRoot
 import dev.rattil.ui.UiDigits
+import dev.rattil.ui.UiLanguage
 import dev.rattil.ui.settings.AppIcons
 
 /** AppCompat only for the per-app language switch (AppCompatDelegate.setApplicationLocales). */
@@ -25,6 +27,8 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // For reminders and widgets, made where AppCompat's choice does not reach (Android 12-).
+        UiLanguage.keep(this, AppCompatDelegate.getApplicationLocales().toLanguageTags())
         setContent { UiDigits { RattilRoot(viewModel) } }
         calmStart()
         if (savedInstanceState == null) openFrom(intent)

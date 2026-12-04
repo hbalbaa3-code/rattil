@@ -3,6 +3,7 @@ package dev.rattil.ui.home
 import dev.rattil.ui.FitText
 import dev.rattil.model.slotNow
 import dev.rattil.ui.slotName
+import dev.rattil.ui.shareSize
 import dev.rattil.ui.LocalDayClock
 import androidx.compose.runtime.derivedStateOf
 import dev.rattil.ui.settings.CityPicker
@@ -675,7 +676,8 @@ private fun ReadingContent(
                 stringResource(
                     R.string.sitting_label,
                     slotName(share.nameAfter),
-                    pluralStringResource(R.plurals.pages_in_portion, goal, goal),
+                    // In quarters, how many it holds until a page of it is read.
+                    shareSize(goal, if (read == 0) share.sitting.quarters else 0),
                 )
             } else {
                 stringResource(R.string.today_title)
@@ -799,7 +801,12 @@ private fun GapNotice(gap: Gaps.Gap, onGap: (extend: Boolean) -> Unit) {
     }
     val body = if (gap.long) pluralStringResource(R.plurals.gap_long_body, gap.days, gap.days) else stringResource(R.string.gap_body)
     val extend = stringResource(R.string.gap_extend, formatDay(gap.extendTo)) to { onGap(true) }
-    val spread = stringResource(R.string.gap_spread, pluralStringResource(R.plurals.pages_a_day, gap.spreadPace, gap.spreadPace)) to { onGap(false) }
+    val share = if (gap.spreadQuarters > 0) {
+        pluralStringResource(R.plurals.quarters_a_day, gap.spreadQuarters, gap.spreadQuarters)
+    } else {
+        pluralStringResource(R.plurals.pages_a_day, gap.spreadPace, gap.spreadPace)
+    }
+    val spread = stringResource(R.string.gap_spread, share) to { onGap(false) }
     Notice(title, body, if (gap.long) listOf(extend, spread) else listOf(spread, extend), Modifier.testTag("gap-notice"))
 }
 

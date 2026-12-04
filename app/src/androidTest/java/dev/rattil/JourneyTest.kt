@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
@@ -97,8 +98,18 @@ class JourneyTest {
         shot("00c-intro-finish")
         compose.onNodeWithTag("intro-next").performClick()
         waitFor { has("intro-split") }
+        // A month is a juz' a day: read in quarters unless pages are chosen (owner, 4 Dec 2026).
+        compose.onNodeWithTag("split-quarters").performScrollTo().assertIsSelected()
         shot("00d-intro-day")
+        // The journey goes on in pages, as its counts below are.
+        compose.onNodeWithTag("split-pages").performScrollTo().performClick()
+        compose.waitForIdle()
+        shot("00d-intro-day-pages")
         compose.onNodeWithTag("intro-next").performClick()
+        // «أنذكّرك؟»: the journey says not now (the tour says yes).
+        waitFor { has("intro-remind") }
+        shot("00d2-intro-remind")
+        compose.onNodeWithTag("remind-later").performClick()
         waitFor { has("intro-letter") }
         compose.mainClock.advanceTimeBy(9_000)
         compose.waitForIdle()
@@ -113,6 +124,11 @@ class JourneyTest {
         val status = waitForMushaf()
         shot("03-mushaf-ready")
         assertTrue("the Mushaf download ended as $status", status == MushafData.Status.Ready)
+        // All 604 pages as a phone draws them: no stroke or star at the edge of its layer.
+        val cut = runBlocking {
+            PageEdges.cut(compose.activity.application as RattilApp, File(instrumentation.targetContext.getExternalFilesDir(null), "shots"))
+        }
+        assertTrue("strokes cut at the page's edge (edges.txt): ${cut.take(8)}", cut.isEmpty())
         assertFalse(has(TAG_PANEL))
         // 21 pages a day over five sittings: the first sitting is 5 pages.
         compose.onNodeWithText(text(R.string.today_read, 0, 5), substring = true).performScrollTo().assertIsDisplayed()
@@ -310,6 +326,25 @@ class JourneyTest {
         setLanguage("ar")
         waitFor { shown(R.string.edit_plan) }
         shot("12-home-arabic")
+        // A reminder made in the background, from the application as a worker makes it, is in
+        // Arabic too: Android 12 and older gave it the phone's language (owner's Note 9).
+        run {
+            val app = compose.activity.applicationContext
+            val manager = app.getSystemService(android.app.NotificationManager::class.java)
+            manager.cancelAll()
+            dev.rattil.notify.AwayReminder.showForTour(app, runBlocking { (compose.activity.application as RattilApp).container.store.state.first() }, 3)
+            Thread.sleep(500)
+            val words = manager.activeNotifications.map { n ->
+                val extras = n.notification.extras
+                listOf(android.app.Notification.EXTRA_TITLE, android.app.Notification.EXTRA_TEXT, android.app.Notification.EXTRA_BIG_TEXT)
+                    .joinToString(" ") { extras.getCharSequence(it)?.toString().orEmpty() }
+            }
+            manager.cancelAll()
+            check(words.isNotEmpty()) { "the away reminder was not posted" }
+            val english = words.filter { t -> t.any { it in 'A'..'Z' || it in 'a'..'z' } }
+            check(english.isEmpty()) { "a background reminder in Arabic has English in it: $english" }
+            check(words.all { t -> t.any { it in '\u0600'..'\u06FF' } }) { "a background reminder has no Arabic: $words" }
+        }
         // A phone set to 0–9 (the owner's Samsung, build 152) still shows Arabic digits in Arabic.
         setLanguage("ar-u-nu-latn")
         waitFor { shown(R.string.edit_plan) }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.BoxWithConstraints
 import dev.rattil.ui.FitText
 import dev.rattil.ui.slotName
+import dev.rattil.ui.shareSize
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import androidx.compose.foundation.ScrollState
@@ -158,6 +159,8 @@ import dev.rattil.model.Look
 import dev.rattil.model.Prayer
 import dev.rattil.model.Settings
 import dev.rattil.model.TOTAL_PAGES
+import dev.rattil.model.Quarters
+import dev.rattil.model.inQuarters
 import dev.rattil.model.nextShare
 import dev.rattil.model.portion
 import dev.rattil.model.Hadith
@@ -230,11 +233,23 @@ private sealed interface Closing {
     val page: Int
     val ticks: Int
 
-    data class Sitting(override val page: Int, val done: Int, val of: Int, val next: dev.rattil.model.Slot?, val nextPages: Int) : Closing {
+    /**
+     * [back]: read in quarters, where the next quarter begins partway down the page just
+     * finished (its page, and its first ayah): reading on goes back there.
+     */
+    data class Sitting(
+        override val page: Int,
+        val done: Int,
+        val of: Int,
+        val next: dev.rattil.model.Slot?,
+        val nextPages: Int,
+        val nextQuarters: Int = 0,
+        val back: Pair<Int, Pair<Int, Int>>? = null,
+    ) : Closing {
         override val ticks get() = 1
     }
 
-    data class Day(override val page: Int) : Closing {
+    data class Day(override val page: Int, val back: Pair<Int, Pair<Int, Int>>? = null) : Closing {
         override val ticks get() = 1
     }
 
@@ -291,10 +306,13 @@ fun ReaderScreen(
     val now = clock.times.prayerAt(clock.minute)
     val base = LocalPalette.current
     val p = remember(base, phase) { base.inLight(phase) }
-    // An ayah found by search: lit softly behind its words when the page opens, then let go.
+    // An ayah found by search (or where a quarter begins): lit softly behind its words when the
+    // page opens, then let go. Reading on after a sitting in quarters lights the next one.
     val lit = remember { Animatable(0f) }
-    LaunchedEffect(mark) {
-        if (mark.isNullOrEmpty()) return@LaunchedEffect
+    var marked by remember { mutableStateOf(mark?.let { MarkRequest(it) }) }
+    LaunchedEffect(marked) {
+        if (marked == null) return@LaunchedEffect
+        lit.snapTo(0f)
         if (p.eink) {
             lit.snapTo(1f)
             delay(MarkHoldMillis + 1000L)
@@ -308,13 +326,18 @@ fun ReaderScreen(
     }
     CompositionLocalProvider(
         LocalPalette provides p,
-        LocalMark provides mark?.let { Mark(it) { lit.value } },
+        LocalMark provides marked?.let { Mark(it.spans) { lit.value } },
         LocalOnePage provides onePage,
         LocalAyahIndex provides ayahIndex,
     ) {
-        Reader(startPage, index, mushaf, settings, khatma, day, now, turns, onPageSettled, onCompleteKhatma, onLook, onDim, onIndex, onSearch, onBack)
+        Reader(startPage, index, mushaf, settings, khatma, day, now, turns, onPageSettled, onCompleteKhatma, onLook, onDim, onIndex, onSearch, onBack) { spans ->
+            marked = spans?.takeIf { it.isNotEmpty() }?.let { MarkRequest(it) }
+        }
     }
 }
+
+/** One request to light an ayah: a new one lights it again even if it is the same ayah. */
+private class MarkRequest(val spans: List<AyahSpan>)
 
 @Composable
 private fun Reader(
@@ -333,6 +356,7 @@ private fun Reader(
     onIndex: () -> Unit,
     onSearch: () -> Unit,
     onBack: () -> Unit,
+    onMark: (List<AyahSpan>?) -> Unit,
 ) {
     // Wide and landscape (a tablet, an open foldable, a phone on its side): the open Mushaf,
     // two pages side by side. The place is kept when the screen turns.
@@ -346,7 +370,7 @@ private fun Reader(
     key(spread, large) {
         ReaderBody(
             startPage, place, if (spread) 2 else 1, large, index, mushaf, settings, khatma, day, now, turns,
-            onPageSettled, onCompleteKhatma, onLook, onDim, onIndex, onSearch, onBack,
+            onPageSettled, onCompleteKhatma, onLook, onDim, onIndex, onSearch, onBack, onMark,
         )
     }
 }
@@ -375,7 +399,9 @@ private fun ReaderBody(
     onIndex: () -> Unit,
     onSearch: () -> Unit,
     onBack: () -> Unit,
+    onMark: (List<AyahSpan>?) -> Unit,
 ) {
+    val ayahs = LocalAyahIndex.current
     val p = LocalPalette.current
     val view = LocalView.current
     val context = LocalContext.current
@@ -405,6 +431,9 @@ private fun ReaderBody(
     }
 
     fun go(delta: Int) {
+        // A card is up (a sitting done, the day's portion, a juz'...): it stays until one of its
+        // buttons is pressed, so a quick tap never reads past it unseen (owner, build 153).
+        if (closing != null) return
         if (delta > 0 && pager.currentPage == count - 1 && sealNow) {
             seal()
             return
@@ -416,6 +445,7 @@ private fun ReaderBody(
     }
 
     fun toggleControls() {
+        if (closing != null) return
         controls = !controls
     }
 
@@ -429,6 +459,7 @@ private fun ReaderBody(
     val anyZoom by remember { derivedStateOf { zoom.zoomed } }
 
     fun step(delta: Int) {
+        if (closing != null) return
         if (anyZoom) zoom.reset()
         val vs = if (scrolling) scrolls[pager.currentPage] else null
         if (vs != null && vs.viewportSize > 0) {
@@ -521,9 +552,24 @@ private fun ReaderBody(
         share != null -> share.sitting.lastPage
         else -> portion.lastPage
     }
+    // Read in quarters, a share ending partway down its last page ends at the next quarter's
+    // sign (۞), or at the surah that opens it, which carries none.
+    val endsMid = if (khatma?.inQuarters == true && endPage != null) Quarters.endingMidPage(endPage) else null
+    val nextSurah = endsMid?.let { q -> Quarters.firstAyah(q + 1).takeIf { it.second == 1 }?.first }
+    val nextSurahName = nextSurah?.let { index.surah(it).let { s -> if (LocalConfiguration.current.locales[0]?.language == "ar") s.ar else s.en } }
     val endLabel = when {
+        share != null && nextSurahName != null -> stringResource(R.string.sitting_ends_surah, slotName(share.nameAfter), nextSurahName)
+        share != null && endsMid != null -> stringResource(R.string.sitting_ends_quarter, slotName(share.nameAfter))
         share != null -> stringResource(R.string.sitting_ends_here, slotName(share.nameAfter))
+        nextSurahName != null -> stringResource(R.string.portion_ends_surah, nextSurahName)
+        endsMid != null -> stringResource(R.string.portion_ends_quarter)
         else -> stringResource(R.string.portion_ends_here)
+    }
+    // Where the next quarter begins when the share just finished ended partway down [last].
+    fun backTo(last: Int?): Pair<Int, Pair<Int, Int>>? {
+        if (last == null || khatma?.inQuarters != true) return null
+        val q = Quarters.endingMidPage(last) ?: return null
+        return last to Quarters.firstAyah(q + 1)
     }
     val sealLabel = stringResource(R.string.seal_turn)
     val doneSittings = sittings?.count { it.done } ?: 0
@@ -541,9 +587,12 @@ private fun ReaderBody(
         val finished = when {
             milestone is Milestone.Streak -> Closing.Streak(page, milestone.days, more = portion?.done == false)
             milestone is Milestone.JuzDone -> Closing.Juz(page, milestone.juz, index.juz.size, more = portion?.done == false)
-            dayDone && !seenDay -> Closing.Day(page)
+            dayDone && !seenDay -> Closing.Day(page, backTo(portion?.lastPage))
             doneSittings > seenSittings && sittings != null ->
-                Closing.Sitting(page, doneSittings, sittings.size, share?.nameAfter, share?.sitting?.pages ?: 0)
+                Closing.Sitting(
+                    page, doneSittings, sittings.size, share?.nameAfter, share?.sitting?.pages ?: 0, share?.sitting?.quarters ?: 0,
+                    backTo(sittings.getOrNull(doneSittings - 1)?.lastPage),
+                )
             firstPage -> Closing.OnePage(page)
             else -> null
         }
@@ -625,7 +674,7 @@ private fun ReaderBody(
                     .nestedScroll(pullPastEnd)
                     .graphicsLayer { alpha = ((arrival.value - 0.3f) / 0.7f).coerceIn(0f, 1f) },
                 beyondViewportPageCount = 2,
-                userScrollEnabled = !anyZoom,
+                userScrollEnabled = !anyZoom && closing == null,
                 flingBehavior = PagerDefaults.flingBehavior(state = pager, snapAnimationSpec = Settle),
                 key = { it },
             ) { i ->
@@ -768,7 +817,23 @@ private fun ReaderBody(
             enter = if (p.eink) EnterTransition.None else slideInVertically(tween(520, easing = FastOutSlowInEasing)) { it / 2 } + fadeIn(tween(420)),
             exit = if (p.eink) ExitTransition.None else slideOutVertically(tween(320)) { it / 3 } + fadeOut(tween(260)),
         ) {
-            lastClosing?.let { ClosingCard(it, mushaf, onContinue = { closing = null }, onHome = onBack, onSeal = onCompleteKhatma) }
+            lastClosing?.let { shown ->
+                ClosingCard(
+                    shown,
+                    mushaf,
+                    onContinue = {
+                        closing = null
+                        // Read in quarters: back to where the next quarter begins, its ayah lit.
+                        val back = (shown as? Closing.Sitting)?.back ?: (shown as? Closing.Day)?.back
+                        if (back != null) {
+                            scope.launch { pager.animateScrollToPage(((back.first - 1) / leaves).coerceIn(0, count - 1), animationSpec = Settle) }
+                            onMark(ayahs?.of(back.second.first, back.second.second))
+                        }
+                    },
+                    onHome = onBack,
+                    onSeal = onCompleteKhatma,
+                )
+            }
         }
 
         AnimatedVisibility(
@@ -893,7 +958,7 @@ private fun PageFrame(
             // must not move when they do.
             .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
             // A printed page has margins: keep the justified lines clear of the screen edge.
-            .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 12.dp),
+            .padding(start = PAGE_MARGIN, end = PAGE_MARGIN, top = 10.dp, bottom = 12.dp),
     ) {
         Row(
             Modifier
@@ -919,7 +984,7 @@ private fun PageFrame(
                     },
                 )
                 .fillMaxWidth()
-                .padding(vertical = 6.dp),
+                .padding(vertical = PAGE_MARGIN_Y),
             contentAlignment = Alignment.Center,
         ) {
             val result = loaded
@@ -943,8 +1008,12 @@ private fun PageFrame(
                     palette = p,
                     mark = mark,
                     surahTitle = { MushafText.surahTitle(index.surah(it).ar) },
+                    // The canvas reaches over the page's margins and keeps them inside itself.
+                    margin = PAGE_MARGIN,
+                    marginY = PAGE_MARGIN_Y,
                     modifier = Modifier
                         .fillMaxSize()
+                        .overMargins(PAGE_MARGIN, PAGE_MARGIN_Y)
                         .testTag("mushaf-page-$number")
                         .semantics { contentDescription = spoken },
                     onFirstLine = onFirstLine,
@@ -1121,7 +1190,7 @@ private fun ClosingCard(closing: Closing, mushaf: MushafData, onContinue: () -> 
                         stringResource(
                             R.string.moment_next,
                             slotName(closing.next),
-                            pluralStringResource(R.plurals.pages_in_portion, closing.nextPages, closing.nextPages),
+                            shareSize(closing.nextPages, closing.nextQuarters),
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = h.muted,
@@ -1442,3 +1511,17 @@ private fun Modifier.pinchZoom(zoom: PageZoom): Modifier = pointerInput(zoom) {
     }
 }
 
+/** The page's margin on either side, as in print, and the room above and below its lines. */
+internal val PAGE_MARGIN = 16.dp
+internal val PAGE_MARGIN_Y = 6.dp
+
+/** The layout's room plus [margin] on either side and [marginY] above and below: over the margins. */
+private fun Modifier.overMargins(margin: androidx.compose.ui.unit.Dp, marginY: androidx.compose.ui.unit.Dp) =
+    layout { measurable, constraints ->
+        val x = margin.roundToPx()
+        val y = marginY.roundToPx()
+        val width = constraints.maxWidth + 2 * x
+        val height = constraints.maxHeight + 2 * y
+        val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width, minHeight = height, maxHeight = height))
+        layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(-x, -y) }
+    }

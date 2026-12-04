@@ -90,6 +90,6 @@ object Ramadan {
         val start = today + 1
         if (start > series.endDay) return null
         val target = targetFor(start, series.endDay, series.total - series.number)
-        return Plans.finishBy(start, target).copy(series = series.copy(number = series.number + 1))
+        return Plans.finishBy(start, target).copy(series = series.copy(number = series.number + 1), quarters = sealed.quarters)
     }
 }
