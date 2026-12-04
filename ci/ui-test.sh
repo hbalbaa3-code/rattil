@@ -74,6 +74,9 @@ case "$MODE" in
   journey|journey-only)
     run instrument 45 dev.rattil.JourneyTest
     passed instrument || ok=1
+    # Every page as a phone draws it: no stroke cut at the page's edge (edges.txt).
+    run edges 20 dev.rattil.PageEdgesTest
+    passed edges || ok=1
     if [ "$MODE" = journey ]; then
       # How smoothly pages turn (frames.txt), after a passing journey. Measured, never gating.
       [ "$ok" -eq 0 ] && { run smoothness 5 dev.rattil.SmoothnessTest || true; }

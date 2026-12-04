@@ -109,7 +109,7 @@ by `data/MushafDownloadDone` (DOWNLOAD_COMPLETE) or the next time the app opens.
   it: it reaches over the page's margins (`overMargins`, `PAGE_MARGIN` 16 dp, `PAGE_MARGIN_Y` 6 dp)
   and keeps them inside (`PagePainter` `inset`/`insetY`), so a first letter's stroke and the
   quarter stars are whole (owner, build 153: letters cut on pages 12, 14, 15; strokes reach about
-  7 dp past a line). The journey draws all 604 pages at 360 and 412 dp (`PageEdges`) and fails if
+  7 dp past a line). After the journey, `PageEdgesTest` draws all 604 pages at 360 and 412 dp (`PageEdges`) and fails if
   any ink touches the layer's edge (`edges.txt`). The proof, drawn on a larger sheet, never showed it.
 
 ## Checking a build from a cloud session

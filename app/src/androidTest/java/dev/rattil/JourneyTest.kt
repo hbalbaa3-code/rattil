@@ -125,11 +125,6 @@ class JourneyTest {
         val status = waitForMushaf()
         shot("03-mushaf-ready")
         assertTrue("the Mushaf download ended as $status", status == MushafData.Status.Ready)
-        // All 604 pages as a phone draws them: no stroke or star at the edge of its layer.
-        val cut = runBlocking {
-            PageEdges.cut(compose.activity.application as RattilApp, File(instrumentation.targetContext.getExternalFilesDir(null), "shots"))
-        }
-        assertTrue("strokes cut at the page's edge (edges.txt): ${cut.take(8)}", cut.isEmpty())
         assertFalse(has(TAG_PANEL))
         // 21 pages a day over five sittings: the first sitting is 5 pages.
         compose.onNodeWithText(text(R.string.today_read, 0, 5), substring = true).performScrollTo().assertIsDisplayed()
@@ -327,6 +322,14 @@ class JourneyTest {
         setLanguage("ar")
         waitFor { shown(R.string.edit_plan) }
         shot("12-home-arabic")
+        // A phone set to 0–9 (the owner's Samsung, build 152) still shows Arabic digits in Arabic.
+        setLanguage("ar-u-nu-latn")
+        waitFor { shown(R.string.edit_plan) }
+        val latin = allTexts().filter { t -> t.any { it in '0'..'9' } }
+        check(latin.isEmpty()) { "Arabic Home shows 0–9 on a phone set to them: $latin" }
+        check(allTexts().any { t -> t.any { it in '٠'..'٩' } }) { "Arabic Home shows no Arabic digits" }
+        setLanguage("ar")
+        waitFor { shown(R.string.edit_plan) }
         // Text made in the background (reminders, widgets) from the application, as a worker
         // makes it, is in Arabic too: Android 12 and older gave it the phone's language (owner's
         // Note 9). Read as a reminder reads it, without posting one over the screen.
@@ -342,14 +345,6 @@ class JourneyTest {
             val english = words.filter { t -> t.any { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' } }
             check(english.isEmpty()) { "background text in Arabic has English or 0–9 in it: $english" }
         }
-        // A phone set to 0–9 (the owner's Samsung, build 152) still shows Arabic digits in Arabic.
-        setLanguage("ar-u-nu-latn")
-        waitFor { shown(R.string.edit_plan) }
-        val latin = allTexts().filter { t -> t.any { it in '0'..'9' } }
-        check(latin.isEmpty()) { "Arabic Home shows 0–9 on a phone set to them: $latin" }
-        check(allTexts().any { t -> t.any { it in '٠'..'٩' } }) { "Arabic Home shows no Arabic digits" }
-        setLanguage("ar")
-        waitFor { shown(R.string.edit_plan) }
         // The reader's controls in every look, in Arabic: the same height as in English.
         val lookArabic = runBlocking { (compose.activity.application as RattilApp).container.store.state.first().settings.look }
         for (look in Look.entries) {
