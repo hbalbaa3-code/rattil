@@ -6,6 +6,11 @@ on:
     # Words about the app (README, CLAUDE.md, the store listing) build nothing.
     paths-ignore: ['**.md', 'store/**', 'LICENSE*']
   workflow_dispatch:
+    inputs:
+      bot:
+        description: "Run the full test bot too (journey and tour), as before a tester build"
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -160,9 +165,11 @@ jobs:
             app/build/outputs/bundle/release/app-release.aab
           retention-days: 7
 
-  # The test bot, every part on its own emulator, in parallel with the build. A release waits
-  # for it.
+  # The test bot, every part on its own emulator, in parallel with the build. Only when asked
+  # (owner, build 158): Run workflow with "bot" (before a tester build), or the Test bot workflow
+  # by hand. A push is gated by the build (unit tests, lint) and the release smoke test.
   ui-test:
+    if: github.event_name == 'workflow_dispatch' && inputs.bot
     uses: ./.github/workflows/ui-test.yml
     secrets: inherit
     permissions:
@@ -212,9 +219,13 @@ jobs:
           path: smoke/
           retention-days: 7
 
-  # Released only when the build (unit tests, lint), the release smoke test and the test bot pass.
+  # Released only when the build (unit tests, lint) and the release smoke test pass, and the
+  # test bot when it ran.
   publish:
     needs: [build, release-smoke, ui-test]
+    if: >-
+      always() && needs.build.result == 'success' && needs.release-smoke.result == 'success' &&
+      (needs.ui-test.result == 'success' || needs.ui-test.result == 'skipped')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5

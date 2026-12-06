@@ -8,7 +8,9 @@ Jetpack Compose, Arabic and English. See README.md for features and the project 
 - No local Android SDK is needed. Every push to `main` runs `.github/workflows/build.yml`:
   1. **build**: unit tests, lint (errors fail the build), release APK, and a check that the
      bundled Quran index matches the rattil-data release.
-  2. **ui-test** (`ui-test.yml`, in parallel): the test bot, every part on its own fresh
+  2. **ui-test** (`ui-test.yml`, in parallel), **only when asked** (owner, build 158: a push is
+     gated by the build and release-smoke; Actions → Build → Run workflow with "bot" before a
+     tester build, or Actions → Test bot by hand): the test bot, every part on its own fresh
      emulator at once (about 45 minutes in all; the emulator's own launcher is switched off, its "isn't responding" box covered the screenshots): the journey (`JourneyTest`: first launch, Mushaf
      download, a Khatma, reading, every look, Arabic, then `SmoothnessTest`) on
      Android 15 as on the A56; the journey again on Android 10 (API 29, the oldest Rattil
@@ -26,7 +28,7 @@ Jetpack Compose, Arabic and English. See README.md for features and the project 
      freeze fails. The update is checked offline (the download's progress, and the verse of the
      moment, are not compared); the emulator launcher's "isn't responding" box is waited out. The bot runs the debug build, so this is the only check of what R8 ships.
      Gates publishing.
-  4. **publish**: after **build**, **release-smoke** and **ui-test** pass, GitHub Release `build-N` with
+  4. **publish**: after **build** and **release-smoke** pass (and **ui-test**, when it ran), GitHub Release `build-N` with
      `rattil.apk` (to install directly) and `rattil.aab` (for Google Play). A failing bot means
      no release (owner's choice since build 14).
 - The bot runs on Android 15 (API 35, as on the A56), notifications granted up front.
@@ -63,7 +65,7 @@ Jetpack Compose, Arabic and English. See README.md for features and the project 
 - Publishing on Google Play: `store/` (listing texts, Data safety answers, checklist). The
   privacy policy is `PRIVACY.md` in the public rattil-data repo. The developer on Play is
   **Retrofit Labs**. Owner's decision (30 Nov 2026): no production release until the closed test
-  is done and the King Fahd Complex has answered in writing about the fonts.
+  is done and the King Fahd Complex has answered in writing about the fonts (it did, 6 Dec 2026).
 - Look at the bot's screenshots after any UI change, not only at the test result.
 - This repository is public (free Actions minutes). Its history began clean on 28 Nov 2026; the
   builds up to 76 live in the private `rattil-private`. Never commit a key, a password or a
@@ -167,8 +169,9 @@ a release with `rattil.apk` exists for it.
   ayah lit (`Khatma.resumeAyah`, `MainViewModel.openReader`), as does «تابع القراءة» on the
   sitting's card. Asked as «أرباعًا أم صفحات؟» in the setup's reading page and on the plan screen;
   English "quarter" (rub' has no settled English spelling; juz' and hizb stay).
-- Plans: a finish date, a daily pace (in pages, quarters, hizbs or juz': `PaceUnit`, the
-  Mushaf's average rounded to pages), or Ramadan (`model/Ramadan.kt`, tested): as many Khatmas
+- Plans: a finish date, a daily pace in pages (owner, build 158: quarters are how a day is split,
+  not a pace; the quarters/hizbs/juz' chips are gone, `PaceUnit` stays only so older state
+  reads, saved as `Page`), or Ramadan (`model/Ramadan.kt`, tested): as many Khatmas
   as the reader picks, one to ten (not one a night, owner's decision after al-Bukhari 5054), the last due on Ramadan's last day by Umm
   al-Qura; each is a finish-by plan with a `Series`, and sealing one starts the next the
   following day. A plan that has not begun (`planStart` ahead) is `DayPortion.waiting`: Home
@@ -259,13 +262,11 @@ a release with `rattil.apk` exists for it.
   turning on (tap, volume key or a swipe past the end) brings the seal card (`Closing.Seal`). Opening it from Home
   carries the card's words to their line on the page (`ui/reader/Opening.kt`). E-Ink: none of
   the motion, still black and white.
-- Wide screens: landscape at 600 dp or more (tablet, open foldable, phone on its side) shows
-  the open Mushaf, two pages per pager item, odd page on the right, a soft fold at the spine
-  (`ReaderBody`, `leaves = 2`); taps and the dimmer belong to the whole spread, turning past a
-  spread reads both pages, and the place survives rotation (`rememberSaveable`). Other screens
-  keep a 640 dp reading width in the middle (`ReadingWidth`; Home's sky stays full width).
-  Settings → Reading lets a screen on its side show one large page instead (`Settings.sideways`,
-  `Sideways.LargePage`, any width): the page at the full width (`mushafPageHeight`), scrolled
+- Wide screens: a screen on its side (phone, tablet, open foldable) always shows one large page
+  (owner, build 158: what a reader turning the phone expects; the two-page spread's setting,
+  `Settings.sideways`, is kept only so older state reads, and `ReaderBody`'s `leaves = 2` is no
+  longer used). Other screens keep a 640 dp reading width in the middle (`ReadingWidth`; Home's
+  sky stays full width). The large page: the page at the full width (`mushafPageHeight`), scrolled
   down; the volume keys and TalkBack's actions read down the page before turning
   (`ReaderBody.step`), each page opens at its top, and leaving keeps the place (`stopPage`/
   `stopAt` in the "session" preferences): coming back scrolls there with a soft wash for a
@@ -324,10 +325,12 @@ a release with `rattil.apk` exists for it.
   card marks today's portion read in one tap (`Khatma.readOnPaper`), with «تراجع» the same day.
   The journey bot runs as a slow reader (`secondsPerPage` at its most) so its counts never
   depend on the emulator's speed.
-- The weekly copy (`data/AutoBackup.kt`, tested): Settings → Backup can pick a folder
-  (`OpenDocumentTree`, a persisted grant, no permission; `Settings.autoBackupFolder`, never
-  taken from a restored backup); periodic work writes `rattil-auto-YYYY-MM-DD.json` once a week
-  (and once at once) and removes only its own copies beyond the newest four.
+- The weekly folder copy (builds 133–157) is gone (owner, build 158: Android's own backup takes
+  the Khatma to the cloud and to a new phone; nobody copies by hand). `AutoBackup.retire` cancels
+  its work on a phone that had it, gives the folder's grant back and clears
+  `Settings.autoBackupFolder` (kept so older state reads); the copies already made stay.
+- The screen stays on in the reader always (owner, build 158; `Settings.keepScreenOn` is no
+  longer read): ten minutes after the last turn or tap. The volume-keys switch stays.
 - Days away (owner, 1 Dec 2026; `model/Away.kt`, tested; `notify/AwayReminder.kt`): leaving the
   app sets a reminder for three days later, then seven, then silence; opening Rattil puts it off.
   At the reader's usual time (the middle of their first sessions) or after Asr; never during a
@@ -387,7 +390,8 @@ a release with `rattil.apk` exists for it.
 - Screens fade into each other (`RattilRoot`, AnimatedContent), except Home to the reader
   (carried by Opening) and on E-Ink. The splash keeps the page colour until the state is read,
   then fades (`MainActivity.calmStart`).
-- Looks: Paper, Sepia, Night, AMOLED, E-Ink, and Auto (`Look.at`: Paper by day, Night from
+- Looks: Paper, Sepia, Night, E-Ink, and Auto (AMOLED merged into Night in build 158: `Look.Amoled`
+  stays so older state reads, `StateRepair` turns it into Night, `Look.choices` leaves it out) (`Look.at`: Paper by day, Night from
   Isha to Fajr). E-Ink's sky is a drawn horizon with the sun or crescent on its arc
   (`DayTimes.sunAt`).
 - Widgets (`widget/`, Glance): today's card (4×2) and the small sky (2×2, `RingWidget` by its
@@ -455,7 +459,11 @@ a release with `rattil.apk` exists for it.
   A new field in `AppState` must keep a default, so old backups and stored state still read.
 - Licences and credits (Settings → About → `ui/settings/LicencesScreen.kt`): add any new font,
   data or sound there, with its licence text in `assets/licences/` when it has one (OFL, Apache
-  2.0, ISC, Tanzil's block with the CC BY 3.0 link). Credits say only what is true: the QPC V2
-  fonts carry no licence of their own and the Complex has not answered yet (audit F-01), so the
-  credit says © the Complex, unmodified, free of charge, Rattil independent; never "under the
-  Complex's licence". A backup from a newer Rattil says so (`KhatmaFile.isNewer`).
+  2.0, ISC, Tanzil's block with the CC BY 3.0 link). Credits say only what is true. The Complex
+  gave written permission on 6 Dec 2026 (comm@qurancomplex.gov.sa): its electronic releases from
+  its official site, its usage policy, no change to the version used, its rights kept and the
+  font credited to it, no commercial use or income of any kind. The credit says the Complex's
+  release, used with its permission unmodified, all rights the Complex's, Rattil independent,
+  free, earning nothing (also on the Play listing). Still to check: that our 604 fonts are the
+  ones the Complex publishes (only inside its Windows program, nashr.qurancomplex.gov.sa); if
+  not, ship the Complex's own (owner, 6 Dec 2026). A backup from a newer Rattil says so (`KhatmaFile.isNewer`).

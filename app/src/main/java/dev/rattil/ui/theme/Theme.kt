@@ -65,15 +65,10 @@ fun paletteOf(look: Look): Palette = when (look) {
         muted = Color(0xFF6D5D48), accent = Color(0xFF815824), line = Color(0xFFD9C8A4), dark = false,
         hero = GreenHero.copy(card = Color(0xFF243A2F)), grain = true,
     )
-    Look.Night -> Palette(
+    Look.Night, Look.Amoled -> Palette(
         background = Color(0xFF17181B), surface = Color(0xFF222428), ink = Color(0xFFE8E3D7),
         muted = Color(0xFFA29C90), accent = Color(0xFFCDAA6B), line = Color(0xFF2E3035), dark = true,
         hero = GreenHero.copy(card = Color(0xFF1F3B32), muted = Color(0xFFC3CEC5), track = Color(0xFF3A5A4F)),
-    )
-    Look.Amoled -> Palette(
-        background = Color(0xFF000000), surface = Color(0xFF111111), ink = Color(0xFFD9D3C5),
-        muted = Color(0xFF8E897F), accent = Color(0xFFC9A464), line = Color(0xFF262626), dark = true,
-        hero = GreenHero.copy(card = Color(0xFF10251D), track = Color(0xFF2C4A3F)),
     )
     Look.EInk -> Palette(
         background = Color.White, surface = Color.White, ink = Color.Black,
@@ -86,7 +81,7 @@ fun paletteOf(look: Look): Palette = when (look) {
 /**
  * The page in the light of the moment, for the reader: a touch brighter by day, warmer as the
  * evening comes, candle-warm at night. Subtle on purpose; felt more than seen. E-Ink stays
- * black and white, and dark looks keep their background (AMOLED stays black).
+ * black and white, and the dark look keeps its background.
  */
 fun Palette.inLight(phase: SkyPhase): Palette {
     if (eink) return this

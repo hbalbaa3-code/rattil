@@ -43,15 +43,15 @@ The Mushaf data comes from the public repo
   controls over the page. The page takes the light of the moment, turns settle like paper, a
   star marks where the sitting ends, and finishing one is marked with a quiet card. Opening
   from Home carries the card's words onto the page.
-- **Tablets and foldables**: turned sideways or opened wide, the reader shows the open Mushaf,
-  two pages side by side; the other screens keep a comfortable width.
+- **On its side**: turned sideways, the reader shows one large page across the width, scrolled
+  down; on tablets and foldables the other screens keep a comfortable width.
 - **Like a printed Mushaf**: the rub' al-hizb star in the margin where each quarter begins,
   a night dimmer along the page's edge, and an optional page-turn sound (a real recording).
 - **Moments**: a short introduction on first launch; a quiet ceremony when a Khatma is
   complete (with an offer to save a backup file), and the record of every Khatma completed:
   the totals, each Khatma's story, and «قراءتك», twelve weeks of your own reading.
 - **Safe keeping**: a damaged save is repaired, never silently reset; backups to a file.
-- **Looks**: Paper, Sepia, Night, AMOLED, E-Ink (pure black on white, no ripples, instant
+- **Looks**: Paper, Sepia, Night, E-Ink (pure black on white, no ripples, instant
   page turns, a drawn horizon with the sun for the sky) and Auto (Paper by day, Night after
   Isha).
 - **Little goals**: a quiet card for each sitting, the day's portion, each juz' and streaks of

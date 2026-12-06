@@ -153,7 +153,6 @@ import dev.rattil.data.LoadedPage
 import dev.rattil.data.MushafData
 import dev.rattil.data.QuranIndex
 import dev.rattil.model.AyahSpan
-import dev.rattil.model.Sideways
 import dev.rattil.model.Khatma
 import dev.rattil.model.Look
 import dev.rattil.model.Prayer
@@ -358,18 +357,15 @@ private fun Reader(
     onBack: () -> Unit,
     onMark: (List<AyahSpan>?) -> Unit,
 ) {
-    // Wide and landscape (a tablet, an open foldable, a phone on its side): the open Mushaf,
-    // two pages side by side. The place is kept when the screen turns.
-    // The reader may choose one large page instead (Settings): the page across the whole width,
-    // scrolled down, for larger words.
+    // On its side (a phone turned, a tablet, an open foldable): one large page across the whole
+    // width, scrolled down, for larger words (owner: what a reader turning the phone expects;
+    // the two-page spread and its setting are gone). The place is kept when the screen turns.
     val configuration = LocalConfiguration.current
-    val sideways = configuration.screenWidthDp > configuration.screenHeightDp
-    val large = sideways && settings.sideways == Sideways.LargePage
-    val spread = sideways && !large && configuration.screenWidthDp >= 600
+    val large = configuration.screenWidthDp > configuration.screenHeightDp
     val place = rememberSaveable { mutableIntStateOf(startPage) }
-    key(spread, large) {
+    key(large) {
         ReaderBody(
-            startPage, place, if (spread) 2 else 1, large, index, mushaf, settings, khatma, day, now, turns,
+            startPage, place, 1, large, index, mushaf, settings, khatma, day, now, turns,
             onPageSettled, onCompleteKhatma, onLook, onDim, onIndex, onSearch, onBack, onMark,
         )
     }
@@ -540,7 +536,7 @@ private fun ReaderBody(
         delay(AWAKE_MILLIS)
         awake = false
     }
-    ImmersiveReading(keepScreenOn = settings.keepScreenOn && awake, barsShown = controls)
+    ImmersiveReading(keepScreenOn = awake, barsShown = controls)
 
     // Today, as the home card sees it: where the next sitting ends, and when one is finished.
     val page = firstOf(pager.settledPage)
@@ -1263,7 +1259,7 @@ private fun ReaderBar(khatma: Khatma?, day: Long, look: Look, now: Prayer, onLoo
                     .testTag("reader-bar-row"),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                LookButton(look, now, shape) { onLook(Look.entries[(look.ordinal + 1) % Look.entries.size]) }
+                LookButton(look, now, shape) { onLook(Look.choices[(Look.choices.indexOf(look) + 1) % Look.choices.size]) }
 
                 BoxWithConstraints(
                     Modifier

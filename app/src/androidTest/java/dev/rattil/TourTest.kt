@@ -323,7 +323,7 @@ class TourTest {
             home()
             shot("home-no-sittings")
             set { it.copy(settings = it.settings.copy(sittings = true)) }
-            for ((name, look) in listOf("home-night" to Look.Night, "home-amoled" to Look.Amoled, "home-eink" to Look.EInk, "home-sepia" to Look.Sepia)) {
+            for ((name, look) in listOf("home-night" to Look.Night, "home-eink" to Look.EInk, "home-sepia" to Look.Sepia)) {
                 set { it.copy(settings = it.settings.copy(look = look)) }
                 home()
                 shot(name)
@@ -401,15 +401,12 @@ class TourTest {
             shot("home-next-tomorrow")
         }
 
-        // The pace in quarters, hizbs and juz'.
-        step("pace units", "plan") {
-            set { it.copy(khatma = fresh().copy(mode = PlanMode.DailyPortion, pace = 10, paceUnit = dev.rattil.model.PaceUnit.Hizb)) }
+        // A daily pace, in pages.
+        step("pace", "plan") {
+            set { it.copy(khatma = fresh().copy(mode = PlanMode.DailyPortion, pace = 10)) }
             open(Screen.Plan)
             waitFor { shown(R.string.plan_where) }
-            compose.onNodeWithText(text(R.string.unit_quarters)).performScrollTo().performClick()
-            shot("plan-pace-quarters")
-            compose.onNodeWithText(text(R.string.unit_hizbs)).performClick()
-            shot("plan-pace-hizbs")
+            shot("plan-pace-pages")
             back()
         }
 

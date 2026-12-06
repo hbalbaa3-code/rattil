@@ -63,7 +63,6 @@ import dev.rattil.ui.HadithView
 import dev.rattil.model.Hadith
 import dev.rattil.model.Hijri
 import dev.rattil.model.Ramadan
-import dev.rattil.model.PaceUnit
 import dev.rattil.model.Khatma
 import dev.rattil.model.PlanMode
 import dev.rattil.model.Plans
@@ -100,7 +99,7 @@ fun PlanScreen(
     khatma: Khatma?,
     index: QuranIndex,
     day: Long,
-    onSave: (mode: PlanMode, targetDay: Long, pace: Int, startPage: Int, unit: PaceUnit, quarters: Boolean) -> Unit,
+    onSave: (mode: PlanMode, targetDay: Long, pace: Int, startPage: Int, quarters: Boolean) -> Unit,
     onRamadan: (total: Int, startPage: Int, quarters: Boolean) -> Unit,
     onMove: (nextPage: Int) -> Unit,
     onEnd: () -> Unit,
@@ -120,7 +119,6 @@ fun PlanScreen(
     val ramadanOffered = month.isNow(day) || (khatma?.series != null && month != null)
     var ramadan by rememberSaveable { mutableStateOf(khatma?.series != null && ramadanOffered) }
     var total by rememberSaveable { mutableIntStateOf(khatma?.series?.total ?: 1) }
-    var unit by rememberSaveable { mutableStateOf(khatma?.paceUnit ?: PaceUnit.Page) }
     var target by rememberSaveable {
         mutableLongStateOf(if (khatma != null && khatma.targetDay >= day) khatma.targetDay else day + 29)
     }
@@ -210,32 +208,18 @@ fun PlanScreen(
                         Text(stringResource(R.string.plan_pick_date), color = p.accent)
                     }
                 } else {
-                    // The pace in pages, quarters, hizbs or juz', as the reader counts.
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PaceUnit.entries.forEach { u ->
-                            OptionChip(stringResource(u.label()), unit == u, {
-                                pace = u.pages(u.countOf(pace))
-                                unit = u
-                            })
-                        }
-                    }
-                    Spacer(Modifier.height(14.dp))
-                    val count = unit.countOf(pace)
+                    // The pace in pages (owner: quarters are how a day is split, not a pace).
                     Stepper(
-                        value = count,
-                        range = 1..unit.inMushaf,
-                        unit = pluralStringResource(unit.perDay(), count),
-                        onChange = { pace = unit.pages(it) },
+                        value = pace,
+                        range = 1..TOTAL_PAGES,
+                        unit = pluralStringResource(R.plurals.unit_pages_a_day, pace),
+                        onChange = { pace = it },
                     )
                     Spacer(Modifier.height(14.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        unit.presets().forEach { n ->
-                            val label = if (unit == PaceUnit.Page && n == PAGES_PER_JUZ) {
-                                stringResource(R.string.plan_juz_a_day)
-                            } else {
-                                pluralStringResource(unit.presetLabel(), n, n)
-                            }
-                            OptionChip(label, count == n, { pace = unit.pages(n) })
+                        PACE_PRESETS.forEach { n ->
+                            val label = if (n == PAGES_PER_JUZ) stringResource(R.string.plan_juz_a_day) else pluralStringResource(R.plurals.pages_a_day, n, n)
+                            OptionChip(label, pace == n, { pace = n })
                         }
                     }
                 }
@@ -250,9 +234,7 @@ fun PlanScreen(
                 } else {
                     val finish = Plans.finishDayFor(day, pace, done)
                     val days = (finish - day + 1).toInt()
-                    // In quarters, hizbs or juz', the pages it comes to (the Mushaf's average).
-                    (if (unit != PaceUnit.Page) pluralStringResource(R.plurals.pages_a_day, pace, pace) + stringResource(R.string.list_separator) else "") +
-                        stringResource(R.string.finish_on, formatDay(finish)) + stringResource(R.string.list_separator) +
+                    stringResource(R.string.finish_on, formatDay(finish)) + stringResource(R.string.list_separator) +
                         pluralStringResource(R.plurals.days, days, days)
                 }
                 if (summary != null) Text(summary, style = MaterialTheme.typography.titleMedium, color = p.ink)
@@ -278,7 +260,7 @@ fun PlanScreen(
                         onRamadan(total, startPage, quarters)
                     } else {
                         if (khatma != null && startPage != khatma.nextPage) onMove(startPage)
-                        onSave(mode, target, pace, startPage, unit, quarters)
+                        onSave(mode, target, pace, startPage, quarters)
                     }
                 },
             )
@@ -517,36 +499,6 @@ private fun StepButton(symbol: String, enabled: Boolean, onClick: () -> Unit) {
 
 /** What a plan asks each day: quarters when read in them, else pages (for the calendar). */
 internal fun Khatma.dailyShare(): Pair<Int, Boolean> = if (inQuarters) baseQuarters to true else basePace to false
-
-private fun PaceUnit.label() = when (this) {
-    PaceUnit.Page -> R.string.unit_pages
-    PaceUnit.Quarter -> R.string.unit_quarters
-    PaceUnit.Hizb -> R.string.unit_hizbs
-    PaceUnit.Juz -> R.string.unit_juz
-}
-
-/** The stepper's unit: «صفحات يوميًا», «أرباع يوميًا»… */
-private fun PaceUnit.perDay() = when (this) {
-    PaceUnit.Page -> R.plurals.unit_pages_a_day
-    PaceUnit.Quarter -> R.plurals.unit_quarters_a_day
-    PaceUnit.Hizb -> R.plurals.unit_hizbs_a_day
-    PaceUnit.Juz -> R.plurals.unit_juz_a_day
-}
-
-/** A ready choice in this unit: «ربعان يوميًا», «حزب يوميًا»… */
-private fun PaceUnit.presetLabel() = when (this) {
-    PaceUnit.Page -> R.plurals.pages_a_day
-    PaceUnit.Quarter -> R.plurals.quarters_a_day
-    PaceUnit.Hizb -> R.plurals.hizbs_a_day
-    PaceUnit.Juz -> R.plurals.juz_a_day
-}
-
-private fun PaceUnit.presets() = when (this) {
-    PaceUnit.Page -> PACE_PRESETS
-    PaceUnit.Quarter -> listOf(1, 2, 4, 8)
-    PaceUnit.Hizb -> listOf(1, 2, 3, 4)
-    PaceUnit.Juz -> listOf(1, 2, 3, 5)
-}
 
 /**
  * How many Khatmas in Ramadan: from one in the month to ten (not one a night). Under the choices,

@@ -200,7 +200,7 @@ class JourneyTest {
         goHome(3)
 
         // 7. Every look, on the page where reading stopped.
-        for (look in Look.entries) {
+        for (look in Look.choices) {
             chooseLook(look)
             // Home too where it differs most: E-Ink's drawn sky, and Auto's choice for now.
             if (look == Look.EInk || look == Look.Auto) shot("09-home-${look.name.lowercase()}")
@@ -231,36 +231,27 @@ class JourneyTest {
         waitFor { !has("closing-card") }
         goHome(6)
 
-        // On its side (a tablet, an open foldable): the open Mushaf, two pages at once, the
-        // odd page on the right. The edge of the spread turns both.
+        // On its side: one large page across the width (owner, build 158: no two-page spread).
+        // The volume key reads down the page before it turns, and coming back finds the place
+        // where reading stopped.
         turn(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
         waitFor { shown(R.string.continue_reading) }
         compose.onNodeWithText(text(R.string.continue_reading)).performScrollTo().performClick()
-        waitForPage(5)
-        waitFor { has("mushaf-page-6") }
-        shot("09e-open-mushaf")
-        compose.onNodeWithTag("mushaf-page-6").performTouchInput { click(Offset(width * 0.05f, height / 2f)) }
-        waitForPage(7)
-        shot("09f-open-mushaf-turned")
-        goHome(7)
-        // Or one large page (Settings): the volume key reads down the page before it turns, and
-        // coming back finds the place where reading stopped.
-        runBlocking { (compose.activity.application as RattilApp).container.store.update { it.copy(settings = it.settings.copy(sideways = dev.rattil.model.Sideways.LargePage)) } }
-        compose.onNodeWithText(text(R.string.continue_reading)).performScrollTo().performClick()
-        waitForPage(7)
-        waitFor { has("large-page-7") }
+        val largeAny = SemanticsMatcher("a large page") { it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("large-page-") == true }
+        compose.waitUntil(30_000) { compose.onAllNodes(largeAny).fetchSemanticsNodes().isNotEmpty() }
+        val sidePage = compose.onAllNodes(largeAny).fetchSemanticsNodes().first().config[SemanticsProperties.TestTag].removePrefix("large-page-").toInt()
+        waitForPage(sidePage)
         shot("09f1-large-page")
         pressKey(KeyEvent.KEYCODE_VOLUME_DOWN)
         compose.waitForIdle()
-        assertTrue("the volume key turned instead of reading down", has("reader-page-7"))
+        assertTrue("the volume key turned instead of reading down", has("reader-page-$sidePage"))
         shot("09f2-large-page-down")
-        goHome(7)
+        goHome(sidePage)
         compose.onNodeWithText(text(R.string.continue_reading)).performScrollTo().performClick()
-        waitForPage(7)
+        waitForPage(sidePage)
         waitFor { has("stopped-here") }
         shot("09f3-large-page-back")
-        goHome(7)
-        runBlocking { (compose.activity.application as RattilApp).container.store.update { it.copy(settings = it.settings.copy(sideways = dev.rattil.model.Sideways.TwoPages)) } }
+        goHome(sidePage)
         turn(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
         waitFor { shown(R.string.continue_reading) }
 
@@ -347,7 +338,7 @@ class JourneyTest {
         }
         // The reader's controls in every look, in Arabic: the same height as in English.
         val lookArabic = runBlocking { (compose.activity.application as RattilApp).container.store.state.first().settings.look }
-        for (look in Look.entries) {
+        for (look in Look.choices) {
             chooseLook(look)
             compose.onNodeWithText(text(R.string.mushaf)).performScrollTo().performClick()
             val page = shownPage()
@@ -486,8 +477,6 @@ class JourneyTest {
         compose.onNodeWithContentDescription(text(R.string.settings)).performClick()
         waitFor { shown(R.string.settings_look) }
         shot("$name-3-settings")
-        compose.onNodeWithTag("sideways-two").performScrollTo()
-        shot("$name-3b-settings-sideways")
         compose.onNodeWithText(text(R.string.settings_reminders)).performScrollTo()
         shot("$name-4-settings-reminders")
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()
@@ -503,19 +492,12 @@ class JourneyTest {
         try {
             waitFor { shown(R.string.start_button) }
             shot("$name-6a-home-sideways")
-            sideways(dev.rattil.model.Sideways.LargePage)
             compose.runOnUiThread { vm.openReader(50) }
             waitForPage(50)
             waitFor { has("large-page-50") }
             shot("$name-6-sideways-large")
             goHome(50)
-            sideways(dev.rattil.model.Sideways.TwoPages)
-            compose.runOnUiThread { vm.openReader(51) }
-            waitForPage(51)
-            shot("$name-7-sideways-two")
-            goHome(51)
         } finally {
-            sideways(dev.rattil.model.Sideways.TwoPages)
             turn(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
         }
         waitFor { shown(R.string.start_button) }
@@ -530,10 +512,6 @@ class JourneyTest {
         val activity = compose.activity
         compose.runOnUiThread { activity.requestedOrientation = orientation }
         Thread.sleep(1_500)
-    }
-
-    private fun sideways(way: dev.rattil.model.Sideways) {
-        runBlocking { (compose.activity.application as RattilApp).container.store.update { it.copy(settings = it.settings.copy(sideways = way)) } }
     }
 
     // ---- helpers

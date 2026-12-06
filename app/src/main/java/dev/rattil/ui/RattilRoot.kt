@@ -168,8 +168,8 @@ fun RattilRoot(vm: MainViewModel) {
                             khatma = state.khatma,
                             index = vm.index,
                             day = day,
-                            onSave = { mode, target, pace, startPage, unit, quarters ->
-                                vm.savePlan(mode, target, pace, startPage, unit, quarters)
+                            onSave = { mode, target, pace, startPage, quarters ->
+                                vm.savePlan(mode, target, pace, startPage, quarters)
                                 vm.back()
                             },
                             onRamadan = { total, startPage, quarters ->
@@ -199,14 +199,12 @@ fun RattilRoot(vm: MainViewModel) {
                             mushafStatus = mushafStatus,
                             onLook = vm::setLook,
                             onVolumeKeys = vm::setVolumeKeys,
-                            onKeepScreenOn = vm::setKeepScreenOn,
                             onReadingMode = vm::setReadingMode,
                             onSittingTimes = vm::setSittingTimes,
                             onSittingPrayer = vm::toggleSittingPrayer,
                             onReminderMinute = vm::setReminderMinute,
                             onCity = vm::setCity,
                             onPageSound = vm::setPageSound,
-                            onSideways = vm::setSideways,
                             onReminders = vm::setReminders,
                             onIcon = vm::setIcon,
                             onIconFramed = vm::setIconFramed,
@@ -216,8 +214,6 @@ fun RattilRoot(vm: MainViewModel) {
                             onLicences = { vm.open(Screen.Licences) },
                             onBack = vm::back,
                             lastBackup = vm.lastBackup,
-                            lastAutoBackup = vm.lastAutoBackup,
-                            onAutoBackup = vm::setAutoBackup,
                         )
 
                         Screen.Completed -> CompletionScreen(

@@ -14,8 +14,16 @@ class LookTest {
 
     @Test
     fun chosenLooksStayAsChosen() {
-        for (look in Look.entries - Look.Auto) {
+        for (look in Look.choices - Look.Auto) {
             for (prayer in Prayer.entries) assertEquals(look, look.at(prayer))
         }
+    }
+
+    @Test
+    fun amoledIsNowNight() {
+        assertEquals(false, Look.Amoled in Look.choices)
+        for (prayer in Prayer.entries) assertEquals(Look.Night, Look.Amoled.at(prayer))
+        val old = AppState(settings = Settings(look = Look.Amoled))
+        assertEquals(Look.Night, StateRepair.sanitized(old).settings.look)
     }
 }

@@ -41,7 +41,7 @@ Play Console → Grow → Store presence → **Main store listing**.
 
 يُنزَّل المصحف كاملًا مرة واحدة عند أول فتح (نحو ١١٠ ميغابايت)، ثم يعمل رتّل دون إنترنت.
 
-رتّل تطبيق مستقل، وليس تابعًا لمجمع الملك فهد لطباعة المصحف الشريف؛ وخطوط المصحف المستخدمة فيه من إنتاج المجمع.
+رتّل تطبيق مستقل، وليس تابعًا لمجمع الملك فهد لطباعة المصحف الشريف؛ وخطوط المصحف المستخدمة فيه من إصدارات المجمع، تُستخدم بإذنه دون تعديل، وجميع حقوقها له.
 ```
 
 ---
@@ -79,7 +79,7 @@ Also: search for an ayah by the words you remember, gentle sitting reminders (op
 
 The whole Mushaf is downloaded once when you first open the app (about 110 MB); after that Rattil works offline.
 
-Rattil is an independent app, not affiliated with the King Fahd Complex for the Printing of the Holy Quran; the Mushaf fonts it uses are produced by the Complex.
+Rattil is an independent app, not affiliated with the King Fahd Glorious Quran Printing Complex; the Mushaf fonts it uses are published by the Complex, used unmodified with its permission, and all rights to them are the Complex's.
 ```
 
 ---

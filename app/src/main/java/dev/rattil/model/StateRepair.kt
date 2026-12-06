@@ -57,6 +57,7 @@ object StateRepair {
         secondsPerPage = state.secondsPerPage?.takeIf { it.isFinite() && it in Pace.MIN_SECONDS..Pace.MAX_SECONDS },
         readingTimes = state.readingTimes.mapValues { (_, minutes) -> minutes.filter { it in 0 until 24 * 60 } },
         settings = state.settings.copy(
+            look = if (state.settings.look == Look.Amoled) Look.Night else state.settings.look,
             readerName = state.settings.readerName.take(MAX_NAME),
             reminderMinute = state.settings.reminderMinute?.takeIf { it in 0 until 24 * 60 },
             hijriShift = state.settings.hijriShift.coerceIn(-Ramadan.MAX_SHIFT, Ramadan.MAX_SHIFT),

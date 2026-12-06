@@ -1,7 +1,8 @@
 name: Test bot
 
-# Runs on every build (called from build.yml, which publishes only if it passes) and can be
-# run by hand (Actions -> Test bot -> Run workflow). Every run checks everything, the parts
+# Runs when asked: from build.yml's Run workflow with "bot" (before a tester build; that build
+# publishes only if it passes), or by hand (Actions -> Test bot -> Run workflow). A plain push
+# no longer runs it (owner, build 158). Every run checks everything, the parts
 # side by side on their own emulators (the repository is public: Actions cost nothing, so the
 # only cost is waiting): the journey (which downloads the Mushaf like a user would) on Android
 # 15 as on the owner's A56, the journey again on the oldest Android Rattil supports, and the

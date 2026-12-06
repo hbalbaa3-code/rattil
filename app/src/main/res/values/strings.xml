@@ -85,7 +85,6 @@
     <string name="look_paper">Paper</string>
     <string name="look_sepia">Sepia</string>
     <string name="look_night">Night</string>
-    <string name="look_amoled">AMOLED</string>
     <string name="look_eink">E-Ink</string>
     <string name="settings_language">Language</string>
     <string name="settings_icon">App icon</string>
@@ -101,7 +100,6 @@
     <string name="lang_en" translatable="false">English</string>
     <string name="settings_reading">Reading</string>
     <string name="settings_volume_keys">Turn pages with the volume keys</string>
-    <string name="settings_keep_screen_on">Keep the screen on while reading</string>
     <string name="settings_mushaf">Mushaf pages</string>
     <string name="about_title">About</string>
     <string name="about_body">Madinah Mushaf in the King Fahd Glorious Quran Printing Complex fonts (QPC V2). Page layout from Quran.com, through the mushaf-layout dataset. No ads, no tracking; works offline once the Mushaf is downloaded.</string>
@@ -221,9 +219,6 @@
     <string name="settings_backup">Backup</string>
     <string name="settings_backup_hint">Your Khatma and settings are saved automatically in your Google account\'s backup. To keep a copy yourself or move it to another phone, save it to a file.</string>
     <string name="backup_export">Save a copy to a file</string>
-    <string name="backup_auto">Copy it every week to a folder</string>
-    <string name="backup_auto_on">Every week to %1$s</string>
-    <string name="backup_auto_stop">Stop the weekly copy</string>
     <string name="backup_import">Restore a copy from a file</string>
     <string name="backup_saved">Saved.</string>
     <string name="backup_failed">Could not save the file.</string>
@@ -237,7 +232,7 @@
     <string name="licence_show">Show the licence</string>
     <string name="licence_hide">Hide the licence</string>
     <string name="credit_fonts_title">The Mushaf</string>
-    <string name="credit_fonts_body">The Madinah Mushaf in the QPC V2 page fonts, © King Fahd Glorious Quran Printing Complex, Madinah. They are shown exactly as the Complex made them, unmodified and free of charge. Rattil is independent and not affiliated with the Complex.</string>
+    <string name="credit_fonts_body">The Madinah Mushaf in the QPC V2 page fonts, published by the King Fahd Glorious Quran Printing Complex, Madinah, which holds all rights to them. They are used with the Complex\'s permission, exactly as it made them, unmodified. Rattil is independent of the Complex, free, and earns nothing.</string>
     <string name="credit_layout_title">The page layouts</string>
     <string name="credit_layout_body">Line by line as printed, from Quran.com\'s layout data, through the mushaf-layout dataset by zonetecde, whose code is under the ISC licence.</string>
     <string name="credit_amiri_title">Amiri</string>
@@ -394,33 +389,9 @@
         <item quantity="one">Your Khatma begins in %1$s\u00A0day, in sha Allah</item>
         <item quantity="other">Your Khatma begins in %1$s\u00A0days, in sha Allah</item>
     </plurals>
-    <string name="unit_pages">Pages</string>
-    <string name="unit_quarters">Quarters</string>
-    <string name="unit_hizbs">Hizbs</string>
-    <string name="unit_juz">Juz\'</string>
-    <plurals name="unit_quarters_a_day">
-        <item quantity="one">quarter a day</item>
-        <item quantity="other">quarters a day</item>
-    </plurals>
-    <plurals name="unit_hizbs_a_day">
-        <item quantity="one">hizb a day</item>
-        <item quantity="other">hizbs a day</item>
-    </plurals>
-    <plurals name="unit_juz_a_day">
-        <item quantity="one">juz\' a day</item>
-        <item quantity="other">juz\' a day</item>
-    </plurals>
     <plurals name="quarters_a_day">
         <item quantity="one">A quarter a day</item>
         <item quantity="other">%d\u00A0quarters a day</item>
-    </plurals>
-    <plurals name="hizbs_a_day">
-        <item quantity="one">A hizb a day</item>
-        <item quantity="other">%d\u00A0hizbs a day</item>
-    </plurals>
-    <plurals name="juz_a_day">
-        <item quantity="one">A juz\' a day</item>
-        <item quantity="other">%d\u00A0juz\' a day</item>
     </plurals>
     <string name="record_khatmas">Khatmas</string>
     <string name="record_average">Days per Khatma, on average</string>
@@ -518,9 +489,6 @@ And the finish date is picked on a calendar of Rattil\'s own.</string>
     <string name="reading_fig_days">Reading days\nthis month</string>
     <string name="reading_fig_pages">Pages on\na reading day</string>
     <string name="reading_fig_juz">Minutes\nper juz\'</string>
-    <string name="settings_sideways">With the phone on its side</string>
-    <string name="sideways_two">Two pages</string>
-    <string name="sideways_large">One large page</string>
     <string name="pause_title">Take a break</string>
     <string name="pause_hint">Travel, illness or any time away: reminders rest, and the finish date moves on by the days of the break.</string>
     <string name="paused_until">Paused until %1$s</string>

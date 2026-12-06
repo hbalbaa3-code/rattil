@@ -113,7 +113,6 @@
     <string name="look_paper">ورقي</string>
     <string name="look_sepia">عاجي</string>
     <string name="look_night">ليلي</string>
-    <string name="look_amoled">أسود</string>
     <string name="look_eink">حبر إلكتروني</string>
     <string name="settings_language">اللغة</string>
     <string name="settings_icon">أيقونة التطبيق</string>
@@ -127,7 +126,6 @@
     <string name="lang_system">لغة الجهاز</string>
     <string name="settings_reading">القراءة</string>
     <string name="settings_volume_keys">تقليب الصفحات بأزرار الصوت</string>
-    <string name="settings_keep_screen_on">إبقاء الشاشة مضاءة أثناء القراءة</string>
     <string name="settings_mushaf">صفحات المصحف</string>
     <string name="about_title">عن التطبيق</string>
     <string name="about_body">مصحف المدينة النبوية بخطوط مجمع الملك فهد لطباعة المصحف الشريف (QPC V2)، وترتيب صفحاته من بيانات Quran.com. بلا إعلانات ولا تتبّع، ويعمل دون إنترنت بعد تنزيل المصحف.</string>
@@ -263,9 +261,6 @@
     <string name="settings_backup">النسخ الاحتياطي</string>
     <string name="settings_backup_hint">ختمتك وإعداداتك محفوظة تلقائيًا في نسخة Google الاحتياطية لحسابك. وإن أردت نسخة تحتفظ بها بنفسك أو تنقلها إلى هاتف آخر، فاحفظها في ملف.</string>
     <string name="backup_export">حفظ نسخة في ملف</string>
-    <string name="backup_auto">حفظ نسخة أسبوعية في مجلد</string>
-    <string name="backup_auto_on">نسخة أسبوعية في مجلد «%1$s»</string>
-    <string name="backup_auto_stop">إيقاف النسخة الأسبوعية</string>
     <string name="backup_import">استعادة نسخة من ملف</string>
     <string name="backup_saved">تمّ الحفظ.</string>
     <string name="backup_failed">تعذّر حفظ الملف.</string>
@@ -279,7 +274,7 @@
     <string name="licence_show">عرض الترخيص</string>
     <string name="licence_hide">إخفاء الترخيص</string>
     <string name="credit_fonts_title">المصحف</string>
-    <string name="credit_fonts_body">مصحف المدينة النبوية بخطوط صفحات ⁨QPC V2⁩، وحقوقها لمجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة. تُعرض كما صنعها المجمع، دون أي تعديل، ومجانًا. و«رتّل» تطبيق مستقل، ليس تابعًا للمجمع.</string>
+    <string name="credit_fonts_body">مصحف المدينة النبوية بخطوط صفحات ⁨QPC V2⁩ من إصدارات مجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة، وجميع حقوقها له. تُستخدم بإذنٍ منه كما صنعها، دون أي تعديل. و«رتّل» تطبيق مستقل غير تابع للمجمع، مجانيّ لا يدرّ أي دخل.</string>
     <string name="credit_layout_title">تخطيط الصفحات</string>
     <string name="credit_layout_body">الصفحات مرتّبة سطرًا بسطر كما في المصحف المطبوع، من بيانات ⁨Quran.com⁩ عبر مجموعة ⁨mushaf-layout⁩ من ⁨zonetecde⁩، وشيفرتها برخصة ⁨ISC⁩.</string>
     <string name="credit_amiri_title">خط أميري</string>
@@ -472,34 +467,6 @@
         <item quantity="many">ختمتك تبدأ بعد %1$s\u00A0يومًا، بإذن الله</item>
         <item quantity="other">ختمتك تبدأ بعد %1$s\u00A0يوم، بإذن الله</item>
     </plurals>
-    <string name="unit_pages">صفحات</string>
-    <string name="unit_quarters">أرباع</string>
-    <string name="unit_hizbs">أحزاب</string>
-    <string name="unit_juz">أجزاء</string>
-    <plurals name="unit_quarters_a_day">
-        <item quantity="zero">ربع يوميًا</item>
-        <item quantity="one">ربع يوميًا</item>
-        <item quantity="two">ربعان يوميًا</item>
-        <item quantity="few">أرباع يوميًا</item>
-        <item quantity="many">ربعًا يوميًا</item>
-        <item quantity="other">ربع يوميًا</item>
-    </plurals>
-    <plurals name="unit_hizbs_a_day">
-        <item quantity="zero">حزب يوميًا</item>
-        <item quantity="one">حزب يوميًا</item>
-        <item quantity="two">حزبان يوميًا</item>
-        <item quantity="few">أحزاب يوميًا</item>
-        <item quantity="many">حزبًا يوميًا</item>
-        <item quantity="other">حزب يوميًا</item>
-    </plurals>
-    <plurals name="unit_juz_a_day">
-        <item quantity="zero">جزء يوميًا</item>
-        <item quantity="one">جزء يوميًا</item>
-        <item quantity="two">جزآن يوميًا</item>
-        <item quantity="few">أجزاء يوميًا</item>
-        <item quantity="many">جزءًا يوميًا</item>
-        <item quantity="other">جزء يوميًا</item>
-    </plurals>
     <plurals name="quarters_a_day">
         <item quantity="zero">%d\u00A0ربع يوميًا</item>
         <item quantity="one">ربع يوميًا</item>
@@ -507,22 +474,6 @@
         <item quantity="few">%d\u00A0أرباع يوميًا</item>
         <item quantity="many">%d\u00A0ربعًا يوميًا</item>
         <item quantity="other">%d\u00A0ربع يوميًا</item>
-    </plurals>
-    <plurals name="hizbs_a_day">
-        <item quantity="zero">%d\u00A0حزب يوميًا</item>
-        <item quantity="one">حزب يوميًا</item>
-        <item quantity="two">حزبان يوميًا</item>
-        <item quantity="few">%d\u00A0أحزاب يوميًا</item>
-        <item quantity="many">%d\u00A0حزبًا يوميًا</item>
-        <item quantity="other">%d\u00A0حزب يوميًا</item>
-    </plurals>
-    <plurals name="juz_a_day">
-        <item quantity="zero">%d\u00A0جزء يوميًا</item>
-        <item quantity="one">جزء يوميًا</item>
-        <item quantity="two">جزآن يوميًا</item>
-        <item quantity="few">%d\u00A0أجزاء يوميًا</item>
-        <item quantity="many">%d\u00A0جزءًا يوميًا</item>
-        <item quantity="other">%d\u00A0جزء يوميًا</item>
     </plurals>
     <string name="record_khatmas">الختمات</string>
     <string name="record_average">متوسط أيام الختمة</string>
@@ -649,9 +600,6 @@
 في يوم القراءة</string>
     <string name="reading_fig_juz">دقيقة
 لكل جزء</string>
-    <string name="settings_sideways">في الوضع الأفقي</string>
-    <string name="sideways_two">صفحتان متقابلتان</string>
-    <string name="sideways_large">صفحة واحدة مكبّرة</string>
     <string name="pause_title">استراحة</string>
     <string name="pause_hint">للسفر أو المرض أو أي انقطاع: يتوقف التذكير، ويتأخر موعد الختم بقدر أيام الاستراحة.</string>
     <string name="paused_until">استراحة حتى %1$s</string>

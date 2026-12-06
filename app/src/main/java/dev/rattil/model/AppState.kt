@@ -5,16 +5,26 @@ import kotlinx.serialization.Serializable
 /** Reading looks. Every screen, the Mushaf page included, follows the chosen one. */
 @Serializable
 enum class Look {
-    Paper, Sepia, Night, Amoled, EInk,
+    Paper, Sepia, Night,
+
+    /** Merged into Night in build 158 (owner: two dark looks that look alike); kept so older state reads. */
+    Amoled,
+    EInk,
 
     /** Paper through the day, Night from Isha until Fajr. */
     Auto;
 
     /** The look to draw with while it is [now]'s prayer time. */
     fun at(now: Prayer): Look = when {
+        this == Amoled -> Night
         this != Auto -> this
         now == Prayer.Isha -> Night
         else -> Paper
+    }
+
+    companion object {
+        /** The looks a reader can choose, in order. */
+        val choices: List<Look> = Look.entries - Look.Amoled
     }
 }
 
