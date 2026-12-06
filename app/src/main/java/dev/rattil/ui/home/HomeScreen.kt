@@ -130,6 +130,7 @@ import dev.rattil.ui.theme.Naskh
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -340,14 +341,11 @@ fun HomeScreen(
                     KhatmaSection(khatma, index, day, onPlan)
                 }
 
+                // Where the Mushaf was left: the surah in the app's voice, its page and juz'. The
+                // index lives in the reader (design pass: two list rows read like Settings).
                 Column {
                     HorizontalDivider(color = p.line)
-                    val last = state.lastPage
-                    QuietRow(
-                        stringResource(R.string.mushaf),
-                        stringResource(R.string.page_n, last) + stringResource(R.string.list_separator) + surahName(index, last),
-                    ) { onRead(last) }
-                    QuietRow(stringResource(R.string.index), stringResource(R.string.index_sub), onIndex)
+                    PlaceRow(index, state.lastPage) { onRead(state.lastPage) }
                 }
 
                 if (state.completed.isNotEmpty()) {
@@ -680,6 +678,7 @@ private fun ReadingContent(
     onPaper: () -> Unit,
     asking: Boolean,
 ) {
+    val p = LocalPalette.current
     val share = sittings?.nextShare(now, LocalDayClock.current?.minute ?: 0)
     val next = share?.sitting
     val first = next?.firstPage ?: portion.firstPage
@@ -743,7 +742,7 @@ private fun ReadingContent(
     // The sitting and its size are in the line above; here only how far and how long is left
     // (design audit P3: the page range made it three things at 12 sp).
     Text(
-        stringResource(R.string.today_read, read, goal) +
+        pluralStringResource(R.plurals.today_read_pages, goal, read, goal) +
             if (minutes > 0) sep + pluralStringResource(R.plurals.minutes_about, minutes, minutes) else "",
         style = MaterialTheme.typography.bodyMedium,
         color = h.muted,
@@ -758,17 +757,23 @@ private fun ReadingContent(
     // Before the pages are in, nothing to open yet: the button says when it will be (owner,
     // 1 Dec 2026: «تابع القراءة» opened an empty page on a phone still downloading).
     if (ready) GoldButton(stringResource(R.string.continue_reading)) { onRead(khatma.nextPage) } else ReadingAfterDownload()
+    // The two quiet ways under the button sit close together (design pass: a wide uneven gap).
     if (onOnePage != null && ready) {
         TextButton(
             onClick = { onOnePage(khatma.nextPage) },
-            modifier = Modifier.fillMaxWidth().testTag("one-page"),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).testTag("one-page"),
+            contentPadding = PaddingValues(vertical = 4.dp),
         ) {
-            Text(stringResource(R.string.one_page_now), color = h.gold, style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.one_page_now), color = h.gold, style = MaterialTheme.typography.titleSmall, textDecoration = if (p.eink) TextDecoration.Underline else null)
         }
     }
     // Read today from a paper Mushaf (at the masjid, say): one tap, and the day is counted.
-    TextButton(onClick = onPaper, modifier = Modifier.fillMaxWidth().testTag("paper")) {
-        Text(stringResource(R.string.paper_read), color = h.muted, style = MaterialTheme.typography.bodyMedium)
+    TextButton(
+        onClick = onPaper,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).testTag("paper"),
+        contentPadding = PaddingValues(vertical = 4.dp),
+    ) {
+        Text(stringResource(R.string.paper_read), color = h.muted, style = MaterialTheme.typography.bodyMedium, textDecoration = if (p.eink) TextDecoration.Underline else null)
     }
 }
 
@@ -969,6 +974,9 @@ private fun Seal(h: Hero, mushaf: MushafData, ready: Boolean, title: String, bod
     }
 }
 
+/** How far the Khatma line stood when Home was last shown, in this process (null: not yet). */
+private var ribbonSeen: Int? = null
+
 /**
  * The whole Khatma, without a box and without repeating the card above it: the juz' ribbon and
  * one quiet line (which juz', when it ends). The plan is changed now and then, not daily, so
@@ -980,10 +988,16 @@ private fun KhatmaSection(khatma: Khatma, index: QuranIndex, day: Long, onPlan: 
     val today = khatma.portion(day)
     val formatDay = rememberDayFormat()
     val digits = rememberNumberFormat()
-    val juz = juzOf(index.juz, khatma.nextPage)
-    var shown by remember { mutableStateOf(p.eink) }
-    LaunchedEffect(Unit) { shown = true }
-    val reveal by animateFloatAsState(if (shown) 1f else 0f, tween(if (p.eink) 0 else 1100), label = "ribbon")
+    // The line fills from where it stood when Home was last seen to where it is now, and the star
+    // moves with it (design pass, 6 Dec 2026): the first time in a session it fills from the start.
+    val pages = remember { Animatable((ribbonSeen ?: 0).coerceAtMost(khatma.pagesDone).toFloat()) }
+    LaunchedEffect(khatma.pagesDone) {
+        if (p.eink) pages.snapTo(khatma.pagesDone.toFloat()) else pages.animateTo(khatma.pagesDone.toFloat(), tween(1100))
+        ribbonSeen = khatma.pagesDone
+    }
+    val shownPages = pages.value.roundToInt()
+    val juz = juzOf(index.juz, minOf(shownPages + 1, TOTAL_PAGES))
+    val juzNow = juzOf(index.juz, khatma.nextPage)
     Column(Modifier.padding(horizontal = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -994,13 +1008,14 @@ private fun KhatmaSection(khatma: Khatma, index: QuranIndex, day: Long, onPlan: 
             )
             EditPlanButton(onPlan)
         }
-        JuzRibbon(juzFractions(index.juz, (khatma.pagesDone * reveal).roundToInt()), current = juz)
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
+        JuzRibbon(juzFractions(index.juz, shownPages), current = juz)
+        Spacer(Modifier.height(8.dp))
         Text(
             if (today.overdue) {
-                stringResource(R.string.khatma_line_overdue, digits(juz), digits(index.juz.size))
+                stringResource(R.string.khatma_line_overdue, digits(juzNow), digits(index.juz.size))
             } else {
-                stringResource(R.string.khatma_line, digits(juz), digits(index.juz.size), formatDay(today.finishDay))
+                stringResource(R.string.khatma_line, digits(juzNow), digits(index.juz.size), formatDay(today.finishDay))
             },
             style = MaterialTheme.typography.bodyMedium,
             color = p.muted,
@@ -1096,6 +1111,32 @@ private fun Bar(fraction: Float, h: Hero) {
 }
 
 /** A plain row: a Naskh title, a line under it, and a chevron. */
+@Composable
+private fun PlaceRow(index: QuranIndex, page: Int, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    Column(Modifier.clickable(onClick = onClick).testTag("place-row")) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.mushaf), style = MaterialTheme.typography.titleSmall, color = p.muted)
+                Text(surahName(index, page), style = MaterialTheme.typography.headlineSmall, color = p.ink)
+                Text(
+                    stringResource(R.string.page_n, page) + stringResource(R.string.list_separator) +
+                        stringResource(R.string.juz_n, juzOf(index.juz, page)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = p.muted,
+                )
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = p.muted)
+        }
+        HorizontalDivider(color = p.line)
+    }
+}
+
 @Composable
 private fun QuietRow(title: String, subtitle: String, onClick: () -> Unit) {
     val p = LocalPalette.current

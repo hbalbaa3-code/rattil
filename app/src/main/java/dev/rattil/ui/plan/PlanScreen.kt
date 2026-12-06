@@ -82,6 +82,7 @@ import dev.rattil.model.pausedOn
 import dev.rattil.ui.OptionChip
 import dev.rattil.ui.Segmented
 import dev.rattil.ui.chosenTint
+import dev.rattil.ui.linkDecoration
 import dev.rattil.ui.Panel
 import dev.rattil.ui.PrimaryButton
 import dev.rattil.ui.SectionLabel
@@ -227,7 +228,7 @@ fun PlanScreen(
                         OptionChip(pluralStringResource(R.plurals.days, n, n), days == n, { target = day + n - 1 }, modifier)
                     }
                     TextButton(onClick = { pickDate = true }, modifier = Modifier.padding(top = 4.dp)) {
-                        Text(stringResource(R.string.plan_pick_date), color = p.accent)
+                        Text(stringResource(R.string.plan_pick_date), color = p.accent, textDecoration = linkDecoration())
                     }
                 } else {
                     // The pace in pages (owner: quarters are how a day is split, not a pace).
@@ -370,7 +371,7 @@ internal fun WherePanel(index: QuranIndex, startPage: Int, editing: Boolean, tit
                 modifier = Modifier.padding(bottom = 12.dp),
             )
         }
-        ChipGrid(listOf(Where.Start, Where.Juz, Where.Surah, Where.Page), perRow = 4) { w, modifier ->
+        ChipGrid(listOf(Where.Start, Where.Juz, Where.Surah, Where.Page), perRow = 2) { w, modifier ->
             val label = stringResource(
                 when (w) {
                     Where.Start -> R.string.plan_from_start

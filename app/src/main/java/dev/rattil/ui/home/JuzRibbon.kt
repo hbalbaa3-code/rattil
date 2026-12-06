@@ -27,17 +27,18 @@ fun JuzRibbon(fractions: FloatArray, current: Int, modifier: Modifier = Modifier
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val density = LocalDensity.current
     val bar = with(density) { 6.dp.toPx() }
-    val starRadius = with(density) { 6.dp.toPx() }
+    val starRadius = with(density) { 8.dp.toPx() }
     val outline = with(density) { 1.dp.toPx() }
 
     Canvas(
         modifier
             .fillMaxWidth()
-            .height(26.dp),
+            .height(20.dp),
     ) {
         val n = fractions.size.coerceAtLeast(1)
         val done = (fractions.sum() / n).coerceIn(0f, 1f)
-        val top = size.height - bar
+        // The star sits on the line, not above it.
+        val top = (size.height - bar) / 2f
         val radius = CornerRadius(bar / 2f)
         if (p.eink) {
             drawRoundRect(p.ink, Offset(0f, top), Size(size.width, bar), radius, style = Stroke(outline))
@@ -51,7 +52,7 @@ fun JuzRibbon(fractions: FloatArray, current: Int, modifier: Modifier = Modifier
         if (current in 1..n) {
             val centre = size.width * (current - 0.5f) / n
             val x = (if (rtl) size.width - centre else centre).coerceIn(starRadius, size.width - starRadius)
-            drawHizbStar(Offset(x, starRadius), starRadius, p.accent, p.background)
+            drawHizbStar(Offset(x, size.height / 2f), starRadius, p.accent, p.background)
         }
     }
 }

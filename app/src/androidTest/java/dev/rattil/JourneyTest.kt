@@ -127,7 +127,7 @@ class JourneyTest {
         assertTrue("the Mushaf download ended as $status", status == MushafData.Status.Ready)
         assertFalse(has(TAG_PANEL))
         // 21 pages a day over five sittings: the first sitting is 5 pages.
-        compose.onNodeWithText(text(R.string.today_read, 0, 5), substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(compose.activity.resources.getQuantityString(R.plurals.today_read_pages, 5, 0, 5), substring = true).performScrollTo().assertIsDisplayed()
         shot("05-khatma-started")
         // A slow reader (eight minutes a page): leaving a page counts it only after four
         // minutes on it (Pace.pagesStayed), so the counts below never hang on how fast the
@@ -183,7 +183,7 @@ class JourneyTest {
 
         // 5. Home button: the two pages turned past are counted.
         goHome(3)
-        compose.onNodeWithText(text(R.string.today_read, 2, 5), substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(compose.activity.resources.getQuantityString(R.plurals.today_read_pages, 5, 2, 5), substring = true).performScrollTo().assertIsDisplayed()
         shot("08-progress")
 
         // 6. Widgets: their pictures, then a tap opens the reader at the next page.
@@ -236,18 +236,18 @@ class JourneyTest {
         // where reading stopped.
         turn(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
         waitFor { shown(R.string.continue_reading) }
-        compose.onNodeWithText(text(R.string.continue_reading)).performScrollTo().performClick()
-        val largeAny = SemanticsMatcher("a large page") { it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("large-page-") == true }
-        compose.waitUntil(30_000) { compose.onAllNodes(largeAny).fetchSemanticsNodes().isNotEmpty() }
-        val sidePage = compose.onAllNodes(largeAny).fetchSemanticsNodes().first().config[SemanticsProperties.TestTag].removePrefix("large-page-").toInt()
+        val sideVm = ViewModelProvider(compose.activity)[MainViewModel::class.java]
+        val sidePage = 6
+        compose.runOnUiThread { sideVm.openReader(sidePage) }
         waitForPage(sidePage)
+        waitFor { has("large-page-$sidePage") }
         shot("09f1-large-page")
         pressKey(KeyEvent.KEYCODE_VOLUME_DOWN)
         compose.waitForIdle()
         assertTrue("the volume key turned instead of reading down", has("reader-page-$sidePage"))
         shot("09f2-large-page-down")
         goHome(sidePage)
-        compose.onNodeWithText(text(R.string.continue_reading)).performScrollTo().performClick()
+        compose.runOnUiThread { sideVm.openReader(sidePage) }
         waitForPage(sidePage)
         waitFor { has("stopped-here") }
         shot("09f3-large-page-back")

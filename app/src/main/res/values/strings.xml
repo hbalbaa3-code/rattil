@@ -14,7 +14,10 @@
     <string name="khatma_done_title">Khatma complete</string>
     <string name="khatma_done_body">May Allah accept it from you.</string>
     <string name="today_title">Today\'s portion</string>
-    <string name="today_read">%1$d of %2$d read</string>
+    <plurals name="today_read_pages">
+        <item quantity="one">%1$d of %2$d page read</item>
+        <item quantity="other">%1$d of %2$d pages read</item>
+    </plurals>
     <string name="today_done">Today\'s portion is done</string>
     <string name="catch_up">Includes pages from missed days</string>
     <string name="overdue">The finish date has passed. Set a new one in the plan.</string>

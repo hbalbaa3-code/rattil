@@ -150,7 +150,7 @@ class WidgetModel(
             }.getOrNull() else {
                 null
             }
-            val detail = res.getString(R.string.today_read, read, goal)
+            val detail = res.getQuantityString(R.plurals.today_read_pages, goal, read, goal)
             val small = if (share != null) {
                 front(
                     res.getString(R.string.widget_sitting, slotName(context, share.nameAfter)),

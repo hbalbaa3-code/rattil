@@ -103,6 +103,7 @@ import dev.rattil.ui.rememberGrain
 import dev.rattil.ui.rememberHijriFormat
 import dev.rattil.ui.rememberHijriRange
 import dev.rattil.ui.rememberNumberFormat
+import dev.rattil.ui.linkDecoration
 import dev.rattil.ui.theme.LocalPalette
 import dev.rattil.ui.theme.Palette
 import kotlinx.coroutines.delay
@@ -123,7 +124,11 @@ private fun AppIcon.sealPicture(): Int = when (current) {
 }
 
 /** The letter's paper: a shade off the page, in every look (a cream sheet would glare at night). */
-private fun Palette.paper(): Color = if (eink) background else lerp(background, if (dark) Color.White else Color(0xFFFFFDF6), if (dark) 0.06f else 0.55f)
+// In the dark looks the paper is lifted a little more (design pass: dark grey on near-black
+// gave the seal nothing to sit on), and its edge drawn lighter.
+private fun Palette.paper(): Color = if (eink) background else lerp(background, if (dark) Color.White else Color(0xFFFFFDF6), if (dark) 0.11f else 0.55f)
+
+private fun Palette.paperEdge(): Color = if (dark && !eink) lerp(line, ink, 0.3f) else line
 
 private val Grey = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
@@ -158,17 +163,37 @@ fun CompletionScreen(
     val digits = rememberNumberFormat()
     var open by rememberSaveable { mutableStateOf(false) }
 
-    val still = p.eink
-    val rise = remember { Animatable(if (still) 1f else 0f) }
-    val write = remember { Animatable(if (still) 1f else 0f) }
-    val fold = remember { Animatable(if (still) 1f else 0f) }
-    val tuck = remember { Animatable(if (still) 1f else 0f) }
-    val close = remember { Animatable(if (still) 1f else 0f) }
-    val press = remember { Animatable(if (still) 1f else 0f) }
-    val after = remember { Animatable(if (still) 1f else 0f) }
+    // E-Ink tells the same ceremony as stop-motion (owner, 6 Dec 2026): a few hard frames to each
+    // move, about six a second, with rests between, so the screen changes cleanly and never smears.
+    val stopMotion = p.eink
+    val rise = remember { Animatable(if (stopMotion) 1f else 0f) }
+    val write = remember { Animatable(0f) }
+    val fold = remember { Animatable(0f) }
+    val tuck = remember { Animatable(0f) }
+    val close = remember { Animatable(0f) }
+    val press = remember { Animatable(0f) }
+    val after = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         view.tick()
-        if (still) return@LaunchedEffect
+        if (stopMotion) {
+            delay(700)
+            write.frames(4)
+            view.tick()
+            delay(1_800) // time to read it, signed
+            fold.frames(3)
+            delay(500)
+            tuck.frames(4)
+            close.frames(3)
+            delay(300)
+            // The seal over the flap for one frame, then pressed: two frames weigh more than a glide.
+            press.snapTo(0.4f)
+            delay(250)
+            press.snapTo(1f)
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            delay(500)
+            after.snapTo(1f)
+            return@LaunchedEffect
+        }
         rise.animateTo(1f, tween(1100, easing = FastOutSlowInEasing))
         delay(900)
         write.animateTo(1f, tween(1500, easing = LinearOutSlowInEasing))
@@ -244,7 +269,7 @@ fun CompletionScreen(
                     textAlign = TextAlign.Center,
                 )
                 TextButton(onClick = { open = true }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.letter_read), color = p.accent)
+                    Text(stringResource(R.string.letter_read), color = p.accent, textDecoration = linkDecoration())
                 }
             }
         }
@@ -269,7 +294,7 @@ fun CompletionScreen(
                         onClick = { save.launch(dev.rattil.data.KhatmaFile.name(java.time.LocalDate.now())) },
                         modifier = Modifier.heightIn(min = 48.dp).testTag("completion-backup"),
                     ) {
-                        Text(stringResource(if (saved == false) R.string.backup_failed else R.string.completion_backup), color = p.accent)
+                        Text(stringResource(if (saved == false) R.string.backup_failed else R.string.completion_backup), color = p.accent, textDecoration = linkDecoration())
                     }
                 }
             }
@@ -278,6 +303,14 @@ fun CompletionScreen(
             }
         }
         }
+    }
+}
+
+/** Steps a move through [count] hard frames, one every [frameMs] (E-Ink's stop-motion). */
+private suspend fun Animatable<Float, *>.frames(count: Int, frameMs: Long = 170) {
+    for (i in 1..count) {
+        snapTo(i / count.toFloat())
+        delay(frameMs)
     }
 }
 
@@ -393,7 +426,7 @@ private fun SealingLetter(
                             translationY = (1f - come) * 24.dp.toPx()
                         }
                         .then(if (p.eink) Modifier else Modifier.shadow(6.dp, RoundedCornerShape(3.dp)))
-                        .drawBehind { envelopeFront(p.envelope(0.05f), p.line) }
+                        .drawBehind { envelopeFront(p.envelope(0.05f), p.paperEdge()) }
                         .testTag("letter-envelope"),
                 )
                 if (flapAngle <= 90f) Flap()
@@ -682,58 +715,20 @@ fun HistoryScreen(
             if (stats != null && !stats.empty) {
                 item { ReadingPanel(stats, titled = completed.isNotEmpty(), byClock = byClock) }
             }
-            itemsIndexed(completed.reversed()) { i, record ->
-                val number = completed.size - i
-                // At large text the days go under the dates, so the dates keep a whole line.
-                val stacked = LocalDensity.current.fontScale > 1.15f
-                val days = pluralStringResource(R.plurals.completion_days, record.days, digits(record.days))
+            // The sealed letters on a shelf, two to a row, newest first (design pass, 6 Dec 2026):
+            // the app's most beautiful object, larger than a list's thumbnail.
+            item { Spacer(Modifier.height(8.dp)) }
+            itemsIndexed(completed.reversed().chunked(2)) { row, pair ->
                 Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable { onOpen(number) }
-                        .padding(vertical = 14.dp)
-                        .testTag("history-letter-$number"),
-                    verticalAlignment = Alignment.CenterVertically,
+                    Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    SealedEnvelope(record.wax(icon), size = 52.dp)
-                    Column(
-                        Modifier
-                            .weight(1f)
-                            .padding(start = 16.dp),
-                    ) {
-                        Text(
-                            stringResource(R.string.completion_number, digits(number)),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = p.ink,
-                        )
-                        // Each date kept whole on its line; the Hijri span beside the Gregorian one.
-                        Text(
-                            stringResource(R.string.completion_dates, dayFormat(record.startedOn).replace(' ', '\u00A0'), dayFormat(record.finishedOn).replace(' ', '\u00A0')),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = p.muted,
-                            modifier = Modifier.testTag("history-dates-$number"),
-                        )
-                        hijriRange(record.startedOn, record.finishedOn)?.let { (from, to) ->
-                            Text(stringResource(R.string.completion_dates, from, to), style = MaterialTheme.typography.bodyMedium, color = p.muted)
-                        }
-                        // Its story: what the plan gave it, and the days it was read on.
-                        val story = listOfNotNull(
-                            record.plannedDays.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.record_planned, it, digits(it)) },
-                            record.daysRead.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.record_read_on, it, digits(it)) },
-                        )
-                        if (story.isNotEmpty()) {
-                            Text(
-                                story.joinToString(stringResource(R.string.list_separator)),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = p.muted,
-                                modifier = Modifier.testTag("history-story-$number"),
-                            )
-                        }
-                        if (stacked) Text(days, style = MaterialTheme.typography.labelLarge, color = p.ink, modifier = Modifier.padding(top = 4.dp))
+                    pair.forEachIndexed { j, record ->
+                        val number = completed.size - (row * 2 + j)
+                        ShelfLetter(record, number, icon, dayFormat, hijriRange, digits, onOpen, Modifier.weight(1f))
                     }
-                    if (!stacked) Text(days, style = MaterialTheme.typography.labelLarge, color = p.ink)
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
-                HorizontalDivider(color = p.line)
             }
             // The man given the Book who stands with it through the night: the record's last word.
             item {
@@ -750,6 +745,68 @@ fun HistoryScreen(
 
 /** A small sealed envelope: one entry in the record. */
 @Composable
+/** One sealed letter on the record's shelf: the envelope, its number, its days and its story. */
+@Composable
+private fun ShelfLetter(
+    record: CompletedKhatma,
+    number: Int,
+    icon: AppIcon,
+    dayFormat: (Long) -> String,
+    hijriRange: (Long, Long) -> Pair<String, String>?,
+    digits: (Int) -> String,
+    onOpen: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val p = LocalPalette.current
+    Column(
+        modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable { onOpen(number) }
+            .padding(vertical = 12.dp, horizontal = 4.dp)
+            .testTag("history-letter-$number"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            SealedEnvelope(record.wax(icon), size = min(maxWidth / 1.3f, 120.dp))
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(stringResource(R.string.completion_number, digits(number)), style = MaterialTheme.typography.titleLarge, color = p.ink, textAlign = TextAlign.Center)
+        Text(
+            pluralStringResource(R.plurals.completion_days, record.days, digits(record.days)),
+            style = MaterialTheme.typography.labelLarge,
+            color = p.accent,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(6.dp))
+        // Each date kept whole on its line; the Hijri span under the Gregorian one.
+        Text(
+            stringResource(R.string.completion_dates, dayFormat(record.startedOn).replace(' ', '\u00A0'), dayFormat(record.finishedOn).replace(' ', '\u00A0')),
+            style = MaterialTheme.typography.bodyMedium,
+            color = p.muted,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.testTag("history-dates-$number"),
+        )
+        hijriRange(record.startedOn, record.finishedOn)?.let { (from, to) ->
+            Text(stringResource(R.string.completion_dates, from, to), style = MaterialTheme.typography.bodyMedium, color = p.muted, textAlign = TextAlign.Center)
+        }
+        // Its story: what the plan gave it, and the days it was read on.
+        val story = listOfNotNull(
+            record.plannedDays.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.record_planned, it, digits(it)) },
+            record.daysRead.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.record_read_on, it, digits(it)) },
+        )
+        if (story.isNotEmpty()) {
+            Text(
+                story.joinToString(stringResource(R.string.list_separator)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = p.muted,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 4.dp).testTag("history-story-$number"),
+            )
+        }
+    }
+}
+
+@Composable
 private fun SealedEnvelope(wax: AppIcon, size: Dp) {
     val p = LocalPalette.current
     Box(Modifier.size(size * 1.3f, size), contentAlignment = Alignment.TopCenter) {
@@ -759,7 +816,7 @@ private fun SealedEnvelope(wax: AppIcon, size: Dp) {
                 .offset(y = size * 0.1f)
                 .size(size * 1.3f, envH)
                 .drawBehind {
-                    envelopeFront(p.envelope(0.05f), p.line)
+                    envelopeFront(p.envelope(0.05f), p.paperEdge())
                     val flapH = this.size.height * 0.56f
                     val path = androidx.compose.ui.graphics.Path().apply {
                         moveTo(0f, 0f)
@@ -870,7 +927,7 @@ private fun ReadingPanel(stats: Stats.View, titled: Boolean, byClock: Boolean = 
                     )
                 }
                 Column(Modifier.weight(1f).padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    FitText(digits(n), MaterialTheme.typography.headlineMedium.copy(fontFamily = Naskh), p.ink)
+                    FitText(digits(n), MaterialTheme.typography.titleLarge.copy(fontFamily = Naskh), p.ink)
                     Text(
                         stringResource(label),
                         style = MaterialTheme.typography.labelMedium,

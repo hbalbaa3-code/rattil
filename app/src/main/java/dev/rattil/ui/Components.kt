@@ -145,6 +145,11 @@ fun OptionChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: 
     }
 }
 
+/** On E-Ink a link is underlined: in black and white, colour alone does not say "tap me". */
+@Composable
+fun linkDecoration(): androidx.compose.ui.text.style.TextDecoration? =
+    if (LocalPalette.current.eink) androidx.compose.ui.text.style.TextDecoration.Underline else null
+
 /** The tint behind a chosen chip or segment: the accent, light, over the page (none on E-Ink). */
 @Composable
 fun chosenTint(): Color {
@@ -167,21 +172,22 @@ fun Segmented(
     val p = LocalPalette.current
     val outer = if (p.eink) InkShape else RoundedCornerShape(12.dp)
     val inner = if (p.eink) InkShape else RoundedCornerShape(10.dp)
+    // No intrinsic height here: at 200 % text it measured the words too short and cut them (bot,
+    // run 47692925359). Each part takes its own height; one line each, so they match.
     Row(
         modifier
             .fillMaxWidth()
-            .height(IntrinsicSize.Min)
             .clip(outer)
             .background(p.background)
             .border(1.dp, p.line, outer)
             .padding(3.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         labels.forEachIndexed { i, label ->
             val chosen = i == selected
             Box(
                 Modifier
                     .weight(1f)
-                    .fillMaxHeight()
                     .heightIn(min = 42.dp)
                     .clip(inner)
                     .background(if (chosen) chosenTint() else p.background)

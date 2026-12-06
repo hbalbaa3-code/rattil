@@ -43,10 +43,12 @@ fun Sky(clock: DayClock, palette: Palette, rtl: Boolean, modifier: Modifier = Mo
     val glow = glowOf(phase, palette.dark)
     // The sky keeps its colour behind the name and the verse, then melts into the page
     // behind the card.
+    // A short melt (design pass, 6 Dec 2026): a long one left a grey haze beside the card.
     val gradient = Brush.verticalGradient(
         0f to top,
-        0.5f to middle,
-        0.78f to low,
+        0.55f to middle,
+        0.84f to low,
+        0.96f to palette.background,
         1f to palette.background,
     )
     Box(

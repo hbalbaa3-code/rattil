@@ -219,7 +219,8 @@ a release with `rattil.apk` exists for it.
   read: pages 62, 121, 201, 502, `SHARED_JUZ_PAGES`, checked against ayat.txt), a streak of days with the whole portion read (3, then every 7;
   `Khatma.daysDone`, al-Bukhari 6464). One haptic tick, two for a juz', three for a
   streak. No confetti: «على مُكث».
-- The sealed letter (`ui/khatma/KhatmaScreens.kt`): finishing a Khatma brings a letter, «بارك
+- The sealed letter (`ui/khatma/KhatmaScreens.kt`; E-Ink: the same moves as stop-motion, owner 6
+  Dec 2026): finishing a Khatma brings a letter, «بارك
   الله فيكم يا {name}، لقد منّ الله عليكم بختم كتابه الكريم», from the second Khatma on «وهذه
   ختمتكم {ordinal}» (`model/Ordinals.kt`, feminine words to thirty), with 38:29 and the days it took.
   Then, as owner asked (Nov 2026): the colophon is written in at its foot as a pen would, from
@@ -413,7 +414,14 @@ a release with `rattil.apk` exists for it.
   first, then reading, the look, the icon, the name, the language, backup, about; flat sections
   with a rule between, not cards; switches show a tick when on. The plan screen opens with its
   answer (`PlanAnswer`); where reading goes on is one row when editing. Home's Khatma line is one
-  thin bar with the star at the juz' (`JuzRibbon`). The reader's look button is the swatch alone.
+  thin bar with the star on it at the juz' (`JuzRibbon`), filling from where it stood when Home
+  was last seen (`ribbonSeen`, in memory) so the star moves forward after reading. The reader's
+  look button is the swatch alone. Below Home's card: one row for the place in the Mushaf (the
+  surah in Amiri, page and juz', `PlaceRow`), then the record; the index lives in the reader. The
+  card's line says pages with their unit (`today_read_pages`). The record is a shelf of sealed
+  letters, two to a row (`ShelfLetter`), its second row of figures smaller than the totals. On
+  E-Ink a link is underlined (`linkDecoration`) and the sealing is stop-motion: a few hard frames
+  per move, about six a second, with rests (`frames`), never a smooth glide.
 - Every colour comes from `LocalPalette` so all five looks work. On E-Ink: black and white
   only, no ripples, no animated page turns.
 - Words in the UI never explain the obvious or talk down (owner, build 61: «no need for
