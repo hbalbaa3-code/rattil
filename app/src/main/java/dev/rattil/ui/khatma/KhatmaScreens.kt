@@ -743,8 +743,6 @@ fun HistoryScreen(
     }
 }
 
-/** A small sealed envelope: one entry in the record. */
-@Composable
 /** One sealed letter on the record's shelf: the envelope, its number, its days and its story. */
 @Composable
 private fun ShelfLetter(
@@ -806,6 +804,7 @@ private fun ShelfLetter(
     }
 }
 
+/** A small sealed envelope: one entry in the record. */
 @Composable
 private fun SealedEnvelope(wax: AppIcon, size: Dp) {
     val p = LocalPalette.current
