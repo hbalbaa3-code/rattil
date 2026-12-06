@@ -75,8 +75,11 @@ adb shell settings put system screen_off_timeout 1800000 || true
 
 # Every number Rattil's own screen shows (pages, counts, dates), one per line, sorted; not the
 # verse of the moment, which follows the hour.
+# Every figure on Home, the part below the fold included (build 161: the place row grew and its
+# page number moved under the fold, which read as a lost figure). Read, scroll down, read again,
+# scroll back; each figure counted once.
 numbers() {
-  screen | python3 -c '
+  { screen; adb shell input swipe 540 1700 540 500 400; sleep 2; screen; adb shell input swipe 540 500 540 1700 400; sleep 1; } | python3 -c '
 import re, sys
 t = sys.stdin.read()
 for m in re.finditer(r"<node [^>]*>", t):
@@ -88,7 +91,7 @@ for m in re.finditer(r"<node [^>]*>", t):
         # The progress of the Mushaf download moves by itself.
         if re.search(r"MB|%|[Dd]ownload", text): continue
         for d in re.findall(r"\d+", text): print(d)
-' | sort
+' | sort -u
 }
 
 # 1. The update, from the build published before this one.
