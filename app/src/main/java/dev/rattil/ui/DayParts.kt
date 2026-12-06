@@ -65,14 +65,12 @@ fun SplitChoice(quarters: Boolean, onQuarters: (Boolean) -> Unit, centered: Bool
         textAlign = if (centered) TextAlign.Center else TextAlign.Start,
         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
     )
-    FlowRow(
-        horizontalArrangement = if (centered) Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally) else Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        OptionChip(stringResource(R.string.split_quarters), quarters, { onQuarters(true) }, modifier = Modifier.testTag("split-quarters"))
-        OptionChip(stringResource(R.string.split_pages), !quarters, { onQuarters(false) }, modifier = Modifier.testTag("split-pages"))
-    }
+    Segmented(
+        labels = listOf(stringResource(R.string.split_quarters), stringResource(R.string.split_pages)),
+        selected = if (quarters) 0 else 1,
+        onSelect = { onQuarters(it == 0) },
+        tags = listOf("split-quarters", "split-pages"),
+    )
 }
 
 /** The five prayers to read after, one to five, each name whole. */

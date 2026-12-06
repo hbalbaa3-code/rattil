@@ -1,6 +1,7 @@
 package dev.rattil.ui.home
 
 import dev.rattil.ui.FitText
+import dev.rattil.ui.SecondaryButton
 import dev.rattil.model.slotNow
 import dev.rattil.ui.slotName
 import dev.rattil.ui.shareSize
@@ -297,6 +298,9 @@ fun HomeScreen(
                         mushaf = mushaf,
                         ready = ready,
                         onPlan = onPlan,
+                        // The download asks for a tap (start or retry): its button is the one
+                        // solid one on the screen (design audit P5).
+                        quiet = mushafStatus == MushafData.Status.Missing || mushafStatus is MushafData.Status.Failed,
                     )
                 } else if (khatma.pausedOn(day)) {
                     PausedCard(khatma, mushaf, ready, onRead, onResume)
@@ -498,7 +502,7 @@ private fun RestingVerse(mushaf: MushafData, line: QuranLine?, ink: Color) {
 
 /** The one strong card when no Khatma is running. */
 @Composable
-private fun StartCard(finishedToday: Boolean, mushaf: MushafData, ready: Boolean, onPlan: () -> Unit) {
+private fun StartCard(finishedToday: Boolean, mushaf: MushafData, ready: Boolean, onPlan: () -> Unit, quiet: Boolean = false) {
     val h = LocalPalette.current.hero
     HeroCard {
         if (finishedToday) {
@@ -508,7 +512,19 @@ private fun StartCard(finishedToday: Boolean, mushaf: MushafData, ready: Boolean
             Text(stringResource(R.string.start_body), style = MaterialTheme.typography.bodyMedium, color = h.muted)
         }
         Spacer(Modifier.height(4.dp))
-        GoldButton(stringResource(R.string.start_button), onPlan)
+        if (quiet) {
+            OutlinedButton(
+                onClick = onPlan,
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = h.gold),
+                border = BorderStroke(1.dp, h.gold),
+            ) {
+                Text(stringResource(R.string.start_button), style = MaterialTheme.typography.titleMedium)
+            }
+        } else {
+            GoldButton(stringResource(R.string.start_button), onPlan)
+        }
     }
 }
 
@@ -629,8 +645,8 @@ private fun TodayCard(
                 onClick = { onRead(khatma.nextPage) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp),
-                shape = RoundedCornerShape(16.dp),
+                    .height(52.dp),
+                shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = h.gold),
                 border = BorderStroke(1.dp, h.gold),
             ) {
@@ -724,18 +740,20 @@ private fun ReadingContent(
     Bar(read / goal.toFloat(), h)
     val minutes = Pace.minutes(goal - read, secondsPerPage)
     val sep = stringResource(R.string.list_separator)
+    // The sitting and its size are in the line above; here only how far and how long is left
+    // (design audit P3: the page range made it three things at 12 sp).
     Text(
-        stringResource(R.string.pages_range, first, last) + sep + stringResource(R.string.today_read, read, goal) +
+        stringResource(R.string.today_read, read, goal) +
             if (minutes > 0) sep + pluralStringResource(R.plurals.minutes_about, minutes, minutes) else "",
-        style = MaterialTheme.typography.bodySmall,
+        style = MaterialTheme.typography.bodyMedium,
         color = h.muted,
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().testTag("today-minutes"),
     )
     when {
-        portion.overdue -> Text(stringResource(R.string.overdue), style = MaterialTheme.typography.bodySmall, color = h.muted)
+        portion.overdue -> Text(stringResource(R.string.overdue), style = MaterialTheme.typography.bodyMedium, color = h.muted)
         // While Home asks about the missed days, the card does not answer for the reader.
-        portion.catchUp && !asking -> Text(stringResource(R.string.catch_up), style = MaterialTheme.typography.bodySmall, color = h.muted)
+        portion.catchUp && !asking -> Text(stringResource(R.string.catch_up), style = MaterialTheme.typography.bodyMedium, color = h.muted)
     }
     // Before the pages are in, nothing to open yet: the button says when it will be (owner,
     // 1 Dec 2026: «تابع القراءة» opened an empty page on a phone still downloading).
@@ -840,19 +858,18 @@ private fun Notice(title: String?, body: String, answers: List<Pair<String, () -
             .clip(shape)
             .background(p.background)
             .border(1.dp, p.line, shape)
-            .padding(horizontal = 18.dp, vertical = 14.dp),
+            .padding(16.dp),
     ) {
         if (title != null) {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = p.ink)
+            Text(title, style = MaterialTheme.typography.titleMedium, color = p.ink)
             Spacer(Modifier.height(4.dp))
         }
         Text(body, style = MaterialTheme.typography.bodyMedium, color = p.muted)
-        Spacer(Modifier.height(6.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Spacer(Modifier.height(12.dp))
+        // Real buttons, the suggested one first (design audit P3: two gold sentences read as text).
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             answers.forEachIndexed { i, (label, onClick) ->
-                TextButton(onClick = onClick) {
-                    Text(label, color = if (i == 0) p.accent else p.muted, style = MaterialTheme.typography.titleSmall)
-                }
+                SecondaryButton(label, onClick, Modifier.fillMaxWidth(), color = if (i == 0) p.accent else p.muted)
             }
         }
     }
@@ -1053,7 +1070,7 @@ private fun GoldButton(text: String, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .height(52.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.buttonColors(containerColor = h.gold, contentColor = h.card),
     ) {
         Text(text, style = MaterialTheme.typography.titleMedium)

@@ -709,12 +709,12 @@ fun HistoryScreen(
                         // Each date kept whole on its line; the Hijri span beside the Gregorian one.
                         Text(
                             stringResource(R.string.completion_dates, dayFormat(record.startedOn).replace(' ', '\u00A0'), dayFormat(record.finishedOn).replace(' ', '\u00A0')),
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = p.muted,
                             modifier = Modifier.testTag("history-dates-$number"),
                         )
                         hijriRange(record.startedOn, record.finishedOn)?.let { (from, to) ->
-                            Text(stringResource(R.string.completion_dates, from, to), style = MaterialTheme.typography.bodySmall, color = p.muted)
+                            Text(stringResource(R.string.completion_dates, from, to), style = MaterialTheme.typography.bodyMedium, color = p.muted)
                         }
                         // Its story: what the plan gave it, and the days it was read on.
                         val story = listOfNotNull(
@@ -724,7 +724,7 @@ fun HistoryScreen(
                         if (story.isNotEmpty()) {
                             Text(
                                 story.joinToString(stringResource(R.string.list_separator)),
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MaterialTheme.typography.bodyMedium,
                                 color = p.muted,
                                 modifier = Modifier.testTag("history-story-$number"),
                             )

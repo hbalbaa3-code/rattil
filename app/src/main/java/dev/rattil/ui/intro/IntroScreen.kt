@@ -374,7 +374,7 @@ fun IntroScreen(
                 PrimaryButton(stringResource(R.string.intro_begin), onClick = { onFinish(choice) }, modifier = Modifier.testTag("intro-begin"))
                 Text(
                     stringResource(R.string.intro_free),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = p.muted,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 12.dp),
@@ -546,7 +546,7 @@ private fun NameFrame(name: String, onName: (String) -> Unit, onDone: () -> Unit
     )
     Text(
         stringResource(R.string.intro_name_hint),
-        style = MaterialTheme.typography.bodySmall,
+        style = MaterialTheme.typography.bodyMedium,
         color = p.muted,
         textAlign = TextAlign.Center,
         modifier = Modifier.padding(top = 14.dp).widthIn(max = 320.dp),
@@ -605,7 +605,8 @@ private fun FinishFrame(
     Text(
         pluralStringResource(R.plurals.intro_pages_daily, goal, digits(goal)) + stringResource(R.string.list_separator) +
             stringResource(R.string.intro_finish_on, formatDay(finishDay)),
-        style = MaterialTheme.typography.bodyLarge,
+        // The answer, in the app's voice and large (design audit P7).
+        style = MaterialTheme.typography.titleLarge,
         color = p.ink,
         textAlign = TextAlign.Center,
         modifier = Modifier.testTag("intro-finish-summary"),

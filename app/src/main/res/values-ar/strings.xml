@@ -116,7 +116,7 @@
     <string name="look_eink">حبر إلكتروني</string>
     <string name="settings_language">اللغة</string>
     <string name="settings_icon">أيقونة التطبيق</string>
-    <string name="settings_icon_hint">تتغيّر الأيقونة على الشاشة الرئيسية بعد الخروج من رتّل. ومن دون الإطار، تعرض بعض الهواتف الختم على الخلفية مباشرة، ويضعه بعضها على مربّع أبيض.</string>
+    <string name="settings_icon_hint">تتغيّر الأيقونة على شاشتك الرئيسية بعد خروجك من رتّل.</string>
     <string name="settings_icon_frame">إطار داكن خلف الختم</string>
     <string name="icon_emerald">زمرّد</string>
     <string name="icon_oxblood">عقيق</string>
@@ -153,7 +153,6 @@
     <string name="prayer_maghrib">المغرب</string>
     <string name="prayer_isha">العشاء</string>
     <string name="sitting_label">جلسة %1$s، %2$s</string>
-    <string name="pages_range">من الصفحة %1$d إلى %2$d</string>
     <string name="seal_sittings">%1$s، %2$s</string>
     <string name="quran_ref">%1$s %2$d</string>
     <string name="settings_day">المواقيت والجلسات</string>
@@ -173,7 +172,6 @@
     <string name="reader_today">وِرد اليوم: %1$d من %2$d</string>
     <string name="reader_today_short">%1$d من %2$d</string>
     <string name="reader_today_min">%1$d من %2$d</string>
-    <string name="look_eink_short">حبر</string>
     <string name="reader_page_error">تعذّر تحميل هذه الصفحة.</string>
     <string name="widget_today_name">وِرد اليوم</string>
     <string name="widget_today_desc">جلستك القادمة، وأين تبدأ في المصحف، وما بقي من اليوم</string>
@@ -212,7 +210,6 @@
     <string name="history_title">الختمات المكتملة</string>
     <string name="history_sub">كل ختمة أتممتها، وقراءتك فيها</string>
     <string name="settings_page_sound">صوت تقليب الصفحات</string>
-    <string name="settings_page_sound_hint">صوتٌ خافت لورقٍ حقيقي حين تقلّب الصفحة.</string>
     <string name="settings_dim_hint">لخفض إضاءة الصفحة ليلًا، اسحب إصبعك لأعلى أو لأسفل على أحد جانبيها.</string>
     <string name="intro_line">ختمة على مُكث، على مدار يومك.</string>
     <string name="intro_begin">ابدأ</string>
@@ -252,7 +249,6 @@
     <string name="intro_free">بلا حساب ولا إعلانات. كل شيء على هاتفك.</string>
     <string name="intro_mushaf_coming">يُنزَّل المصحف: %1$s٪</string>
     <string name="settings_reminders">تذكير بالجلسات</string>
-    <string name="settings_reminders_hint">تنبيه هادئ بعد كل صلاة جعلت بعدها جلسة، إن لم تقرأها بعد. وإن لم يكن وِردك مقسّمًا إلى جلسات، فتنبيه واحد في الموعد الذي تختاره.</string>
     <string name="settings_reminders_refused">إشعارات رتّل موقوفة في إعدادات الهاتف. فعّلها هناك، ثم شغّل هذا الخيار.</string>
     <string name="reminder_today">وِرد اليوم، بقي %1$s</string>
     <string name="reminder_later">لاحقًا</string>
@@ -361,7 +357,7 @@
     <!-- اسم القارئ، للرسالة. -->
     <string name="settings_name">اسمك</string>
     <string name="settings_name_placeholder">اختياري</string>
-    <string name="settings_name_hint">يُكتب في رسالة التهنئة عند إتمام كل ختمة. لا يُرسل إلى أحد، ويكون مع ختمتك في النسخ الاحتياطية.</string>
+    <string name="settings_name_hint">يُكتب في رسالة إتمام الختمة، ولا يُرسل إلى أحد.</string>
 
     <!-- بدء الختمة: أين وصل القارئ. -->
     <string name="plan_where">أين وصلت؟</string>

@@ -15,6 +15,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -31,6 +33,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -81,7 +84,7 @@ import dev.rattil.model.Settings
 import dev.rattil.ui.OptionChip
 import dev.rattil.ui.nameRes
 import dev.rattil.ui.rememberDayFormat
-import dev.rattil.ui.Panel
+import dev.rattil.ui.Segmented
 import dev.rattil.ui.SectionLabel
 import dev.rattil.ui.TopBar
 import dev.rattil.ui.theme.LocalPalette
@@ -96,6 +99,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.Spacer
@@ -139,26 +143,81 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Panel {
-                SectionLabel(stringResource(R.string.settings_look))
+            // Most used first (design audit P1): the day, then reading, the look, the app,
+            // the backup, and about. Flat sections with a rule between them, not a stack of cards.
+            Section(stringResource(R.string.settings_day)) {
+                // How the day's portion is read: after the prayers, once a day, or at set times.
+                Text(stringResource(R.string.reading_mode_question), style = MaterialTheme.typography.bodyLarge, color = p.ink)
+                Spacer(Modifier.height(8.dp))
+                ReadingModeChips(settings.mode, onReadingMode)
+                Spacer(Modifier.height(12.dp))
+                if (settings.mode == ReadingMode.Times) {
+                    DaySplit(portion = null, sittings = null, times = settings.clockTimes, onTimes = onSittingTimes)
+                    Spacer(Modifier.height(8.dp))
+                }
+                if (settings.mode == ReadingMode.Prayers) {
+                    // Which prayers: one to five, in the order of the day.
+                    Text(stringResource(R.string.settings_sittings_after), style = MaterialTheme.typography.bodyLarge, color = p.ink)
+                    Spacer(Modifier.height(8.dp))
+                    // Each name at its own width, whole: a row that runs out of room wraps.
+                    PrayerChips(settings.sittingsAfter, onSittingPrayer)
+                    Text(
+                        pluralStringResource(R.plurals.settings_sittings_count, settings.sittingsAfter.size, settings.sittingsAfter.size),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = p.muted,
+                        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+                    )
+                }
+                CityRow(settings.city, onCity)
+                RemindersRow(settings.reminders, onReminders)
+                if (settings.reminders && settings.mode == ReadingMode.Once) ReminderTimeRow(settings.reminderMinute, onReminderMinute)
+            }
+
+            Section(stringResource(R.string.settings_reading)) {
+                ToggleRow(stringResource(R.string.settings_volume_keys), settings.volumeKeys, onVolumeKeys)
+                ToggleRow(stringResource(R.string.settings_page_sound), settings.pageSound, onPageSound)
+                if (!p.eink) {
+                    Text(
+                        stringResource(R.string.settings_dim_hint),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = p.muted,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            }
+
+            Section(stringResource(R.string.settings_look)) {
                 ChoiceRows(Look.choices) { look, modifier ->
                     LookSwatch(look, selected = look == settings.look, onClick = { onLook(look) }, modifier = modifier)
                 }
                 if (settings.look == Look.Auto) {
                     Text(
                         stringResource(R.string.look_auto_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = LocalPalette.current.muted,
-                        modifier = Modifier.padding(top = 10.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = p.muted,
+                        modifier = Modifier.padding(top = 12.dp),
                     )
                 }
             }
 
-            Panel {
-                SectionLabel(stringResource(R.string.settings_name))
+            Section(stringResource(R.string.settings_icon)) {
+                ChoiceRows(AppIcon.choices) { icon, modifier ->
+                    IconChoice(icon, framed = settings.iconFramedNow, selected = icon == settings.icon.current, onClick = { onIcon(icon) }, modifier = modifier)
+                }
+                Spacer(Modifier.height(8.dp))
+                ToggleRow(stringResource(R.string.settings_icon_frame), settings.iconFramedNow, onIconFramed)
+                Text(
+                    stringResource(R.string.settings_icon_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = p.muted,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+
+            Section(stringResource(R.string.settings_name)) {
                 var name by rememberSaveable { mutableStateOf(settings.readerName) }
                 OutlinedTextField(
                     value = name,
@@ -167,6 +226,7 @@ fun SettingsScreen(
                         onReaderName(name)
                     },
                     singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = {
                         keyboard?.hide()
@@ -184,99 +244,31 @@ fun SettingsScreen(
                 )
                 Text(
                     stringResource(R.string.settings_name_hint),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = p.muted,
                     modifier = Modifier.padding(top = 8.dp),
                 )
             }
 
-            Panel {
-                SectionLabel(stringResource(R.string.settings_icon))
-                ChoiceRows(AppIcon.choices) { icon, modifier ->
-                    IconChoice(icon, framed = settings.iconFramedNow, selected = icon == settings.icon.current, onClick = { onIcon(icon) }, modifier = modifier)
-                }
-                Spacer(Modifier.height(8.dp))
-                ToggleRow(stringResource(R.string.settings_icon_frame), settings.iconFramedNow, onIconFramed)
-                Text(
-                    stringResource(R.string.settings_icon_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = p.muted,
-                    modifier = Modifier.padding(top = 10.dp),
-                )
-            }
-
-            Panel {
-                SectionLabel(stringResource(R.string.settings_language))
+            Section(stringResource(R.string.settings_language)) {
                 LanguagePicker()
-            }
-
-            Panel {
-                SectionLabel(stringResource(R.string.settings_reading))
-                ToggleRow(stringResource(R.string.settings_volume_keys), settings.volumeKeys, onVolumeKeys)
-                ToggleRow(stringResource(R.string.settings_page_sound), settings.pageSound, onPageSound)
-                Text(
-                    stringResource(R.string.settings_page_sound_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = LocalPalette.current.muted,
-                )
-                if (!LocalPalette.current.eink) {
-                    Text(
-                        stringResource(R.string.settings_dim_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = LocalPalette.current.muted,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                }
-            }
-
-            Panel {
-                SectionLabel(stringResource(R.string.settings_day))
-                // How the day's portion is read: after the prayers, once a day, or at set times.
-                Text(stringResource(R.string.reading_mode_question), style = MaterialTheme.typography.bodyMedium, color = p.ink)
-                Spacer(Modifier.height(8.dp))
-                ReadingModeChips(settings.mode, onReadingMode)
-                Spacer(Modifier.height(12.dp))
-                if (settings.mode == ReadingMode.Times) {
-                    DaySplit(portion = null, sittings = null, times = settings.clockTimes, onTimes = onSittingTimes)
-                    Spacer(Modifier.height(8.dp))
-                }
-                if (settings.mode == ReadingMode.Prayers) {
-                    // Which prayers: one to five, in the order of the day.
-                    Text(stringResource(R.string.settings_sittings_after), style = MaterialTheme.typography.bodyMedium, color = p.ink)
-                    Spacer(Modifier.height(8.dp))
-                    // Each name at its own width, whole: a row that runs out of room wraps.
-                    PrayerChips(settings.sittingsAfter, onSittingPrayer)
-                    Text(
-                        pluralStringResource(R.plurals.settings_sittings_count, settings.sittingsAfter.size, settings.sittingsAfter.size),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = p.muted,
-                        modifier = Modifier.padding(top = 8.dp, bottom = 12.dp),
-                    )
-                }
-                CityRow(settings.city, onCity)
-                RemindersRow(settings.reminders, onReminders)
-                if (settings.reminders && settings.mode == ReadingMode.Once) ReminderTimeRow(settings.reminderMinute, onReminderMinute)
             }
 
             BackupPanel(onExport, onImport, lastBackup)
 
-            Panel {
-                SectionLabel(stringResource(R.string.settings_mushaf))
+            Section(stringResource(R.string.about_title), last = true) {
+                Text(stringResource(R.string.about_body), style = MaterialTheme.typography.bodyMedium, color = p.muted)
                 Text(
                     stringResource(
                         if (mushafStatus == MushafData.Status.Ready) R.string.mushaf_ready else R.string.download_body,
                     ),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = p.ink,
+                    color = p.muted,
+                    modifier = Modifier.padding(top = 8.dp),
                 )
-            }
-
-            Panel {
-                SectionLabel(stringResource(R.string.about_title))
-                Text(stringResource(R.string.about_body), style = MaterialTheme.typography.bodySmall, color = p.muted)
                 Text(
                     "${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME}",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelMedium,
                     color = p.muted,
                     modifier = Modifier.padding(top = 8.dp),
                 )
@@ -314,17 +306,15 @@ private fun RemindersRow(on: Boolean, onReminders: (Boolean) -> Unit) {
         onReminders(granted)
     }
     val context = LocalContext.current
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(4.dp))
     ToggleRow(stringResource(R.string.settings_reminders), on) { wanted ->
         val needsAsking = wanted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         if (needsAsking) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else onReminders(wanted)
     }
-    Text(
-        stringResource(if (refused) R.string.settings_reminders_refused else R.string.settings_reminders_hint),
-        style = MaterialTheme.typography.bodySmall,
-        color = p.muted,
-    )
+    if (refused) {
+        Text(stringResource(R.string.settings_reminders_refused), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+    }
 
     // Notifications switched off for Rattil in the phone's settings: the reminders cannot come.
     var shown by remember { mutableStateOf(dev.rattil.notify.SittingReminders.allowed(context)) }
@@ -334,7 +324,7 @@ private fun RemindersRow(on: Boolean, onReminders: (Boolean) -> Unit) {
     if (on && !shown) {
         Text(
             stringResource(R.string.settings_reminders_blocked),
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium,
             color = p.muted,
             modifier = Modifier.padding(top = 8.dp).testTag("reminders-blocked"),
         )
@@ -358,7 +348,7 @@ private fun RemindersRow(on: Boolean, onReminders: (Boolean) -> Unit) {
     if (on && !free) {
         Text(
             stringResource(R.string.settings_reminders_battery),
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium,
             color = p.muted,
             modifier = Modifier.padding(top = 8.dp),
         )
@@ -385,15 +375,14 @@ private fun BackupPanel(
     }
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> pending = uri }
 
-    Panel {
-        SectionLabel(stringResource(R.string.settings_backup))
-        Text(stringResource(R.string.settings_backup_hint), style = MaterialTheme.typography.bodySmall, color = p.muted)
+    Section(stringResource(R.string.settings_backup)) {
+        Text(stringResource(R.string.settings_backup_hint), style = MaterialTheme.typography.bodyMedium, color = p.muted)
         if (lastBackup != null) {
             val dayFormat = rememberDayFormat()
             val day = java.time.Instant.ofEpochMilli(lastBackup).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
             Text(
                 stringResource(R.string.backup_last, dayFormat(day)),
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = p.muted,
                 modifier = Modifier.padding(top = 4.dp).testTag("backup-last"),
             )
@@ -421,6 +410,17 @@ private fun BackupPanel(
             titleContentColor = p.ink,
             textContentColor = p.ink,
         )
+    }
+}
+
+/** A group of settings: its name, its rows, and a thin rule under it (none after the last). */
+@Composable
+private fun Section(title: String, last: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    val p = LocalPalette.current
+    Column(Modifier.fillMaxWidth().padding(top = 16.dp)) {
+        SectionLabel(title)
+        content()
+        if (!last) HorizontalDivider(Modifier.padding(top = 20.dp), thickness = 1.dp, color = p.line)
     }
 }
 
@@ -561,19 +561,15 @@ private fun LanguagePicker() {
         "ar" to stringResource(R.string.lang_ar),
         "en" to stringResource(R.string.lang_en),
     )
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.forEach { (tag, label) ->
-            OptionChip(
-                label = label,
-                selected = current.substringBefore('-') == tag,
-                onClick = {
-                    current = tag
-                    AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
-                },
-                modifier = Modifier.weight(1f),
-            )
-        }
-    }
+    Segmented(
+        labels = options.map { it.second },
+        selected = options.indexOfFirst { current.substringBefore('-') == it.first }.coerceAtLeast(0),
+        onSelect = { i ->
+            val tag = options[i].first
+            current = tag
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
+        },
+    )
 }
 
 /** The city prayer times are worked out for; by default the phone's time zone's. */
@@ -652,21 +648,29 @@ private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
     Row(
         Modifier
             .fillMaxWidth()
+            .heightIn(min = 52.dp)
             .clickable { onChange(!checked) }
-            .padding(vertical = 6.dp),
+            .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, style = MaterialTheme.typography.bodyLarge, color = p.ink, modifier = Modifier.weight(1f))
         Switch(
             checked = checked,
             onCheckedChange = onChange,
+            // On is a filled track with a tick in the thumb, off an empty one: told apart at a
+            // glance in both directions (design audit: "page sound" read as a third state).
+            thumbContent = if (checked) {
+                { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(SwitchDefaults.IconSize), tint = p.accent) }
+            } else {
+                null
+            },
             colors = SwitchDefaults.colors(
                 checkedThumbColor = p.background,
                 checkedTrackColor = p.accent,
                 checkedBorderColor = p.accent,
                 uncheckedThumbColor = p.muted,
                 uncheckedTrackColor = p.background,
-                uncheckedBorderColor = p.muted,
+                uncheckedBorderColor = p.line,
             ),
         )
     }

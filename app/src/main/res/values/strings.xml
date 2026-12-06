@@ -88,7 +88,7 @@
     <string name="look_eink">E-Ink</string>
     <string name="settings_language">Language</string>
     <string name="settings_icon">App icon</string>
-    <string name="settings_icon_hint">Your home screen shows the change once you leave رتّل. Without the frame, some phones show the seal straight on your wallpaper; others put it on a white plate.</string>
+    <string name="settings_icon_hint">Your home screen shows the change once you leave رتّل.</string>
     <string name="settings_icon_frame">Dark frame behind the seal</string>
     <string name="icon_emerald">Emerald</string>
     <string name="icon_oxblood">Carnelian</string>
@@ -127,7 +127,6 @@
     <string name="prayer_maghrib">Maghrib</string>
     <string name="prayer_isha">Isha</string>
     <string name="sitting_label">%1$s sitting · %2$s</string>
-    <string name="pages_range">Pages %1$d to %2$d</string>
     <string name="seal_sittings">%1$s · %2$s</string>
     <string name="quran_ref">%1$s %2$d</string>
     <string name="settings_day">Times and sittings</string>
@@ -143,7 +142,6 @@
     <string name="reader_today">%1$d of %2$d today</string>
     <string name="reader_today_short">%1$d of %2$d</string>
     <string name="reader_today_min">%1$d/%2$d</string>
-    <string name="look_eink_short">E-Ink</string>
     <string name="reader_page_error">This page could not be loaded.</string>
     <string name="widget_today_name">Today\'s portion</string>
     <string name="widget_today_desc">Your next sitting, where it begins in the Mushaf, and what is left today</string>
@@ -174,7 +172,6 @@
     <string name="history_title">Completed Khatmas</string>
     <string name="history_sub">Each one, and your own reading</string>
     <string name="settings_page_sound">Page sound</string>
-    <string name="settings_page_sound_hint">The quiet sound of a real page as each one turns.</string>
     <string name="settings_dim_hint">To dim the page at night, slide up or down along either edge of it.</string>
     <string name="intro_line">A Khatma at your own pace, through your day.</string>
     <string name="intro_begin">Begin</string>
@@ -210,7 +207,6 @@
     <string name="intro_free">No account, no ads. Everything stays on your phone.</string>
     <string name="intro_mushaf_coming">The Mushaf is downloading: %1$s%%</string>
     <string name="settings_reminders">Sitting reminders</string>
-    <string name="settings_reminders_hint">A quiet reminder after each of your sitting prayers, if its sitting is still unread. Without sittings, one reminder at the time you choose.</string>
     <string name="settings_reminders_refused">Notifications are not allowed for رتّل. Allow them in the phone\'s settings, then turn this on.</string>
     <string name="reminder_today">Today\'s portion · %1$s left</string>
     <string name="reminder_later">Later</string>
@@ -307,7 +303,7 @@
     <!-- The reader's name, for the letter. -->
     <string name="settings_name">Your name</string>
     <string name="settings_name_placeholder">Optional</string>
-    <string name="settings_name_hint">Written on the letter that seals each Khatma. It is never sent anywhere, and it goes with your Khatma into backups.</string>
+    <string name="settings_name_hint">Written on the letter that seals each Khatma; never sent anywhere.</string>
 
     <!-- Starting a Khatma: where the reader is now. -->
     <string name="plan_where">Where are you now?</string>

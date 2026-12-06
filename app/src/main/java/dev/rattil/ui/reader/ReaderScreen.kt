@@ -1355,28 +1355,23 @@ private fun ReaderBar(khatma: Khatma?, day: Long, look: Look, now: Prayer, onLoo
 /** The bar's height in every look and language: the buttons' 48 dp and two lines of the count. */
 private val BAR_HEIGHT = 56.dp
 
-/**
- * The look, shown as what it is: a swatch of its page and its short name («حبر», not «حبر
- * إلكتروني»), never wider than [LOOK_MAX] so the count beside it keeps its room. A tap moves on.
- */
+/** The look, shown as what it is: a swatch of its page. A tap moves on to the next look. */
 @Composable
 private fun LookButton(look: Look, now: Prayer, shape: RoundedCornerShape, onClick: () -> Unit) {
     val p = LocalPalette.current
-    val name = stringResource(if (look == Look.EInk) R.string.look_eink_short else look.label())
-    // TalkBack hears the look's whole name, whatever the button shows.
+    // The look's colours alone (design audit P4: its name took the bar's most room for its least
+    // used control); TalkBack hears the whole name.
     val fullName = stringResource(look.label())
     val swatch = paletteOf(look.at(now))
-    Row(
+    Box(
         Modifier
-            .height(48.dp)
-            .widthIn(max = LOOK_MAX)
+            .size(48.dp)
             .clip(shape)
-            .border(1.5.dp, p.accent, shape)
+            .border(1.dp, p.line, shape)
             .clickable(onClick = onClick)
-            .padding(start = 10.dp, end = 12.dp)
             .semantics { contentDescription = fullName }
             .testTag("reader-look"),
-        verticalAlignment = Alignment.CenterVertically,
+        contentAlignment = Alignment.Center,
     ) {
         Box(
             Modifier
@@ -1394,13 +1389,8 @@ private fun LookButton(look: Look, now: Prayer, shape: RoundedCornerShape, onCli
                     .background(swatch.ink),
             )
         }
-        Spacer(Modifier.width(8.dp))
-        FitText(name, MaterialTheme.typography.titleSmall, p.ink)
     }
 }
-
-/** The widest the look button grows. */
-private val LOOK_MAX = 112.dp
 
 /** How long the screen stays on in the reader without a turn or a tap. */
 private const val AWAKE_MILLIS = 10 * 60_000L

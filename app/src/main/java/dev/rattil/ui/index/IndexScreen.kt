@@ -38,11 +38,13 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.shape.RoundedCornerShape
 import dev.rattil.R
 import dev.rattil.data.QuranIndex
 import dev.rattil.data.Surah
 import dev.rattil.data.SurahSearch
-import dev.rattil.ui.OptionChip
+import dev.rattil.ui.Segmented
+import dev.rattil.ui.chosenTint
 import dev.rattil.ui.TopBar
 import dev.rattil.ui.rememberNumberFormat
 import dev.rattil.ui.theme.LocalPalette
@@ -57,13 +59,12 @@ fun IndexScreen(index: QuranIndex, currentPage: Int, onOpen: (page: Int) -> Unit
 
     Column(Modifier.fillMaxSize()) {
         TopBar(stringResource(R.string.index), onBack)
-        Row(
-            Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            OptionChip(stringResource(R.string.tab_surahs), !juzTab, { juzTab = false }, Modifier.weight(1f))
-            OptionChip(stringResource(R.string.tab_juz), juzTab, { juzTab = true }, Modifier.weight(1f))
-        }
+        Segmented(
+            labels = listOf(stringResource(R.string.tab_surahs), stringResource(R.string.tab_juz)),
+            selected = if (juzTab) 1 else 0,
+            onSelect = { juzTab = it == 1 },
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        )
 
         if (!juzTab) {
             OutlinedTextField(
@@ -72,9 +73,10 @@ fun IndexScreen(index: QuranIndex, currentPage: Int, onOpen: (page: Int) -> Unit
                 singleLine = true,
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                 placeholder = { Text(stringResource(R.string.search_surah)) },
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
             )
         }
 
@@ -103,8 +105,9 @@ fun IndexScreen(index: QuranIndex, currentPage: Int, onOpen: (page: Int) -> Unit
                     IndexRow(
                         number = surah.n,
                         title = if (arabic) surah.ar else surah.en,
-                        // Isolated (FSI…PDI) so the other script's name does not pull the count across.
-                        subtitle = "\u2068" + (if (arabic) surah.en else surah.ar) + "\u2069" + stringResource(R.string.list_separator) +
+                        // In Arabic no Latin name (design rules §6), only the count; in English the
+                        // Arabic name too, isolated (FSI…PDI) so it does not pull the count across.
+                        subtitle = (if (arabic) "" else "\u2068" + surah.ar + "\u2069" + stringResource(R.string.list_separator)) +
                             pluralStringResource(R.plurals.verses, surah.ayat, surah.ayat),
                         page = surah.page,
                         current = surah.n == currentSurah,
@@ -124,14 +127,14 @@ private fun IndexRow(number: Int, title: String, subtitle: String, page: Int, cu
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 Modifier
                     .size(36.dp)
                     .then(
-                        if (current) Modifier.background(p.accent, CircleShape)
+                        if (current) Modifier.background(chosenTint(), CircleShape).border(1.5.dp, p.accent, CircleShape)
                         else Modifier.border(1.dp, p.line, CircleShape),
                     ),
                 contentAlignment = Alignment.Center,
@@ -139,7 +142,7 @@ private fun IndexRow(number: Int, title: String, subtitle: String, page: Int, cu
                 Text(
                     formatNumber(number),
                     style = MaterialTheme.typography.labelMedium,
-                    color = if (current) p.background else p.muted,
+                    color = if (current) p.ink else p.muted,
                 )
             }
             Column(
@@ -148,11 +151,11 @@ private fun IndexRow(number: Int, title: String, subtitle: String, page: Int, cu
                     .padding(horizontal = 14.dp),
             ) {
                 Text(title, style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 32.sp), color = p.ink)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = p.muted)
+                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = p.muted)
             }
             Text(formatNumber(page), style = MaterialTheme.typography.labelLarge, color = p.muted)
             Box(Modifier.width(4.dp))
         }
-        HorizontalDivider(color = p.line.copy(alpha = if (p.eink) 1f else 0.6f), modifier = Modifier.padding(horizontal = 20.dp))
+        HorizontalDivider(color = p.line.copy(alpha = if (p.eink) 1f else 0.6f), modifier = Modifier.padding(horizontal = 16.dp))
     }
 }

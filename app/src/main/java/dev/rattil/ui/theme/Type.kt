@@ -33,5 +33,7 @@ val RattilTypography: Typography = Typography().let { base ->
         headlineMedium = base.headlineMedium.naskh(28, 46),
         headlineSmall = base.headlineSmall.naskh(24, 40),
         titleLarge = base.titleLarge.naskh(22, 36),
+        // No sentence below 14 sp (design rules §1): the small grey lines were 12.
+        bodySmall = base.bodySmall.copy(fontSize = 14.sp, lineHeight = 20.sp),
     )
 }

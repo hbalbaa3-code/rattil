@@ -14,6 +14,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -63,7 +67,7 @@ import androidx.compose.ui.unit.sp
 import dev.rattil.R
 import dev.rattil.ui.theme.LocalPalette
 
-private val PanelShape = RoundedCornerShape(18.dp)
+private val PanelShape = RoundedCornerShape(16.dp)
 private val InkShape = RoundedCornerShape(4.dp)
 
 /** A grouped block of content. On E-Ink it is a plain black-ruled box. */
@@ -77,7 +81,7 @@ fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
             .clip(shape)
             .background(p.surface)
             .border(1.dp, p.line, shape)
-            .padding(18.dp),
+            .padding(16.dp),
         content = content,
     )
 }
@@ -117,7 +121,11 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
     }
 }
 
-/** One choice in a row of options (plan mode, presets, language). */
+/**
+ * One choice in a row of options (presets, prayers). Chosen is a light tint of the accent with
+ * an accent edge and the words in ink, never solid: solid accent belongs to the one main action
+ * on a screen (design rules §4). E-Ink: a heavier black edge.
+ */
 @Composable
 fun OptionChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val p = LocalPalette.current
@@ -125,15 +133,85 @@ fun OptionChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: 
     Box(
         modifier
             .clip(shape)
-            .background(if (selected) p.accent else p.background)
-            .border(1.dp, if (selected) p.accent else p.line, shape)
+            .background(if (selected) chosenTint() else p.background)
+            .border(if (selected) (if (p.eink) 2.dp else 1.5.dp) else 1.dp, if (selected) p.accent else p.line, shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         // A word never breaks inside a chip ("المغر / ب", build 61), and at large text it is
         // never cut either: it steps down to fit.
-        FitText(label, MaterialTheme.typography.labelLarge, if (selected) p.background else p.ink)
+        FitText(label, MaterialTheme.typography.labelLarge.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium), p.ink)
+    }
+}
+
+/** The tint behind a chosen chip or segment: the accent, light, over the page (none on E-Ink). */
+@Composable
+fun chosenTint(): Color {
+    val p = LocalPalette.current
+    return if (p.eink) p.background else p.accent.copy(alpha = if (p.dark) 0.22f else 0.13f).compositeOver(p.background)
+}
+
+/**
+ * Two or three ways of the same thing, side by side in one frame, equal widths: days or pages a
+ * day, quarters or pages, surahs or juz', the language. [tags] name each part for the bot.
+ */
+@Composable
+fun Segmented(
+    labels: List<String>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    tags: List<String?> = emptyList(),
+) {
+    val p = LocalPalette.current
+    val outer = if (p.eink) InkShape else RoundedCornerShape(12.dp)
+    val inner = if (p.eink) InkShape else RoundedCornerShape(10.dp)
+    Row(
+        modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min)
+            .clip(outer)
+            .background(p.background)
+            .border(1.dp, p.line, outer)
+            .padding(3.dp),
+    ) {
+        labels.forEachIndexed { i, label ->
+            val chosen = i == selected
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .heightIn(min = 42.dp)
+                    .clip(inner)
+                    .background(if (chosen) chosenTint() else p.background)
+                    .then(if (chosen) Modifier.border(if (p.eink) 2.dp else 1.5.dp, p.accent, inner) else Modifier)
+                    .selectable(selected = chosen, role = Role.RadioButton, onClick = { onSelect(i) })
+                    .then(tags.getOrNull(i)?.let { Modifier.testTag(it) } ?: Modifier)
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                FitText(label, MaterialTheme.typography.labelLarge.copy(fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Medium), if (chosen) p.ink else p.muted)
+            }
+        }
+    }
+}
+
+/** The second action beside a main one, or the only action in a quiet card: outlined. */
+@Composable
+fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = LocalPalette.current.accent) {
+    val p = LocalPalette.current
+    val shape = if (p.eink) InkShape else RoundedCornerShape(14.dp)
+    Box(
+        modifier
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .border(1.dp, color, shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, style = MaterialTheme.typography.labelLarge, color = color, textAlign = TextAlign.Center)
     }
 }
 

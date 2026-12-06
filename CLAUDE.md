@@ -401,6 +401,19 @@ a release with `rattil.apk` exists for it.
   `nextShare`, same hero colours); words and pictures are bitmaps (`GlyphRun`, `WidgetArt`),
   since a widget cannot use the page fonts. `MainViewModel` refreshes them after each change;
   a tap opens `MainActivity` with `EXTRA_PAGE`. The bot saves their pictures (`08a-widget`). Reading steps in the bot reach Home through the controls (`goHome`).
+- **Design rules** (owner, 6 Dec 2026, "9.8 at least"; full text in the claude.ai project's
+  `claude/rattil-design-rules.md`, screen scores in `claude/rattil-design-audit.md`): refine, never
+  redesign the identity. Solid accent only for the one main action on a screen; a chosen chip,
+  segment or marker is a light tint with an accent edge and ink words (`OptionChip`, `chosenTint`,
+  `Segmented` in `ui/Components.kt`); a mode of two or three ways is a `Segmented`; a choice between
+  answers is buttons (`SecondaryButton`), never gold sentences; choices sit in equal-width rows
+  (`ChipGrid`), none alone on a line. No sentence below 14 sp (`bodySmall` is 14 sp); a hint under
+  a setting only when it is not obvious or has a consequence. Spacing in steps of 4 (4, 8, 12, 16,
+  24, 32), screen edge 16; corners 16 cards, 14 buttons, 12 chips and fields. Settings: the day
+  first, then reading, the look, the icon, the name, the language, backup, about; flat sections
+  with a rule between, not cards; switches show a tick when on. The plan screen opens with its
+  answer (`PlanAnswer`); where reading goes on is one row when editing. Home's Khatma line is one
+  thin bar with the star at the juz' (`JuzRibbon`). The reader's look button is the swatch alone.
 - Every colour comes from `LocalPalette` so all five looks work. On E-Ink: black and white
   only, no ripples, no animated page turns.
 - Words in the UI never explain the obvious or talk down (owner, build 61: «no need for

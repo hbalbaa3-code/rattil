@@ -17,6 +17,9 @@ import dev.rattil.data.Surah
 import dev.rattil.ui.isArabicUi
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -77,6 +80,8 @@ import dev.rattil.model.quartersPossible
 import dev.rattil.model.isComplete
 import dev.rattil.model.pausedOn
 import dev.rattil.ui.OptionChip
+import dev.rattil.ui.Segmented
+import dev.rattil.ui.chosenTint
 import dev.rattil.ui.Panel
 import dev.rattil.ui.PrimaryButton
 import dev.rattil.ui.SectionLabel
@@ -146,35 +151,54 @@ fun PlanScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(horizontal = 20.dp, vertical = 8.dp),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            // The answer first (design audit P2): what the plan asks each day and when it ends,
+            // big, changing as the choices below change.
+            if (!ramadan) {
+                val quarterLine = if (quartersPossible && quarters) preview.baseQuarters else null
+                if (mode == PlanMode.FinishBy) {
+                    val perDay = Plans.paceFor(day, target, done)
+                    PlanAnswer(
+                        pluralStringResource(R.plurals.pages_a_day, perDay, perDay),
+                        stringResource(R.string.finish_on, formatDay(target)),
+                        quarterLine,
+                    )
+                } else {
+                    val finish = Plans.finishDayFor(day, pace, done)
+                    val days = (finish - day + 1).toInt()
+                    PlanAnswer(
+                        stringResource(R.string.finish_on, formatDay(finish)),
+                        pluralStringResource(R.plurals.days, days, days),
+                        quarterLine,
+                    )
+                }
+            }
+
             // The same choice as at the start (a juz', a surah or a page), for a reader who read
             // on in a paper Mushaf or wants to go back.
             WherePanel(index, startPage, editing = khatma != null) { startPage = it }
 
             Panel {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OptionChip(
-                        stringResource(R.string.plan_mode_date),
-                        !ramadan && mode == PlanMode.FinishBy,
-                        {
-                            ramadan = false
-                            mode = PlanMode.FinishBy
-                        },
-                    )
-                    OptionChip(
-                        stringResource(R.string.plan_mode_pace),
-                        !ramadan && mode == PlanMode.DailyPortion,
-                        {
-                            ramadan = false
-                            mode = PlanMode.DailyPortion
-                        },
-                    )
-                    if (ramadanOffered) {
-                        OptionChip(stringResource(R.string.plan_mode_ramadan), ramadan, { ramadan = true })
-                    }
+                val modes = buildList {
+                    add(stringResource(R.string.plan_mode_date))
+                    add(stringResource(R.string.plan_mode_pace))
+                    if (ramadanOffered) add(stringResource(R.string.plan_mode_ramadan))
                 }
+                Segmented(
+                    labels = modes,
+                    selected = when {
+                        ramadan -> 2
+                        mode == PlanMode.FinishBy -> 0
+                        else -> 1
+                    },
+                    onSelect = { i ->
+                        ramadan = i == 2
+                        if (i == 0) mode = PlanMode.FinishBy
+                        if (i == 1) mode = PlanMode.DailyPortion
+                    },
+                )
                 Text(
                     stringResource(
                         when {
@@ -183,9 +207,9 @@ fun PlanScreen(
                             else -> R.string.plan_mode_pace_hint
                         },
                     ),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = p.muted,
-                    modifier = Modifier.padding(top = 10.dp, bottom = 14.dp),
+                    modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
                 )
 
                 if (ramadan && month != null) {
@@ -198,11 +222,9 @@ fun PlanScreen(
                         unit = pluralStringResource(R.plurals.unit_days, days),
                         onChange = { target = day + it - 1 },
                     )
-                    Spacer(Modifier.height(14.dp))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        DAY_PRESETS.forEach { n ->
-                            OptionChip(pluralStringResource(R.plurals.days, n, n), days == n, { target = day + n - 1 })
-                        }
+                    Spacer(Modifier.height(16.dp))
+                    ChipGrid(DAY_PRESETS) { n, modifier ->
+                        OptionChip(pluralStringResource(R.plurals.days, n, n), days == n, { target = day + n - 1 }, modifier)
                     }
                     TextButton(onClick = { pickDate = true }, modifier = Modifier.padding(top = 4.dp)) {
                         Text(stringResource(R.string.plan_pick_date), color = p.accent)
@@ -215,41 +237,16 @@ fun PlanScreen(
                         unit = pluralStringResource(R.plurals.unit_pages_a_day, pace),
                         onChange = { pace = it },
                     )
-                    Spacer(Modifier.height(14.dp))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PACE_PRESETS.forEach { n ->
-                            val label = if (n == PAGES_PER_JUZ) stringResource(R.string.plan_juz_a_day) else pluralStringResource(R.plurals.pages_a_day, n, n)
-                            OptionChip(label, pace == n, { pace = n })
-                        }
+                    Spacer(Modifier.height(16.dp))
+                    ChipGrid(PACE_PRESETS) { n, modifier ->
+                        val label = if (n == PAGES_PER_JUZ) stringResource(R.string.plan_juz_a_day) else pluralStringResource(R.plurals.pages_a_day, n, n)
+                        OptionChip(label, pace == n, { pace = n }, modifier)
                     }
                 }
 
-                Spacer(Modifier.height(16.dp))
-                val summary = if (ramadan) {
-                    null
-                } else if (mode == PlanMode.FinishBy) {
-                    val perDay = Plans.paceFor(day, target, done)
-                    pluralStringResource(R.plurals.pages_a_day, perDay, perDay) + stringResource(R.string.list_separator) +
-                        stringResource(R.string.finish_on, formatDay(target))
-                } else {
-                    val finish = Plans.finishDayFor(day, pace, done)
-                    val days = (finish - day + 1).toInt()
-                    stringResource(R.string.finish_on, formatDay(finish)) + stringResource(R.string.list_separator) +
-                        pluralStringResource(R.plurals.days, days, days)
-                }
-                if (summary != null) Text(summary, style = MaterialTheme.typography.titleMedium, color = p.ink)
                 if (quartersPossible) {
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(20.dp))
                     SplitChoice(quarters, { quarters = it })
-                    if (quarters && !ramadan) {
-                        val n = preview.baseQuarters
-                        Text(
-                            pluralStringResource(R.plurals.quarters_a_day, n, n),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = p.muted,
-                            modifier = Modifier.padding(top = 8.dp).testTag("plan-quarters"),
-                        )
-                    }
                 }
             }
 
@@ -276,15 +273,10 @@ fun PlanScreen(
                             Text(stringResource(R.string.pause_resume), color = p.accent)
                         }
                     } else {
-                        Text(stringResource(R.string.pause_hint), style = MaterialTheme.typography.bodySmall, color = p.muted)
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.padding(top = 10.dp),
-                        ) {
-                            for (n in listOf(3, 7, 14)) {
-                                OptionChip(pluralStringResource(R.plurals.pause_days, n, n), false, { onPause(n) }, modifier = Modifier.testTag("pause-$n"))
-                            }
+                        Text(stringResource(R.string.pause_hint), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                        Spacer(Modifier.height(12.dp))
+                        ChipGrid(listOf(3, 7, 14)) { n, modifier ->
+                            OptionChip(pluralStringResource(R.plurals.pause_days, n, n), false, { onPause(n) }, modifier = modifier.testTag("pause-$n"))
                         }
                     }
                 }
@@ -346,28 +338,52 @@ internal fun WherePanel(index: QuranIndex, startPage: Int, editing: Boolean, tit
     val arabic = isArabicUi()
     var where by rememberSaveable { mutableStateOf(if (startPage == 1) Where.Start else Where.Page) }
     var pickSurah by remember { mutableStateOf(false) }
+    // Editing a plan, where reading goes on is one row that opens when tapped (design audit P2);
+    // a new plan, and the intro, show the choice at once.
+    var open by rememberSaveable { mutableStateOf(!editing || !titled) }
+    if (!open) {
+        val surah = index.surahOfPage(startPage)
+        Panel(Modifier.clickable(role = Role.Button) { open = true }.testTag("plan-where-closed")) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    SectionLabel(stringResource(R.string.plan_where))
+                    Text(
+                        stringResource(R.string.plan_continues_at, digits(index.juzOfPage(startPage)), if (arabic) surah.ar else surah.en, digits(startPage)),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = p.ink,
+                        modifier = Modifier.testTag("plan-starts-at"),
+                    )
+                }
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = p.muted)
+            }
+        }
+        return
+    }
     Panel {
         // The intro asks the question in its own words, above the panel.
         if (titled) {
             SectionLabel(stringResource(R.string.plan_where))
             Text(
                 stringResource(if (editing) R.string.plan_position_hint else R.string.plan_where_hint),
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = p.muted,
                 modifier = Modifier.padding(bottom = 12.dp),
             )
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OptionChip(stringResource(R.string.plan_from_start), where == Where.Start, {
-                where = Where.Start
-                onChange(1)
-            })
-            OptionChip(stringResource(R.string.plan_by_juz), where == Where.Juz, { where = Where.Juz })
-            OptionChip(stringResource(R.string.plan_by_surah), where == Where.Surah, {
-                where = Where.Surah
-                pickSurah = true
-            })
-            OptionChip(stringResource(R.string.plan_by_page), where == Where.Page, { where = Where.Page })
+        ChipGrid(listOf(Where.Start, Where.Juz, Where.Surah, Where.Page), perRow = 4) { w, modifier ->
+            val label = stringResource(
+                when (w) {
+                    Where.Start -> R.string.plan_from_start
+                    Where.Juz -> R.string.plan_by_juz
+                    Where.Surah -> R.string.plan_by_surah
+                    Where.Page -> R.string.plan_by_page
+                },
+            )
+            OptionChip(label, where == w, {
+                where = w
+                if (w == Where.Start) onChange(1)
+                if (w == Where.Surah) pickSurah = true
+            }, modifier)
         }
         when (where) {
             Where.Juz -> FlowRow(
@@ -409,12 +425,12 @@ private fun JuzChip(label: String, selected: Boolean, onClick: () -> Unit) {
         Modifier
             .size(44.dp)
             .clip(RoundedCornerShape(if (p.eink) 4.dp else 12.dp))
-            .background(if (selected) p.accent else Color.Transparent)
-            .border(1.dp, if (selected) p.accent else p.line, RoundedCornerShape(if (p.eink) 4.dp else 12.dp))
+            .background(if (selected) chosenTint() else Color.Transparent)
+            .border(if (selected) 1.5.dp else 1.dp, if (selected) p.accent else p.line, RoundedCornerShape(if (p.eink) 4.dp else 12.dp))
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, style = MaterialTheme.typography.titleSmall, color = if (selected) p.background else p.ink)
+        Text(label, style = MaterialTheme.typography.titleSmall, color = p.ink)
     }
 }
 
@@ -494,6 +510,37 @@ private fun StepButton(symbol: String, enabled: Boolean, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Text(symbol, style = MaterialTheme.typography.headlineSmall, color = if (enabled) p.accent else p.line)
+    }
+}
+
+/** The plan's answer at the top: the big line, the line under it, and the quarters a day. */
+@Composable
+private fun PlanAnswer(big: String, small: String, quarters: Int?) {
+    val p = LocalPalette.current
+    Panel(Modifier.testTag("plan-answer")) {
+        Text(big, style = MaterialTheme.typography.headlineSmall, color = p.ink)
+        Text(small, style = MaterialTheme.typography.bodyLarge, color = p.ink, modifier = Modifier.padding(top = 4.dp))
+        if (quarters != null) {
+            Text(
+                pluralStringResource(R.plurals.quarters_a_day, quarters, quarters),
+                style = MaterialTheme.typography.bodyMedium,
+                color = p.muted,
+                modifier = Modifier.padding(top = 4.dp).testTag("plan-quarters"),
+            )
+        }
+    }
+}
+
+/** Choices in rows of equal width, three to a row: none left alone at a different size. */
+@Composable
+internal fun <T> ChipGrid(items: List<T>, perRow: Int = 3, item: @Composable (T, Modifier) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items.chunked(perRow).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { item(it, Modifier.weight(1f)) }
+                repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
     }
 }
 

@@ -17,16 +17,16 @@ import dev.rattil.ui.drawHizbStar
 import dev.rattil.ui.theme.LocalPalette
 
 /**
- * The Khatma as 30 segments, one per juz', filling as pages are read, with the hizb star
- * over the juz' being read. Runs right to left in Arabic, left to right in English.
+ * The Khatma as one thin line, filling as pages are read, with the hizb star where the juz'
+ * being read is (design audit P3: thirty tiny segments read as noise at phone size). Runs right
+ * to left in Arabic, left to right in English. [fractions] is how much of each juz' is read.
  */
 @Composable
 fun JuzRibbon(fractions: FloatArray, current: Int, modifier: Modifier = Modifier) {
     val p = LocalPalette.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val density = LocalDensity.current
-    val gap = with(density) { 2.dp.toPx() }
-    val bar = with(density) { 8.dp.toPx() }
+    val bar = with(density) { 6.dp.toPx() }
     val starRadius = with(density) { 6.dp.toPx() }
     val outline = with(density) { 1.dp.toPx() }
 
@@ -35,26 +35,23 @@ fun JuzRibbon(fractions: FloatArray, current: Int, modifier: Modifier = Modifier
             .fillMaxWidth()
             .height(26.dp),
     ) {
-        val n = fractions.size
-        val segment = (size.width - gap * (n - 1)) / n
+        val n = fractions.size.coerceAtLeast(1)
+        val done = (fractions.sum() / n).coerceIn(0f, 1f)
         val top = size.height - bar
         val radius = CornerRadius(bar / 2f)
-        for (i in 0 until n) {
-            val start = i * (segment + gap)
-            val left = if (rtl) size.width - start - segment else start
-            if (p.eink) {
-                drawRoundRect(p.ink, Offset(left, top), Size(segment, bar), radius, style = Stroke(outline))
-            } else {
-                drawRoundRect(p.line, Offset(left, top), Size(segment, bar), radius)
-            }
-            val filled = segment * fractions[i]
-            if (filled > 0f) {
-                val fillLeft = if (rtl) left + segment - filled else left
-                drawRoundRect(p.accent, Offset(fillLeft, top), Size(filled, bar), radius)
-            }
-            if (i == current - 1) {
-                drawHizbStar(Offset(left + segment / 2f, starRadius), starRadius, p.accent, p.background)
-            }
+        if (p.eink) {
+            drawRoundRect(p.ink, Offset(0f, top), Size(size.width, bar), radius, style = Stroke(outline))
+        } else {
+            drawRoundRect(p.line, Offset(0f, top), Size(size.width, bar), radius)
+        }
+        val filled = size.width * done
+        if (filled > 0f) {
+            drawRoundRect(p.accent, Offset(if (rtl) size.width - filled else 0f, top), Size(filled, bar), radius)
+        }
+        if (current in 1..n) {
+            val centre = size.width * (current - 0.5f) / n
+            val x = (if (rtl) size.width - centre else centre).coerceIn(starRadius, size.width - starRadius)
+            drawHizbStar(Offset(x, starRadius), starRadius, p.accent, p.background)
         }
     }
 }
