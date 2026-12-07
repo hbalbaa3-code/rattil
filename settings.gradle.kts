@@ -17,3 +17,4 @@ dependencyResolutionManagement {
 rootProject.name = "Rattil"
 
 include(":app")
+include(":mushaf")

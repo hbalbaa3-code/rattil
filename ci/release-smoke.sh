@@ -242,5 +242,26 @@ fi
 grep -E "// (CRASH|NOT RESPONDING): " "$OUT/monkey.txt" | grep -v "$APP " | head -2 | while read -r l; do echo "::notice title=Random taps::another app failed, not Rattil: $l"; done
 grep -q "Events injected: 4000" "$OUT/monkey.txt" || echo "::warning title=Random taps::stopped early: $(tail -3 "$OUT/monkey.txt" | tr '\n' ' ')"
 
+# 5. The Play install (owner, 7 Dec 2026): the bundle's base with its Mushaf pack, on a phone
+# without Rattil and offline. The first page, then page 3, open at once: read from the pack,
+# nothing downloaded (a GitHub install stops at page 2 until its download is done).
+adb uninstall "$APP" > /dev/null 2>&1 || true
+adb shell svc wifi disable || true; adb shell svc data disable || true
+adb install apks/play.apk || fail "the Play install (the bundle's universal APK) does not install"
+adb shell am start -W -n "$APP/dev.rattil.MainActivity" > /dev/null
+await "Make it a Khatma" 45 || fail "the Play install did not open on page 1 with its question"
+screen | grep -q 'text="The Mushaf is downloading' && fail "the Play install started downloading the Mushaf it carries"
+shot 7a-play-first-page
+tap "Read now"
+desc "Mushaf page 1" 15 || fail "the Play install: Read now did not open page 1"
+adb shell input tap 108 1200
+desc "Mushaf page 2" 15 || fail "the Play install: page 2 did not open"
+adb shell input tap 108 1200
+desc "Mushaf page 3" 15 || fail "the Play install: page 3 did not open offline, so the Mushaf was not read from its pack"
+shot 7b-play-page-3
+alive || fail "the Play install closed while reading"
+adb shell svc wifi enable || true; adb shell svc data enable || true
+echo "::notice title=Play install::the bundle's Mushaf pack read offline: page 1 at once, page 3 with nothing downloaded"
+
 kill "$LOGCAT" 2>/dev/null || true
 echo "::notice title=Release smoke test::the published build opens, saves and reads its state, opens the reader, and took $(grep -oE 'Events injected: [0-9]+' "$OUT/monkey.txt" | grep -oE '[0-9]+' || echo 0) random taps (seed $SEED) without a crash"

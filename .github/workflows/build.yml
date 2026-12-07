@@ -66,6 +66,11 @@ jobs:
             exit 1
           fi
 
+      # The Mushaf goes into the Play bundle's install-time pack (owner, 7 Dec 2026), from the
+      # pinned release; the APK on GitHub has no pack.
+      - name: Mushaf for the app bundle
+        run: ci/fill-mushaf-pack.sh
+
       - name: Build
         run: |
           chmod +x gradlew
@@ -107,23 +112,22 @@ jobs:
           print(f"::notice title=Unit tests::{t} run, {f} failed, {e} errors")
           PY
 
-      # Both stay small and download the Mushaf in the app (owner, 1 Dec 2026: a Play pack would
-      # need Play Asset Delivery, whose foreground-service permissions Rattil does not take).
+      # The APK (GitHub) stays small and downloads the Mushaf in the app; the bundle (Play) carries
+      # it in an install-time pack (owner, 7 Dec 2026).
       - name: Check the APK and the Play bundle
         run: |
           APK=app/build/outputs/apk/release/app-release.apk
           AAB=app/build/outputs/bundle/release/app-release.aab
           apk=$(stat -c%s "$APK"); aab=$(stat -c%s "$AAB")
-          echo "::notice title=Sizes::APK $((apk/1048576)) MB, Play bundle $((aab/1048576)) MB; both download the Mushaf in the app"
-          for f in "$APK" "$AAB"; do
-            [ "$(stat -c%s "$f")" -lt 40000000 ] || { echo "::error::$f carries the Mushaf"; exit 1; }
-            unzip -l "$f" | grep -q "assets/mushaf/v" && { echo "::error::$f has the Mushaf inside"; exit 1; }
-          done
+          echo "::notice title=Sizes::APK $((apk/1048576)) MB (downloads the Mushaf); Play bundle $((aab/1048576)) MB with the Mushaf in its install-time pack"
+          [ "$apk" -lt 40000000 ] || { echo "::error::the APK carries the Mushaf"; exit 1; }
+          unzip -l "$APK" | grep -q "assets/mushaf/v" && { echo "::error::the APK has the Mushaf pack"; exit 1; }
           # Play must give every phone both languages, or choosing Arabic on an English phone
           # changes nothing (build 146). The bundle's own config says whether it splits them.
           curl -fsSL https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar -o /tmp/bundletool.jar
           echo "675786493983787ffa11550bdb7c0715679a44e1643f3ff980a529e9c822595c  /tmp/bundletool.jar" | sha256sum -c -
           java -jar /tmp/bundletool.jar dump config --bundle="$AAB" > /tmp/bundle-config.json
+          cp /tmp/bundle-config.json bundle-config.json
           python3 - <<'PY'
           import json, sys
           dims = json.load(open('/tmp/bundle-config.json')).get('optimizations', {}).get('splitsConfig', {}).get('splitDimension', [])
@@ -132,6 +136,63 @@ jobs:
               sys.exit(1)
           PY
           true
+
+      # Play sends an update without the Mushaf only if its pack is the same bytes as before (build
+      # 143's deflated pack came down whole, over 100 MB, with every update). So: every file of the
+      # release in the pack, byte for byte; stored uncompressed in what Play would install on a
+      # phone; and the same as the previous release's pack unless the pinned data changed.
+      - name: Check the Mushaf pack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          AAB=app/build/outputs/bundle/release/app-release.aab
+          V=$(grep '^rattil.mushafData=' gradle.properties | cut -d= -f2)
+          printf '{"supportedAbis":["arm64-v8a"],"supportedLocales":["ar","en"],"screenDensity":420,"sdkVersion":35}' > /tmp/a56.json
+          java -jar /tmp/bundletool.jar build-apks --bundle="$AAB" --output=/tmp/a56.apks --device-spec=/tmp/a56.json --overwrite
+          # The previous release's bundle, to compare its pack with this one's.
+          prev=$(gh release list -R "$GITHUB_REPOSITORY" --limit 20 --json tagName,isPrerelease --jq '[.[] | select(.isPrerelease | not) | .tagName | select(startswith("build-"))][0]' || true)
+          if [ -n "$prev" ]; then gh release download "$prev" -R "$GITHUB_REPOSITORY" -p rattil.aab -O /tmp/prev.aab || true; fi
+          V="$V" PREV="$prev" python3 - <<'PY'
+          import hashlib, io, json, os, sys, zipfile
+          v = os.environ["V"]; prev_tag = os.environ.get("PREV", "")
+          release = zipfile.ZipFile("/tmp/mushaf.zip")
+          want = {n: hashlib.sha256(release.read(n)).hexdigest() for n in release.namelist() if not n.endswith("/")}
+          def pack_of(aab):
+              z = zipfile.ZipFile(aab)
+              pre = f"mushaf/assets/mushaf/v{v}/"
+              return {n[len(pre):]: hashlib.sha256(z.read(n)).hexdigest() for n in z.namelist() if n.startswith(pre) and not n.endswith("/")}
+          ours = pack_of("app/build/outputs/bundle/release/app-release.aab")
+          if ours != want:
+              missing = sorted(set(want) - set(ours))[:5]; odd = sorted(k for k in ours if want.get(k) != ours[k])[:5]
+              print(f"::error title=Mushaf pack::the bundle's pack is not the release: missing {missing}, different {odd}"); sys.exit(1)
+          # What Play would install on a phone like the A56: the pack's files stored, not deflated.
+          apks = zipfile.ZipFile("/tmp/a56.apks")
+          splits = [n for n in apks.namelist() if n.endswith(".apk") and "mushaf" in n]
+          if not splits:
+              print(f"::error title=Mushaf pack::no pack split for the A56 in the APK set: {apks.namelist()}"); sys.exit(1)
+          stored = deflated = 0
+          for s in splits:
+              inner = zipfile.ZipFile(io.BytesIO(apks.read(s)))
+              for i in inner.infolist():
+                  if i.filename.startswith(f"assets/mushaf/v{v}/"):
+                      if i.compress_type == zipfile.ZIP_STORED: stored += 1
+                      else: deflated += 1
+          if deflated or stored != len(want):
+              print(f"::error title=Mushaf pack::in the A56's pack split {stored} files are stored and {deflated} deflated (want all {len(want)} stored)"); sys.exit(1)
+          # The same bytes as the previous release, unless this build pins newer data.
+          if os.path.exists("/tmp/prev.aab"):
+              before = pack_of("/tmp/prev.aab")
+              if not before:
+                  note = f"{prev_tag} had no Mushaf pack: this is the first release with one"
+              elif before == ours:
+                  note = f"the same {len(ours)} files, byte for byte, as {prev_tag}: Play can send the update without them"
+              else:
+                  changed = sum(1 for k in ours if before.get(k) != ours[k]) + len(set(before) - set(ours))
+                  print(f"::error title=Mushaf pack::{changed} files differ from {prev_tag} while the pinned data is v{v}: an update would carry them"); sys.exit(1)
+          else:
+              note = "no earlier release to compare with"
+          print(f"::notice title=Mushaf pack::{len(ours)} files of v{v}, all stored uncompressed in the A56's split; {note}")
+          PY
 
       # Play's rules: native code aligned for 16 KB pages (Android 15+), and no permission
       # beyond the two Rattil asks for (INTERNET, POST_NOTIFICATIONS) slipping in with a library.
@@ -187,7 +248,7 @@ jobs:
         run: |
           V=$(grep '^rattil.mushafData=' gradle.properties | cut -d= -f2)
           PIN=$(grep '^rattil.mushafSha256=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
-          curl -fsSL "https://github.com/hbalbaa3-code/rattil-data/releases/download/mushaf-v$V/mushaf-v$V.zip" -o /tmp/mushaf.zip
+          [ -f /tmp/mushaf.zip ] || curl -fsSL "https://github.com/hbalbaa3-code/rattil-data/releases/download/mushaf-v$V/mushaf-v$V.zip" -o /tmp/mushaf.zip
           GOT=$(sha256sum /tmp/mushaf.zip | cut -d' ' -f1)
           [ "$GOT" = "$PIN" ] || { echo "::error::mushaf-v$V.zip is $GOT, the pin says $PIN"; exit 1; }
           python3 - <<'PY'
@@ -243,6 +304,22 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           mkdir -p apks && cp apk/release/app-release.apk apks/rattil.apk
+
+      # What a Play install gets (the base and the Mushaf pack), as one APK to install by hand:
+      # signed with a throwaway key, since only the reading is checked (the app is removed first).
+      - name: The Play install as one APK
+        run: |
+          curl -fsSL https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar -o /tmp/bundletool.jar
+          echo "675786493983787ffa11550bdb7c0715679a44e1643f3ff980a529e9c822595c  /tmp/bundletool.jar" | sha256sum -c -
+          PASS=$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9')
+          printf '%s' "$PASS" > "$RUNNER_TEMP/throwaway.pass"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/throwaway.jks" -alias t -keyalg RSA -keysize 2048 -validity 2 \
+            -dname "CN=smoke" -storepass:file "$RUNNER_TEMP/throwaway.pass" -keypass:file "$RUNNER_TEMP/throwaway.pass" > /dev/null
+          java -jar /tmp/bundletool.jar build-apks --bundle=bundle/release/app-release.aab --output=/tmp/play.apks --mode=universal \
+            --ks="$RUNNER_TEMP/throwaway.jks" --ks-key-alias=t --ks-pass="file:$RUNNER_TEMP/throwaway.pass" --key-pass="file:$RUNNER_TEMP/throwaway.pass"
+          unzip -p /tmp/play.apks universal.apk > apks/play.apk
+          unzip -l apks/play.apk | grep -q "assets/mushaf/v" || { echo "::error::the Play install has no Mushaf pack"; exit 1; }
+          echo "Play install: $(( $(stat -c%s apks/play.apk) / 1048576 )) MB"
 
       - name: Smoke-test the release APK
         timeout-minutes: 45

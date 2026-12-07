@@ -70,15 +70,27 @@ class MushafData(private val context: Context) {
     @Volatile
     private var dir: File = MushafFolders.readable(root, version) ?: target
     private val zipName = "mushaf-v$version.zip"
+
+    /**
+     * Installed from Google Play, the Mushaf comes inside the app (owner, 7 Dec 2026): the `mushaf`
+     * install-time asset pack, stored uncompressed and byte for byte the pinned release, read
+     * straight from the app's assets (`mushaf/vN/…`). Nothing is downloaded or updated in the app
+     * then. The APK on GitHub has no pack and downloads as before. A copy downloaded earlier is left
+     * where it is while the pack is on trial (Play's update size is measured first: build 172).
+     */
+    private val pack = "mushaf/v$version"
+    val bundled: Boolean = runCatching {
+        for (f in listOf("pages/001.json", "pages/604.json", "fonts/p001.ttf", "fonts/p604.ttf", "fonts/bsml.ttf")) {
+            context.assets.open("$pack/$f").close()
+        }
+    }.isSuccess
     private val downloads = context.getSystemService(DownloadManager::class.java)
     private val prefs = context.getSharedPreferences("mushaf-download", Context.MODE_PRIVATE)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
 
-    // Every install, from Google Play or GitHub, downloads the Mushaf here once (owner, 1 Dec
-    // 2026: a Play asset pack made the listing 164 MB, and its fast-follow form needs Play Asset
-    // Delivery, whose foreground-service permissions Rattil does not take).
-    private val state = MutableStateFlow(if (MushafFolders.isComplete(dir)) Status.Ready else Status.Missing)
+    // A GitHub install downloads the Mushaf here once; a Play install has it in its pack.
+    private val state = MutableStateFlow(if (bundled || MushafFolders.isComplete(dir)) Status.Ready else Status.Missing)
     val status: StateFlow<Status> = state.asStateFlow()
 
     /** How far a large update has come; null otherwise (a small one is silent). */
@@ -90,7 +102,7 @@ class MushafData(private val context: Context) {
     private var updateJob: Job? = null
 
     init {
-        if (state.value != Status.Ready && prefs.contains(KEY_ID)) {
+        if (!bundled && state.value != Status.Ready && prefs.contains(KEY_ID)) {
             // A download started earlier, perhaps finished while Rattil was closed: pick it up.
             download()
         }
@@ -105,7 +117,7 @@ class MushafData(private val context: Context) {
     /** Starts the download, or follows the one already running, unless the Mushaf is in. */
     @Synchronized
     fun download() {
-        if (job?.isActive == true || state.value == Status.Ready) return
+        if (bundled || job?.isActive == true || state.value == Status.Ready) return
         state.value = Status.Downloading(0, 0)
         job = scope.launch {
             var tries = 0
@@ -280,6 +292,7 @@ class MushafData(private val context: Context) {
     private val pages = LruCache<Int, MushafPage>(24)
     private val fonts = LruCache<Int, Typeface>(12)
     private val basmala: Typeface by lazy {
+        if (bundled) return@lazy Typeface.createFromAsset(context.assets, "$pack/fonts/bsml.ttf")
         val file = File(dir, "fonts/bsml.ttf")
         // Before the download: the copy shipped with the first pages (the release's own bytes).
         if (file.isFile) Typeface.createFromFile(file) else Typeface.createFromAsset(context.assets, "$START/fonts/bsml.ttf")
@@ -312,6 +325,10 @@ class MushafData(private val context: Context) {
     }
 
     private fun page(number: Int): MushafPage = pages[number] ?: run {
+        if (bundled) {
+            val text = context.assets.open("$pack/pages/${pad(number)}.json").bufferedReader().use { it.readText() }
+            return@run MushafPageParser.parse(number, text).also { pages.put(number, it) }
+        }
         val file = File(dir, "pages/${pad(number)}.json")
         // The first pages ship whole inside the app, so a new reader reads at once (owner, 7 Dec 2026).
         val text = if (!file.isFile && number in MUSHAF_START_PAGES) {
@@ -323,6 +340,7 @@ class MushafData(private val context: Context) {
     }
 
     private fun font(number: Int): Typeface = fonts[number] ?: run {
+        if (bundled) return@run Typeface.createFromAsset(context.assets, "$pack/fonts/p${pad(number)}.ttf")
         val file = File(dir, "fonts/p${pad(number)}.ttf")
         // Pages 574 (the app's name and its verse) and 455 (the letter's verse) also ship inside
         // the app, unmodified, so they are drawn from the Mushaf before the download.
@@ -344,6 +362,8 @@ class MushafData(private val context: Context) {
         // Leftovers of an earlier start go first (an older folder once the newer one is whole),
         // then, if this build pins newer data than the folder being read, the update begins.
         scope.launch {
+            // A Play install reads its pack: no folder is cleaned or updated here.
+            if (bundled) return@launch
             if (root.isDirectory) MushafFolders.leftovers(root, version).forEach { it.deleteRecursively() }
             update()
         }
@@ -356,7 +376,7 @@ class MushafData(private val context: Context) {
     @Synchronized
     private fun update() {
         val pin = BuildConfig.MUSHAF_FILES_SHA256
-        if (pin.isEmpty() || state.value != Status.Ready || dir == target || updateJob?.isActive == true) return
+        if (bundled || pin.isEmpty() || state.value != Status.Ready || dir == target || updateJob?.isActive == true) return
         // A release that would not verify is tried a few times (a hotel's sign-in page can stand in
         // for the manifest), then left alone by this build.
         val failedKey = "failed-$pin"

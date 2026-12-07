@@ -194,6 +194,7 @@
     <string name="download_failed_corrupt">وصل الملف تالفًا. حاول مجددًا لتنزيل نسخة جديدة.</string>
     <string name="download_retry">إعادة المحاولة</string>
     <string name="mushaf_ready">مُنزَّلة وجاهزة للقراءة دون إنترنت</string>
+    <string name="mushaf_inside">في التطبيق نفسه، جاهزة للقراءة دون إنترنت</string>
     <string name="home">الرئيسية</string>
 
     <!-- The day -->

@@ -160,6 +160,7 @@
     <string name="download_failed_corrupt">The download arrived damaged. Try again for a fresh copy.</string>
     <string name="download_retry">Try again</string>
     <string name="mushaf_ready">Downloaded, ready to read offline</string>
+    <string name="mushaf_inside">Inside the app, ready to read offline</string>
     <string name="home">Home</string>
 
     <!-- The day -->

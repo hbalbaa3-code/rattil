@@ -227,6 +227,7 @@ fun RattilRoot(vm: MainViewModel) {
                         Screen.Settings -> SettingsScreen(
                             settings = state.settings,
                             mushafStatus = mushafStatus,
+                            mushafBundled = vm.mushaf.bundled,
                             onLook = vm::setLook,
                             onVolumeKeys = vm::setVolumeKeys,
                             onReadingMode = vm::setReadingMode,

@@ -29,6 +29,16 @@ android {
         language { enableSplit = false }
     }
 
+    // The Mushaf for Play installs, only in the app bundle (see mushaf/build.gradle.kts).
+    assetPacks += listOf(":mushaf")
+
+    // Page fonts and layouts stored uncompressed (in the APK and in the bundle's config): Play's
+    // build 143 pack, deflated, came down whole with every update (over 100 MB, owner, Dec 2026);
+    // stored as they are, unchanged files are the same bytes in every build.
+    androidResources {
+        noCompress += listOf("ttf", "json")
+    }
+
     namespace = "dev.rattil"
     compileSdk = 36
 

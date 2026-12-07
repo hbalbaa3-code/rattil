@@ -113,6 +113,8 @@ import java.time.LocalDate
 fun SettingsScreen(
     settings: Settings,
     mushafStatus: MushafData.Status,
+    /** The Mushaf came inside the app (a Play install's pack), not downloaded. */
+    mushafBundled: Boolean = false,
     onLook: (Look) -> Unit,
     onVolumeKeys: (Boolean) -> Unit,
     onReadingMode: (ReadingMode) -> Unit,
@@ -290,7 +292,11 @@ fun SettingsScreen(
                 Text(stringResource(R.string.about_body), style = MaterialTheme.typography.bodyMedium, color = p.muted)
                 Text(
                     stringResource(
-                        if (mushafStatus == MushafData.Status.Ready) R.string.mushaf_ready else R.string.download_body,
+                        when {
+                            mushafBundled -> R.string.mushaf_inside
+                            mushafStatus == MushafData.Status.Ready -> R.string.mushaf_ready
+                            else -> R.string.download_body
+                        },
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = p.muted,
