@@ -43,6 +43,12 @@ data class Palette(
     val grain: Boolean = false,
     /** E-Ink: pure black on white, no ripples, no sky, no animation. */
     val eink: Boolean = false,
+    /**
+     * The empty part of a progress bar: about 1.8:1 against the page so a bar at nought still reads
+     * as a bar, with the accent fill near 3:1 against it (design audit, 7 Dec 2026). [line] stays
+     * for rules and frames, which should stay faint.
+     */
+    val track: Color = line,
 )
 
 @Immutable
@@ -50,7 +56,7 @@ data class Hero(val card: Color, val ink: Color, val muted: Color, val gold: Col
 
 private val GreenHero = Hero(
     card = Color(0xFF1E3A31), ink = Color(0xFFF5EFE0), muted = Color(0xFFC9D3C9),
-    gold = Color(0xFFD9B86C), track = Color(0xFF35554A),
+    gold = Color(0xFFD9B86C), track = Color(0xFF4B685D),
 )
 
 fun paletteOf(look: Look): Palette = when (look) {
@@ -58,17 +64,18 @@ fun paletteOf(look: Look): Palette = when (look) {
     Look.Paper, Look.Auto -> Palette(
         background = Color(0xFFFBF8F1), surface = Color(0xFFF3EEE2), ink = Color(0xFF1E1B16),
         muted = Color(0xFF6B6256), accent = Color(0xFF866530), line = Color(0xFFE2D9C7), dark = false,
-        hero = GreenHero, grain = true,
+        hero = GreenHero, grain = true, track = Color(0xFFC4BBAB),
     )
     Look.Sepia -> Palette(
         background = Color(0xFFF3E9D2), surface = Color(0xFFEADCBE), ink = Color(0xFF3A2E20),
         muted = Color(0xFF6D5D48), accent = Color(0xFF815824), line = Color(0xFFD9C8A4), dark = false,
-        hero = GreenHero.copy(card = Color(0xFF243A2F)), grain = true,
+        hero = GreenHero.copy(card = Color(0xFF243A2F)), grain = true, track = Color(0xFFBEAD8D),
     )
     Look.Night, Look.Amoled -> Palette(
         background = Color(0xFF17181B), surface = Color(0xFF222428), ink = Color(0xFFE8E3D7),
         muted = Color(0xFFA29C90), accent = Color(0xFFCDAA6B), line = Color(0xFF2E3035), dark = true,
-        hero = GreenHero.copy(card = Color(0xFF1F3B32), muted = Color(0xFFC3CEC5), track = Color(0xFF3A5A4F)),
+        hero = GreenHero.copy(card = Color(0xFF1F3B32), muted = Color(0xFFC3CEC5), track = Color(0xFF4F6B61)),
+        track = Color(0xFF515050),
     )
     Look.EInk -> Palette(
         background = Color.White, surface = Color.White, ink = Color.Black,

@@ -29,6 +29,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -682,7 +685,7 @@ fun LetterScreen(completed: List<CompletedKhatma>, number: Int, icon: AppIcon, m
     }
     Column(Modifier.fillMaxSize().testTag("letter-screen")) {
         TopBar(stringResource(R.string.completion_number, digits(number)), onBack)
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(20.dp))
             SealingLetter(record, number, icon, mushaf, ready, 1f, 1f, fold.value, tuck.value, close.value, 1f, crack.value)
             Spacer(Modifier.height(36.dp))
@@ -707,7 +710,9 @@ fun HistoryScreen(
     val digits = rememberNumberFormat()
     Column(Modifier.fillMaxSize().testTag("history")) {
         TopBar(stringResource(if (completed.isEmpty()) R.string.reading_title else R.string.history_title), onBack)
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+        // The list runs under the navigation bar and ends above it: the hadith's source was hidden
+        // under the bar on the owner's A56 (7 Dec 2026).
+        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentPadding = WindowInsets.navigationBars.asPaddingValues()) {
             readingRecord(completed)?.let { r ->
                 item { RecordPanel(r) }
             }
@@ -723,11 +728,14 @@ fun HistoryScreen(
                     Modifier.fillMaxWidth().padding(vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
+                    // The only letter sits in the middle, not on one side of an empty shelf.
+                    val alone = completed.size == 1
+                    if (alone) Spacer(Modifier.weight(0.5f))
                     pair.forEachIndexed { j, record ->
                         val number = completed.size - (row * 2 + j)
                         ShelfLetter(record, number, icon, dayFormat, hijriRange, digits, onOpen, Modifier.weight(1f))
                     }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    if (alone) Spacer(Modifier.weight(0.5f)) else if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
             // The man given the Book who stands with it through the night: the record's last word.
@@ -776,16 +784,26 @@ private fun ShelfLetter(
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(6.dp))
-        // Each date kept whole on its line; the Hijri span under the Gregorian one.
+        // The Hijri span under the Gregorian one. A Khatma sealed
+        // the day it began has one date, not "Monday 7 December to Monday 7 December".
+        val oneDay = record.startedOn == record.finishedOn
         Text(
-            stringResource(R.string.completion_dates, dayFormat(record.startedOn).replace(' ', '\u00A0'), dayFormat(record.finishedOn).replace(' ', '\u00A0')),
+            if (oneDay) dayFormat(record.finishedOn).breakable()
+            else stringResource(R.string.completion_dates, dayFormat(record.startedOn).breakable(), dayFormat(record.finishedOn).breakable()),
             style = MaterialTheme.typography.bodyMedium,
             color = p.muted,
             textAlign = TextAlign.Center,
             modifier = Modifier.testTag("history-dates-$number"),
         )
         hijriRange(record.startedOn, record.finishedOn)?.let { (from, to) ->
-            Text(stringResource(R.string.completion_dates, from, to), style = MaterialTheme.typography.bodyMedium, color = p.muted, textAlign = TextAlign.Center)
+            // A date may wrap between its parts but no word or number is ever split: kept whole,
+            // a date wider than the shelf's column broke as "144 / 8 AH" (A56, 7 Dec 2026).
+            Text(
+                if (oneDay) to.breakable() else stringResource(R.string.completion_dates, from.breakable(), to.breakable()),
+                style = MaterialTheme.typography.bodyMedium,
+                color = p.muted,
+                textAlign = TextAlign.Center,
+            )
         }
         // Its story: what the plan gave it, and the days it was read on.
         val story = listOfNotNull(
@@ -995,3 +1013,10 @@ internal fun LetterPreview(name: String, icon: AppIcon, startDay: Long, finishDa
         SealingLetter(record, 1, icon, mushaf, ready, rise.value, write.value, fold.value, tuck.value, close.value, press.value)
     }
 }
+
+/**
+ * A date that may wrap between its parts in a narrow column: a number stays with the word after
+ * it («٧ ديسمبر», "1448 AH"), anything else may go to the next line, and no word or number is
+ * ever split (A56, 7 Dec 2026: a date kept whole on one line broke as "144 / 8 AH").
+ */
+internal fun String.breakable(): String = replace('\u00A0', ' ').replace(Regex("(?<=[0-9\u0660-\u0669]) (?=\\p{L})"), "\u00A0")

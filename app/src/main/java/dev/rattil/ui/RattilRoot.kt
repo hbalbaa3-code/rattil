@@ -9,6 +9,7 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
@@ -74,7 +75,7 @@ fun RattilRoot(vm: MainViewModel) {
                         if (eink || (initialState == Screen.Home && targetState is Screen.Reader)) {
                             EnterTransition.None togetherWith ExitTransition.None
                         } else {
-                            fadeIn(tween(280, delayMillis = 60)) togetherWith fadeOut(tween(200))
+                            fadeIn(tween(300, easing = EmphasizedDecelerate)) togetherWith fadeOut(tween(300, easing = FastOutSlowInEasing))
                         }
                     },
                     label = "screens",
@@ -269,3 +270,6 @@ private fun ReadingWidth(enabled: Boolean, content: @Composable () -> Unit) {
         Box(Modifier.widthIn(max = 640.dp).fillMaxSize()) { content() }
     }
 }
+
+/** Rules §8: one easing in (emphasized decelerate), the standard one out. */
+internal val EmphasizedDecelerate = androidx.compose.animation.core.CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)

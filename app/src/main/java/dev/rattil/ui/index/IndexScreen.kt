@@ -1,6 +1,7 @@
 package dev.rattil.ui.index
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -91,8 +92,9 @@ fun IndexScreen(index: QuranIndex, currentPage: Int, onOpen: (page: Int) -> Unit
                     val juz = i + 1
                     val page = index.juz[i]
                     val surah = index.surahOfPage(page)
+                    // The title already says «الجزء ٥»: no circle repeating the number beside it.
                     IndexRow(
-                        number = juz,
+                        number = null,
                         title = stringResource(R.string.juz_n, juz),
                         subtitle = if (arabic) surah.ar else surah.en,
                         page = page,
@@ -120,17 +122,19 @@ fun IndexScreen(index: QuranIndex, currentPage: Int, onOpen: (page: Int) -> Unit
 }
 
 @Composable
-private fun IndexRow(number: Int, title: String, subtitle: String, page: Int, current: Boolean, onClick: () -> Unit) {
+private fun IndexRow(number: Int?, title: String, subtitle: String, page: Int, current: Boolean, onClick: () -> Unit) {
     val p = LocalPalette.current
     val formatNumber = rememberNumberFormat()
-    Column(Modifier.clickable(onClick = onClick)) {
+    Column(Modifier.clickable(onClick = onClick).then(if (current && number == null) Modifier.testTag("index-current") else Modifier)) {
         Row(
             Modifier
                 .fillMaxWidth()
+                // With no number circle, the juz' being read is marked by a light tint of its row.
+                .then(if (current && number == null) Modifier.background(chosenTint()) else Modifier)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
+            if (number != null) Box(
                 Modifier
                     .size(36.dp)
                     .then(
@@ -148,9 +152,9 @@ private fun IndexRow(number: Int, title: String, subtitle: String, page: Int, cu
             Column(
                 Modifier
                     .weight(1f)
-                    .padding(horizontal = 14.dp),
+                    .padding(start = if (number != null) 16.dp else 0.dp, end = 16.dp),
             ) {
-                Text(title, style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 32.sp), color = p.ink)
+                Text(title, style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 34.sp), color = p.ink)
                 Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = p.muted)
             }
             Text(formatNumber(page), style = MaterialTheme.typography.labelLarge, color = p.muted)

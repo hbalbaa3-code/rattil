@@ -174,7 +174,6 @@
     <string name="completion_number">Khatma %1$s</string>
     <string name="completion_next">Begin a new Khatma</string>
     <string name="history_title">Completed Khatmas</string>
-    <string name="history_sub">Each one, and your own reading</string>
     <string name="settings_page_sound">Page sound</string>
     <string name="settings_dim_hint">To dim the page at night, slide up or down along either edge of it.</string>
     <string name="intro_line">A Khatma at your own pace, through your day.</string>

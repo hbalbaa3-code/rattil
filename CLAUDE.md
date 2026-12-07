@@ -463,8 +463,28 @@ a release with `rattil.apk` exists for it.
 - Every colour comes from `LocalPalette` so all five looks work. On E-Ink: black and white
   only, no ripples, no animated page turns.
 - Words in the UI never explain the obvious or talk down (owner, build 61: «no need for
-  tashkeel» under search treated people as fools). Chips keep each word whole (one line);
-  a row of them wraps (FlowRow) instead of squeezing.
+  tashkeel» under search treated people as fools). A word is never split: loose chips in a row
+  step down to fit (`FitText`); in a `ChipGrid` or a `Segmented` the words wrap whole
+  (`FitWrapText`) and the group shares one size (`FitShare`, `fitCap`), so no label looks smaller
+  than its neighbours.
+- **Design pass of 7 Dec 2026** (audit `claude/rattil-design-audit-7dec.md`): `ChipGrid` lives in
+  `ui/Components.kt`: equal cells, one row when every label fits whole (`oneRow`, the prayers),
+  else three (or two) to a row with a shorter last row centred, 48 dp tall. `Segmented` cells take
+  the tallest one's height. How the day is read and the intro's «متى تحب أن تختم؟» are `Segmented`
+  (four ways in Ramadan: a 2 × 2 grid). Home's prayer names share one size (`SharedFit`). Bars have
+  their own `Palette.track` (about 1.8:1 on the page, fill near 3:1 on it; `Hero.track` on the
+  card); `line` stays for rules and frames. Home's header is laid out right to left in both
+  languages: «وَرَتِّلِ» is an ayah's word, on the right, tagline and greeting under it (owner); the
+  sky keeps its Arabic side. The card's two quiet ways are `CardLink`s (whole width, 48 dp, words
+  wrap: Material's TextButton cut them at 200 %). The record row is a Body line, no subtitle. The
+  record's list pads for the navigation bar (its hadith's source was under it); a Khatma begun and
+  sealed the same day shows one date; dates wrap between parts, a number kept with its word
+  (`breakable`, never "144 / 8 AH"); a lone letter sits in the middle. The plan screen: the answer
+  is the one card, in the Figure style; the rest are flat sections under rules; the missed-days line
+  only when editing (or Ramadan); the page field is named and shows the UI's digits
+  (`ArabicDigits`). Ending a Khatma: «إبقاء الختمة» filled, ending quiet. Hadith chain and source
+  at 14 sp. Screen fades and the intro's frames: 300 ms, `EmphasizedDecelerate` in, standard out
+  (rules §8). Spacing on the 4 dp grid in the screens touched; the bead line's 9 dp is geometry.
 - **Background text speaks the app's language** (owner's Note 9, Android 10, build 153: an
   English reminder in an Arabic app): Android 12 and older give AppCompat's per-app language only
   to the screens, so `MainActivity` keeps the choice (`UiLanguage`) and `Context.uiContext()` /

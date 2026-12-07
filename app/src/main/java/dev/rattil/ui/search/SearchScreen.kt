@@ -122,7 +122,7 @@ fun SearchScreen(
             keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
                 .focusRequester(focus)
                 .semantics { contentDescription = hint }
                 .testTag("search-field"),
@@ -133,7 +133,7 @@ fun SearchScreen(
                         .clip(shape)
                         .background(p.surface)
                         .border(1.dp, p.line, shape)
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Filled.Search, contentDescription = null, tint = p.muted, modifier = Modifier.size(22.dp))
@@ -216,7 +216,7 @@ private fun ResultRow(
                 AyahGlyphs(runs.orEmpty(), p.ink, 24.dp, maxLines = 3, lines = (spans.size).coerceIn(1, 3))
             }
         }
-        HorizontalDivider(color = p.line, modifier = Modifier.padding(horizontal = 20.dp))
+        HorizontalDivider(color = p.line, modifier = Modifier.padding(horizontal = 16.dp))
     }
 }
 

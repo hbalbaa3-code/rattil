@@ -1,6 +1,8 @@
 package dev.rattil.ui.home
 
 import dev.rattil.ui.FitText
+import dev.rattil.ui.SharedFit
+import androidx.compose.runtime.CompositionLocalProvider
 import dev.rattil.ui.SecondaryButton
 import dev.rattil.model.slotNow
 import dev.rattil.ui.slotName
@@ -238,7 +240,9 @@ fun HomeScreen(
     ) {
         // As tall as the status bar and the header, plus a little under the card's top edge.
         val skyHeight = with(density) { (headerHeight + WindowInsets.statusBars.getTop(this)).toDp() } + SkyOverlap
-        Sky(clock, p, rtl, Modifier.fillMaxWidth().height(skyHeight))
+        // The name is on the right in both languages (owner, 7 Dec 2026), so the sky keeps its
+        // Arabic side for the sun's arc too.
+        Sky(clock, p, rtl = true, modifier = Modifier.fillMaxWidth().height(skyHeight))
         // On a tablet or an open foldable the sky spans the screen; the content keeps a
         // comfortable reading width in the middle.
         Column(
@@ -268,7 +272,7 @@ fun HomeScreen(
             )
             Column(
                 Modifier
-                    .padding(horizontal = 20.dp)
+                    .padding(horizontal = 16.dp)
                     .graphicsLayer {
                         val r = rise()
                         alpha = r
@@ -355,9 +359,10 @@ fun HomeScreen(
 
                 if (state.completed.isNotEmpty()) {
                     Column {
+                        // The title says what is behind it (rules §6: no line explaining the obvious).
                         QuietRow(
                             pluralStringResource(R.plurals.completed_khatmas, state.completed.size, state.completed.size),
-                            stringResource(R.string.history_sub),
+                            null,
                             onHistory,
                         )
                     }
@@ -421,7 +426,10 @@ private fun Header(
     val ink = if (onSky) Color(0xFFF2EDE1) else p.ink
     val soft = ink.copy(alpha = 0.72f)
     val appName = stringResource(R.string.app_name)
-    Column(modifier.padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 18.dp)) {
+    // «وَرَتِّلِ» is a word of an ayah, written right to left: it stays on the right in English
+    // too, the tagline and greeting under it (owner, 7 Dec 2026). The verse below is centred.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+    Column(modifier.padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 16.dp)) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
                 // From page 574, which ships with the app: drawn even before the download.
@@ -449,7 +457,7 @@ private fun Header(
         // longer greeting goes the sky eases back instead of jumping.
         Box(Modifier.animateContentSize(tween(500))) {
             Column(Modifier.graphicsLayer { alpha = restingAlpha() }) {
-                Text(stringResource(R.string.tagline), style = MaterialTheme.typography.bodyLarge, color = soft)
+                Text(stringResource(R.string.tagline), style = MaterialTheme.typography.bodyLarge, color = soft, textAlign = TextAlign.Right, modifier = Modifier.fillMaxWidth())
                 RestingVerse(mushaf, line, ink)
             }
             if (greeting != null) {
@@ -459,7 +467,8 @@ private fun Header(
                         greeting.first,
                         style = MaterialTheme.typography.headlineSmall.copy(fontFamily = Naskh),
                         color = ink,
-                        modifier = Modifier.graphicsLayer { alpha = greetingAlpha() },
+                        textAlign = TextAlign.Right,
+                        modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = greetingAlpha() },
                     )
                     if (greeting.second != null) {
                         Spacer(Modifier.height(6.dp))
@@ -467,12 +476,14 @@ private fun Header(
                             greeting.second!!,
                             style = MaterialTheme.typography.bodyLarge,
                             color = soft,
-                            modifier = Modifier.graphicsLayer { alpha = greetingLineAlpha() },
+                            textAlign = TextAlign.Right,
+                            modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = greetingLineAlpha() },
                         )
                     }
                 }
             }
         }
+    }
     }
 }
 
@@ -480,7 +491,7 @@ private fun Header(
 private fun RestingVerse(mushaf: MushafData, line: QuranLine?, ink: Color) {
     if (line != null) {
         run {
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(16.dp))
             QuranLineView(
                 mushaf = mushaf,
                 line = line,
@@ -492,7 +503,7 @@ private fun RestingVerse(mushaf: MushafData, line: QuranLine?, ink: Color) {
             )
             Text(
                 stringResource(R.string.quran_ref, quranSurah(line), line.ayah),
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelMedium,
                 color = ink.copy(alpha = 0.55f),
                 textAlign = TextAlign.Center,
                 modifier = Modifier
@@ -764,21 +775,30 @@ private fun ReadingContent(
     if (ready) GoldButton(stringResource(R.string.continue_reading)) { onRead(khatma.nextPage) } else ReadingAfterDownload()
     // The two quiet ways under the button sit close together (design pass: a wide uneven gap).
     if (onOnePage != null && ready) {
-        TextButton(
-            onClick = { onOnePage(khatma.nextPage) },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).testTag("one-page"),
-            contentPadding = PaddingValues(vertical = 4.dp),
-        ) {
-            Text(stringResource(R.string.one_page_now), color = h.gold, style = MaterialTheme.typography.titleSmall, textDecoration = if (p.eink) TextDecoration.Underline else null)
-        }
+        CardLink(stringResource(R.string.one_page_now), h.gold, MaterialTheme.typography.titleSmall, Modifier.testTag("one-page")) { onOnePage(khatma.nextPage) }
     }
     // Read today from a paper Mushaf (at the masjid, say): one tap, and the day is counted.
-    TextButton(
-        onClick = onPaper,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).testTag("paper"),
-        contentPadding = PaddingValues(vertical = 4.dp),
+    CardLink(stringResource(R.string.paper_read), h.muted, MaterialTheme.typography.bodyMedium, Modifier.testTag("paper"), onPaper)
+}
+
+/**
+ * A quiet way under the card's button: the whole width is the target (48 dp tall), the words
+ * centred and free to wrap. Not a Material TextButton, whose row cut the words at both edges at
+ * 200 % text (bot, 7 Dec 2026). E-Ink underlines it: colour alone does not say "tap me".
+ */
+@Composable
+private fun CardLink(text: String, color: Color, style: androidx.compose.ui.text.TextStyle, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    Box(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Text(stringResource(R.string.paper_read), color = h.muted, style = MaterialTheme.typography.bodyMedium, textDecoration = if (p.eink) TextDecoration.Underline else null)
+        Text(text, color = color, style = style, textAlign = TextAlign.Center, textDecoration = if (p.eink) TextDecoration.Underline else null, modifier = Modifier.fillMaxWidth())
     }
 }
 
@@ -891,6 +911,9 @@ private fun SittingsThread(sittings: List<Sitting>, now: Prayer, h: Hero) {
     val slotNow = sittings.slotNow(now, LocalDayClock.current?.minute ?: 0)
     val eink = LocalPalette.current.eink
     val spoken = pluralStringResource(R.plurals.a11y_sittings, sittings.size, sittings.count { it.done }, sittings.size)
+    val names = sittings.map { slotName(it.slot) }
+    // One size for all the names (bot, 7 Dec 2026: "Maghrib" alone stepped down at 200 % text).
+    SharedFit(names, MaterialTheme.typography.labelMedium, columns = sittings.size, inset = 2.dp) {
     Box(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken }) {
         HorizontalDivider(
             color = h.track,
@@ -941,13 +964,14 @@ private fun SittingsThread(sittings: List<Sitting>, now: Prayer, h: Hero) {
                     Spacer(Modifier.height(6.dp))
                     FitText(
                         slotName(s.slot),
-                        MaterialTheme.typography.labelSmall,
+                        MaterialTheme.typography.labelMedium,
                         if (current) h.gold else h.muted,
                         modifier = Modifier.padding(horizontal = 1.dp),
                     )
                 }
             }
         }
+    }
     }
 }
 
@@ -971,7 +995,7 @@ private fun Seal(h: Hero, mushaf: MushafData, ready: Boolean, title: String, bod
                 textSize = 30.dp,
             )
         } else {
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
         }
         Text(title, style = MaterialTheme.typography.headlineSmall, color = h.ink, textAlign = TextAlign.Center)
         Text(body, style = MaterialTheme.typography.bodyMedium, color = h.muted, textAlign = TextAlign.Center)
@@ -1053,8 +1077,8 @@ private fun HeroCard(modifier: Modifier = Modifier, content: @Composable () -> U
             .then(if (p.eink) Modifier else Modifier.shadow(14.dp, HeroShape, spotColor = Color(0xFF14281F)))
             .clip(HeroShape)
             .background(p.hero.card)
-            .padding(horizontal = 22.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(horizontal = 16.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) { content() }
 }
 
@@ -1143,18 +1167,21 @@ private fun PlaceRow(index: QuranIndex, page: Int, onClick: () -> Unit) {
 }
 
 @Composable
-private fun QuietRow(title: String, subtitle: String, onClick: () -> Unit) {
+private fun QuietRow(title: String, subtitle: String?, onClick: () -> Unit) {
     val p = LocalPalette.current
-    Column(Modifier.clickable(onClick = onClick)) {
+    // A quiet Body row (design audit, 7 Dec 2026): Naskh is kept for the surah above it, so the
+    // two rows under the card do not compete with it.
+    Column(Modifier.clickable(onClick = onClick).testTag("history-row")) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 14.dp),
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 4.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleLarge, color = p.ink)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = p.muted)
+                Text(title, style = MaterialTheme.typography.bodyLarge, color = p.ink)
+                if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = p.muted)
             }
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = p.muted)
         }

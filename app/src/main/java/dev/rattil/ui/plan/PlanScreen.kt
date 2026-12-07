@@ -80,6 +80,17 @@ import dev.rattil.model.quartersPossible
 import dev.rattil.model.isComplete
 import dev.rattil.model.pausedOn
 import dev.rattil.ui.OptionChip
+import dev.rattil.ui.ChipGrid
+import dev.rattil.ui.intro.yearWithMonth
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import dev.rattil.ui.Segmented
 import dev.rattil.ui.chosenTint
 import dev.rattil.ui.linkDecoration
@@ -163,14 +174,14 @@ fun PlanScreen(
                     val perDay = Plans.paceFor(day, target, done)
                     PlanAnswer(
                         pluralStringResource(R.plurals.pages_a_day, perDay, perDay),
-                        stringResource(R.string.finish_on, formatDay(target)),
+                        stringResource(R.string.finish_on, formatDay(target).yearWithMonth()),
                         quarterLine,
                     )
                 } else {
                     val finish = Plans.finishDayFor(day, pace, done)
                     val days = (finish - day + 1).toInt()
                     PlanAnswer(
-                        stringResource(R.string.finish_on, formatDay(finish)),
+                        stringResource(R.string.finish_on, formatDay(finish).yearWithMonth()),
                         pluralStringResource(R.plurals.days, days, days),
                         quarterLine,
                     )
@@ -179,9 +190,11 @@ fun PlanScreen(
 
             // The same choice as at the start (a juz', a surah or a page), for a reader who read
             // on in a paper Mushaf or wants to go back.
-            WherePanel(index, startPage, editing = khatma != null) { startPage = it }
+            WherePanel(index, startPage, editing = khatma != null, flat = true) { startPage = it }
+            HorizontalDivider(color = p.line)
 
-            Panel {
+            // One surface under the answer (design audit, 7 Dec 2026): sections, not a stack of cards.
+            Column(Modifier.fillMaxWidth()) {
                 val modes = buildList {
                     add(stringResource(R.string.plan_mode_date))
                     add(stringResource(R.string.plan_mode_pace))
@@ -200,18 +213,23 @@ fun PlanScreen(
                         if (i == 1) mode = PlanMode.DailyPortion
                     },
                 )
-                Text(
-                    stringResource(
-                        when {
-                            ramadan -> R.string.plan_mode_ramadan_hint
-                            mode == PlanMode.FinishBy -> R.string.plan_mode_date_hint
-                            else -> R.string.plan_mode_pace_hint
-                        },
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = p.muted,
-                    modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
-                )
+                // What happens to missed days says something only to a Khatma already under way;
+                // a new plan has missed nothing (design audit, 7 Dec 2026). Ramadan's line always.
+                if (ramadan || khatma != null) {
+                    Text(
+                        stringResource(
+                            when {
+                                ramadan -> R.string.plan_mode_ramadan_hint
+                                mode == PlanMode.FinishBy -> R.string.plan_mode_date_hint
+                                else -> R.string.plan_mode_pace_hint
+                            },
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = p.muted,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+                Spacer(Modifier.height(16.dp))
 
                 if (ramadan && month != null) {
                     RamadanChoice(month, total, khatma, day, done, startPage, hijriShift, onHijriShift) { total = it }
@@ -224,8 +242,8 @@ fun PlanScreen(
                         onChange = { target = day + it - 1 },
                     )
                     Spacer(Modifier.height(16.dp))
-                    ChipGrid(DAY_PRESETS) { n, modifier ->
-                        OptionChip(pluralStringResource(R.plurals.days, n, n), days == n, { target = day + n - 1 }, modifier)
+                    ChipGrid(DAY_PRESETS, label = { n -> pluralStringResource(R.plurals.days, n, n) }) { n, label ->
+                        OptionChip(label, days == n, { target = day + n - 1 })
                     }
                     TextButton(onClick = { pickDate = true }, modifier = Modifier.padding(top = 4.dp)) {
                         Text(stringResource(R.string.plan_pick_date), color = p.accent, textDecoration = linkDecoration())
@@ -239,14 +257,13 @@ fun PlanScreen(
                         onChange = { pace = it },
                     )
                     Spacer(Modifier.height(16.dp))
-                    ChipGrid(PACE_PRESETS) { n, modifier ->
-                        val label = if (n == PAGES_PER_JUZ) stringResource(R.string.plan_juz_a_day) else pluralStringResource(R.plurals.pages_a_day, n, n)
-                        OptionChip(label, pace == n, { pace = n }, modifier)
+                    ChipGrid(PACE_PRESETS, label = { n -> if (n == PAGES_PER_JUZ) stringResource(R.string.plan_juz_a_day) else pluralStringResource(R.plurals.pages_a_day, n, n) }) { n, label ->
+                        OptionChip(label, pace == n, { pace = n })
                     }
                 }
 
                 if (quartersPossible) {
-                    Spacer(Modifier.height(20.dp))
+                    Spacer(Modifier.height(24.dp))
                     SplitChoice(quarters, { quarters = it })
                 }
             }
@@ -266,7 +283,8 @@ fun PlanScreen(
             // A break for travel, illness or any time away known ahead: reminders rest and the
             // finish date moves on. Not for Ramadan, whose last day is fixed.
             if (khatma != null && khatma.series == null && !khatma.isComplete) {
-                Panel(Modifier.testTag("plan-pause")) {
+                HorizontalDivider(color = p.line, modifier = Modifier.padding(top = 8.dp))
+                Column(Modifier.fillMaxWidth().testTag("plan-pause")) {
                     SectionLabel(stringResource(R.string.pause_title))
                     if (khatma.pausedOn(day)) {
                         Text(stringResource(R.string.paused_until, formatDay(khatma.pause!!.until)), style = MaterialTheme.typography.bodyMedium, color = p.ink)
@@ -276,8 +294,8 @@ fun PlanScreen(
                     } else {
                         Text(stringResource(R.string.pause_hint), style = MaterialTheme.typography.bodyMedium, color = p.muted)
                         Spacer(Modifier.height(12.dp))
-                        ChipGrid(listOf(3, 7, 14)) { n, modifier ->
-                            OptionChip(pluralStringResource(R.plurals.pause_days, n, n), false, { onPause(n) }, modifier = modifier.testTag("pause-$n"))
+                        ChipGrid(listOf(3, 7, 14), label = { n -> pluralStringResource(R.plurals.pause_days, n, n) }) { n, label ->
+                            OptionChip(label, false, { onPause(n) }, modifier = Modifier.testTag("pause-$n"))
                         }
                     }
                 }
@@ -311,15 +329,20 @@ fun PlanScreen(
             onDismissRequest = { confirmEnd = false },
             title = { Text(stringResource(R.string.plan_end_title)) },
             text = { Text(stringResource(R.string.plan_end_body)) },
+            // The way back leads, filled; ending, which cannot be undone, is the quiet one
+            // (design audit, 7 Dec 2026). Not «إلغاء» beside «إلغاء الختمة»: it says what it keeps.
             confirmButton = {
+                Button(
+                    onClick = { confirmEnd = false },
+                    shape = RoundedCornerShape(if (p.eink) 4.dp else 14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = p.accent, contentColor = p.background),
+                ) { Text(stringResource(R.string.plan_end_keep)) }
+            },
+            dismissButton = {
                 TextButton(onClick = {
                     confirmEnd = false
                     onEnd()
-                }) { Text(stringResource(R.string.plan_end_confirm)) }
-            },
-            dismissButton = {
-                // Not «إلغاء» beside «إلغاء الختمة»: the way back says what it keeps.
-                TextButton(onClick = { confirmEnd = false }) { Text(stringResource(R.string.plan_end_keep)) }
+                }) { Text(stringResource(R.string.plan_end_confirm), color = p.muted) }
             },
         )
     }
@@ -333,7 +356,7 @@ private enum class Where { Start, Juz, Surah, Page }
  * counts only what is left, and a line says exactly where it starts.
  */
 @Composable
-internal fun WherePanel(index: QuranIndex, startPage: Int, editing: Boolean, titled: Boolean = true, onChange: (Int) -> Unit) {
+internal fun WherePanel(index: QuranIndex, startPage: Int, editing: Boolean, titled: Boolean = true, flat: Boolean = false, onChange: (Int) -> Unit) {
     val p = LocalPalette.current
     val digits = rememberNumberFormat()
     val arabic = isArabicUi()
@@ -344,7 +367,7 @@ internal fun WherePanel(index: QuranIndex, startPage: Int, editing: Boolean, tit
     var open by rememberSaveable { mutableStateOf(!editing || !titled) }
     if (!open) {
         val surah = index.surahOfPage(startPage)
-        Panel(Modifier.clickable(role = Role.Button) { open = true }.testTag("plan-where-closed")) {
+        Group(flat, Modifier.heightIn(min = 48.dp).clickable(role = Role.Button) { open = true }.testTag("plan-where-closed")) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     SectionLabel(stringResource(R.string.plan_where))
@@ -360,7 +383,7 @@ internal fun WherePanel(index: QuranIndex, startPage: Int, editing: Boolean, tit
         }
         return
     }
-    Panel {
+    Group(flat) {
         // The intro asks the question in its own words, above the panel.
         if (titled) {
             SectionLabel(stringResource(R.string.plan_where))
@@ -371,24 +394,29 @@ internal fun WherePanel(index: QuranIndex, startPage: Int, editing: Boolean, tit
                 modifier = Modifier.padding(bottom = 12.dp),
             )
         }
-        ChipGrid(listOf(Where.Start, Where.Juz, Where.Surah, Where.Page), perRow = 2) { w, modifier ->
-            val label = stringResource(
-                when (w) {
-                    Where.Start -> R.string.plan_from_start
-                    Where.Juz -> R.string.plan_by_juz
-                    Where.Surah -> R.string.plan_by_surah
-                    Where.Page -> R.string.plan_by_page
-                },
-            )
+        ChipGrid(
+            listOf(Where.Start, Where.Juz, Where.Surah, Where.Page),
+            label = { w ->
+                stringResource(
+                    when (w) {
+                        Where.Start -> R.string.plan_from_start
+                        Where.Juz -> R.string.plan_by_juz
+                        Where.Surah -> R.string.plan_by_surah
+                        Where.Page -> R.string.plan_by_page
+                    },
+                )
+            },
+            perRow = 2,
+        ) { w, label ->
             OptionChip(label, where == w, {
                 where = w
                 if (w == Where.Start) onChange(1)
                 if (w == Where.Surah) pickSurah = true
-            }, modifier)
+            })
         }
         when (where) {
             Where.Juz -> FlowRow(
-                Modifier.padding(top = 14.dp).testTag("plan-juz"),
+                Modifier.padding(top = 16.dp).testTag("plan-juz"),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -400,7 +428,7 @@ internal fun WherePanel(index: QuranIndex, startPage: Int, editing: Boolean, tit
                 val surah = index.surahOfPage(startPage)
                 Text(if (arabic) "سورة ${surah.ar}" else surah.en, color = p.accent, style = MaterialTheme.typography.titleMedium)
             }
-            Where.Page -> PageField(value = startPage, onChange = onChange, modifier = Modifier.padding(top = 14.dp))
+            Where.Page -> PageField(value = startPage, onChange = onChange, modifier = Modifier.padding(top = 16.dp), label = stringResource(R.string.plan_by_page))
             Where.Start -> Unit
         }
         val surah = index.surahOfPage(startPage)
@@ -408,7 +436,7 @@ internal fun WherePanel(index: QuranIndex, startPage: Int, editing: Boolean, tit
             stringResource(if (editing) R.string.plan_continues_at else R.string.plan_starts_at, digits(index.juzOfPage(startPage)), if (arabic) surah.ar else surah.en, digits(startPage)),
             style = MaterialTheme.typography.titleSmall,
             color = p.ink,
-            modifier = Modifier.padding(top = 14.dp).testTag("plan-starts-at"),
+            modifier = Modifier.padding(top = 16.dp).testTag("plan-starts-at"),
         )
     }
     if (pickSurah) {
@@ -466,22 +494,51 @@ private fun SurahDialog(index: QuranIndex, onPick: (Surah) -> Unit, onDismiss: (
     )
 }
 
-/** A page number field (1..604) that ignores anything but digits. */
+/**
+ * A page number field (1..604) that takes digits of either kind and shows them in the UI's own:
+ * Arabic-Indic in Arabic (rules: digits follow the UI language), with its name, in the app's
+ * 12-corner field (rules §5: never a bare box).
+ */
 @Composable
 private fun PageField(value: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier, label: String? = null) {
+    val p = LocalPalette.current
+    val arabic = isArabicUi()
     var text by remember(value) { mutableStateOf(value.toString()) }
     OutlinedTextField(
         value = text,
         onValueChange = { input ->
-            val digits = input.filter { it.isDigit() }.take(3)
+            val digits = input.mapNotNull { c -> Character.digit(c, 10).takeIf { it >= 0 }?.let { '0' + it } }.joinToString("").take(3)
             text = digits
             digits.toIntOrNull()?.takeIf { it in 1..TOTAL_PAGES }?.let(onChange)
         },
-        label = label?.let { text -> @Composable { Text(text) } },
+        label = label?.let { name -> @Composable { Text(name) } },
         singleLine = true,
+        shape = RoundedCornerShape(if (p.eink) 4.dp else 12.dp),
+        visualTransformation = if (arabic) ArabicDigits else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        modifier = modifier.fillMaxWidth(),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = p.ink,
+            unfocusedTextColor = p.ink,
+            focusedBorderColor = p.accent,
+            unfocusedBorderColor = p.line,
+            focusedLabelColor = p.accent,
+            unfocusedLabelColor = p.muted,
+            cursorColor = p.accent,
+        ),
+        modifier = modifier.fillMaxWidth().testTag("plan-page-field"),
     )
+}
+
+/** 0–9 shown as ٠–٩, one for one, so the cursor keeps its place. */
+private object ArabicDigits : VisualTransformation {
+    override fun filter(text: AnnotatedString) =
+        TransformedText(AnnotatedString(text.text.map { if (it in '0'..'9') '\u0660' + (it - '0') else it }.joinToString("")), OffsetMapping.Identity)
+}
+
+/** A group of the plan: a quiet panel, or flat under the screen's answer. */
+@Composable
+private fun Group(flat: Boolean, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    if (flat) Column(modifier.fillMaxWidth(), content = content) else Panel(modifier, content = content)
 }
 
 /** − and + around the value in large Naskh numerals, with its unit underneath. */
@@ -519,7 +576,8 @@ private fun StepButton(symbol: String, enabled: Boolean, onClick: () -> Unit) {
 private fun PlanAnswer(big: String, small: String, quarters: Int?) {
     val p = LocalPalette.current
     Panel(Modifier.testTag("plan-answer")) {
-        Text(big, style = MaterialTheme.typography.headlineSmall, color = p.ink)
+        // The answer in the Figure style (rules §1: 34 sp Naskh), the way the record shows its numbers.
+        Text(big, style = MaterialTheme.typography.headlineLarge, color = p.ink)
         Text(small, style = MaterialTheme.typography.bodyLarge, color = p.ink, modifier = Modifier.padding(top = 4.dp))
         if (quarters != null) {
             Text(
@@ -528,19 +586,6 @@ private fun PlanAnswer(big: String, small: String, quarters: Int?) {
                 color = p.muted,
                 modifier = Modifier.padding(top = 4.dp).testTag("plan-quarters"),
             )
-        }
-    }
-}
-
-/** Choices in rows of equal width, three to a row: none left alone at a different size. */
-@Composable
-internal fun <T> ChipGrid(items: List<T>, perRow: Int = 3, item: @Composable (T, Modifier) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items.chunked(perRow).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { item(it, Modifier.weight(1f)) }
-                repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
-            }
         }
     }
 }

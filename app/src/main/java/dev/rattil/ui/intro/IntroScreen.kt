@@ -87,6 +87,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
@@ -112,6 +113,9 @@ import dev.rattil.model.portion
 import dev.rattil.model.sittings
 import dev.rattil.ui.MushafGlyphs
 import dev.rattil.ui.OptionChip
+import dev.rattil.ui.ChipGrid
+import dev.rattil.ui.Segmented
+import androidx.compose.ui.text.style.LineBreak
 import dev.rattil.ui.PrimaryButton
 import dev.rattil.ui.QuranLineView
 import dev.rattil.ui.QuranLines
@@ -237,14 +241,14 @@ fun IntroScreen(
     ) {
         // Where the reader is in the introduction, and the way out of it.
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 20.dp),
+            Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.clearAndSetSemantics {}) {
                 frames.forEach { f ->
                     Box(
                         Modifier
-                            .size(if (f == frame) 18.dp else 6.dp, 6.dp)
+                            .size(if (f == frame) 24.dp else 8.dp, 8.dp)
                             .clip(CircleShape)
                             .background(if (f.ordinal <= frame.ordinal) p.accent else p.line),
                     )
@@ -268,8 +272,8 @@ fun IntroScreen(
                     // The next question comes in from the side reading goes on to.
                     val forward = targetState.ordinal > initialState.ordinal
                     val rtl = if (forward) -1 else 1
-                    (fadeIn(tween(320, delayMillis = 80)) + slideInHorizontally(tween(420, easing = FastOutSlowInEasing)) { it / 10 * rtl }) togetherWith
-                        (fadeOut(tween(180)) + slideOutHorizontally(tween(320)) { -it / 12 * rtl })
+                    (fadeIn(tween(300, easing = dev.rattil.ui.EmphasizedDecelerate)) + slideInHorizontally(tween(300, easing = dev.rattil.ui.EmphasizedDecelerate)) { it / 10 * rtl }) togetherWith
+                        (fadeOut(tween(300, easing = FastOutSlowInEasing)) + slideOutHorizontally(tween(300, easing = FastOutSlowInEasing)) { -it / 12 * rtl })
                 }
             },
             label = "intro",
@@ -426,7 +430,7 @@ private fun Question(text: String) {
         style = MaterialTheme.typography.headlineSmall.copy(fontFamily = Naskh),
         color = LocalPalette.current.ink,
         textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 22.dp).semantics { heading() },
+        modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 24.dp).semantics { heading() },
     )
 }
 
@@ -439,9 +443,9 @@ private fun Downloading(status: MushafData.Status) {
     }
     Text(
         line ?: "",
-        style = MaterialTheme.typography.labelSmall,
+        style = MaterialTheme.typography.bodySmall,
         color = LocalPalette.current.muted,
-        modifier = Modifier.heightIn(min = 48.dp).padding(top = 14.dp),
+        modifier = Modifier.heightIn(min = 48.dp).padding(top = 16.dp),
     )
 }
 
@@ -475,7 +479,7 @@ private fun Dawn(mushaf: MushafData) {
                 clipRect(left = size.width * (1f - write.value)) { this@drawWithContent.drawContent() }
             },
     )
-    Spacer(Modifier.height(18.dp))
+    Spacer(Modifier.height(16.dp))
     Column(
         Modifier.graphicsLayer {
             alpha = verse.value
@@ -500,7 +504,7 @@ private fun Dawn(mushaf: MushafData) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(stringResource(R.string.intro_line), style = MaterialTheme.typography.titleMedium, color = p.ink, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
         Text(
             stringResource(R.string.intro_what),
             style = MaterialTheme.typography.bodyMedium,
@@ -549,7 +553,7 @@ private fun NameFrame(name: String, onName: (String) -> Unit, onDone: () -> Unit
         style = MaterialTheme.typography.bodyMedium,
         color = p.muted,
         textAlign = TextAlign.Center,
-        modifier = Modifier.padding(top = 14.dp).widthIn(max = 320.dp),
+        modifier = Modifier.padding(top = 16.dp).widthIn(max = 320.dp),
     )
 }
 
@@ -574,18 +578,30 @@ private fun FinishFrame(
     val digits = rememberNumberFormat()
     var pickDate by remember { mutableStateOf(false) }
     Question(title)
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        OptionChip(stringResource(R.string.intro_in_month), finish == Finish.Month, { onFinish(Finish.Month) })
-        OptionChip(stringResource(R.string.intro_on_date), finish == Finish.Date, {
-            onFinish(Finish.Date)
-            pickDate = true
-        })
-        OptionChip(stringResource(R.string.intro_pages), finish == Finish.Pages, { onFinish(Finish.Pages) })
-        if (ramadan) OptionChip(stringResource(R.string.intro_ramadan), finish == Finish.Ramadan, { onFinish(Finish.Ramadan) })
+    // Three ways of one question: a segmented frame (design rules §5); in Ramadan a fourth, so
+    // two rows of two. Choosing a date opens the calendar at once.
+    val ways = buildList {
+        add(Finish.Month); add(Finish.Date); add(Finish.Pages)
+        if (ramadan) add(Finish.Ramadan)
+    }
+    val choose: (Finish) -> Unit = { f ->
+        onFinish(f)
+        if (f == Finish.Date) pickDate = true
+    }
+    val name: @Composable (Finish) -> String = { f ->
+        stringResource(
+            when (f) {
+                Finish.Month -> R.string.intro_in_month
+                Finish.Date -> R.string.intro_on_date
+                Finish.Pages -> R.string.intro_pages
+                Finish.Ramadan -> R.string.intro_ramadan
+            },
+        )
+    }
+    if (ways.size <= 3) {
+        Segmented(labels = ways.map { name(it) }, selected = ways.indexOf(finish), onSelect = { choose(ways[it]) })
+    } else {
+        ChipGrid(ways, label = name, perRow = 2) { f, label -> OptionChip(label, finish == f, { choose(f) }) }
     }
     Spacer(Modifier.height(24.dp))
     when (finish) {
@@ -604,9 +620,10 @@ private fun FinishFrame(
     // What the answer comes to: the day's pages, and the day the Khatma is sealed.
     Text(
         pluralStringResource(R.plurals.intro_pages_daily, goal, digits(goal)) + stringResource(R.string.list_separator) +
-            stringResource(R.string.intro_finish_on, formatDay(finishDay)),
-        // The answer, in the app's voice and large (design audit P7).
-        style = MaterialTheme.typography.titleLarge,
+            stringResource(R.string.intro_finish_on, formatDay(finishDay).yearWithMonth()),
+        // The answer, in the app's voice and large (design audit P7), its lines balanced, the year
+        // never alone on the last one (bot, 7 Dec 2026: «٢٠٢٧» by itself).
+        style = MaterialTheme.typography.titleLarge.copy(lineBreak = LineBreak.Heading),
         color = p.ink,
         textAlign = TextAlign.Center,
         modifier = Modifier.testTag("intro-finish-summary"),
@@ -635,10 +652,10 @@ private fun DayFrame(
 ) {
     Question(stringResource(R.string.reading_mode_question))
     ReadingModeChips(mode, onMode, centered = true)
-    Spacer(Modifier.height(20.dp))
+    Spacer(Modifier.height(24.dp))
     if (mode == ReadingMode.Prayers) {
         PrayerChips(prayers, onToggle, centered = true)
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(24.dp))
     }
     if (quartersPossible) {
         SplitChoice(quarters, onQuarters, centered = true)
@@ -703,3 +720,6 @@ private fun LanguageChoice(label: String, selected: Boolean, tag: String, onClic
         )
     }
 }
+
+/** A date that may break before its weekday or day, but keeps its month and year together. */
+internal fun String.yearWithMonth(): String = replace(Regex(" (?=[0-9\u0660-\u0669]{4}$)"), "\u00A0")

@@ -42,16 +42,16 @@ import dev.rattil.ui.theme.Naskh
 
 /** «كيف تقرأ وِردك؟»: after the prayers, once a day, or at times of the reader's own. */
 @Composable
-fun ReadingModeChips(mode: ReadingMode, onMode: (ReadingMode) -> Unit, centered: Boolean = false) {
-    FlowRow(
-        horizontalArrangement = if (centered) Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally) else Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        OptionChip(stringResource(R.string.mode_prayers), mode == ReadingMode.Prayers, { onMode(ReadingMode.Prayers) }, modifier = Modifier.testTag("mode-prayers"))
-        OptionChip(stringResource(R.string.mode_once), mode == ReadingMode.Once, { onMode(ReadingMode.Once) }, modifier = Modifier.testTag("mode-once"))
-        OptionChip(stringResource(R.string.mode_times), mode == ReadingMode.Times, { onMode(ReadingMode.Times) }, modifier = Modifier.testTag("mode-times"))
-    }
+fun ReadingModeChips(mode: ReadingMode, onMode: (ReadingMode) -> Unit, @Suppress("UNUSED_PARAMETER") centered: Boolean = false) {
+    // Three ways of the same thing: one segmented frame (design rules §5), its words wrapping whole
+    // when a third is too narrow, never a loose chip alone on a second line (A56, 7 Dec 2026).
+    val modes = listOf(ReadingMode.Prayers, ReadingMode.Once, ReadingMode.Times)
+    Segmented(
+        labels = listOf(stringResource(R.string.mode_prayers), stringResource(R.string.mode_once), stringResource(R.string.mode_times)),
+        selected = modes.indexOf(mode),
+        onSelect = { onMode(modes[it]) },
+        tags = listOf("mode-prayers", "mode-once", "mode-times"),
+    )
 }
 
 /** «أرباعًا أم صفحات؟»: offered when the plan comes to half a juz' a day or more. */
@@ -75,15 +75,11 @@ fun SplitChoice(quarters: Boolean, onQuarters: (Boolean) -> Unit, centered: Bool
 
 /** The five prayers to read after, one to five, each name whole. */
 @Composable
-fun PrayerChips(chosen: List<Prayer>, onToggle: (Prayer) -> Unit, centered: Boolean = false) {
-    FlowRow(
-        horizontalArrangement = if (centered) Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally) else Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Prayer.entries.forEach { prayer ->
-            OptionChip(stringResource(prayer.nameRes()), prayer in chosen, { onToggle(prayer) })
-        }
+fun PrayerChips(chosen: List<Prayer>, onToggle: (Prayer) -> Unit, @Suppress("UNUSED_PARAMETER") centered: Boolean = false) {
+    // The five in one row while their names fit whole; at large text three and two, the two
+    // centred, all at one size (bot, 7 Dec 2026: «العشاء» alone on a line at 200 %).
+    ChipGrid(Prayer.entries, label = { stringResource(it.nameRes()) }, oneRow = true) { prayer, label ->
+        OptionChip(label, prayer in chosen, { onToggle(prayer) })
     }
 }
 
@@ -163,7 +159,7 @@ fun DaySplit(
             rows.forEachIndexed { i, slot ->
                 val s = sittings.firstOrNull { it.slot == slot }
                 if (i > 0) HorizontalDivider(color = p.line)
-                Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(slotName(slot), style = MaterialTheme.typography.titleMedium.copy(fontFamily = Naskh), color = if (s != null) p.ink else p.muted)
                     Spacer(Modifier.weight(1f))
                     Text(if (s != null) shareSize(s.pages, s.quarters) else "—", style = MaterialTheme.typography.bodyMedium, color = p.muted)

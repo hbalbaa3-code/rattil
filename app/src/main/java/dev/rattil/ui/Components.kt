@@ -1,6 +1,11 @@
 package dev.rattil.ui
 
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -91,7 +96,7 @@ fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
 fun InkBar(fraction: Float, modifier: Modifier = Modifier) {
     val p = LocalPalette.current
     val shape = RoundedCornerShape(3.dp)
-    val track = if (p.eink) Modifier.border(1.dp, p.ink, shape) else Modifier.background(p.line)
+    val track = if (p.eink) Modifier.border(1.dp, p.ink, shape) else Modifier.background(p.track)
     Box(
         modifier
             .fillMaxWidth()
@@ -132,16 +137,126 @@ fun OptionChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: 
     val shape = if (p.eink) InkShape else RoundedCornerShape(12.dp)
     Box(
         modifier
+            .heightIn(min = 48.dp)
             .clip(shape)
             .background(if (selected) chosenTint() else p.background)
             .border(if (selected) (if (p.eink) 2.dp else 1.5.dp) else 1.dp, if (selected) p.accent else p.line, shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = ChipPadding, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
+        val style = MaterialTheme.typography.labelLarge.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium)
         // A word never breaks inside a chip ("المغر / ب", build 61), and at large text it is
-        // never cut either: it steps down to fit.
-        FitText(label, MaterialTheme.typography.labelLarge.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium), p.ink)
+        // never cut either. In a grid of equal cells the words wrap, whole, and the group shares
+        // one size (ChipGrid); loose in a row, the label steps down to fit.
+        if (LocalChipWrap.current) FitWrapText(label, style, p.ink) else FitText(label, style, p.ink)
+    }
+}
+
+private val ChipPadding = 12.dp
+
+/** Inside a [ChipGrid]: chips wrap their words instead of stepping down alone. */
+internal val LocalChipWrap = staticCompositionLocalOf { false }
+
+/**
+ * Choices in rows of equal width, none alone at a different size (design rules §5): one row when
+ * every label fits whole in it ([oneRow]), else [perRow] to a row, a shorter last row centred.
+ * All labels share one size: if one long word must step down at large text, they all do, so no
+ * chip looks smaller than its neighbours (bot, 7 Dec 2026: «صفحة واحدة يوميًا», "Maghrib").
+ */
+@Composable
+fun <T> ChipGrid(
+    items: List<T>,
+    label: @Composable (T) -> String,
+    modifier: Modifier = Modifier,
+    perRow: Int = 3,
+    oneRow: Boolean = false,
+    item: @Composable (T, String) -> Unit,
+) {
+    val labels = items.map { label(it) }
+    val share = remember { FitShare() }
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+    Layout(
+        modifier = modifier.fillMaxWidth(),
+        content = {
+            CompositionLocalProvider(LocalFitShare provides share, LocalChipWrap provides true) {
+                items.forEachIndexed { i, it -> Box(Modifier.layoutId(i), propagateMinConstraints = true) { item(it, labels[i]) } }
+            }
+        },
+    ) { measurables, constraints ->
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else 360.dp.roundToPx()
+        val gap = 8.dp.roundToPx()
+        val inset = (ChipPadding * 2 + 3.dp).roundToPx()
+        fun cell(cols: Int) = (width - gap * (cols - 1)) / cols
+        val single = oneRow && items.size > perRow &&
+            labels.all { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width <= cell(items.size) - inset }
+        val cols = if (single) items.size else perRow.coerceAtMost(items.size.coerceAtLeast(1))
+        share.cap = fitCap(measurer, labels, style, cell(cols) - inset, fontScale, words = true)
+        val minHeight = 48.dp.roundToPx()
+        val c = cell(cols)
+        val rows = measurables.indices.chunked(cols).map { row ->
+            val h = maxOf(minHeight, row.maxOf { measurables[it].maxIntrinsicHeight(c) })
+            row.map { measurables[it].measure(Constraints.fixed(c, h)) }
+        }
+        val height = rows.sumOf { r -> r.maxOf { it.height } } + gap * (rows.size - 1).coerceAtLeast(0)
+        layout(width, height) {
+            var y = 0
+            rows.forEach { row ->
+                val used = row.size * c + gap * (row.size - 1)
+                var x = (width - used) / 2
+                row.forEach { it.placeRelative(x, y); x += c + gap }
+                y += row.maxOf { it.height } + gap
+            }
+        }
+    }
+}
+
+/**
+ * The size a group of labels shares (design rules §1: one style, one size): the largest at which
+ * every word ([words]) or every whole label fits [room], never below [min] as it looks at 100 %.
+ * Infinite when all fit at the style's own size.
+ */
+internal fun fitCap(measurer: TextMeasurer, labels: List<String>, style: TextStyle, room: Int, fontScale: Float, words: Boolean, min: TextUnit = 8.sp): Float {
+    if (!style.fontSize.isSp || room <= 0) return Float.POSITIVE_INFINITY
+    val floor = min.value / fontScale.coerceAtLeast(1f)
+    val full = style.fontSize.value
+    var cap = full
+    labels.forEach { label ->
+        val parts = if (words) label.split(' ').filter { it.isNotEmpty() } else listOf(label)
+        parts.forEach { part ->
+            var size = cap
+            while (size > floor && measurer.measure(part, style.copy(fontSize = size.sp), softWrap = false, maxLines = 1).size.width > room) size -= 0.5f
+            cap = minOf(cap, size)
+        }
+    }
+    return if (cap >= full) Float.POSITIVE_INFINITY else cap
+}
+
+/** One size for a group of labels, set by the group's own layout just before they are measured. */
+class FitShare {
+    var cap by mutableFloatStateOf(Float.POSITIVE_INFINITY)
+}
+
+internal val LocalFitShare = staticCompositionLocalOf<FitShare?> { null }
+
+/**
+ * Labels side by side in [columns] equal parts (the prayer beads) at one shared size: when one
+ * name must step down at large text, they all do.
+ */
+@Composable
+fun SharedFit(labels: List<String>, style: TextStyle, columns: Int, inset: Dp, content: @Composable () -> Unit) {
+    val share = remember { FitShare() }
+    val measurer = rememberTextMeasurer()
+    Layout(content = { CompositionLocalProvider(LocalFitShare provides share) { content() } }) { measurables, constraints ->
+        share.cap = if (constraints.hasBoundedWidth && columns > 0) {
+            fitCap(measurer, labels, style, constraints.maxWidth / columns - inset.roundToPx(), fontScale, words = false)
+        } else {
+            Float.POSITIVE_INFINITY
+        }
+        val placeables = measurables.map { it.measure(constraints) }
+        val w = if (constraints.hasBoundedWidth) constraints.maxWidth else placeables.maxOfOrNull { it.width } ?: 0
+        layout(w, placeables.maxOfOrNull { it.height } ?: 0) { placeables.forEach { it.placeRelative(0, 0) } }
     }
 }
 
@@ -159,7 +274,9 @@ fun chosenTint(): Color {
 
 /**
  * Two or three ways of the same thing, side by side in one frame, equal widths: days or pages a
- * day, quarters or pages, surahs or juz', the language. [tags] name each part for the bot.
+ * day, quarters or pages, surahs or juz', how the day is read, the language. [tags] name each part
+ * for the bot. A label too long for its third wraps, whole words, and every part takes the height
+ * of the tallest; all share one size, so none looks smaller (design rules §5).
  */
 @Composable
 fun Segmented(
@@ -172,32 +289,47 @@ fun Segmented(
     val p = LocalPalette.current
     val outer = if (p.eink) InkShape else RoundedCornerShape(12.dp)
     val inner = if (p.eink) InkShape else RoundedCornerShape(10.dp)
-    // No intrinsic height here: at 200 % text it measured the words too short and cut them (bot,
-    // run 47692925359). Each part takes its own height; one line each, so they match.
-    Row(
+    val share = remember { FitShare() }
+    val measurer = rememberTextMeasurer()
+    val widest = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+    Box(
         modifier
             .fillMaxWidth()
             .clip(outer)
             .background(p.background)
             .border(1.dp, p.line, outer)
-            .padding(3.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(4.dp),
     ) {
-        labels.forEachIndexed { i, label ->
-            val chosen = i == selected
-            Box(
-                Modifier
-                    .weight(1f)
-                    .heightIn(min = 42.dp)
-                    .clip(inner)
-                    .background(if (chosen) chosenTint() else p.background)
-                    .then(if (chosen) Modifier.border(if (p.eink) 2.dp else 1.5.dp, p.accent, inner) else Modifier)
-                    .selectable(selected = chosen, role = Role.RadioButton, onClick = { onSelect(i) })
-                    .then(tags.getOrNull(i)?.let { Modifier.testTag(it) } ?: Modifier)
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                FitText(label, MaterialTheme.typography.labelLarge.copy(fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Medium), if (chosen) p.ink else p.muted)
+        Layout(
+            content = {
+                CompositionLocalProvider(LocalFitShare provides share) {
+                    labels.forEachIndexed { i, label ->
+                        val chosen = i == selected
+                        Box(
+                            Modifier
+                                .clip(inner)
+                                .background(if (chosen) chosenTint() else p.background)
+                                .then(if (chosen) Modifier.border(if (p.eink) 2.dp else 1.5.dp, p.accent, inner) else Modifier)
+                                .selectable(selected = chosen, role = Role.RadioButton, onClick = { onSelect(i) })
+                                .then(tags.getOrNull(i)?.let { Modifier.testTag(it) } ?: Modifier)
+                                .padding(horizontal = 8.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            FitWrapText(label, widest.copy(fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Medium), if (chosen) p.ink else p.muted)
+                        }
+                    }
+                }
+            },
+        ) { measurables, constraints ->
+            val n = measurables.size.coerceAtLeast(1)
+            val width = if (constraints.hasBoundedWidth) constraints.maxWidth else 360.dp.roundToPx()
+            val part = width / n
+            share.cap = fitCap(measurer, labels, widest, part - (16 + 3).dp.roundToPx(), fontScale, words = true)
+            val h = maxOf(44.dp.roundToPx(), measurables.maxOfOrNull { it.maxIntrinsicHeight(part) } ?: 0)
+            val placeables = measurables.mapIndexed { i, m -> m.measure(Constraints.fixed(if (i == n - 1) width - part * (n - 1) else part, h)) }
+            layout(width, h) {
+                var x = 0
+                placeables.forEach { it.placeRelative(x, 0); x += it.width }
             }
         }
     }
@@ -214,7 +346,7 @@ fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
             .clip(shape)
             .border(1.dp, color, shape)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(text, style = MaterialTheme.typography.labelLarge, color = color, textAlign = TextAlign.Center)
@@ -225,7 +357,7 @@ fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
-        modifier = modifier.padding(bottom = 10.dp),
+        modifier = modifier.padding(bottom = 8.dp),
         style = MaterialTheme.typography.titleSmall,
         fontWeight = FontWeight.SemiBold,
         color = LocalPalette.current.muted,
@@ -272,16 +404,22 @@ fun FitText(
     min: TextUnit = 8.sp,
 ) {
     val measurer = rememberTextMeasurer()
+    val share = LocalFitShare.current
     val base = style.copy(color = color)
     val drawn = remember { FitDrawn() }
-    val policy = remember(text, base, min, textAlign) {
+    val policy = remember(text, base, min, textAlign, share) {
         object : MeasurePolicy {
-            fun natural() = measurer.measure(text, base, softWrap = false, maxLines = 1)
+            // A group's shared size (FitShare) is where it starts: never larger than its neighbours.
+            fun start(): TextStyle {
+                val cap = share?.cap ?: Float.POSITIVE_INFINITY
+                return if (base.fontSize.isSp && cap < base.fontSize.value) base.copy(fontSize = cap.sp) else base
+            }
+            fun natural() = measurer.measure(text, start(), softWrap = false, maxLines = 1)
 
             override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
                 var result = natural()
                 if (base.fontSize.isSp && constraints.hasBoundedWidth) {
-                    var size = base.fontSize.value
+                    var size = start().fontSize.value
                     // [min] is the smallest it may look, whatever the phone's text size: at 200 %
                     // a label may step down to the size [min] has at 100 %, so it always fits.
                     val floor = min.value / fontScale.coerceAtLeast(1f)
@@ -315,6 +453,67 @@ fun FitText(
                 this.text = AnnotatedString(text)
                 // The word check (TextAudit) reads what was drawn: a label wider than its room
                 // even at its smallest is a fault it reports.
+                getTextLayoutResult { out -> drawn.result?.let { out.add(it); true } ?: false }
+            }
+            .drawBehind { drawn.result?.let { drawText(it, topLeft = Offset(drawn.x, 0f)) } },
+        measurePolicy = policy,
+    )
+}
+
+/**
+ * A short label that wraps at word boundaries, centred, and never breaks a word: when its longest
+ * word would not fit the room, the size steps down only as far as it must (never below [min]).
+ * Respects a group's shared size ([FitShare]). For a segment or a chip in a grid.
+ */
+@Composable
+fun FitWrapText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier, min: TextUnit = 8.sp) {
+    val measurer = rememberTextMeasurer()
+    val share = LocalFitShare.current
+    val base = style.copy(color = color, textAlign = TextAlign.Center)
+    val drawn = remember { FitDrawn() }
+    val policy = remember(text, base, min, share) {
+        object : MeasurePolicy {
+            val words = text.split(' ').filter { it.isNotEmpty() }
+
+            fun sizeFor(width: Int?, fontScale: Float): TextStyle {
+                if (!base.fontSize.isSp) return base
+                var size = minOf(base.fontSize.value, share?.cap ?: Float.POSITIVE_INFINITY)
+                if (width != null) {
+                    val floor = min.value / fontScale.coerceAtLeast(1f)
+                    fun widest(s: Float) = words.maxOfOrNull { measurer.measure(it, base.copy(fontSize = s.sp), softWrap = false, maxLines = 1).size.width } ?: 0
+                    while (widest(size) > width && size > floor) size -= 0.5f
+                }
+                return base.copy(fontSize = size.sp)
+            }
+
+            fun laidOut(width: Int?, fontScale: Float): TextLayoutResult {
+                val s = sizeFor(width, fontScale)
+                return if (width != null) measurer.measure(text, s, constraints = Constraints(maxWidth = width)) else measurer.measure(text, s, softWrap = false)
+            }
+
+            fun bounded(width: Int) = if (width == Constraints.Infinity) null else width
+
+            override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
+                val result = laidOut(if (constraints.hasBoundedWidth) constraints.maxWidth else null, fontScale)
+                val w = result.size.width.coerceIn(constraints.minWidth, constraints.maxWidth)
+                val h = result.size.height.coerceIn(constraints.minHeight, constraints.maxHeight)
+                drawn.result = result
+                drawn.x = ((w - result.size.width) / 2f).coerceAtLeast(0f)
+                return layout(w, h) {}
+            }
+
+            override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int) =
+                words.maxOfOrNull { measurer.measure(it, sizeFor(null, fontScale), softWrap = false, maxLines = 1).size.width } ?: 0
+            override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int) = laidOut(null, fontScale).size.width
+            override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int) = laidOut(bounded(width), fontScale).size.height
+            override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int) = laidOut(bounded(width), fontScale).size.height
+        }
+    }
+    Layout(
+        content = {},
+        modifier = modifier
+            .semantics {
+                this.text = AnnotatedString(text)
                 getTextLayoutResult { out -> drawn.result?.let { out.add(it); true } ?: false }
             }
             .drawBehind { drawn.result?.let { drawText(it, topLeft = Offset(drawn.x, 0f)) } },

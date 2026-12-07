@@ -434,8 +434,8 @@ class JourneyTest {
         shot("15b-letter-open")
         compose.onNodeWithText(text(R.string.letter_close)).performScrollTo().performClick()
         compose.onNodeWithText(text(R.string.home)).performClick()
-        waitFor { shown(R.string.history_sub) }
-        compose.onNodeWithText(text(R.string.history_sub)).performScrollTo().performClick()
+        waitFor { has("history-row") }
+        compose.onNodeWithTag("history-row").performScrollTo().performClick()
         waitFor { has("history") }
         shot("16-history")
         compose.onNodeWithTag("history-letter-1").performClick()

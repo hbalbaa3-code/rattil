@@ -51,7 +51,7 @@ fun MushafDownloadPanel(status: Status, onDownload: () -> Unit, modifier: Modifi
                 )
                 Spacer(Modifier.height(12.dp))
                 InkBar(if (known) status.done / status.total.toFloat() else 0f)
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(12.dp))
                 // The intro has already made the Khatma and asked the name: nothing to suggest here.
                 Text(stringResource(R.string.download_keep_open), style = MaterialTheme.typography.bodyMedium, color = p.muted)
             }

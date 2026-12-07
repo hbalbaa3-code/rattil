@@ -216,7 +216,6 @@
     <string name="completion_number">الختمة %1$s</string>
     <string name="completion_next">ابدأ ختمة جديدة</string>
     <string name="history_title">الختمات المكتملة</string>
-    <string name="history_sub">كل ختمة أتممتها، وقراءتك فيها</string>
     <string name="settings_page_sound">صوت تقليب الصفحات</string>
     <string name="settings_dim_hint">لخفض إضاءة الصفحة ليلًا، اسحب إصبعك لأعلى أو لأسفل على أحد جانبيها.</string>
     <string name="intro_line">ختمة على مُكث، على مدار يومك.</string>

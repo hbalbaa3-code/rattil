@@ -179,14 +179,6 @@ fun SettingsScreen(
             Section(stringResource(R.string.settings_reading)) {
                 ToggleRow(stringResource(R.string.settings_volume_keys), settings.volumeKeys, onVolumeKeys)
                 ToggleRow(stringResource(R.string.settings_page_sound), settings.pageSound, onPageSound)
-                if (!p.eink) {
-                    Text(
-                        stringResource(R.string.settings_dim_hint),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = p.muted,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                }
             }
 
             Section(stringResource(R.string.settings_look)) {
@@ -196,6 +188,16 @@ fun SettingsScreen(
                 if (settings.look == Look.Auto) {
                     Text(
                         stringResource(R.string.look_auto_hint),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = p.muted,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                }
+                // How to dim the page belongs with the page's look, not under the page sound,
+                // where it read as that switch's note (design audit, 7 Dec 2026). No dimmer on E-Ink.
+                if (!p.eink) {
+                    Text(
+                        stringResource(R.string.settings_dim_hint),
                         style = MaterialTheme.typography.bodyMedium,
                         color = p.muted,
                         modifier = Modifier.padding(top = 12.dp),
@@ -266,9 +268,12 @@ fun SettingsScreen(
                     color = p.muted,
                     modifier = Modifier.padding(top = 8.dp),
                 )
+                // The name, then the version, in the UI's own digits: «رتّل ٠.١.١٦٣» in Arabic, the
+                // name isolated so English reads it first (design audit, 7 Dec 2026).
+                val version = if (dev.rattil.ui.isArabicUi()) BuildConfig.VERSION_NAME.map { if (it in '0'..'9') '\u0660' + (it - '0') else it }.joinToString("") else BuildConfig.VERSION_NAME
                 Text(
-                    "${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME}",
-                    style = MaterialTheme.typography.labelMedium,
+                    "\u2068${stringResource(R.string.app_name)}\u2069 $version",
+                    style = MaterialTheme.typography.bodySmall,
                     color = p.muted,
                     modifier = Modifier.padding(top = 8.dp),
                 )
@@ -420,7 +425,7 @@ private fun Section(title: String, last: Boolean = false, content: @Composable C
     Column(Modifier.fillMaxWidth().padding(top = 16.dp)) {
         SectionLabel(title)
         content()
-        if (!last) HorizontalDivider(Modifier.padding(top = 20.dp), thickness = 1.dp, color = p.line)
+        if (!last) HorizontalDivider(Modifier.padding(top = 24.dp), thickness = 1.dp, color = p.line)
     }
 }
 
@@ -448,7 +453,7 @@ private fun ActionRow(label: String, onClick: () -> Unit) {
 @Composable
 private fun <T> ChoiceRows(items: List<T>, item: @Composable (T, Modifier) -> Unit) {
     val perRow = if (LocalDensity.current.fontScale > 1.15f) 3 else items.size
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         items.chunked(perRow).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 row.forEach { item(it, Modifier.weight(1f)) }
@@ -478,7 +483,7 @@ private fun LookSwatch(look: Look, selected: Boolean, onClick: () -> Unit, modif
         }
         Text(
             stringResource(look.label()),
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelMedium,
             color = if (selected) p.ink else p.muted,
             textAlign = TextAlign.Center,
             maxLines = 2,
@@ -505,7 +510,7 @@ private fun IconChoice(icon: AppIcon, framed: Boolean, selected: Boolean, onClic
                 .aspectRatio(1f)
                 .clip(shape)
                 .border(if (selected) 2.dp else 1.dp, if (selected) p.accent else p.line, shape)
-                .padding(5.dp),
+                .padding(4.dp),
             contentAlignment = Alignment.Center,
         ) {
             Image(
@@ -520,7 +525,7 @@ private fun IconChoice(icon: AppIcon, framed: Boolean, selected: Boolean, onClic
         }
         FitText(
             name,
-            MaterialTheme.typography.labelSmall,
+            MaterialTheme.typography.labelMedium,
             if (selected) p.ink else p.muted,
             modifier = Modifier.padding(top = 6.dp),
             textAlign = TextAlign.Center,
@@ -581,18 +586,25 @@ private fun CityRow(chosen: String?, onCity: (String?) -> Unit) {
     var picking by remember { mutableStateOf(false) }
     val city = Cities.resolve(chosen, zone)
     val name = if (arabic) city.ar else city.en
-    Column(
+    // A row like the others (rules §5): its name, its value under it, and a chevron to say it opens.
+    Row(
         Modifier
             .fillMaxWidth()
-            .clickable { picking = true }
-            .padding(vertical = 8.dp),
+            .heightIn(min = 56.dp)
+            .clickable(role = Role.Button) { picking = true }
+            .padding(vertical = 8.dp)
+            .testTag("settings-city"),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(stringResource(R.string.settings_city), style = MaterialTheme.typography.bodyLarge, color = p.ink)
-        Text(
-            if (chosen == null) stringResource(R.string.settings_city_auto, name) else name,
-            style = MaterialTheme.typography.bodyMedium,
-            color = p.accent,
-        )
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.settings_city), style = MaterialTheme.typography.bodyLarge, color = p.ink)
+            Text(
+                if (chosen == null) stringResource(R.string.settings_city_auto, name) else name,
+                style = MaterialTheme.typography.bodyMedium,
+                color = p.muted,
+            )
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = p.muted)
     }
     if (picking) CityPicker(chosen, onCity) { picking = false }
 }

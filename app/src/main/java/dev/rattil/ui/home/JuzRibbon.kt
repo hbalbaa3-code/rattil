@@ -43,7 +43,7 @@ fun JuzRibbon(fractions: FloatArray, current: Int, modifier: Modifier = Modifier
         if (p.eink) {
             drawRoundRect(p.ink, Offset(0f, top), Size(size.width, bar), radius, style = Stroke(outline))
         } else {
-            drawRoundRect(p.line, Offset(0f, top), Size(size.width, bar), radius)
+            drawRoundRect(p.track, Offset(0f, top), Size(size.width, bar), radius)
         }
         val filled = size.width * done
         if (filled > 0f) {

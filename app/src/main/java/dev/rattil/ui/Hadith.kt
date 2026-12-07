@@ -72,7 +72,8 @@ fun Hadith.quoted(text: String): String = if (dialogue) text else "«$text»"
 @Composable
 fun HadithView(hadith: Hadith, ink: Color, muted: Color, modifier: Modifier = Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(stringResource(hadith.chain), style = MaterialTheme.typography.labelMedium, color = muted, textAlign = TextAlign.Center)
+        // Who narrated it and who reported it are read, not glanced at: never below 14 sp (rules §1).
+        Text(stringResource(hadith.chain), style = MaterialTheme.typography.bodySmall, color = muted, textAlign = TextAlign.Center)
         Spacer(Modifier.height(4.dp))
         Text(
             hadith.quoted(stringResource(hadith.text)),
@@ -81,7 +82,7 @@ fun HadithView(hadith: Hadith, ink: Color, muted: Color, modifier: Modifier = Mo
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(4.dp))
-        Text(stringResource(hadith.source), style = MaterialTheme.typography.labelMedium, color = muted, textAlign = TextAlign.Center)
+        Text(stringResource(hadith.source), style = MaterialTheme.typography.bodySmall, color = muted, textAlign = TextAlign.Center)
     }
 }
 
