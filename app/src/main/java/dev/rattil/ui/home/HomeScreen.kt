@@ -49,6 +49,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.automirrored.filled.List
+import dev.rattil.model.count
+import dev.rattil.ui.readOfCount
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -265,6 +268,7 @@ fun HomeScreen(
                 line = if (ready) QuranLines.forMoment(clock.times.momentAt(clock.minute)) else null,
                 onSettings = onSettings,
                 onSearch = onSearch,
+                onIndex = onIndex,
                 greeting = words,
                 greetingAlpha = greeting,
                 greetingLineAlpha = greetingLine,
@@ -369,7 +373,7 @@ fun HomeScreen(
                 } else if (state.khatma?.log?.isNotEmpty() == true) {
                     // Before the first seal, the record holds the reader's own reading.
                     Column {
-                        QuietRow(stringResource(R.string.reading_title), stringResource(R.string.reading_sub), onHistory)
+                        QuietRow(stringResource(R.string.reading_title), null, onHistory)
                     }
                 }
             }
@@ -416,6 +420,7 @@ private fun Header(
     line: QuranLine?,
     onSettings: () -> Unit,
     onSearch: () -> Unit,
+    onIndex: () -> Unit,
     modifier: Modifier = Modifier,
     greeting: Pair<String, String?>? = null,
     greetingAlpha: () -> Float = { 0f },
@@ -445,6 +450,11 @@ private fun Header(
                         .semantics { contentDescription = appName },
                     alignStart = true,
                 )
+            }
+            // The index from Home too, beside search (owner, 7 Dec 2026): a surah or a juz' without
+            // opening the reader first. The same mark as in the reader's controls.
+            IconButton(onClick = onIndex, modifier = Modifier.padding(top = 20.dp).testTag("home-index")) {
+                Icon(Icons.AutoMirrored.Filled.List, contentDescription = stringResource(R.string.index), tint = soft)
             }
             IconButton(onClick = onSearch, modifier = Modifier.padding(top = 20.dp).testTag("home-search")) {
                 Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search_quran), tint = soft)
@@ -503,8 +513,9 @@ private fun RestingVerse(mushaf: MushafData, line: QuranLine?, ink: Color) {
             )
             Text(
                 stringResource(R.string.quran_ref, quranSurah(line), line.ayah),
-                style = MaterialTheme.typography.labelMedium,
-                color = ink.copy(alpha = 0.55f),
+                // A reference is read: 14 sp, and strong enough on the light sky (about 5.9:1).
+                style = MaterialTheme.typography.bodySmall,
+                color = ink.copy(alpha = 0.7f),
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -701,14 +712,17 @@ private fun ReadingContent(
     val last = next?.lastPage ?: portion.lastPage
     val read = next?.read ?: portion.read
     val goal = next?.pages ?: portion.goal
+    // One unit for the share, above and below the bar: quarters when read in them (owner,
+    // 7 Dec 2026: never quarters above and pages below). Minutes and the bar still go by pages.
+    val count = next?.count ?: portion.count
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             if (share != null) {
                 stringResource(
                     R.string.sitting_label,
                     slotName(share.nameAfter),
-                    // In quarters, how many it holds until a page of it is read.
-                    shareSize(goal, if (read == 0) share.sitting.quarters else 0),
+                    // In quarters, how many it holds; the line under the bar says how many are read.
+                    shareSize(goal, share.sitting.quarters),
                 )
             } else {
                 stringResource(R.string.today_title)
@@ -758,7 +772,7 @@ private fun ReadingContent(
     // The sitting and its size are in the line above; here only how far and how long is left
     // (design audit P3: the page range made it three things at 12 sp).
     Text(
-        pluralStringResource(R.plurals.today_read_pages, goal, read, goal) +
+        readOfCount(count) +
             if (minutes > 0) sep + pluralStringResource(R.plurals.minutes_about, minutes, minutes) else "",
         style = MaterialTheme.typography.bodyMedium,
         color = h.muted,
@@ -774,7 +788,8 @@ private fun ReadingContent(
     // 1 Dec 2026: «تابع القراءة» opened an empty page on a phone still downloading).
     if (ready) GoldButton(stringResource(R.string.continue_reading)) { onRead(khatma.nextPage) } else ReadingAfterDownload()
     // The two quiet ways under the button sit close together (design pass: a wide uneven gap).
-    if (onOnePage != null && ready) {
+    // Not while Home asks about the missed days: the question comes first, one way at a time.
+    if (onOnePage != null && ready && !asking) {
         CardLink(stringResource(R.string.one_page_now), h.gold, MaterialTheme.typography.titleSmall, Modifier.testTag("one-page")) { onOnePage(khatma.nextPage) }
     }
     // Read today from a paper Mushaf (at the masjid, say): one tap, and the day is counted.

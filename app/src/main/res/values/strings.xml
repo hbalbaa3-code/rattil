@@ -14,6 +14,11 @@
     <string name="khatma_done_title">Khatma complete</string>
     <string name="khatma_done_body">May Allah accept it from you.</string>
     <string name="today_title">Today\'s portion</string>
+    <plurals name="today_read_quarters">
+        <item quantity="one">%1$d of %2$d quarter read</item>
+        <item quantity="other">%1$d of %2$d quarters read</item>
+    </plurals>
+    <string name="plan_today_split">Today: %1$s</string>
     <plurals name="today_read_pages">
         <item quantity="one">%1$d of %2$d page read</item>
         <item quantity="other">%1$d of %2$d pages read</item>
@@ -185,14 +190,14 @@
     <string name="times_add">Another time</string>
     <string name="times_remove">Remove %1$s</string>
     <string name="reading_mostly_around">You mostly read around %1$s</string>
-    <string name="intro_what">It shares your Khatma over the prayers of your day, and you read the Mushaf itself, page by page.</string>
+    <string name="intro_what">It shares each day\'s portion over your prayers, and you read the Mushaf itself, page by page.</string>
     <string name="intro_continue">Continue</string>
     <string name="intro_skip">Skip</string>
     <string name="intro_next">Next</string>
     <string name="intro_later">Later</string>
     <string name="intro_name_title">What shall we call you?</string>
     <string name="intro_name_field">Your name</string>
-    <string name="intro_name_hint">To greet you, and to write on your Khatma\'s letter. It stays on your phone alone.</string>
+    <string name="intro_name_hint">To greet you, and to write on your Khatma\'s letter. It is never sent to us.</string>
     <string name="intro_where">Where are you in your Khatma?</string>
     <string name="intro_where_named">Where are you in your Khatma, %1$s?</string>
     <string name="intro_finish">When would you like to finish?</string>
@@ -207,7 +212,7 @@
     </plurals>
     <string name="intro_letter">And at its end, a sealed letter</string>
     <string name="intro_letter_named">And at its end, a letter with your name</string>
-    <string name="intro_free">No account, no ads. Everything stays on your phone.</string>
+    <string name="intro_free">No account, no ads, and nothing is sent to us.</string>
     <string name="intro_mushaf_coming">The Mushaf is downloading: %1$s%%</string>
     <string name="settings_reminders">Sitting reminders</string>
     <string name="settings_reminders_refused">Notifications are not allowed for رتّل. Allow them in the phone\'s settings, then turn this on.</string>
@@ -322,7 +327,7 @@
     <string name="seal_turn">Turn the page to complete the Khatma</string>
     <string name="seal_title">The end of the Mushaf</string>
     <string name="seal_body">Complete the Khatma, and its letter is written and sealed.</string>
-    <string name="settings_reminders_battery">Battery saving may delay or stop the reminders. To get them on time, open the app\'s settings, then Battery, and choose Unrestricted.</string>
+    <string name="settings_reminders_battery">Battery saving may delay or stop the reminders. So it holds them back less, open the app\'s settings, then Battery, and choose Unrestricted.</string>
     <string name="settings_reminders_battery_open">Open the app\'s settings</string>
     <string name="widget_sitting">%1$s sitting</string>
     <string name="plan_continues_at">Going on from juz\' %1$s · %2$s · page %3$s</string>
@@ -393,7 +398,6 @@
         <item quantity="other">%d\u00A0quarters a day</item>
     </plurals>
     <string name="record_khatmas">Khatmas</string>
-    <string name="record_average">Days per Khatma, on average</string>
     <string name="record_days">Days read</string>
     <string name="record_streak">Longest streak</string>
     <string name="search_quran">Search the Quran</string>
@@ -426,19 +430,19 @@
     <string name="after_reading_sitting_left">the %1$s sitting is next</string>
     <string name="after_reading_pages_left">%1$s left today</string>
     <plurals name="gap_title">
-        <item quantity="one">A day went unread</item>
-        <item quantity="other">%d\u00A0days went unread</item>
+        <item quantity="one">A day without reading</item>
+        <item quantity="other">%d\u00A0days without reading</item>
     </plurals>
-    <string name="gap_body">Share their pages over the days left, or give the Khatma as many more days?</string>
+    <string name="gap_body">Spread their pages over the days left, or finish that many days later?</string>
     <string name="gap_long_title">Welcome back</string>
     <plurals name="gap_long_body">
-        <item quantity="one">A day without reading. Go on from where you stopped at your usual portion, or share what was missed over the days left?</item>
-        <item quantity="other">%d\u00A0days without reading. Go on from where you stopped at your usual portion, or share what was missed over the days left?</item>
+        <item quantity="one">A day without reading. Carry on at your usual portion, or spread the missed pages over the days left?</item>
+        <item quantity="other">%d\u00A0days without reading. Carry on at your usual portion, or spread the missed pages over the days left?</item>
     </plurals>
     <string name="gap_extend">Finish on %1$s</string>
     <string name="gap_spread">Share them: %1$s</string>
     <string name="hint_move">You usually read around %1$s. Should the reminder come then?</string>
-    <string name="hint_drop">The sitting after %1$s mostly passes unread. Drop it and share its pages among the others?</string>
+    <string name="hint_drop">You rarely read the sitting after %1$s. Drop it and share its pages among the other sittings?</string>
     <string name="hint_yes">Yes</string>
     <string name="hint_no">No, thanks</string>
     <string name="recovery_partial">Part of your saved data could not be read. Your Khatma and its letters are kept; some settings went back to how they began.</string>
@@ -453,7 +457,6 @@
     <string name="paper_read">I read today\'s portion from a paper Mushaf</string>
     <string name="paper_undo">Undo</string>
     <string name="reading_title">Your reading</string>
-    <string name="reading_sub">The days you read, and how</string>
     <string name="record_pages">Pages</string>
     <string name="list_separator">"\u00A0· "</string>
     <string name="reading_mostly_after">You mostly read after %1$s</string>
@@ -499,7 +502,7 @@ And the finish date is picked on a calendar of Rattil\'s own.</string>
         <item quantity="other">%d\u00A0days</item>
     </plurals>
     <string name="away_title">Your Khatma is waiting</string>
-    <string name="away_renew">Renew the bond with one page</string>
+    <string name="away_renew">Come back with one page</string>
     <string name="away_channel">When you have been away</string>
     <!-- Reading in quarters of a hizb (owner, 4 Dec 2026). -->
     <plurals name="quarters_count">

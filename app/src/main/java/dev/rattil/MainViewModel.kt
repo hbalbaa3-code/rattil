@@ -325,13 +325,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun onPageSettled(from: Int, to: Int, leaves: Int = 1) {
         val now = System.currentTimeMillis()
         val previous = lastReadAt
+        val shownSince = settledAt
         settledAt = now
         this.leaves = leaves
-        // A turn past an open spread reads both its pages, right then left.
+        // A turn past an open spread reads both its pages, right then left. Only a page that was
+        // on screen long enough is read: a quick flick moves the place and counts nothing
+        // (Pace.turnCounts, owner 7 Dec 2026).
         val forward = to == from + leaves
+        val reads = forward && Pace.turnCounts(shownSince?.let { now - it })
         update { s ->
             var khatma = s.khatma
-            if (forward) for (p in from until to) khatma = khatma?.markRead(p, today())
+            if (reads) for (p in from until to) khatma = khatma?.markRead(p, today())
             val read = khatma != null && s.khatma != null && khatma.pagesDone > s.khatma.pagesDone
             if (!read) return@update s.copy(lastPage = to, khatma = khatma)
             val pages = khatma!!.pagesDone - s.khatma!!.pagesDone
@@ -344,7 +348,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 readingTimes = Habits.record(s.readingTimes, today(), local.hour * 60 + local.minute),
             )
         }
-        if (forward) lastReadAt = now
+        if (reads) lastReadAt = now
     }
 
     /**
@@ -388,7 +392,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             PlanMode.FinishBy -> Plans.finishBy(day, targetDay, startPage)
             PlanMode.DailyPortion -> Plans.dailyPortion(day, pace, startPage)
         }
-        s.copy(khatma = khatma.copy(paceUnit = PaceUnit.Page, quarters = quarters))
+        s.begin(s.khatma, khatma.copy(paceUnit = PaceUnit.Page, quarters = quarters))
     }
 
     /**
@@ -398,10 +402,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun saveRamadan(total: Int, startPage: Int, quarters: Boolean = true) = update { s ->
         val day = today()
         val month = Ramadan.of(day, s.settings.hijriShift) ?: return@update s
-        s.copy(khatma = Ramadan.edit(s.khatma, month, total, day, startPage).copy(quarters = quarters))
+        s.begin(s.khatma, Ramadan.edit(s.khatma, month, total, day, startPage).copy(quarters = quarters))
     }
 
-    fun moveKhatma(nextPage: Int) = update { s -> s.copy(khatma = s.khatma?.moveTo(nextPage, today())) }
+    fun moveKhatma(nextPage: Int) = update { s -> s.begin(null, s.khatma?.moveTo(nextPage, today())) }
+
+    /**
+     * [next] in place of [before]: when it starts somewhere new (a new Khatma, the next of a
+     * series, or a new place), Home's Mushaf row shows that page until the reader is opened,
+     * not the page the last one ended on (owner, 7 Dec 2026: «الإخلاص» under a card at
+     * «الفاتحة» after a seal).
+     */
+    private fun AppState.begin(before: Khatma?, next: Khatma?): AppState {
+        val moved = next != null && next.nextPage != before?.nextPage
+        return copy(khatma = next, lastPage = if (moved) next!!.nextPage else lastPage)
+    }
 
     fun endKhatma() = update { it.copy(khatma = null) }
 
@@ -423,7 +438,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 log = khatma.log,
             )
             // In a Ramadan series the next Khatma begins tomorrow.
-            s.copy(khatma = Ramadan.next(khatma, today()), completed = s.completed + sealed)
+            s.begin(khatma, Ramadan.next(khatma, today())).copy(completed = s.completed + sealed)
         }
     }
 
@@ -480,8 +495,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val day = today()
                 val c = choice ?: IntroChoice("", 1, IntroPlan.Month, s.settings.sittingsAfter)
                 val month = Ramadan.of(day, s.settings.hijriShift)
+                val khatma = s.khatma ?: c.plan.khatma(day, c.startPage, month).copy(quarters = c.quarters)
                 s.copy(
-                    khatma = s.khatma ?: c.plan.khatma(day, c.startPage, month).copy(quarters = c.quarters),
+                    khatma = khatma,
+                    // Home's Mushaf row starts where the new Khatma does (see begin()).
+                    lastPage = if (s.khatma == null) khatma.nextPage else s.lastPage,
                     settings = s.settings.withMode(c.mode).copy(
                         introSeen = true,
                         reminders = c.reminders || s.settings.reminders,

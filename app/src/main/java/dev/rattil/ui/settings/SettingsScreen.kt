@@ -682,7 +682,8 @@ private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
                 checkedBorderColor = p.accent,
                 uncheckedThumbColor = p.muted,
                 uncheckedTrackColor = p.background,
-                uncheckedBorderColor = p.line,
+                // Off reads as a switch, not a faint smudge: the bars' track colour (about 1.8:1).
+                uncheckedBorderColor = p.track,
             ),
         )
     }

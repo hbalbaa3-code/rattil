@@ -618,8 +618,13 @@ private fun FinishFrame(
     }
     Spacer(Modifier.height(12.dp))
     // What the answer comes to: the day's pages, and the day the Khatma is sealed.
+    // Pages a day: the stepper already says the pace, and today's whole quarters can come to a
+    // page more (21 under 20), so the answer here is the days and the finish date; today's split
+    // is on the reading page (owner, 7 Dec 2026, after the outside audits).
+    val days = (finishDay - day + 1).toInt().coerceAtLeast(1)
+    val first = if (finish == Finish.Pages) pluralStringResource(R.plurals.days, days, days) else pluralStringResource(R.plurals.intro_pages_daily, goal, digits(goal))
     Text(
-        pluralStringResource(R.plurals.intro_pages_daily, goal, digits(goal)) + stringResource(R.string.list_separator) +
+        first + stringResource(R.string.list_separator) +
             stringResource(R.string.intro_finish_on, formatDay(finishDay).yearWithMonth()),
         // The answer, in the app's voice and large (design audit P7), its lines balanced, the year
         // never alone on the last one (bot, 7 Dec 2026: «٢٠٢٧» by itself).

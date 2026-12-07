@@ -142,6 +142,7 @@ class JourneyTest {
         shot("06-page-1")
         pressKey(KeyEvent.KEYCODE_VOLUME_DOWN)
         waitForPage(2)
+        dwell()
         compose.onNodeWithTag("mushaf-page-2").performTouchInput { click(Offset(width * 0.1f, height / 2f)) }
         waitForPage(3)
         shot("07-page-3")
@@ -418,6 +419,7 @@ class JourneyTest {
         // Nothing over the page's words: the margin says to turn, and turning on brings the card.
         waitFor { shown(R.string.seal_turn) }
         shot("14-last-page")
+        dwell()
         compose.onNodeWithTag("mushaf-page-604").performTouchInput { click(Offset(width * 0.1f, height / 2f)) }
         waitFor { has("closing-card") }
         shot("14a-seal-card")
@@ -598,6 +600,8 @@ class JourneyTest {
 
     /** A key press delivered to the app's window the way the system delivers one. */
     private fun pressKey(code: Int) {
+        // A forward turn reads the page only after it was on screen a moment (Pace.turnCounts).
+        if (code == KeyEvent.KEYCODE_VOLUME_DOWN) dwell()
         compose.runOnUiThread {
             compose.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
             compose.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
@@ -706,7 +710,11 @@ class JourneyTest {
     }
 
     /** Runs the reader's TalkBack action [label] on page [page], as TalkBack's actions menu would. */
+    /** On the page long enough for a forward turn to read it (Pace.MIN_TURN_MILLIS, with room). */
+    private fun dwell() = Thread.sleep(dev.rattil.model.Pace.MIN_TURN_MILLIS + 400)
+
     private fun talkBack(page: Int, label: Int) {
+        if (label == R.string.a11y_next_page) dwell()
         val actions = compose.onNodeWithTag("reader-page-$page").fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions).orEmpty()
         val action = actions.firstOrNull { it.label == text(label) } ?: error("no \"${text(label)}\" action on page $page: ${actions.map { it.label }}")
         compose.runOnUiThread { action.action() }

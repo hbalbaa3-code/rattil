@@ -75,6 +75,18 @@ fun android.content.res.Resources.shareSize(pages: Int, quarters: Int): String =
     if (quarters > 0) getQuantityString(dev.rattil.R.plurals.quarters_count, quarters, quarters)
     else getQuantityString(dev.rattil.R.plurals.pages_in_portion, pages, pages)
 
+/** How much of a share is read, in its own unit: «قرأت ١ من ٣ أرباع», "1 of 7 pages read". */
+@Composable
+fun readOfCount(c: dev.rattil.model.Count): String =
+    androidx.compose.ui.res.pluralStringResource(
+        if (c.quarters) dev.rattil.R.plurals.today_read_quarters else dev.rattil.R.plurals.today_read_pages,
+        c.goal, c.read, c.goal,
+    )
+
+/** [readOfCount] outside Compose (widgets). */
+fun android.content.res.Resources.readOfCount(c: dev.rattil.model.Count): String =
+    getQuantityString(if (c.quarters) dev.rattil.R.plurals.today_read_quarters else dev.rattil.R.plurals.today_read_pages, c.goal, c.read, c.goal)
+
 /** Everything inside formats numbers, dates and times with the UI language's digits. */
 @Composable
 fun UiDigits(content: @Composable () -> Unit) {

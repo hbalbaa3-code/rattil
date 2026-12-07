@@ -23,6 +23,19 @@ object Pace {
         return if (old == null) seconds else old + (seconds - old) * WEIGHT
     }
 
+    /**
+     * The least time a page must be on screen for a forward turn to count it as read (owner,
+     * 7 Dec 2026, after the outside audits): flicking through pages moves the place, it is not
+     * reading them. Below a glance at the shortest page, so no reader is short-changed.
+     */
+    const val MIN_TURN_MILLIS = 2_000L
+
+    /**
+     * Whether a forward turn counts the page left behind, shown for [shownMillis] (null: not
+     * known, as when the reader was opened somewhere this could not be timed; counted).
+     */
+    fun turnCounts(shownMillis: Long?): Boolean = shownMillis == null || shownMillis >= MIN_TURN_MILLIS
+
     /** The least time on a page that counts it as read when the reader leaves without turning. */
     const val LAST_PAGE_SECONDS = 20f
 

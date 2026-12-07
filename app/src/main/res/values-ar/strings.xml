@@ -14,6 +14,15 @@
     <string name="khatma_done_title">تمّت الختمة</string>
     <string name="khatma_done_body">تقبّل الله منك.</string>
     <string name="today_title">وِرد اليوم</string>
+    <plurals name="today_read_quarters">
+        <item quantity="zero">قرأت %1$d من %2$d ربع</item>
+        <item quantity="one">قرأت %1$d من ربع واحد</item>
+        <item quantity="two">قرأت %1$d من ربعين</item>
+        <item quantity="few">قرأت %1$d من %2$d أرباع</item>
+        <item quantity="many">قرأت %1$d من %2$d ربعًا</item>
+        <item quantity="other">قرأت %1$d من %2$d ربع</item>
+    </plurals>
+    <string name="plan_today_split">وِرد اليوم: %1$s</string>
     <plurals name="today_read_pages">
         <item quantity="zero">قرأت %1$d من %2$d صفحة</item>
         <item quantity="one">قرأت %1$d من صفحة واحدة</item>
@@ -135,12 +144,12 @@
     <string name="settings_volume_keys">تقليب الصفحات بأزرار الصوت</string>
     <string name="settings_mushaf">صفحات المصحف</string>
     <string name="about_title">عن التطبيق</string>
-    <string name="about_body">مصحف المدينة النبوية بخطوط مجمع الملك فهد لطباعة المصحف الشريف (QPC V2)، وترتيب صفحاته من بيانات Quran.com. بلا إعلانات ولا تتبّع، ويعمل دون إنترنت بعد تنزيل المصحف.</string>
+    <string name="about_body">مصحف المدينة النبوية بخطوط مجمع الملك فهد لطباعة المصحف الشريف، وترتيب صفحاته كما في المصحف المطبوع. بلا إعلانات ولا تتبّع، ويعمل دون إنترنت بعد تنزيل المصحف.</string>
 
 
     <!-- Mushaf download -->
     <string name="download_title">تنزيل المصحف</string>
-    <string name="download_body">تُنزَّل صفحات المصحف كلها (٦٠٤ صفحات، نحو ١١٠ ميغابايت) مرة واحدة، وتُحفظ داخل التطبيق. يُفضَّل الاتصال بشبكة Wi-Fi.</string>
+    <string name="download_body">تُنزَّل صفحات المصحف كلها (٦٠٤ صفحات، نحو ١١٠ ميغابايت) مرة واحدة، وتُحفظ داخل التطبيق. يُفضَّل الاتصال بالواي فاي.</string>
     <string name="download_button">تنزيل</string>
     <string name="download_progress">%1$d من %2$d ميغابايت</string>
     <string name="download_connecting">جارٍ الاتصال…</string>
@@ -227,14 +236,14 @@
     <string name="times_add">وقت آخر</string>
     <string name="times_remove">احذف %1$s</string>
     <string name="reading_mostly_around">تقرأ غالبًا نحو %1$s</string>
-    <string name="intro_what">يقسم ختمتك على صلوات يومك، وتقرأ في المصحف نفسه صفحةً صفحة.</string>
+    <string name="intro_what">نوزّع وِرد يومك على صلواتك، وتقرأ في المصحف نفسه صفحةً صفحة.</string>
     <string name="intro_continue">متابعة</string>
     <string name="intro_skip">تخطَّ</string>
     <string name="intro_next">التالي</string>
     <string name="intro_later">لاحقًا</string>
     <string name="intro_name_title">بماذا نناديك؟</string>
     <string name="intro_name_field">اسمك</string>
-    <string name="intro_name_hint">لنحيّيك به، ونكتبه على رسالة ختمتك. يبقى على هاتفك وحده.</string>
+    <string name="intro_name_hint">لنحيّيك به، ونكتبه على رسالة ختمتك، ولا يُرسَل إلينا.</string>
     <string name="intro_where">أين وصلت في ختمتك؟</string>
     <string name="intro_where_named">أين وصلت في ختمتك يا %1$s؟</string>
     <string name="intro_finish">متى تحب أن تختم؟</string>
@@ -253,7 +262,7 @@
     </plurals>
     <string name="intro_letter">وفي آخرها، رسالة مختومة</string>
     <string name="intro_letter_named">وفي آخرها، رسالة باسمك</string>
-    <string name="intro_free">بلا حساب ولا إعلانات. كل شيء على هاتفك.</string>
+    <string name="intro_free">بلا حساب ولا إعلانات، ولا يُرسَل إلينا شيء.</string>
     <string name="intro_mushaf_coming">يُنزَّل المصحف: %1$s٪</string>
     <string name="settings_reminders">تذكير بالجلسات</string>
     <string name="settings_reminders_refused">إشعارات رتّل موقوفة في إعدادات الهاتف. فعّلها هناك، ثم شغّل هذا الخيار.</string>
@@ -262,7 +271,7 @@
     <string name="reminder_channel">التذكير بالجلسات</string>
     <string name="reminder_channel_desc">تنبيه هادئ بعد كل صلاة إن لم تقرأ جلستها بعد.</string>
     <string name="settings_backup">النسخ الاحتياطي</string>
-    <string name="settings_backup_hint">ختمتك وإعداداتك محفوظة تلقائيًا في نسخة Google الاحتياطية لحسابك. وإن أردت نسخة تحتفظ بها بنفسك أو تنقلها إلى هاتف آخر، فاحفظها في ملف.</string>
+    <string name="settings_backup_hint">ختمتك وإعداداتك محفوظة تلقائيًا في النسخة الاحتياطية لحسابك على جوجل. وإن أردت نسخة تحتفظ بها بنفسك أو تنقلها إلى هاتف آخر، فاحفظها في ملف.</string>
     <string name="backup_export">حفظ نسخة في ملف</string>
     <string name="backup_import">استعادة نسخة من ملف</string>
     <string name="backup_saved">تمّ الحفظ.</string>
@@ -380,7 +389,7 @@
     <string name="seal_turn">اقلب الصفحة لإتمام الختمة</string>
     <string name="seal_title">بلغت آخر المصحف</string>
     <string name="seal_body">بإتمام الختمة تُكتب لك رسالتها وتُختم.</string>
-    <string name="settings_reminders_battery">قد يؤخّر توفير البطارية في هاتفك التذكيرات أو يمنعها. لتصل في وقتها: افتح إعدادات رتّل، ثم «البطارية»، واختر «غير مقيّدة».</string>
+    <string name="settings_reminders_battery">قد يؤخّر توفير البطارية في هاتفك التذكيرات أو يمنعها. حتى لا يؤخّرها: افتح إعدادات رتّل، ثم «البطارية»، واختر «غير مقيّدة».</string>
     <string name="settings_reminders_battery_open">فتح إعدادات رتّل</string>
     <string name="widget_sitting">جلسة %1$s</string>
     <string name="plan_continues_at">تتابع من الجزء %1$s، سورة %2$s، الصفحة %3$s</string>
@@ -479,7 +488,6 @@
         <item quantity="other">%d\u00A0ربع يوميًا</item>
     </plurals>
     <string name="record_khatmas">الختمات</string>
-    <string name="record_average">متوسط أيام الختمة</string>
     <string name="record_days">أيام القراءة</string>
     <string name="record_streak">أطول مواظبة</string>
     <string name="search_quran">البحث في القرآن</string>
@@ -544,7 +552,7 @@
     <string name="gap_extend">نؤخّر الختم إلى %1$s</string>
     <string name="gap_spread">نوزّعها: %1$s</string>
     <string name="hint_move">تقرأ غالبًا نحو %1$s. أنجعل التذكير في هذا الوقت؟</string>
-    <string name="hint_drop">جلسة %1$s تفوتك في أغلب الأيام. أنلغيها ونوزّع صفحاتها على باقي الجلسات؟</string>
+    <string name="hint_drop">جلسة %1$s تفوتك في أغلب الأيام. أنلغيها ونوزّع صفحاتها على بقية الجلسات؟</string>
     <string name="hint_yes">نعم</string>
     <string name="hint_no">لا، شكرًا</string>
     <string name="recovery_partial">تعذّرت قراءة جزء من بياناتك المحفوظة، فبقيت ختمتك ورسائلها، وعادت بعض الإعدادات إلى أصلها.</string>
@@ -559,7 +567,6 @@
     <string name="paper_read">قرأتُ وِردي في مصحف ورقي</string>
     <string name="paper_undo">تراجع</string>
     <string name="reading_title">قراءتك</string>
-    <string name="reading_sub">أيام قراءتك، وكيف تقرأ</string>
     <string name="record_pages">الصفحات</string>
     <string name="list_separator">"، "</string>
     <string name="reading_mostly_after">تقرأ غالبًا بعد %1$s</string>

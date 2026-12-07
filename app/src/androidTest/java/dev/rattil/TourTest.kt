@@ -570,8 +570,9 @@ class TourTest {
             compose.onAllNodes(hasClickAction() and hasAnyAncestor(hasTestTag("gap-notice")))[1].performClick()
             compose.waitForIdle()
             shot("home-gap-answered")
-            // One page now: its card once the page is read.
-            set { it.copy(khatma = missed) }
+            // One page now: its card once the page is read. The missed days answered first: while
+            // Home asks about them, "one page now" waits.
+            set { it.copy(khatma = missed.copy(gapAnswered = today)) }
             compose.onNodeWithTag("one-page").performScrollTo().performClick()
             val page = missed.pagesDone + 1
             waitFor(30_000) { has("mushaf-page-$page") }
@@ -913,6 +914,8 @@ class TourTest {
     }
 
     private fun turn(page: Int) {
+        // A forward turn reads the page only after it was on screen a moment (Pace.turnCounts).
+        Thread.sleep(dev.rattil.model.Pace.MIN_TURN_MILLIS + 400)
         compose.onNodeWithTag("mushaf-page-$page").performTouchInput { click(Offset(width * 0.1f, height / 2f)) }
         compose.waitForIdle()
     }

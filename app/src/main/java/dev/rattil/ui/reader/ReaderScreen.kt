@@ -155,6 +155,7 @@ import dev.rattil.data.QuranIndex
 import dev.rattil.model.AyahSpan
 import dev.rattil.model.Khatma
 import dev.rattil.model.Look
+import dev.rattil.model.count
 import dev.rattil.model.Prayer
 import dev.rattil.model.Settings
 import dev.rattil.model.TOTAL_PAGES
@@ -1272,10 +1273,12 @@ private fun ReaderBar(khatma: Khatma?, day: Long, look: Look, now: Prayer, onLoo
                         val style = MaterialTheme.typography.labelLarge
                         val measurer = rememberTextMeasurer()
                         val room = constraints.maxWidth
+                        // The same unit as Home's card: quarters when read in them, else pages.
+                        val count = today.count
                         val forms = listOf(
-                            stringResource(R.string.reader_today, today.read, today.goal),
-                            stringResource(R.string.reader_today_short, today.read, today.goal),
-                            stringResource(R.string.reader_today_min, today.read, today.goal),
+                            stringResource(R.string.reader_today, count.read, count.goal),
+                            stringResource(R.string.reader_today_short, count.read, count.goal),
+                            stringResource(R.string.reader_today_min, count.read, count.goal),
                         )
                         // Two lines, or one when large text leaves no room for two above the line.
                         val lineHeight = remember(style) { measurer.measure("0", style).size.height }

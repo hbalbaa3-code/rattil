@@ -325,7 +325,8 @@ fun Segmented(
             val width = if (constraints.hasBoundedWidth) constraints.maxWidth else 360.dp.roundToPx()
             val part = width / n
             share.cap = fitCap(measurer, labels, widest, part - (16 + 3).dp.roundToPx(), fontScale, words = true)
-            val h = maxOf(44.dp.roundToPx(), measurables.maxOfOrNull { it.maxIntrinsicHeight(part) } ?: 0)
+            // 48 dp: a touch target (rules §2), not 44.
+            val h = maxOf(48.dp.roundToPx(), measurables.maxOfOrNull { it.maxIntrinsicHeight(part) } ?: 0)
             val placeables = measurables.mapIndexed { i, m -> m.measure(Constraints.fixed(if (i == n - 1) width - part * (n - 1) else part, h)) }
             layout(width, h) {
                 var x = 0

@@ -577,7 +577,7 @@ private fun LetterSheet(record: CompletedKhatma, number: Int, mushaf: MushafData
             QuranLineView(mushaf, QuranLines.blessed, p.ink, Modifier.fillMaxWidth().height(44.dp), textSize = 22.dp)
             Text(
                 stringResource(R.string.letter_verse_ref),
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.bodySmall,
                 color = p.muted,
             )
         }

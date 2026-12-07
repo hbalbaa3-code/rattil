@@ -3,6 +3,8 @@ package dev.rattil.widget
 import dev.rattil.ui.uiResources
 import dev.rattil.model.slotNow
 import dev.rattil.ui.shareSize
+import dev.rattil.ui.readOfCount
+import dev.rattil.model.count
 import dev.rattil.ui.slotName
 import android.content.Context
 import android.graphics.Bitmap
@@ -134,11 +136,13 @@ class WidgetModel(
             val read = share?.sitting?.read ?: portion.read
             val goal = share?.sitting?.pages ?: portion.goal
             val first = share?.sitting?.firstPage ?: portion.firstPage
+            // The same unit as Home's card (quarters when read in them); the bar goes by pages.
+            val count = share?.sitting?.count ?: portion.count
             val title = if (share != null) {
                 res.getString(
                     R.string.sitting_label,
                     slotName(context, share.nameAfter),
-                    res.shareSize(goal, if (read == 0) share.sitting.quarters else 0),
+                    res.shareSize(goal, share.sitting.quarters),
                 )
             } else {
                 res.getString(R.string.today_title)
@@ -150,11 +154,11 @@ class WidgetModel(
             }.getOrNull() else {
                 null
             }
-            val detail = res.getQuantityString(R.plurals.today_read_pages, goal, read, goal)
+            val detail = res.readOfCount(count)
             val small = if (share != null) {
                 front(
                     res.getString(R.string.widget_sitting, slotName(context, share.nameAfter)),
-                    res.shareSize(goal, if (read == 0) share.sitting.quarters else 0) + res.getString(R.string.list_separator) + surah,
+                    res.shareSize(goal, share.sitting.quarters) + res.getString(R.string.list_separator) + surah,
                     sittings,
                     read / goal.toFloat(),
                 )

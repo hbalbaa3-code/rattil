@@ -357,7 +357,10 @@ a release with `rattil.apk` exists for it.
   page 455's too (the downloaded file, byte for byte), for the letter's verse (Sad 38:29), so the
   intro's letter has no hole while the Mushaf downloads (`MushafData.canDraw`).
 - Counting what was read: a forward turn counts the page(s) turned past (a spread counts two;
-  the pace learns per page). Leaving the reader without turning counts the page on screen if
+  the pace learns per page), but only a page that was on screen at least 2 s
+  (`Pace.MIN_TURN_MILLIS`, `Pace.turnCounts`, owner 7 Dec 2026 after the outside audits): a quick
+  flick moves the place and reads nothing. The bot dwells just past it before each counting turn
+  (`JourneyTest.dwell`, `TourTest.turn`). Leaving the reader without turning counts the page on screen if
   the reader stayed on it long enough (`Pace.pagesStayed`: 20 s, or half their usual page time
   if longer; never the last page, which is sealed on its turn). Time with the app in the back
   is not reading time (`MainViewModel.arrive`/`leave`). «قرأتُ وِردي في مصحف ورقي» under the
@@ -455,7 +458,10 @@ a release with `rattil.apk` exists for it.
   thin bar with the star on it at the juz' (`JuzRibbon`), filling from where it stood when Home
   was last seen (`ribbonSeen`, in memory) so the star moves forward after reading. The reader's
   look button is the swatch alone. Below Home's card: one row for the place in the Mushaf (the
-  surah in Amiri, page and juz', `PlaceRow`), then the record; the index lives in the reader. The
+  surah in Amiri, page and juz', `PlaceRow`), then the record. The index opens from the reader
+  and from Home's header, beside search (`home-index`, owner 7 Dec 2026). When a Khatma starts
+  somewhere new (a new plan, the next of a series, a new place), Home's place row shows that page
+  until the reader is opened (`MainViewModel.begin`), not where the last one ended. The
   card's line says pages with their unit (`today_read_pages`). The record is a shelf of sealed
   letters, two to a row (`ShelfLetter`), its second row of figures smaller than the totals. On
   E-Ink a link is underlined (`linkDecoration`) and the sealing is stop-motion: a few hard frames
@@ -467,6 +473,15 @@ a release with `rattil.apk` exists for it.
   step down to fit (`FitText`); in a `ChipGrid` or a `Segmented` the words wrap whole
   (`FitWrapText`) and the group shares one size (`FitShare`, `fitCap`), so no label looks smaller
   than its neighbours.
+- **One unit for a share of the day** (owner, 7 Dec 2026, after the outside audits; `model/Counts.kt`,
+  tested in `CountsTest`): read in quarters, Home's card header names the sitting's quarters and
+  the line under the bar counts whole quarters read of them (`Sitting.count`, `DayPortion.count`,
+  `Quarters.readOf`; «قرأت ١ من ٣ أرباع», `today_read_quarters`), the reader bar and the widget
+  the same; in pages, pages. Minutes and the bars still go by pages. The pace stays pages: the
+  plan's answer is the day's pages and the finish date, with today's split under it in quarters
+  mode («وِرد اليوم: ٨ أرباع», `plan_today_split`), never a second pace. In the intro, pages a day
+  answers with the days and the finish date (today's whole quarters could read 21 under a stepper
+  of 20). No «أو صفحة واحدة الآن» while the missed-days question is open.
 - **Design pass of 7 Dec 2026** (audit `claude/rattil-design-audit-7dec.md`): `ChipGrid` lives in
   `ui/Components.kt`: equal cells, one row when every label fits whole (`oneRow`, the prayers),
   else three (or two) to a row with a shorter last row centred, 48 dp tall. `Segmented` cells take

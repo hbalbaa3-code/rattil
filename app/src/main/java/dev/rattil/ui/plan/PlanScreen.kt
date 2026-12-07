@@ -571,7 +571,7 @@ private fun StepButton(symbol: String, enabled: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** The plan's answer at the top: the big line, the line under it, and the quarters a day. */
+/** The plan's answer at the top: the big line, the line under it, and how today is split. */
 @Composable
 private fun PlanAnswer(big: String, small: String, quarters: Int?) {
     val p = LocalPalette.current
@@ -579,9 +579,11 @@ private fun PlanAnswer(big: String, small: String, quarters: Int?) {
         // The answer in the Figure style (rules §1: 34 sp Naskh), the way the record shows its numbers.
         Text(big, style = MaterialTheme.typography.headlineLarge, color = p.ink)
         Text(small, style = MaterialTheme.typography.bodyLarge, color = p.ink, modifier = Modifier.padding(top = 4.dp))
+        // Read in quarters, they are how today is split, not a second pace beside the pages
+        // (owner, 7 Dec 2026, after the outside audits): «وِرد اليوم: ٨ أرباع».
         if (quarters != null) {
             Text(
-                pluralStringResource(R.plurals.quarters_a_day, quarters, quarters),
+                stringResource(R.string.plan_today_split, pluralStringResource(R.plurals.quarters_count, quarters, quarters)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = p.muted,
                 modifier = Modifier.padding(top = 4.dp).testTag("plan-quarters"),

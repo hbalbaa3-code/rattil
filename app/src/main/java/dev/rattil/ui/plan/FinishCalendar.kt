@@ -114,10 +114,10 @@ internal fun FinishDateDialog(
                 .padding(horizontal = 16.dp)
                 .widthIn(max = 400.dp)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(if (p.eink) 4.dp else 28.dp))
+                .clip(RoundedCornerShape(if (p.eink) 4.dp else 16.dp))
                 .background(p.background)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 18.dp)
+                .padding(horizontal = 16.dp, vertical = 16.dp)
                 .testTag("calendar"),
         ) {
             // The month, its Hijri span under it in Arabic, and the way to the months around it.
@@ -281,7 +281,7 @@ private fun CalendarSummary(
         Modifier
             .padding(top = 12.dp)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(if (p.eink) 4.dp else 18.dp))
+            .clip(RoundedCornerShape(if (p.eink) 4.dp else 16.dp))
             .background(p.surface)
             .padding(horizontal = 16.dp, vertical = 12.dp)
             .testTag("calendar-summary"),
@@ -320,7 +320,7 @@ private fun CalendarButtons(onDismiss: () -> Unit, onOk: () -> Unit) {
     val p = LocalPalette.current
     Row(
         Modifier.fillMaxWidth().padding(top = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
@@ -331,7 +331,7 @@ private fun CalendarButtons(onDismiss: () -> Unit, onOk: () -> Unit) {
                 onOk()
                 onDismiss()
             },
-            shape = RoundedCornerShape(if (p.eink) 4.dp else 20.dp),
+            shape = RoundedCornerShape(if (p.eink) 4.dp else 14.dp),
             colors = ButtonDefaults.buttonColors(containerColor = p.accent, contentColor = p.background),
             modifier = Modifier.heightIn(min = 48.dp).testTag("calendar-ok"),
         ) { Text(stringResource(R.string.ok)) }
