@@ -5,6 +5,8 @@ package dev.rattil.ui.intro
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.DateRange
 import dev.rattil.ui.DaySplit
 import dev.rattil.ui.PrayerChips
 import dev.rattil.ui.ReadingModeChips
@@ -34,7 +36,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
@@ -135,14 +136,16 @@ import dev.rattil.ui.theme.Naskh
 import kotlinx.coroutines.delay
 
 /** The frames, in order. */
-private enum class Frame { Language, Dawn, Name, Where, Finish, Day, Remind, Letter }
+private enum class Frame { Language, First, Name, Where, Finish, Day, Remind, Letter }
 
 /** The answers to "When would you like to finish?". */
 private enum class Finish { Month, Date, Pages, Ramadan }
 
 /**
  * The first launch, once. The name «وَرَتِّلِ» is written in as a pen would, with its verse
- * and what Rattil is; then the reader is asked their name, where they are in their Khatma, when
+ * and the line that says what Rattil is, over the language choice (owner, 8 Dec 2026: language
+ * first, the name shown once); then the Mushaf's first page with «أتجعلها ختمة؟» (FirstPage.kt:
+ * [onReadNow] reads at once, the plan left for later); then the reader is asked their name, where they are in their Khatma, when
  * they would like to finish and after which prayers they read (today's portion shared out as
  * they choose), and is shown the letter that waits at the end, written to them and sealed.
  * «ابدأ» makes the Khatma ([onFinish] with the answers); «تخطَّ» on any frame makes the plain one
@@ -158,6 +161,7 @@ fun IntroScreen(
     hijriShift: Int,
     onDownload: () -> Unit,
     onFinish: (IntroChoice?) -> Unit,
+    onReadNow: () -> Unit = {},
 ) {
     val p = LocalPalette.current
     var frame by rememberSaveable { mutableStateOf(Frame.Language) }
@@ -229,6 +233,12 @@ fun IntroScreen(
     }
     BackHandler(enabled = frame != frames.first()) { frame = frames[frame.ordinal - 1] }
 
+    // The Mushaf's first page fills the screen, the question under it: no dots, no skip.
+    if (frame == Frame.First) {
+        FirstPageScreen(mushaf, index, status, onPlan = ::next, onRead = onReadNow)
+        return
+    }
+
     val grain = if (p.grain) rememberGrain() else null
     Column(
         Modifier
@@ -245,7 +255,7 @@ fun IntroScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.clearAndSetSemantics {}) {
-                frames.forEach { f ->
+                frames.filter { it != Frame.First }.forEach { f ->
                     Box(
                         Modifier
                             .size(if (f == frame) 24.dp else 8.dp, 8.dp)
@@ -279,7 +289,7 @@ fun IntroScreen(
             label = "intro",
         ) { f ->
             BoxWithConstraints(Modifier.fillMaxSize()) {
-            val centered = f == Frame.Language || f == Frame.Dawn || f == Frame.Name
+            val centered = f == Frame.Language || f == Frame.Name
             val frameScroll = rememberScrollState()
             Column(
                 Modifier
@@ -294,7 +304,7 @@ fun IntroScreen(
             ) {
                 when (f) {
                     Frame.Language -> LanguageFrame(mushaf)
-                    Frame.Dawn -> Dawn(mushaf)
+                    Frame.First -> Unit
                     Frame.Name -> NameFrame(name, { name = it.take(40) }, onDone = ::next)
                     Frame.Where -> {
                         Question(if (shown.isEmpty()) stringResource(R.string.intro_where) else stringResource(R.string.intro_where_named, shown))
@@ -347,21 +357,15 @@ fun IntroScreen(
                     }
                 }
             }
-            // More below: the list fades into the page above the button instead of ending at a line.
+            // More below: a thin rule across the frame's foot (a fade there read as a card cut off,
+            // owner's A56, 7 Dec 2026).
             if (frameScroll.canScrollForward) {
                 Box(
                     Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        // E-Ink draws no gradient: a thin rule says the same.
-                        .height(if (p.eink) 1.dp else 28.dp)
-                        .background(
-                            if (p.eink) {
-                                SolidColor(p.line)
-                            } else {
-                                Brush.verticalGradient(listOf(p.background.copy(alpha = 0f), p.background))
-                            },
-                        ),
+                        .height(1.dp)
+                        .background(p.line),
                 )
             }
             }
@@ -394,7 +398,7 @@ fun IntroScreen(
                 ) { Text(stringResource(R.string.intro_remind_no), color = p.muted) }
             } else {
                 PrimaryButton(
-                    stringResource(if (frame == Frame.Language || frame == Frame.Dawn) R.string.intro_continue else R.string.intro_next),
+                    stringResource(if (frame == Frame.Language) R.string.intro_continue else R.string.intro_next),
                     onClick = {
                         // Focus off the name too: a hide alone is sometimes lost as the field goes.
                         focus.clearFocus(force = true)
@@ -447,72 +451,6 @@ private fun Downloading(status: MushafData.Status) {
         color = LocalPalette.current.muted,
         modifier = Modifier.heightIn(min = 48.dp).padding(top = 16.dp),
     )
-}
-
-/** The name written in from the right as a pen would, its verse, then what Rattil is. */
-@Composable
-private fun Dawn(mushaf: MushafData) {
-    val p = LocalPalette.current
-    val write = remember { Animatable(if (p.eink) 1f else 0f) }
-    val verse = remember { Animatable(if (p.eink) 1f else 0f) }
-    val rest = remember { Animatable(if (p.eink) 1f else 0f) }
-    LaunchedEffect(Unit) {
-        if (p.eink) return@LaunchedEffect
-        delay(350)
-        write.animateTo(1f, tween(1700, easing = LinearOutSlowInEasing))
-        delay(200)
-        verse.animateTo(1f, tween(1000, easing = FastOutSlowInEasing))
-        delay(250)
-        rest.animateTo(1f, tween(900, easing = FastOutSlowInEasing))
-    }
-    val arabic = isArabicUi()
-    MushafGlyphs(
-        mushaf = mushaf,
-        page = QuranLines.wordmark.page,
-        glyphs = QuranLines.wordmark.glyphs,
-        color = p.ink,
-        textSize = 112.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(160.dp)
-            .drawWithContent {
-                clipRect(left = size.width * (1f - write.value)) { this@drawWithContent.drawContent() }
-            },
-    )
-    Spacer(Modifier.height(16.dp))
-    Column(
-        Modifier.graphicsLayer {
-            alpha = verse.value
-            translationY = (1f - verse.value) * 10.dp.toPx()
-        },
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        QuranLineView(mushaf, QuranLines.seal, p.ink, Modifier.fillMaxWidth().height(54.dp), textSize = 32.dp)
-        Text(
-            stringResource(R.string.quran_ref, if (arabic) QuranLines.seal.surahAr else QuranLines.seal.surahEn, QuranLines.seal.ayah),
-            style = MaterialTheme.typography.bodySmall,
-            color = p.muted,
-        )
-    }
-    Column(
-        Modifier
-            .padding(top = 40.dp)
-            .graphicsLayer {
-                alpha = rest.value
-                translationY = (1f - rest.value) * 8.dp.toPx()
-            },
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(stringResource(R.string.intro_line), style = MaterialTheme.typography.titleMedium, color = p.ink, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(12.dp))
-        Text(
-            stringResource(R.string.intro_what),
-            style = MaterialTheme.typography.bodyMedium,
-            color = p.muted,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(max = 340.dp),
-        )
-    }
 }
 
 /** «بماذا نناديك؟»: one quiet line to write on, and why it is asked. */
@@ -605,8 +543,34 @@ private fun FinishFrame(
     }
     Spacer(Modifier.height(24.dp))
     when (finish) {
-        Finish.Date -> TextButton(onClick = { pickDate = true }, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(formatDay(target), style = MaterialTheme.typography.titleMedium, color = p.accent)
+        // The day, once, in a field that plainly opens the calendar (the gold line read as text,
+        // and the answer under it said the same date again: owner's A56, 7 Dec 2026).
+        Finish.Date -> {
+            val shape = androidx.compose.foundation.shape.RoundedCornerShape(if (p.eink) 4.dp else 12.dp)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .clip(shape)
+                    .border(1.dp, p.accent, shape)
+                    .clickable(role = Role.Button, onClickLabel = stringResource(R.string.intro_on_date)) { pickDate = true }
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .testTag("intro-date"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    formatDay(target).yearWithMonth(),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = p.ink,
+                    modifier = Modifier.weight(1f),
+                )
+                androidx.compose.material3.Icon(
+                    androidx.compose.material.icons.Icons.Filled.DateRange,
+                    contentDescription = null,
+                    tint = if (p.eink) p.ink else p.accent,
+                    modifier = Modifier.padding(start = 12.dp),
+                )
+            }
         }
         Finish.Pages -> Stepper(
             value = pace,
@@ -623,9 +587,14 @@ private fun FinishFrame(
     // is on the reading page (owner, 7 Dec 2026, after the outside audits).
     val days = (finishDay - day + 1).toInt().coerceAtLeast(1)
     val first = if (finish == Finish.Pages) pluralStringResource(R.plurals.days, days, days) else pluralStringResource(R.plurals.intro_pages_daily, goal, digits(goal))
+    // The date picked is in its field above: the answer says the pages only.
     Text(
-        first + stringResource(R.string.list_separator) +
-            stringResource(R.string.intro_finish_on, formatDay(finishDay).yearWithMonth()),
+        if (finish == Finish.Date) {
+            first
+        } else {
+            first + stringResource(R.string.list_separator) +
+                stringResource(R.string.intro_finish_on, formatDay(finishDay).yearWithMonth())
+        },
         // The answer, in the app's voice and large (design audit P7), its lines balanced, the year
         // never alone on the last one (bot, 7 Dec 2026: «٢٠٢٧» by itself).
         style = MaterialTheme.typography.titleLarge.copy(lineBreak = LineBreak.Heading),
@@ -682,17 +651,61 @@ private fun DayFrame(
 @Composable
 private fun LanguageFrame(mushaf: MushafData) {
     val p = LocalPalette.current
+    // Written in once: a language switch restarts the screen, and the name is not written again.
+    var written by rememberSaveable { mutableStateOf(p.eink) }
+    val write = remember { Animatable(if (written) 1f else 0f) }
+    val verse = remember { Animatable(if (written) 1f else 0f) }
+    val rest = remember { Animatable(if (written) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        if (written) return@LaunchedEffect
+        delay(350)
+        write.animateTo(1f, tween(1700, easing = LinearOutSlowInEasing))
+        delay(200)
+        verse.animateTo(1f, tween(1000, easing = FastOutSlowInEasing))
+        delay(150)
+        rest.animateTo(1f, tween(700, easing = FastOutSlowInEasing))
+        written = true
+    }
     val arabic = isArabicUi()
     MushafGlyphs(
         mushaf = mushaf,
         page = QuranLines.wordmark.page,
         glyphs = QuranLines.wordmark.glyphs,
         color = p.ink,
-        textSize = 96.dp,
-        modifier = Modifier.fillMaxWidth().height(140.dp),
+        textSize = 104.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(150.dp)
+            .drawWithContent {
+                clipRect(left = size.width * (1f - write.value)) { this@drawWithContent.drawContent() }
+            },
     )
-    Spacer(Modifier.height(48.dp))
-    Column(Modifier.widthIn(max = 320.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Spacer(Modifier.height(12.dp))
+    Column(
+        Modifier.graphicsLayer {
+            alpha = verse.value
+            translationY = (1f - verse.value) * 10.dp.toPx()
+        },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        QuranLineView(mushaf, QuranLines.seal, p.ink, Modifier.fillMaxWidth().height(54.dp), textSize = 32.dp)
+        Text(
+            stringResource(R.string.quran_ref, if (arabic) QuranLines.seal.surahAr else QuranLines.seal.surahEn, QuranLines.seal.ayah),
+            style = MaterialTheme.typography.bodySmall,
+            color = p.muted,
+        )
+        Spacer(Modifier.height(24.dp))
+        Text(stringResource(R.string.intro_line), style = MaterialTheme.typography.titleMedium, color = p.ink, textAlign = TextAlign.Center)
+    }
+    Spacer(Modifier.height(32.dp))
+    // Each language written in itself; a choice switches the whole app at once.
+    Column(
+        Modifier
+            .widthIn(max = 320.dp)
+            .fillMaxWidth()
+            .graphicsLayer { alpha = rest.value },
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         LanguageChoice("العربية", selected = arabic, tag = "intro-lang-ar") {
             if (!arabic) AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("ar"))
         }

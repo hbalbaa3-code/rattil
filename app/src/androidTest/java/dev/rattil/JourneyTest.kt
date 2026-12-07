@@ -24,6 +24,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -77,21 +78,18 @@ class JourneyTest {
 
     @Test
     fun firstLaunchToReading() {
-        // 0. The introduction, once: the name written in, its verse and what Rattil is; then
-        // the questions, as a new reader answers them; the Mushaf download starts at once.
-        // First of all the Mushaf's first page, drawn from the pages shipped inside while the rest
-        // comes down, and «أتجعلها ختمة؟» under it; yes leads into the questions.
-        waitFor(30_000) { has("first-page-mushaf") }
-        shot("00-first-page")
-        compose.onNodeWithTag("first-plan").performClick()
-        waitFor { has("intro-lang-en") }
-        shot("00-intro-language")
-        compose.onNodeWithTag("intro-next").performClick()
+        // 0. The introduction, once: the name written in with its verse and what Rattil is, over
+        // the language; then the Mushaf's first page (drawn from the pages shipped inside while
+        // the rest comes down) with «أتجعلها ختمة؟» under it; yes leads into the questions.
+        waitFor(30_000) { has("intro-lang-en") }
         // Its pauses are coroutine delays on the test's clock, which idling does not move.
         compose.mainClock.advanceTimeBy(6_000)
         compose.waitForIdle()
-        shot("00-intro")
+        shot("00-intro-language")
         compose.onNodeWithTag("intro-next").performClick()
+        waitFor(30_000) { has("first-page-mushaf") }
+        shot("00-first-page")
+        compose.onNodeWithTag("first-plan").performClick()
         waitFor { has("intro-name") }
         shot("00a-intro-name")
         compose.onNodeWithTag("intro-later").performClick()
@@ -132,7 +130,7 @@ class JourneyTest {
         assertTrue("the Mushaf download ended as $status", status == MushafData.Status.Ready)
         assertFalse(has(TAG_PANEL))
         // 21 pages a day over five sittings: the first sitting is 5 pages.
-        compose.onNodeWithText(compose.activity.resources.getQuantityString(R.plurals.today_read_pages, 5, 0, 5), substring = true).performScrollTo().assertIsDisplayed()
+        compose.onAllNodesWithText(compose.activity.resources.getQuantityString(R.plurals.pages_in_portion, 5, 5), substring = true).onFirst().performScrollTo().assertIsDisplayed()
         shot("05-khatma-started")
         // A slow reader (eight minutes a page): leaving a page counts it only after four
         // minutes on it (Pace.pagesStayed), so the counts below never hang on how fast the

@@ -38,7 +38,6 @@ import dev.rattil.ui.khatma.CompletionScreen
 import dev.rattil.ui.khatma.HistoryScreen
 import dev.rattil.ui.khatma.LetterScreen
 import dev.rattil.ui.khatma.YearLetterScreen
-import dev.rattil.ui.intro.FirstPageScreen
 import dev.rattil.data.MUSHAF_START_PAGES
 import dev.rattil.ui.plan.PlanScreen
 import dev.rattil.ui.reader.LocalOpening
@@ -87,33 +86,17 @@ fun RattilRoot(vm: MainViewModel) {
                 ) { screen ->
                     ReadingWidth(enabled = screen !is Screen.Reader && screen != Screen.Home) {
                     when (screen) {
-                        // The first launch opens on page 1 and asks «أتجعلها ختمة؟»; yes: the questions.
-                        null -> androidx.compose.animation.Crossfade(
-                            targetState = vm.planChosen,
-                            animationSpec = if (eink) androidx.compose.animation.core.snap() else tween(300, easing = EmphasizedDecelerate),
-                            label = "first",
-                        ) { chosen ->
-                            if (chosen) {
-                                IntroScreen(
-                                    mushaf = vm.mushaf,
-                                    index = vm.index,
-                                    icon = state.settings.icon,
-                                    day = day,
-                                    hijriShift = state.settings.hijriShift,
-                                    onDownload = vm::downloadMushaf,
-                                    onFinish = vm::finishIntro,
-                                )
-                            } else {
-                                FirstPageScreen(
-                                    mushaf = vm.mushaf,
-                                    index = vm.index,
-                                    status = mushafStatus,
-                                    onDownload = vm::downloadMushaf,
-                                    onPlan = vm::planFirst,
-                                    onRead = vm::readFirst,
-                                )
-                            }
-                        }
+                        // Language first, then the Mushaf's first page, then the questions.
+                        null -> IntroScreen(
+                            mushaf = vm.mushaf,
+                            index = vm.index,
+                            icon = state.settings.icon,
+                            day = day,
+                            hijriShift = state.settings.hijriShift,
+                            onDownload = vm::downloadMushaf,
+                            onFinish = vm::finishIntro,
+                            onReadNow = vm::readFirst,
+                        )
 
                         Screen.Home -> HomeScreen(
                             state = state,

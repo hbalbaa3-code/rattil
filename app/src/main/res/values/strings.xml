@@ -144,6 +144,7 @@
     <string name="settings_mushaf">Mushaf pages</string>
     <string name="about_title">About</string>
     <string name="about_body">Madinah Mushaf in the King Fahd Glorious Quran Printing Complex fonts (QPC V2). Page layout from Quran.com, through the mushaf-layout dataset. No ads, no tracking; works offline once the Mushaf is downloaded.</string>
+    <string name="about_body_inside">Madinah Mushaf in the King Fahd Glorious Quran Printing Complex fonts (QPC V2). Page layout from Quran.com, through the mushaf-layout dataset. No ads, no tracking.</string>
 
 
     <!-- Mushaf download -->
@@ -160,7 +161,6 @@
     <string name="download_failed_corrupt">The download arrived damaged. Try again for a fresh copy.</string>
     <string name="download_retry">Try again</string>
     <string name="mushaf_ready">Downloaded, ready to read offline</string>
-    <string name="mushaf_inside">Inside the app, ready to read offline</string>
     <string name="home">Home</string>
 
     <!-- The day -->
@@ -224,7 +224,6 @@
     <string name="times_add">Another time</string>
     <string name="times_remove">Remove %1$s</string>
     <string name="reading_mostly_around">You mostly read around %1$s</string>
-    <string name="intro_what">It shares each day\'s portion over your prayers, and you read the Mushaf itself, page by page.</string>
     <string name="intro_continue">Continue</string>
     <string name="intro_skip">Skip</string>
     <string name="intro_next">Next</string>

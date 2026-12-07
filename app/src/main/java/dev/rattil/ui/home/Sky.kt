@@ -41,6 +41,7 @@ fun Sky(clock: DayClock, palette: Palette, rtl: Boolean, modifier: Modifier = Mo
     }
     val (top, middle, low) = skyColors(phase, palette.dark)
     val glow = glowOf(phase, palette.dark)
+    val inset = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
     // The sky keeps its colour behind the name and the verse, then melts into the page
     // behind the card.
     // A short melt (design pass, 6 Dec 2026): a long one left a grey haze beside the card.
@@ -55,10 +56,14 @@ fun Sky(clock: DayClock, palette: Palette, rtl: Boolean, modifier: Modifier = Mo
         modifier
             .background(gradient)
             .drawBehind {
-                drawGlow(glow, rtl)
                 if (phase == SkyPhase.Night) {
-                    val x = if (rtl) glow.x else 1f - glow.x
-                    drawCrescent(Offset(size.width * x, size.height * glow.y), size.width * 0.028f, MOON.copy(alpha = 0.95f))
+                    // The moon in the open sky beside the name, under the buttons' row and clear
+                    // of it (owner, 8 Dec 2026), at the same place whatever the sky's height.
+                    val moon = moonAt(inset)
+                    drawGlow(glow, rtl, moon)
+                    drawCrescent(moon, size.width * 0.028f, MOON.copy(alpha = 0.95f))
+                } else {
+                    drawGlow(glow, rtl)
                 }
             },
     )
@@ -100,10 +105,11 @@ internal fun glowOf(phase: SkyPhase, dark: Boolean): Glow = when (phase) {
  * by night. It moves along the arc the way the line is read: right to left in Arabic.
  */
 private fun DrawScope.drawInkSky(position: Float, phase: SkyPhase, palette: Palette, rtl: Boolean, top: Float) {
-    val radius = size.width * 0.13f
-    // A third of the way in from the end edge (the settings side), clear of the name.
-    val cx = if (rtl) size.width * 0.34f else size.width * 0.66f
-    val horizon = top + 112.dp.toPx()
+    val radius = size.width * 0.1f
+    // In the open sky beside the name, its arc below the buttons' row (owner, 8 Dec 2026: it ran
+    // into them). Home lays its header out right to left, so the name is on the right.
+    val cx = size.width * MOON_X
+    val horizon = top + 140.dp.toPx()
     val line = 1.dp.toPx()
 
     drawLine(palette.muted, Offset(cx - radius * 1.25f, horizon), Offset(cx + radius * 1.25f, horizon), strokeWidth = line)
@@ -139,6 +145,12 @@ private fun DrawScope.drawInkSky(position: Float, phase: SkyPhase, palette: Pale
 
 private val MOON = Color(0xFFECE8D6)
 
+// Where the moon sits on Home: a fifth of the way in from the left, level with the name's middle
+// (the buttons' row is the header's first 52 dp, the name the next 100).
+private const val MOON_X = 0.2f
+
+private fun DrawScope.moonAt(statusBar: Float) = Offset(size.width * MOON_X, statusBar + 102.dp.toPx())
+
 /** A crescent opening to the right, in Arabic and English alike (owner, 1 Dec 2026). */
 private fun DrawScope.drawCrescent(center: Offset, r: Float, color: Color) {
     val moon = androidx.compose.ui.graphics.Path().apply { addOval(androidx.compose.ui.geometry.Rect(center, r)) }
@@ -150,9 +162,9 @@ private fun DrawScope.drawCrescent(center: Offset, r: Float, color: Color) {
 
 // The glow sits across from the name (positions are fractions of the box, for Arabic;
 // mirrored for English).
-private fun DrawScope.drawGlow(glow: Glow, rtl: Boolean) {
+private fun DrawScope.drawGlow(glow: Glow, rtl: Boolean, at: Offset? = null) {
     val x = if (rtl) glow.x else 1f - glow.x
-    val center = Offset(size.width * x, size.height * glow.y)
+    val center = at ?: Offset(size.width * x, size.height * glow.y)
     val radius = size.width * glow.radius
     drawCircle(
         Brush.radialGradient(listOf(glow.color, glow.color.copy(alpha = 0f)), center, radius),

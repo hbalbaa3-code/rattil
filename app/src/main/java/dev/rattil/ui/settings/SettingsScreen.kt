@@ -289,19 +289,20 @@ fun SettingsScreen(
             BackupPanel(onExport, onImport, lastBackup)
 
             Section(stringResource(R.string.about_title), last = true) {
-                Text(stringResource(R.string.about_body), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                // A Play install has the Mushaf inside: nothing to say about downloading it.
                 Text(
-                    stringResource(
-                        when {
-                            mushafBundled -> R.string.mushaf_inside
-                            mushafStatus == MushafData.Status.Ready -> R.string.mushaf_ready
-                            else -> R.string.download_body
-                        },
-                    ),
+                    stringResource(if (mushafBundled) R.string.about_body_inside else R.string.about_body),
                     style = MaterialTheme.typography.bodyMedium,
                     color = p.muted,
-                    modifier = Modifier.padding(top = 8.dp),
                 )
+                if (!mushafBundled) {
+                    Text(
+                        stringResource(if (mushafStatus == MushafData.Status.Ready) R.string.mushaf_ready else R.string.download_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = p.muted,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
                 // The name, then the version, in the UI's own digits: «رتّل ٠.١.١٦٣» in Arabic, the
                 // name isolated so English reads it first (design audit, 7 Dec 2026).
                 val version = if (dev.rattil.ui.isArabicUi()) BuildConfig.VERSION_NAME.map { if (it in '0'..'9') '\u0660' + (it - '0') else it }.joinToString("") else BuildConfig.VERSION_NAME

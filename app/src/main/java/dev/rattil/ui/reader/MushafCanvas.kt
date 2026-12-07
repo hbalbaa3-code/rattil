@@ -115,6 +115,7 @@ internal class PagePainter(
         color = paper
     }
     private val rect = RectF()
+    private val bounds = android.graphics.Rect()
     private val path = Path()
     private val markColor = (if (palette.eink) palette.ink else palette.accent).toArgb()
     private val markPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
@@ -204,7 +205,9 @@ internal class PagePainter(
         rect.set(left, top + inset, right, top + slot - inset)
         val radius = rect.height() / 2f
         canvas.drawRoundRect(rect, radius, radius, frame)
-        val gap = 3f * density
+        // The inner frame's gap keeps to the frame's own scale on a small page (split screen, the
+        // first page's sheet): a fixed 3 dp ate the frame there and the title touched it.
+        val gap = min(3f * density, slot * 0.1f)
         rect.inset(gap, gap)
         canvas.drawRoundRect(rect, radius - gap, radius - gap, frame)
 
@@ -212,7 +215,12 @@ internal class PagePainter(
         val r = rect.height() * 0.3f
         star(canvas, left + radius + r, centerY, r)
         star(canvas, right - radius - r, centerY, r)
-        canvas.drawText(surahTitle(surah), (left + right) / 2f, baseline(title, centerY), title)
+        // The title's ink stays inside the inner frame at any size (unchanged at the reader's own).
+        val name = surahTitle(surah)
+        title.getTextBounds(name, 0, name.length, bounds)
+        val room = rect.height() * 0.9f
+        if (bounds.height() > room) title.textSize *= room / bounds.height()
+        canvas.drawText(name, (left + right) / 2f, baseline(title, centerY), title)
     }
 
     /** The hizb star (۞), as everywhere else in Rattil. */

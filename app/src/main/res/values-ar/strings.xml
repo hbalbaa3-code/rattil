@@ -178,6 +178,7 @@
     <string name="settings_mushaf">صفحات المصحف</string>
     <string name="about_title">عن التطبيق</string>
     <string name="about_body">مصحف المدينة النبوية بخطوط مجمع الملك فهد لطباعة المصحف الشريف، وترتيب صفحاته كما في المصحف المطبوع. بلا إعلانات ولا تتبّع، ويعمل دون إنترنت بعد تنزيل المصحف.</string>
+    <string name="about_body_inside">مصحف المدينة النبوية بخطوط مجمع الملك فهد لطباعة المصحف الشريف، وترتيب صفحاته كما في المصحف المطبوع. بلا إعلانات ولا تتبّع.</string>
 
 
     <!-- Mushaf download -->
@@ -194,7 +195,6 @@
     <string name="download_failed_corrupt">وصل الملف تالفًا. حاول مجددًا لتنزيل نسخة جديدة.</string>
     <string name="download_retry">إعادة المحاولة</string>
     <string name="mushaf_ready">مُنزَّلة وجاهزة للقراءة دون إنترنت</string>
-    <string name="mushaf_inside">في التطبيق نفسه، جاهزة للقراءة دون إنترنت</string>
     <string name="home">الرئيسية</string>
 
     <!-- The day -->
@@ -270,7 +270,6 @@
     <string name="times_add">وقت آخر</string>
     <string name="times_remove">احذف %1$s</string>
     <string name="reading_mostly_around">تقرأ غالبًا نحو %1$s</string>
-    <string name="intro_what">نوزّع وِرد يومك على صلواتك، وتقرأ في المصحف نفسه صفحةً صفحة.</string>
     <string name="intro_continue">متابعة</string>
     <string name="intro_skip">تخطَّ</string>
     <string name="intro_next">التالي</string>

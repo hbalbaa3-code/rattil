@@ -159,19 +159,23 @@ fi
 adb install -r apks/rattil.apk || fail "the release APK does not install"
 adb shell pm grant "$APP" android.permission.POST_NOTIFICATIONS || true
 
-# 1. First launch, offline (so the download cannot finish under it): page 1 at once from the
-# pages shipped inside, "Read now, plan later", page 2, and no further (owner, 7 Dec 2026).
+# 1. First launch, offline (so the download cannot finish under it): the language first, then
+# page 1 at once from the pages shipped inside, "Read now, plan later", page 2, and no further
+# (owner, 7 and 8 Dec 2026).
 adb shell svc wifi disable || true; adb shell svc data disable || true
 adb shell am start -W -n "$APP/dev.rattil.MainActivity" > /dev/null
-if ! await "Make it a Khatma" 45; then
+if ! await "English" 45; then
   # Once more from a fresh start before calling it a failure (a slow first boot of the emulator).
   shot 1-first-slow
   adb shell input keyevent KEYCODE_WAKEUP || true
   adb shell wm dismiss-keyguard || true
   adb shell am force-stop "$APP"
   adb shell am start -W -n "$APP/dev.rattil.MainActivity" > /dev/null
-  await "Make it a Khatma" 45 || fail "the first launch did not open on page 1 with its question"
+  await "English" 45 || fail "the first launch did not open on the language"
 fi
+shot 1-intro
+tap "Continue"
+await "Make it a Khatma" 30 || fail "after the language, the first page and its question did not show"
 shot 1a-first-page
 tap "Read now"
 desc "Mushaf page 1" 15 || fail "Read now did not open page 1 before the download"
@@ -186,7 +190,7 @@ alive || fail "the app closed reading the first pages"
 adb shell am force-stop "$APP"
 adb shell am start -W -n "$APP/dev.rattil.MainActivity" > /dev/null
 sleep 6
-screen | grep -q 'text="Make it a Khatma' && fail "after Read now and a cold start, the first launch came back: the saved state did not read"
+screen | grep -q 'text="Make it a Khatma\|text="Continue"' && fail "after Read now and a cold start, the first launch came back: the saved state did not read"
 shot 1d-home-no-khatma
 alive || fail "the app closed after Read now and a cold start"
 echo "::notice title=First launch::page 1 at once from the pages shipped inside, page 2, no further before the download"
@@ -196,12 +200,12 @@ adb shell pm clear "$APP" > /dev/null
 adb shell svc wifi enable || true; adb shell svc data enable || true
 adb shell pm grant "$APP" android.permission.POST_NOTIFICATIONS || true
 adb shell am start -W -n "$APP/dev.rattil.MainActivity" > /dev/null
-await "Make it a Khatma" 45 || fail "after a fresh start the first page never showed"
-tap "Yes, plan"
-await "English" 30 || fail "Yes did not lead into the intro's language choice"
-shot 1-intro
+await "English" 45 || fail "after a fresh start the language never showed"
 tap "English"
-await "Skip" 30 || fail "no Skip after choosing English"
+tap "Continue"
+await "Make it a Khatma" 30 || fail "after the language, the first page never showed"
+tap "Yes, plan"
+await "Skip" 30 || fail "Yes did not lead into the intro's questions"
 shot 2-intro-english
 
 # 2. Skip: a Khatma is made and saved; Home shows.
@@ -255,7 +259,9 @@ adb shell svc wifi disable || true; adb shell svc data disable || true
 adb install apks/play.apk || fail "the Play install (the bundle's universal APK) does not install"
 adb shell am start -W -n "$APP/dev.rattil.MainActivity" > /dev/null
 adb shell cmd statusbar collapse || true
-await "Make it a Khatma" 45 || fail "the Play install did not open on page 1 with its question"
+await "English" 45 || fail "the Play install did not open on the language"
+tap "Continue"
+await "Make it a Khatma" 30 || fail "the Play install did not show page 1 with its question"
 screen | grep -q 'text="The Mushaf is downloading' && fail "the Play install started downloading the Mushaf it carries"
 shot 7a-play-first-page
 tap "Read now"

@@ -157,4 +157,16 @@ class KhatmaTest {
         val waiting = Plans.finishBy(day + 5, day + 30)
         assertSame(waiting, waiting.readOnPaper(day))
     }
+
+    @Test
+    fun aFinishDateNeverGivesMoreDaysThanPagesLeft() {
+        // Page 600 with a month to go: five pages, one a day, ending on the fifth day.
+        val k = Plans.finishBy(100L, 129L, 600)
+        assertEquals(104L, k.targetDay)
+        assertEquals(1, k.pace)
+        // Enough pages for the days asked: the date is kept.
+        assertEquals(129L, Plans.finishBy(100L, 129L, 1).targetDay)
+        // Today only, on the last page.
+        assertEquals(100L, Plans.finishBy(100L, 129L, 604).targetDay)
+    }
 }

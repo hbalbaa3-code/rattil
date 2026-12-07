@@ -140,9 +140,15 @@ class TourTest {
         }
         // The first launch.
         step("section 1", "intro") {
-            // The very first launch: page 1 at once, and «أتجعلها ختمة؟» under it.
+            // The very first launch: the name with its verse over the language, then page 1 at the
+            // reader's own size with «أتجعلها ختمة؟» under it.
             set { AppState(settings = it.settings.copy(introSeen = false, readerName = "")) }
             home()
+            waitFor(30_000) { has("intro-lang-$lang") }
+            compose.mainClock.advanceTimeBy(6_000)
+            compose.waitForIdle()
+            shot("intro-language")
+            introNext()
             waitFor(30_000) { has("first-page-mushaf") }
             shot("first-page")
             // While the rest of the Mushaf comes down, its share under the question.
@@ -164,12 +170,10 @@ class TourTest {
             home()
             shot("first-read-home")
 
-            // Skipped: a month from the first page.
+            // Skipped from the language: a month from the first page.
             set { AppState(settings = it.settings.copy(introSeen = false, readerName = "")) }
             home()
-            waitFor(30_000) { has("first-plan") }
-            compose.onNodeWithTag("first-plan").performClick()
-            waitFor { has("intro-skip") }
+            waitFor(30_000) { has("intro-skip") }
             compose.onNodeWithTag("intro-skip").performClick()
             waitFor { !has("intro") }
             check(runBlocking { app.container.store.state.first() }.khatma?.targetDay == today + 29) { "skipping the intro makes a month from page 1" }
@@ -178,11 +182,8 @@ class TourTest {
             // Every frame, as a reader who gives their name.
             set { AppState(settings = it.settings.copy(introSeen = false, readerName = "")) }
             home()
-            waitFor(30_000) { has("first-plan") }
-            compose.onNodeWithTag("first-plan").performClick()
             // The language first: the other one at once (the whole intro turns), then back.
-            waitFor { has("intro-lang-ar") }
-            shot("intro-language")
+            waitFor(30_000) { has("intro-lang-ar") }
             val other = if (lang == "ar") "en" else "ar"
             compose.onNodeWithTag("intro-lang-$other").performClick()
             Thread.sleep(2_000)
@@ -194,11 +195,10 @@ class TourTest {
             compose.waitForIdle()
             waitFor { has("intro-lang-$lang") }
             introNext()
-            waitFor { has("intro") }
-            compose.mainClock.advanceTimeBy(6_000)
+            // The first page, and yes: the questions.
+            waitFor(30_000) { has("first-plan") }
+            compose.onNodeWithTag("first-plan").performClick()
             compose.waitForIdle()
-            shot("intro")
-            introNext()
             waitFor { has("intro-name") }
             shot("intro-name")
             compose.onNodeWithTag("intro-name").performTextInput(if (lang == "ar") "عبد الله" else "Abdullah")

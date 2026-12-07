@@ -417,7 +417,9 @@ object Plans {
     /** A Khatma from [fromPage] that ends on [targetDay]. */
     fun finishBy(day: Long, targetDay: Long, fromPage: Int = 1): Khatma {
         val done = doneBefore(fromPage)
-        val target = max(targetDay, day)
+        // Fewer pages left than days (page 600 with a month to go): a page a day, and the day it
+        // really ends, never "a page a day until 5 January" (owner, 8 Dec 2026).
+        val target = max(min(targetDay, day + (TOTAL_PAGES - done) - 1), day)
         return create(PlanMode.FinishBy, day, target, paceFor(day, target, done), done)
     }
 

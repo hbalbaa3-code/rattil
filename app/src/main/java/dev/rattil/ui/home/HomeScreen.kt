@@ -472,35 +472,38 @@ private fun Header(
     // «وَرَتِّلِ» is a word of an ayah, written right to left: it stays on the right in English
     // too, the tagline and greeting under it (owner, 7 Dec 2026). The verse below is centred.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-    Column(modifier.padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 16.dp)) {
-        Row(verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f)) {
-                // From page 574, which ships with the app: drawn even before the download.
-                MushafGlyphs(
-                    mushaf = mushaf,
-                    page = QuranLines.wordmark.page,
-                    glyphs = QuranLines.wordmark.glyphs,
-                    color = ink,
-                    textSize = 70.dp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(100.dp)
-                        .semantics { contentDescription = appName },
-                    alignStart = true,
-                )
-            }
+    Column(modifier.padding(start = 24.dp, end = 12.dp, top = 4.dp, bottom = 16.dp)) {
+        // The three ways out in a quiet row of their own across the top, on the left in both
+        // languages; the sky below them is open for the sun or the moon (owner, 8 Dec 2026: the
+        // crescent sat among the buttons, and on E-Ink its arc ran into them).
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.weight(1f))
             // The index from Home too, beside search (owner, 7 Dec 2026): a surah or a juz' without
             // opening the reader first. The same mark as in the reader's controls.
-            IconButton(onClick = onIndex, modifier = Modifier.padding(top = 20.dp).testTag("home-index")) {
+            IconButton(onClick = onIndex, modifier = Modifier.testTag("home-index")) {
                 Icon(Icons.AutoMirrored.Filled.List, contentDescription = stringResource(R.string.index), tint = soft)
             }
-            IconButton(onClick = onSearch, modifier = Modifier.padding(top = 20.dp).testTag("home-search")) {
+            IconButton(onClick = onSearch, modifier = Modifier.testTag("home-search")) {
                 Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search_quran), tint = soft)
             }
-            IconButton(onClick = onSettings, modifier = Modifier.padding(top = 20.dp)) {
+            IconButton(onClick = onSettings) {
                 Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings), tint = soft)
             }
         }
+        // From page 574, which ships with the app: drawn even before the download. On the right,
+        // as an ayah's word is written; the sky to its left is the sun's and the moon's.
+        MushafGlyphs(
+            mushaf = mushaf,
+            page = QuranLines.wordmark.page,
+            glyphs = QuranLines.wordmark.glyphs,
+            color = ink,
+            textSize = 70.dp,
+            modifier = Modifier
+                .fillMaxWidth(0.62f)
+                .height(100.dp)
+                .semantics { contentDescription = appName },
+            alignStart = true,
+        )
         // The greeting lies over the tagline and the verse; both keep their room, and when a
         // longer greeting goes the sky eases back instead of jumping.
         Box(Modifier.animateContentSize(tween(500))) {

@@ -218,6 +218,10 @@ a release with `rattil.apk` exists for it.
   ayah lit (`Khatma.resumeAyah`, `MainViewModel.openReader`), as does «تابع القراءة» on the
   sitting's card. Asked as «أرباعًا أم صفحات؟» in the setup's reading page and on the plan screen;
   English "quarter" (rub' has no settled English spelling; juz' and hizb stay).
+- A finish date never gives more days than pages left (owner, 8 Dec 2026; `Plans.finishBy`): page
+  600 with a month to go is a page a day ending on the fifth day, not "a page a day until …". In the
+  intro a picked date shows once, in its field (it opens the calendar); the answer says the pages.
+  Before any of the day is read, the card says only the share («ربعان، نحو …», `readOfCount`).
 - Plans: a finish date, a daily pace in pages (owner, build 158: quarters are how a day is split,
   not a pace; the quarters/hizbs/juz' chips are gone, `PaceUnit` stays only so older state
   reads, saved as `Page`), or Ramadan (`model/Ramadan.kt`, tested): as many Khatmas
@@ -359,21 +363,24 @@ a release with `rattil.apk` exists for it.
 - «أنذكّرك؟» (owner, 3 Dec 2026): a setup page after the reading page, «نذكّرك بوِردك كل يوم،
   ونأخذ بيدك إن طال الغياب.», «نعم، ذكّرني» (asks for notifications on Android 13+, then turns the
   reminders on, the away reminder with them) or «ليس الآن». The journey says not now, the tour yes.
-- Read at once, plan after (owner, 7 Dec 2026; `ui/intro/FirstPage.kt`): the very first launch opens
-  on the Mushaf's first page, drawn from pages 1–2 shipped inside the app (`assets/start/`: their
+- Read at once, plan after (owner, 7 Dec 2026; `ui/intro/FirstPage.kt`, the intro's second frame
+  since 8 Dec, after the language): the Mushaf's first page at the reader's own size (its eight lines
+  in view, only the empty paper above and below them may pass out of sight; smaller only when the
+  room is shorter than the lines), its furniture right to left, from the Play pack or else from pages 1–2 shipped inside the app (`assets/start/`: their
   fonts and layouts and the basmala's font, the pinned release's own bytes, checked by CI's "Check the
   pages shipped inside"; `MUSHAF_START_PAGES`, `MushafData.canRead`), the download starting under it,
   and a sheet under the page (never over its words): «أتجعلها ختمة؟», «نعم، رتّبها لي» (the
-  introduction below; `MainViewModel.planChosen`, in memory) or «أقرأ الآن، وأرتّبها لاحقًا»
+  introduction's questions) or «أقرأ الآن، وأرتّبها لاحقًا»
   (`readFirst`: the first launch over without a Khatma, the reader on page 1; Home's start card offers
   the plan). Before the download the reader holds pages 1–2 only (`ReaderScreen` `readable`), page 2's
   foot saying the rest is on its way (`reader_rest_coming`), and never seals. The release check
   reads pages 1–2 offline from the release APK.
 - The introduction (`ui/intro/IntroScreen.kt`, `model/Intro.kt`, tested; once,
-  `Settings.introSeen`) is how a new reader starts: first the language («العربية» / «English», each
-  written in itself; Arabic unless the phone is in English, a phone in neither gets Arabic; a choice
-  switches the whole intro at once through AppCompat's per-app language, Settings can change it
-  later), then the name written in with its verse and what Rattil is, then «بماذا نناديك؟» (optional, «لاحقًا»), «أين وصلت في ختمتك يا {name}؟»
+  `Settings.introSeen`) is how a new reader starts: first the name written in with its verse and the
+  tagline, over the language («العربية» / «English», each written in itself; Arabic unless the phone
+  is in English, a phone in neither gets Arabic; a choice switches the whole intro at once through
+  AppCompat's per-app language, Settings can change it later; owner, 8 Dec 2026: language first,
+  the name shown once), then the first page (above), then «بماذا نناديك؟» (optional, «لاحقًا»), «أين وصلت في ختمتك يا {name}؟»
   (`WherePanel`), «متى تحب أن تختم؟» (a month, a date, pages a day; Ramadan only during it),
   «كيف تقرأ وِردك؟» (after the prayers, once a day or at set times, today's portion shared out
   live), and the letter that waits at the end,
@@ -527,7 +534,10 @@ a release with `rattil.apk` exists for it.
   their own `Palette.track` (about 1.8:1 on the page, fill near 3:1 on it; `Hero.track` on the
   card); `line` stays for rules and frames. Home's header is laid out right to left in both
   languages: «وَرَتِّلِ» is an ayah's word, on the right, tagline and greeting under it (owner); the
-  sky keeps its Arabic side. The card's two quiet ways are `CardLink`s (whole width, 48 dp, words
+  sky keeps its Arabic side. Since 8 Dec 2026 the three buttons have their own row across the top
+  (left), and the moon (and the E-Ink arc) sits in the open sky left of the name, below that row
+  (`Sky.moonAt`, `MOON_X`), never among the buttons. A Play install's About is one paragraph with
+  nothing about downloading (`about_body_inside`). The card's two quiet ways are `CardLink`s (whole width, 48 dp, words
   wrap: Material's TextButton cut them at 200 %). The record row is a Body line, no subtitle. The
   record's list pads for the navigation bar (its hadith's source was under it); a Khatma begun and
   sealed the same day shows one date; dates wrap between parts, a number kept with its word

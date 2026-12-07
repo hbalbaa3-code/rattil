@@ -75,17 +75,26 @@ fun android.content.res.Resources.shareSize(pages: Int, quarters: Int): String =
     if (quarters > 0) getQuantityString(dev.rattil.R.plurals.quarters_count, quarters, quarters)
     else getQuantityString(dev.rattil.R.plurals.pages_in_portion, pages, pages)
 
-/** How much of a share is read, in its own unit: «قرأت ١ من ٣ أرباع», "1 of 7 pages read". */
+/**
+ * How much of a share is read, in its own unit: «قرأت ١ من ٣ أرباع», "1 of 7 pages read". Before
+ * any is read, only what the share is («ربعان», «صفحة واحدة»): «قرأت ٠ من…» read badly (owner,
+ * 7 Dec 2026).
+ */
 @Composable
-fun readOfCount(c: dev.rattil.model.Count): String =
-    androidx.compose.ui.res.pluralStringResource(
+fun readOfCount(c: dev.rattil.model.Count): String = when {
+    c.read == 0 && c.quarters -> androidx.compose.ui.res.pluralStringResource(dev.rattil.R.plurals.quarters_count, c.goal, c.goal)
+    c.read == 0 -> androidx.compose.ui.res.pluralStringResource(dev.rattil.R.plurals.pages_in_portion, c.goal, c.goal)
+    else -> androidx.compose.ui.res.pluralStringResource(
         if (c.quarters) dev.rattil.R.plurals.today_read_quarters else dev.rattil.R.plurals.today_read_pages,
         c.goal, c.read, c.goal,
     )
+}
 
 /** [readOfCount] outside Compose (widgets). */
-fun android.content.res.Resources.readOfCount(c: dev.rattil.model.Count): String =
-    getQuantityString(if (c.quarters) dev.rattil.R.plurals.today_read_quarters else dev.rattil.R.plurals.today_read_pages, c.goal, c.read, c.goal)
+fun android.content.res.Resources.readOfCount(c: dev.rattil.model.Count): String = when {
+    c.read == 0 -> shareSize(c.goal, if (c.quarters) c.goal else 0)
+    else -> getQuantityString(if (c.quarters) dev.rattil.R.plurals.today_read_quarters else dev.rattil.R.plurals.today_read_pages, c.goal, c.read, c.goal)
+}
 
 /** Everything inside formats numbers, dates and times with the UI language's digits. */
 @Composable

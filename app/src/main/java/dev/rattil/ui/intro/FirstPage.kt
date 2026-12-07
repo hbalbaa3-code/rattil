@@ -1,7 +1,15 @@
 package dev.rattil.ui.intro
 
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import dev.rattil.ui.reader.mushafPageHeight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
@@ -32,7 +40,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.os.LocaleListCompat
 import dev.rattil.R
 import dev.rattil.data.LoadedPage
 import dev.rattil.data.MushafData
@@ -50,39 +57,23 @@ import dev.rattil.ui.rememberNumberFormat
 import dev.rattil.ui.theme.LocalPalette
 import dev.rattil.ui.theme.Naskh
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
 
 /**
- * The very first launch (owner, 7 Dec 2026, "read at once, plan after"): the Mushaf opens on its
- * first page at once, drawn from the pages shipped inside the app while the rest comes down, and
- * a quiet sheet under it asks «أتجعلها ختمة؟». Yes: the introduction's questions. Read now: the
- * reader on page 1, the plan left for later (Home offers it). Nothing is laid over the page.
+ * The Mushaf's first page, the second step of the very first launch (owner, 7 Dec 2026, "read at
+ * once, plan after"), after the language: page 1 as the reader draws it, at the reader's own size
+ * (a Play install has it from its pack, a GitHub one from the pages shipped inside), and under
+ * it, never over its words, «أتجعلها ختمة؟». Yes: the introduction's questions. Read now: the
+ * reader on page 1, the plan left for later (Home offers it).
  */
 @Composable
 fun FirstPageScreen(
     mushaf: MushafData,
     index: QuranIndex,
     status: MushafData.Status,
-    onDownload: () -> Unit,
     onPlan: () -> Unit,
     onRead: () -> Unit,
 ) {
     val p = LocalPalette.current
-    // A phone in neither language: Arabic, the app's own, as the introduction does.
-    LaunchedEffect(Unit) {
-        val phone = android.content.res.Resources.getSystem().configuration.locales[0]?.language
-        if (AppCompatDelegate.getApplicationLocales().isEmpty && phone != "ar" && phone != "en") {
-            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("ar"))
-        }
-    }
-    // The rest of the Mushaf starts coming down at once; no network yet: tried again quietly.
-    LaunchedEffect(Unit) { onDownload() }
-    LaunchedEffect(status) {
-        if ((status as? MushafData.Status.Failed)?.reason == MushafData.Reason.Network) {
-            delay(10_000)
-            onDownload()
-        }
-    }
     val page by produceState<LoadedPage?>(null) {
         value = try {
             mushaf.load(1)
@@ -103,22 +94,30 @@ fun FirstPageScreen(
             .navigationBarsPadding()
             .testTag("first-page"),
     ) {
-        // The page as the reader shows it: its furniture (always Arabic), then the Fatiha.
+        // The page's furniture as in the Mushaf (always Arabic, laid out right to left).
         val furniture = TextStyle(fontFamily = Naskh, fontSize = 16.sp, lineHeight = 26.sp)
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = PAGE_MARGIN + 8.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(MushafText.surahTitle(surah.ar), style = furniture, color = p.muted)
-            Text(MushafText.juzTitle(1), style = furniture, color = p.muted)
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = PAGE_MARGIN + 8.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(MushafText.surahTitle(surah.ar), style = furniture, color = p.muted)
+                Text(MushafText.juzTitle(1), style = furniture, color = p.muted)
+            }
         }
-        Box(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(horizontal = PAGE_MARGIN, vertical = PAGE_MARGIN_Y),
+        // The page at the width the reader gives it. Its eight lines sit in the middle of the page
+        // as in print, so only the empty paper above and below them may pass out of sight; when
+        // the room is shorter than the lines themselves (large text), the page is drawn smaller.
+        BoxWithConstraints(
+            Modifier.weight(1f).fillMaxWidth().clipToBounds(),
             contentAlignment = Alignment.Center,
         ) {
+            val density = LocalDensity.current
+            val fullW = maxWidth
+            val fullH = with(density) { (mushafPageHeight((fullW - PAGE_MARGIN * 2).toPx()) + (PAGE_MARGIN_Y * 2).toPx()).toDp() }
+            // The lines and their marks: eight slots of fifteen, and a little paper round them.
+            val linesH = fullH * (8.6f / 15f)
+            val scale = (maxHeight / linesH).coerceAtMost(1f)
             val spoken = stringResource(R.string.a11y_page, 1, if (arabic) surah.ar else surah.en)
             page?.let {
                 MushafCanvas(
@@ -128,19 +127,19 @@ fun FirstPageScreen(
                     margin = PAGE_MARGIN,
                     marginY = PAGE_MARGIN_Y,
                     modifier = Modifier
-                        .fillMaxSize()
-                        .overMargins(PAGE_MARGIN, PAGE_MARGIN_Y)
+                        .wrapContentSize(unbounded = true)
+                        .requiredSize(fullW * scale, fullH * scale)
                         .testTag("first-page-mushaf")
                         .semantics { contentDescription = spoken },
                 )
             }
         }
-        // The sheet, under the page and never over its words.
+        // The question, under the page.
         val shape = RoundedCornerShape(topStart = if (p.eink) 0.dp else 16.dp, topEnd = if (p.eink) 0.dp else 16.dp)
         Column(
             Modifier
                 .fillMaxWidth()
-                .then(if (p.eink) Modifier else Modifier.shadow(12.dp, shape))
+                .then(if (p.eink) Modifier.border(1.dp, p.line, shape) else Modifier.shadow(12.dp, shape))
                 .clip(shape)
                 .background(p.background)
                 .padding(horizontal = 16.dp, vertical = 24.dp)
@@ -166,8 +165,10 @@ fun FirstPageScreen(
 private fun DownloadLine(status: MushafData.Status) {
     val p = LocalPalette.current
     val digits = rememberNumberFormat()
-    val d = (status as? MushafData.Status.Downloading)?.takeIf { it.total > 0 && it.done > 0 } ?: return
-    val share = (d.done * 100 / d.total).toInt().coerceIn(0, 100)
+    val d = (status as? MushafData.Status.Downloading)?.takeIf { it.total > 0 } ?: return
+    // From the first whole percent: «0%» says nothing.
+    val share = (d.done * 100 / d.total).toInt().coerceIn(0, 99)
+    if (share < 1) return
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("first-download")) {
         Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(2.dp)).background(p.track)) {
             Box(Modifier.fillMaxWidth(share / 100f).fillMaxHeight().background(if (p.eink) p.ink else p.accent))
