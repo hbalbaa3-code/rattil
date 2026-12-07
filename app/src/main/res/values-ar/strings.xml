@@ -23,6 +23,12 @@
         <item quantity="other">قرأت %1$d من %2$d ربع</item>
     </plurals>
     <string name="plan_today_split">وِرد اليوم: %1$s</string>
+    <string name="first_title">أتجعلها ختمة؟</string>
+    <string name="first_body">نرتّب لك وِرد كل يوم، وتكمل من حيث أنت.</string>
+    <string name="first_plan">نعم، رتّبها لي</string>
+    <string name="first_read">أقرأ الآن، وأرتّبها لاحقًا</string>
+    <string name="reader_rest_coming">بقية المصحف في الطريق: %1$s٪</string>
+    <string name="reader_rest_later">تأتي بقية المصحف حين يكتمل تنزيله</string>
     <string name="year_letter_notice_title">رسالة عامك</string>
     <string name="year_letter_notice_body">انقضى عام %1$s هـ، وكُتب لك ما كان فيه مع القرآن في رسالة.</string>
     <string name="year_letter_open">افتح الرسالة</string>

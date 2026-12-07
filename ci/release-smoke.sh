@@ -65,6 +65,28 @@ print("" if not m else "%d %d" % ((int(m[1]) + int(m[3])) // 2, (int(m[2]) + int
   adb shell input tap $xy
 }
 
+# Waits up to $2 seconds for a TalkBack name (content-desc) starting with $1.
+desc() {
+  for _ in $(seq 1 "$2"); do
+    crashed && fail "the app crashed (see smoke/logcat.txt)"
+    screen | grep -q "content-desc=\"$1" && return 0
+    sleep 1
+  done
+  return 1
+}
+# The first launch: page 1 with "Make it a Khatma?" (answered Yes), or an older build's intro.
+firstOrIntro() {
+  local s
+  for _ in $(seq 1 "$1"); do
+    s=$(screen)
+    if echo "$s" | grep -q 'text="Make it a Khatma'; then tap "Yes, plan"; return 0; fi
+    echo "$s" | grep -q 'text="English' && return 0
+    echo "$s" | grep -q 'text="Wait"' && tap "Wait"
+    sleep 1
+  done
+  return 1
+}
+
 # A fresh emulator may still be asleep or locked: the app would open behind the lock screen.
 adb wait-for-device
 for _ in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 2; done
@@ -100,6 +122,8 @@ if curl -fsSL "https://github.com/hbalbaa3-code/rattil/releases/latest/download/
   adb shell svc wifi disable || true; adb shell svc data disable || true
   adb install "$OUT/previous.apk" || fail "the previous build does not install"
   adb shell am start -W -n "$APP/dev.rattil.MainActivity" > /dev/null
+  # From build 171 the first launch opens on page 1 and asks first; builds before, the intro.
+  firstOrIntro 60
   await "English" 60 || fail "the previous build: no language choice"
   tap "English"
   await "Skip" 30 || fail "the previous build: no Skip"
@@ -135,17 +159,46 @@ fi
 adb install -r apks/rattil.apk || fail "the release APK does not install"
 adb shell pm grant "$APP" android.permission.POST_NOTIFICATIONS || true
 
-# 1. First launch: the intro opens on its language frame.
+# 1. First launch, offline (so the download cannot finish under it): page 1 at once from the
+# pages shipped inside, "Read now, plan later", page 2, and no further (owner, 7 Dec 2026).
+adb shell svc wifi disable || true; adb shell svc data disable || true
 adb shell am start -W -n "$APP/dev.rattil.MainActivity" > /dev/null
-if ! await "English" 45; then
+if ! await "Make it a Khatma" 45; then
   # Once more from a fresh start before calling it a failure (a slow first boot of the emulator).
-  shot 1-intro-slow
+  shot 1-first-slow
   adb shell input keyevent KEYCODE_WAKEUP || true
   adb shell wm dismiss-keyguard || true
   adb shell am force-stop "$APP"
   adb shell am start -W -n "$APP/dev.rattil.MainActivity" > /dev/null
-  await "English" 45 || fail "the intro's language choice never showed"
+  await "Make it a Khatma" 45 || fail "the first launch did not open on page 1 with its question"
 fi
+shot 1a-first-page
+tap "Read now"
+desc "Mushaf page 1" 15 || fail "Read now did not open page 1 before the download"
+shot 1b-page-1
+adb shell input tap 108 1200
+desc "Mushaf page 2" 15 || fail "page 2, shipped inside, did not open before the download"
+shot 1c-page-2
+adb shell input tap 108 1200
+sleep 3
+desc "Mushaf page 2" 5 || fail "the reader went past the pages shipped inside before the download"
+alive || fail "the app closed reading the first pages"
+adb shell am force-stop "$APP"
+adb shell am start -W -n "$APP/dev.rattil.MainActivity" > /dev/null
+sleep 6
+screen | grep -q 'text="Make it a Khatma' && fail "after Read now and a cold start, the first launch came back: the saved state did not read"
+shot 1d-home-no-khatma
+alive || fail "the app closed after Read now and a cold start"
+echo "::notice title=First launch::page 1 at once from the pages shipped inside, page 2, no further before the download"
+
+# Again from a fresh install, online: Yes leads into the intro.
+adb shell pm clear "$APP" > /dev/null
+adb shell svc wifi enable || true; adb shell svc data enable || true
+adb shell pm grant "$APP" android.permission.POST_NOTIFICATIONS || true
+adb shell am start -W -n "$APP/dev.rattil.MainActivity" > /dev/null
+await "Make it a Khatma" 45 || fail "after a fresh start the first page never showed"
+tap "Yes, plan"
+await "English" 30 || fail "Yes did not lead into the intro's language choice"
 shot 1-intro
 tap "English"
 await "Skip" 30 || fail "no Skip after choosing English"

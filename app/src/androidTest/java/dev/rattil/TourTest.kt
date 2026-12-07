@@ -140,9 +140,35 @@ class TourTest {
         }
         // The first launch.
         step("section 1", "intro") {
+            // The very first launch: page 1 at once, and «أتجعلها ختمة؟» under it.
+            set { AppState(settings = it.settings.copy(introSeen = false, readerName = "")) }
+            home()
+            waitFor(30_000) { has("first-page-mushaf") }
+            shot("first-page")
+            // While the rest of the Mushaf comes down, its share under the question.
+            compose.runOnUiThread { app.container.mushaf.showForTour(MushafData.Status.Downloading(46_000_000, 110_000_000)) }
+            compose.waitForIdle()
+            shot("first-page-downloading")
+            // Read now, plan later: page 1, page 2 (its foot says the rest is coming), no further.
+            compose.onNodeWithTag("first-read").performClick()
+            waitFor(30_000) { has("mushaf-page-1") }
+            shot("first-read-page-1")
+            turn(1)
+            waitFor { has("mushaf-page-2") }
+            shot("first-read-page-2")
+            turn(2)
+            check(!has("mushaf-page-3")) { "$prefix: the reader went past the first pages before the download" }
+            val after = runBlocking { app.container.store.state.first() }
+            check(after.khatma == null && after.settings.introSeen) { "$prefix: read now made a Khatma, or the first launch was not over" }
+            compose.runOnUiThread { app.container.mushaf.showForTour(MushafData.Status.Ready) }
+            home()
+            shot("first-read-home")
+
             // Skipped: a month from the first page.
             set { AppState(settings = it.settings.copy(introSeen = false, readerName = "")) }
             home()
+            waitFor(30_000) { has("first-plan") }
+            compose.onNodeWithTag("first-plan").performClick()
             waitFor { has("intro-skip") }
             compose.onNodeWithTag("intro-skip").performClick()
             waitFor { !has("intro") }
@@ -152,6 +178,8 @@ class TourTest {
             // Every frame, as a reader who gives their name.
             set { AppState(settings = it.settings.copy(introSeen = false, readerName = "")) }
             home()
+            waitFor(30_000) { has("first-plan") }
+            compose.onNodeWithTag("first-plan").performClick()
             // The language first: the other one at once (the whole intro turns), then back.
             waitFor { has("intro-lang-ar") }
             shot("intro-language")
@@ -779,6 +807,9 @@ class TourTest {
             fun hday(y: Int, m: Int, d: Int) = java.time.LocalDate.from(java.time.chrono.HijrahDate.of(y, m, d)).toEpochDay()
             val ramadan = (1..20).associate { hday(year - 1, 9, it) to 20 }
             val shawwal = (1..6).associate { hday(year - 1, 10, it * 3) to 6 }
+            // The test day first: the state change after it redraws Home on that day (build 170's
+            // bot set it after, and Home raced it in three passes of four).
+            dev.rattil.model.Occasions.testDay = hday(year, 1, 3)
             set {
                 it.copy(
                     khatma = fresh().copy(log = shawwal),
@@ -786,7 +817,6 @@ class TourTest {
                     yearLetterSeen = 0,
                 )
             }
-            dev.rattil.model.Occasions.testDay = hday(year, 1, 3)
             try {
                 home()
                 waitFor { has("year-letter-notice") }

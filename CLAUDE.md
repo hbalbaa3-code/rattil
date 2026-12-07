@@ -29,7 +29,9 @@ it (owner, 7 Dec 2026). No shortcut that has to be redone, no "good enough for n
      own emulator (`ci/release-smoke.sh`), in three parts: the **update** (the build published
      before is installed, Skip, today's portion marked read on paper; this build installed over
      it must open on Home, no intro, with every figure Home showed still there: "Update"
-     notice); a **first install** (intro, Skip, a cold start on Home, the reader; audit L-01);
+     notice); a **first install**, offline first (page 1 at once, "Read now", page 2 and no further, a
+     cold start with no first page again), then online (Yes, the intro, Skip, a cold start on Home, the
+     reader; audit L-01);
      then ten minutes of **random taps** (`monkey`, seed = run number, printed): any crash or
      freeze fails. The update is checked offline (the download's progress, and the verse of the
      moment, are not compared); the emulator launcher's "isn't responding" box is waited out. The bot runs the debug build, so this is the only check of what R8 ships.
@@ -348,6 +350,16 @@ a release with `rattil.apk` exists for it.
 - «أنذكّرك؟» (owner, 3 Dec 2026): a setup page after the reading page, «نذكّرك بوِردك كل يوم،
   ونأخذ بيدك إن طال الغياب.», «نعم، ذكّرني» (asks for notifications on Android 13+, then turns the
   reminders on, the away reminder with them) or «ليس الآن». The journey says not now, the tour yes.
+- Read at once, plan after (owner, 7 Dec 2026; `ui/intro/FirstPage.kt`): the very first launch opens
+  on the Mushaf's first page, drawn from pages 1–2 shipped inside the app (`assets/start/`: their
+  fonts and layouts and the basmala's font, the pinned release's own bytes, checked by CI's "Check the
+  pages shipped inside"; `MUSHAF_START_PAGES`, `MushafData.canRead`), the download starting under it,
+  and a sheet under the page (never over its words): «أتجعلها ختمة؟», «نعم، رتّبها لي» (the
+  introduction below; `MainViewModel.planChosen`, in memory) or «أقرأ الآن، وأرتّبها لاحقًا»
+  (`readFirst`: the first launch over without a Khatma, the reader on page 1; Home's start card offers
+  the plan). Before the download the reader holds pages 1–2 only (`ReaderScreen` `readable`), page 2's
+  foot saying the rest is on its way (`reader_rest_coming`), and never seals. The release check
+  reads pages 1–2 offline from the release APK.
 - The introduction (`ui/intro/IntroScreen.kt`, `model/Intro.kt`, tested; once,
   `Settings.introSeen`) is how a new reader starts: first the language («العربية» / «English», each
   written in itself; Arabic unless the phone is in English, a phone in neither gets Arabic; a choice

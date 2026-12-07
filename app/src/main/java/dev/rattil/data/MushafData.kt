@@ -279,7 +279,11 @@ class MushafData(private val context: Context) {
 
     private val pages = LruCache<Int, MushafPage>(24)
     private val fonts = LruCache<Int, Typeface>(12)
-    private val basmala: Typeface by lazy { Typeface.createFromFile(File(dir, "fonts/bsml.ttf")) }
+    private val basmala: Typeface by lazy {
+        val file = File(dir, "fonts/bsml.ttf")
+        // Before the download: the copy shipped with the first pages (the release's own bytes).
+        if (file.isFile) Typeface.createFromFile(file) else Typeface.createFromAsset(context.assets, "$START/fonts/bsml.ttf")
+    }
 
     suspend fun load(number: Int): LoadedPage = withContext(Dispatchers.IO) {
         LoadedPage(page(number), font(number), basmala)
@@ -287,7 +291,10 @@ class MushafData(private val context: Context) {
 
     /** The font of one Mushaf page, for drawing a few of its words outside the reader. */
     /** Whether page [number]'s words can be drawn now: downloaded, or shipped inside the app. */
-    fun canDraw(number: Int): Boolean = state.value == Status.Ready || number in BUNDLED_PAGES
+    fun canDraw(number: Int): Boolean = state.value == Status.Ready || number in BUNDLED_PAGES || number in MUSHAF_START_PAGES
+
+    /** Whether page [number] can be read whole now: downloaded, or one of the first pages shipped inside. */
+    fun canRead(number: Int): Boolean = state.value == Status.Ready || number in MUSHAF_START_PAGES
 
     suspend fun typeface(number: Int): Typeface = withContext(Dispatchers.IO) { font(number) }
 
@@ -305,7 +312,13 @@ class MushafData(private val context: Context) {
     }
 
     private fun page(number: Int): MushafPage = pages[number] ?: run {
-        val text = File(dir, "pages/${pad(number)}.json").readText()
+        val file = File(dir, "pages/${pad(number)}.json")
+        // The first pages ship whole inside the app, so a new reader reads at once (owner, 7 Dec 2026).
+        val text = if (!file.isFile && number in MUSHAF_START_PAGES) {
+            context.assets.open("$START/pages/${pad(number)}.json").bufferedReader().use { it.readText() }
+        } else {
+            file.readText()
+        }
         MushafPageParser.parse(number, text).also { pages.put(number, it) }
     }
 
@@ -315,6 +328,8 @@ class MushafData(private val context: Context) {
         // the app, unmodified, so they are drawn from the Mushaf before the download.
         if (!file.isFile && number in BUNDLED_PAGES) {
             Typeface.createFromAsset(context.assets, "fonts/p$number.ttf")
+        } else if (!file.isFile && number in MUSHAF_START_PAGES) {
+            Typeface.createFromAsset(context.assets, "$START/fonts/p${pad(number)}.ttf")
         } else {
             Typeface.createFromFile(file)
         }
@@ -385,3 +400,12 @@ class MushafData(private val context: Context) {
         const val KEY_MANIFEST = "manifest"
     }
 }
+
+/**
+ * Pages shipped whole inside the app (font and layout, and the basmala's font), the release's own
+ * bytes (CI compares them with the pinned zip): the reader opens on them before the download,
+ * "read at once, plan after" (owner, 7 Dec 2026).
+ */
+val MUSHAF_START_PAGES = 1..2
+
+private const val START = "start"

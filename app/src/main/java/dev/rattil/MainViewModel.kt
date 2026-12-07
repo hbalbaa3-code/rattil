@@ -313,7 +313,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val turns: SharedFlow<Int> = pageTurns.asSharedFlow()
 
     fun handlesVolumeKeys(): Boolean =
-        current is Screen.Reader && mushaf.status.value == MushafData.Status.Ready &&
+        (current as? Screen.Reader)?.let { mushaf.canRead(it.page) } == true &&
             state.value?.settings?.volumeKeys == true
 
     fun turnPage(direction: Int) {
@@ -507,10 +507,33 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setReaderName(name: String) = updateSettings { it.copy(readerName = name.take(40)) }
 
     /**
+     * The very first launch opens on page 1 with «أتجعلها ختمة؟» (FirstPageScreen); "Yes" leads
+     * into the introduction's questions. Kept in memory only: a first launch begun again starts
+     * on the page again.
+     */
+    var planChosen by mutableStateOf(false)
+        private set
+
+    fun planFirst() {
+        planChosen = true
+    }
+
+    /** "Read now, plan later": the first launch is over without a Khatma; the reader opens on page 1. */
+    fun readFirst() {
+        planChosen = false
+        viewModelScope.launch {
+            container.store.update { s -> s.copy(settings = s.settings.copy(introSeen = true)) }
+            replace(Screen.Home)
+            openReader(1)
+        }
+    }
+
+    /**
      * The introduction is shown once, on the very first launch. Its answers make the Khatma, the
      * name and the sittings; skipped ([choice] null), a month from the first page.
      */
     fun finishIntro(choice: IntroChoice?) {
+        planChosen = false
         viewModelScope.launch {
             container.store.update { s ->
                 val day = today()

@@ -296,6 +296,10 @@ fun ReaderScreen(
     onSearch: () -> Unit = {},
     onBack: () -> Unit,
     ayat: (() -> AyahIndex)? = null,
+    /** The last page that can be read now: all 604, or the first pages before the download. */
+    readable: Int = TOTAL_PAGES,
+    /** At the foot of the last readable page while the rest comes down (its progress). */
+    restNote: String? = null,
 ) {
     val clock = currentDayClock(settings.city)
     // Which ayat each page holds, for TalkBack (read off the main thread, once).
@@ -329,6 +333,7 @@ fun ReaderScreen(
         LocalMark provides marked?.let { Mark(it.spans) { lit.value } },
         LocalOnePage provides onePage,
         LocalAyahIndex provides ayahIndex,
+        LocalRest provides Rest(readable.coerceIn(1, TOTAL_PAGES), restNote),
     ) {
         Reader(startPage, index, mushaf, settings, khatma, day, now, turns, onPageSettled, onCompleteKhatma, onLook, onDim, onIndex, onSearch, onBack) { spans ->
             marked = spans?.takeIf { it.isNotEmpty() }?.let { MarkRequest(it) }
@@ -338,6 +343,11 @@ fun ReaderScreen(
 
 /** One request to light an ayah: a new one lights it again even if it is the same ayah. */
 private class MarkRequest(val spans: List<AyahSpan>)
+
+/** How far the reader can go now, and what its last page says at its foot while the rest comes. */
+private data class Rest(val readable: Int, val note: String?)
+
+private val LocalRest = androidx.compose.runtime.compositionLocalOf { Rest(TOTAL_PAGES, null) }
 
 @Composable
 private fun Reader(
@@ -402,7 +412,9 @@ private fun ReaderBody(
     val p = LocalPalette.current
     val view = LocalView.current
     val context = LocalContext.current
-    val count = TOTAL_PAGES / leaves
+    // Before the download only the first pages are there; the pager grows when the rest comes.
+    val rest = LocalRest.current
+    val count = (rest.readable / leaves).coerceAtLeast(1)
     // The first (right-hand) page of pager item [i]; an open Mushaf starts on an odd page.
     fun firstOf(i: Int) = i * leaves + 1
     val pager = rememberPagerState(initialPage = (place.intValue - 1) / leaves) { count }
@@ -416,7 +428,7 @@ private fun ReaderBody(
 
     // The last page with all the others read: turning past it brings the seal card. Nothing is
     // ever laid over the page's words to ask for it (build 38 had a button over An-Nas).
-    val sealable = khatma != null && khatma.pagesDone == TOTAL_PAGES - 1
+    val sealable = khatma != null && khatma.pagesDone == TOTAL_PAGES - 1 && rest.readable == TOTAL_PAGES
     val sealNow by rememberUpdatedState(sealable)
 
     fun seal() {
@@ -705,6 +717,7 @@ private fun ReaderBody(
                             endsHere = when {
                                 sealable && number == TOTAL_PAGES -> sealLabel
                                 number == endPage -> endLabel
+                                rest.note != null && number == rest.readable -> rest.note
                                 else -> null
                             },
                             modifier = modifier,
@@ -1505,7 +1518,7 @@ internal val PAGE_MARGIN = 16.dp
 internal val PAGE_MARGIN_Y = 6.dp
 
 /** The layout's room plus [margin] on either side and [marginY] above and below: over the margins. */
-private fun Modifier.overMargins(margin: androidx.compose.ui.unit.Dp, marginY: androidx.compose.ui.unit.Dp) =
+internal fun Modifier.overMargins(margin: androidx.compose.ui.unit.Dp, marginY: androidx.compose.ui.unit.Dp) =
     layout { measurable, constraints ->
         val x = margin.roundToPx()
         val y = marginY.roundToPx()

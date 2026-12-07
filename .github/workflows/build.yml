@@ -181,6 +181,29 @@ jobs:
           print("file manifest ok:", len(m["files"]), "files, format", m["format"])
           PY
 
+      # The first pages ship inside the app so a new reader reads at once (owner, 7 Dec 2026). They
+      # must be the pinned release's own bytes, as must the letter's page 455.
+      - name: Check the pages shipped inside
+        run: |
+          V=$(grep '^rattil.mushafData=' gradle.properties | cut -d= -f2)
+          PIN=$(grep '^rattil.mushafSha256=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
+          curl -fsSL "https://github.com/hbalbaa3-code/rattil-data/releases/download/mushaf-v$V/mushaf-v$V.zip" -o /tmp/mushaf.zip
+          GOT=$(sha256sum /tmp/mushaf.zip | cut -d' ' -f1)
+          [ "$GOT" = "$PIN" ] || { echo "::error::mushaf-v$V.zip is $GOT, the pin says $PIN"; exit 1; }
+          python3 - <<'PY'
+          import os, zipfile
+          z = zipfile.ZipFile("/tmp/mushaf.zip")
+          pairs = [("app/src/main/assets/start/" + n, n) for n in
+                   ("fonts/p001.ttf", "fonts/p002.ttf", "pages/001.json", "pages/002.json", "fonts/bsml.ttf")]
+          pairs.append(("app/src/main/assets/fonts/p455.ttf", "fonts/p455.ttf"))
+          for local, entry in pairs:
+              assert open(local, "rb").read() == z.read(entry), f"{local} is not the release's {entry}"
+          extra = set(os.listdir("app/src/main/assets/start/fonts")) | set(os.listdir("app/src/main/assets/start/pages"))
+          assert len(extra) == 5, f"unexpected files in assets/start: {sorted(extra)}"
+          print("pages shipped inside: the release's own bytes")
+          PY
+          echo "::notice title=First pages::pages 1-2 and the basmala ship inside, the release's own bytes"
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release-apk

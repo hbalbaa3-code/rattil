@@ -79,6 +79,11 @@ class JourneyTest {
     fun firstLaunchToReading() {
         // 0. The introduction, once: the name written in, its verse and what Rattil is; then
         // the questions, as a new reader answers them; the Mushaf download starts at once.
+        // First of all the Mushaf's first page, drawn from the pages shipped inside while the rest
+        // comes down, and «أتجعلها ختمة؟» under it; yes leads into the questions.
+        waitFor(30_000) { has("first-page-mushaf") }
+        shot("00-first-page")
+        compose.onNodeWithTag("first-plan").performClick()
         waitFor { has("intro-lang-en") }
         shot("00-intro-language")
         compose.onNodeWithTag("intro-next").performClick()

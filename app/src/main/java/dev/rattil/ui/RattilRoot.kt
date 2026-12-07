@@ -25,6 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.rattil.MainViewModel
+import dev.rattil.R
+import androidx.compose.ui.res.stringResource
 import dev.rattil.Screen
 import dev.rattil.data.MushafData
 import dev.rattil.model.prayerAt
@@ -36,6 +38,8 @@ import dev.rattil.ui.khatma.CompletionScreen
 import dev.rattil.ui.khatma.HistoryScreen
 import dev.rattil.ui.khatma.LetterScreen
 import dev.rattil.ui.khatma.YearLetterScreen
+import dev.rattil.ui.intro.FirstPageScreen
+import dev.rattil.data.MUSHAF_START_PAGES
 import dev.rattil.ui.plan.PlanScreen
 import dev.rattil.ui.reader.LocalOpening
 import dev.rattil.ui.reader.Opening
@@ -83,15 +87,33 @@ fun RattilRoot(vm: MainViewModel) {
                 ) { screen ->
                     ReadingWidth(enabled = screen !is Screen.Reader && screen != Screen.Home) {
                     when (screen) {
-                        null -> IntroScreen(
-                            mushaf = vm.mushaf,
-                            index = vm.index,
-                            icon = state.settings.icon,
-                            day = day,
-                            hijriShift = state.settings.hijriShift,
-                            onDownload = vm::downloadMushaf,
-                            onFinish = vm::finishIntro,
-                        )
+                        // The first launch opens on page 1 and asks «أتجعلها ختمة؟»; yes: the questions.
+                        null -> androidx.compose.animation.Crossfade(
+                            targetState = vm.planChosen,
+                            animationSpec = if (eink) androidx.compose.animation.core.snap() else tween(300, easing = EmphasizedDecelerate),
+                            label = "first",
+                        ) { chosen ->
+                            if (chosen) {
+                                IntroScreen(
+                                    mushaf = vm.mushaf,
+                                    index = vm.index,
+                                    icon = state.settings.icon,
+                                    day = day,
+                                    hijriShift = state.settings.hijriShift,
+                                    onDownload = vm::downloadMushaf,
+                                    onFinish = vm::finishIntro,
+                                )
+                            } else {
+                                FirstPageScreen(
+                                    mushaf = vm.mushaf,
+                                    index = vm.index,
+                                    status = mushafStatus,
+                                    onDownload = vm::downloadMushaf,
+                                    onPlan = vm::planFirst,
+                                    onRead = vm::readFirst,
+                                )
+                            }
+                        }
 
                         Screen.Home -> HomeScreen(
                             state = state,
@@ -126,7 +148,8 @@ fun RattilRoot(vm: MainViewModel) {
                             },
                         )
 
-                        is Screen.Reader -> if (mushafStatus == MushafData.Status.Ready) {
+                        // Before the download, the first pages (shipped inside) can be read already.
+                        is Screen.Reader -> if (mushafStatus == MushafData.Status.Ready || screen.page in MUSHAF_START_PAGES) {
                             ReaderScreen(
                                 startPage = screen.page,
                                 mark = screen.mark?.let { vm.ayat.of(it.surah, it.ayah) },
@@ -145,6 +168,8 @@ fun RattilRoot(vm: MainViewModel) {
                                 onSearch = { vm.open(Screen.Search) },
                                 onBack = vm::back,
                                 ayat = { vm.ayat },
+                                readable = if (mushafStatus == MushafData.Status.Ready) dev.rattil.model.TOTAL_PAGES else MUSHAF_START_PAGES.last,
+                                restNote = restNote(mushafStatus),
                             )
                         } else {
                             DownloadScreen(status = mushafStatus, onDownload = vm::downloadMushaf, onBack = vm::back)
@@ -293,3 +318,16 @@ private fun ReadingWidth(enabled: Boolean, content: @Composable () -> Unit) {
 
 /** Rules §8: one easing in (emphasized decelerate), the standard one out. */
 internal val EmphasizedDecelerate = androidx.compose.animation.core.CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+
+/** What the last page shipped inside says at its foot while the rest of the Mushaf comes. */
+@Composable
+private fun restNote(status: MushafData.Status): String? {
+    if (status == MushafData.Status.Ready) return null
+    val digits = rememberNumberFormat()
+    val d = (status as? MushafData.Status.Downloading)?.takeIf { it.total > 0 && it.done > 0 }
+    return if (d != null) {
+        stringResource(R.string.reader_rest_coming, digits((d.done * 100 / d.total).toInt().coerceIn(0, 99)))
+    } else {
+        stringResource(R.string.reader_rest_later)
+    }
+}

@@ -19,6 +19,12 @@
         <item quantity="other">%1$d of %2$d quarters read</item>
     </plurals>
     <string name="plan_today_split">Today: %1$s</string>
+    <string name="first_title">Make it a Khatma?</string>
+    <string name="first_body">We\'ll set out a portion for each day, and you go on from where you are.</string>
+    <string name="first_plan">Yes, plan it for me</string>
+    <string name="first_read">Read now, plan later</string>
+    <string name="reader_rest_coming">The rest of the Mushaf is on its way: %1$s%%</string>
+    <string name="reader_rest_later">The rest of the Mushaf comes with its download</string>
     <string name="year_letter_notice_title">Your year\'s letter</string>
     <string name="year_letter_notice_body">The year %1$s AH has ended. What it held with the Quran is written in a letter for you.</string>
     <string name="year_letter_open">Open the letter</string>
