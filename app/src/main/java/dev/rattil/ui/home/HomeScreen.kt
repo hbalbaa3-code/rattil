@@ -60,6 +60,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -119,6 +120,7 @@ import dev.rattil.ui.QuranLine
 import dev.rattil.ui.QuranLineView
 import dev.rattil.ui.QuranLines
 import dev.rattil.ui.download.MushafDownloadPanel
+import dev.rattil.ui.download.MushafUpdateLine
 import dev.rattil.ui.paperGrain
 import dev.rattil.ui.currentDayClock
 import dev.rattil.ui.rememberDayFormat
@@ -275,6 +277,9 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(24.dp),
             ) {
                 if (!ready) MushafDownloadPanel(mushafStatus, onDownload)
+                // A large update of the pages: one quiet line while it comes down, nothing otherwise.
+                val updating by mushaf.updating.collectAsState()
+                updating?.let { MushafUpdateLine(it) }
                 // Above everything, once: the saved state had to be repaired.
                 if (recovery != null) RecoveryNotice(recovery, onRecovery)
                 // A phone zone with no city of its own: the nearest by the clock, asked about once.

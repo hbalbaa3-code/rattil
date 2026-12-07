@@ -77,6 +77,10 @@ case "$MODE" in
     # Every page as a phone draws it: no stroke cut at the page's edge (edges.txt).
     run edges 20 dev.rattil.PageEdgesTest
     passed edges || ok=1
+    # Updates read single files out of the release's zip by byte range: the phone's own HTTP stack
+    # must really do it, through GitHub's redirect (Android 10's too: this part runs there as well).
+    run rangefetch 5 dev.rattil.RangeFetchTest
+    passed rangefetch || ok=1
     if [ "$MODE" = journey ]; then
       # How smoothly pages turn (frames.txt), after a passing journey. Measured, never gating.
       [ "$ok" -eq 0 ] && { run smoothness 5 dev.rattil.SmoothnessTest || true; }

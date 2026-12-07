@@ -11,6 +11,15 @@ val buildNumber = (project.findProperty("buildNumber") as String?)?.toIntOrNull(
 val mushafData = providers.gradleProperty("rattil.mushafData").get().toInt()
 val mushafSha256 = providers.gradleProperty("rattil.mushafSha256").get().trim().lowercase()
 require(Regex("[0-9a-f]{64}").matches(mushafSha256)) { "rattil.mushafSha256 must be a SHA-256 in hex" }
+val mushafFilesSha256 = providers.gradleProperty("rattil.mushafFilesSha256").orElse("").get().trim().lowercase()
+require(mushafFilesSha256.isEmpty() || Regex("[0-9a-f]{64}").matches(mushafFilesSha256)) {
+    "rattil.mushafFilesSha256 must be a SHA-256 in hex (or empty for data version 1)"
+}
+// Phones that already have an older Mushaf reach newer data only through its file manifest: without
+// the pin they would keep the old one for ever, quietly.
+require(mushafData == 1 || mushafFilesSha256.isNotEmpty()) {
+    "rattil.mushafFilesSha256 is required from data version 2 on (the publish run's summary lists it)"
+}
 
 android {
     // Every language in every install. Play splits a bundle by language and gives a phone only
@@ -32,6 +41,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("int", "MUSHAF_DATA_VERSION", "$mushafData")
         buildConfigField("String", "MUSHAF_DATA_SHA256", "\"$mushafSha256\"")
+        buildConfigField("String", "MUSHAF_FILES_SHA256", "\"$mushafFilesSha256\"")
         buildConfigField(
             "String",
             "MUSHAF_DATA_URL",

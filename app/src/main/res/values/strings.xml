@@ -115,6 +115,7 @@
     <string name="download_progress">%1$d of %2$d MB</string>
     <string name="download_connecting">Connecting…</string>
     <string name="download_installing">Preparing the pages…</string>
+    <string name="mushaf_updating">Updating the Mushaf pages: %1$d of %2$d MB</string>
     <string name="download_keep_open">You can leave رتّل: the download goes on, and the pages are prepared when it finishes.</string>
     <string name="download_failed_network">The download stopped. Check the connection and try again.</string>
     <string name="download_failed_storage">Not enough free space. About 300 MB is needed.</string>

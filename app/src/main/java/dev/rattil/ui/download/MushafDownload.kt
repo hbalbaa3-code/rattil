@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.rattil.R
 import dev.rattil.data.MushafData.Reason
+import dev.rattil.data.MushafData.UpdateProgress
 import dev.rattil.data.MushafData.Status
 import dev.rattil.ui.InkBar
 import dev.rattil.ui.Panel
@@ -78,6 +79,20 @@ fun MushafDownloadPanel(status: Status, onDownload: () -> Unit, modifier: Modifi
     }
 }
 
+/**
+ * One quiet line while a large update of the Mushaf comes down (a small one shows nothing). The pages
+ * keep being read all the while; there is nothing to press and nothing to wait for.
+ */
+@Composable
+fun MushafUpdateLine(progress: UpdateProgress, modifier: Modifier = Modifier) {
+    Text(
+        stringResource(R.string.mushaf_updating, (progress.done / MB).toInt(), (progress.total / MB).toInt()),
+        style = MaterialTheme.typography.bodySmall,
+        color = LocalPalette.current.muted,
+        modifier = modifier.testTag(TAG_UPDATE),
+    )
+}
+
 /** Shown in place of the reader until the Mushaf is downloaded; the reader opens by itself after. */
 @Composable
 fun DownloadScreen(status: Status, onDownload: () -> Unit, onBack: () -> Unit) {
@@ -91,3 +106,4 @@ fun DownloadScreen(status: Status, onDownload: () -> Unit, onBack: () -> Unit) {
 
 const val TAG_PANEL = "mushaf-download-panel"
 const val TAG_BUTTON = "mushaf-download"
+const val TAG_UPDATE = "mushaf-update"

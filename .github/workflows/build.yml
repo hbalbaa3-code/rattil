@@ -157,6 +157,30 @@ jobs:
           curl -fsSL "https://github.com/hbalbaa3-code/rattil-data/releases/download/mushaf-v$V/quran-index.json" -o /tmp/index.json
           cmp /tmp/index.json app/src/main/assets/quran-index.json
 
+      # From data v2 on, a phone that has an older Mushaf updates from the release's per-file manifest,
+      # trusted only as the pinned hash. It must be the release's own, and agree with the bundled index.
+      - name: Check the pinned file manifest
+        run: |
+          V=$(grep '^rattil.mushafData=' gradle.properties | cut -d= -f2)
+          PIN=$(grep '^rattil.mushafFilesSha256=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
+          if [ -z "$PIN" ]; then
+            [ "$V" = 1 ] || { echo "::error::data v$V needs rattil.mushafFilesSha256"; exit 1; }
+            echo "::notice title=File manifest::none pinned (data v1: a phone updates by the zip only)"
+            exit 0
+          fi
+          curl -fsSL "https://github.com/hbalbaa3-code/rattil-data/releases/download/mushaf-v$V/mushaf-v$V.files.json" -o /tmp/files.json
+          GOT=$(sha256sum /tmp/files.json | cut -d' ' -f1)
+          [ "$GOT" = "$PIN" ] || { echo "::error::mushaf-v$V.files.json is $GOT, the pin says $PIN"; exit 1; }
+          python3 - <<'PY'
+          import hashlib, json
+          m = json.load(open("/tmp/files.json"))
+          zip_pin = [l.split("=", 1)[1].strip() for l in open("gradle.properties") if l.startswith("rattil.mushafSha256=")][0]
+          assert m["zip"]["sha256"] == zip_pin, "the manifest's zip is not the pinned zip"
+          index = hashlib.sha256(open("app/src/main/assets/quran-index.json", "rb").read()).hexdigest()
+          assert m["index"]["sha256"] == index, "the bundled index is not the manifest's index"
+          print("file manifest ok:", len(m["files"]), "files, format", m["format"])
+          PY
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release-apk

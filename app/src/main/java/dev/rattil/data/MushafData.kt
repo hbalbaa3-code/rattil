@@ -15,6 +15,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,6 +38,11 @@ class LoadedPage(val page: MushafPage, val font: Typeface, val basmala: Typeface
  * permission. Once it is in, the archive is checked against the release's SHA-256 and
  * unpacked all-or-nothing, so a half-finished download can never be read as a Mushaf. That
  * happens when the download completes ([MushafDownloadDone]) or the next time Rattil opens.
+ *
+ * A later data version is not downloaded whole again: [MushafUpdater] compares the new release's
+ * file manifest with the files here and fetches only what changed, into a folder beside the one
+ * being read, which is replaced only once every file in it is verified. The Mushaf already on the
+ * phone is read all the while, and until the next start.
  */
 class MushafData(private val context: Context) {
 
@@ -52,7 +58,17 @@ class MushafData(private val context: Context) {
 
     private val version = BuildConfig.MUSHAF_DATA_VERSION
     private val root = File(context.filesDir, "mushaf")
-    private val dir = File(root, "v$version")
+
+    /** Where this build's data goes: `v<version>`. */
+    private val target = File(root, "v$version")
+
+    /**
+     * What is read: [target] once whole, else the newest older whole folder, so a Mushaf already
+     * here keeps working while a newer one is fetched, and an app update never asks for the
+     * download again. Changes only when a first install finishes.
+     */
+    @Volatile
+    private var dir: File = MushafFolders.readable(root, version) ?: target
     private val zipName = "mushaf-v$version.zip"
     private val downloads = context.getSystemService(DownloadManager::class.java)
     private val prefs = context.getSharedPreferences("mushaf-download", Context.MODE_PRIVATE)
@@ -62,8 +78,16 @@ class MushafData(private val context: Context) {
     // Every install, from Google Play or GitHub, downloads the Mushaf here once (owner, 1 Dec
     // 2026: a Play asset pack made the listing 164 MB, and its fast-follow form needs Play Asset
     // Delivery, whose foreground-service permissions Rattil does not take).
-    private val state = MutableStateFlow(if (File(dir, MushafInstaller.MARKER).isFile) Status.Ready else Status.Missing)
+    private val state = MutableStateFlow(if (MushafFolders.isComplete(dir)) Status.Ready else Status.Missing)
     val status: StateFlow<Status> = state.asStateFlow()
+
+    /** How far a large update has come; null otherwise (a small one is silent). */
+    class UpdateProgress(val done: Long, val total: Long)
+
+    private val updateState = MutableStateFlow<UpdateProgress?>(null)
+    val updating: StateFlow<UpdateProgress?> = updateState.asStateFlow()
+    private val updatePrefs = context.getSharedPreferences("mushaf-update", Context.MODE_PRIVATE)
+    private var updateJob: Job? = null
 
     init {
         if (state.value != Status.Ready && prefs.contains(KEY_ID)) {
@@ -208,10 +232,10 @@ class MushafData(private val context: Context) {
             zip.length() == manifest.size &&
                 MushafInstaller.trusted(manifest, version, BuildConfig.MUSHAF_DATA_SHA256) &&
                 MushafInstaller.sha256(zip) == BuildConfig.MUSHAF_DATA_SHA256 &&
-                MushafInstaller.install(zip, manifest, dir)
+                MushafInstaller.install(zip, manifest, target)
         } catch (e: IOException) {
             // Unpacking stopped part way. Its half-written files go either way.
-            File(dir.parentFile, dir.name + ".tmp").deleteRecursively()
+            File(target.parentFile, target.name + ".tmp").deleteRecursively()
             val full = e.message?.contains("ENOSPC") == true || root.usableSpace < manifest.unpacked + SPARE_BYTES
             // Anything else may pass (the phone was busy): the zip stays for the next try, which
             // is told as before.
@@ -226,8 +250,9 @@ class MushafData(private val context: Context) {
         downloads.remove(id)
         prefs.edit().clear().apply()
         if (!ok) return Status.Failed(Reason.Corrupt)
+        dir = target
         // Older data versions are no longer needed.
-        root.listFiles()?.filter { it.isDirectory && it != dir }?.forEach { it.deleteRecursively() }
+        MushafFolders.leftovers(root, version).forEach { it.deleteRecursively() }
         return Status.Ready
     }
 
@@ -298,10 +323,63 @@ class MushafData(private val context: Context) {
     // Not String.format: in Arabic that would write Arabic-Indic digits into the file name.
     private fun pad(number: Int) = number.toString().padStart(3, '0')
 
+    // ---- Updates.
+
+    init {
+        // Leftovers of an earlier start go first (an older folder once the newer one is whole),
+        // then, if this build pins newer data than the folder being read, the update begins.
+        scope.launch {
+            if (root.isDirectory) MushafFolders.leftovers(root, version).forEach { it.deleteRecursively() }
+            update()
+        }
+    }
+
+    /**
+     * Brings the data up to this build's pin in the background: silent unless it is large. The
+     * folder being read is not touched; the updated one is read from the next start.
+     */
+    @Synchronized
+    private fun update() {
+        val pin = BuildConfig.MUSHAF_FILES_SHA256
+        if (pin.isEmpty() || state.value != Status.Ready || dir == target || updateJob?.isActive == true) return
+        // A release that would not verify is tried a few times (a hotel's sign-in page can stand in
+        // for the manifest), then left alone by this build.
+        val failedKey = "failed-$pin"
+        if (updatePrefs.getInt(failedKey, 0) >= MAX_UPDATE_FAILURES) return
+        updateJob = scope.launch {
+            var quiet = true
+            val source = HttpMushafSource(BuildConfig.MUSHAF_DATA_URL, "mushaf-v$version.files.json", "mushaf-v$version.zip")
+            val result = try {
+                MushafUpdater(root, version, pin, source, SPARE_BYTES).run(
+                    onPlan = { bytes ->
+                        quiet = bytes <= QUIET_UPDATE_BYTES
+                        if (!quiet) updateState.value = UpdateProgress(0, bytes)
+                    },
+                    onProgress = { done, total -> if (!quiet) updateState.value = UpdateProgress(done, total) },
+                    checkActive = { ensureActive() },
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                MushafUpdater.Result.Failed(MushafUpdater.Kind.Network)
+            }
+            updateState.value = null
+            if (result is MushafUpdater.Result.Failed &&
+                (result.kind == MushafUpdater.Kind.Refused || result.kind == MushafUpdater.Kind.Corrupt)
+            ) {
+                updatePrefs.edit().putInt(failedKey, updatePrefs.getInt(failedKey, 0) + 1).apply()
+            }
+        }
+    }
+
     private companion object {
         /** Times a damaged download is fetched again before it is told. */
         const val CORRUPT_RETRIES = 1
         const val SPARE_BYTES = 50L * 1024 * 1024
+
+        /** An update of up to this much comes down without a word; a larger one shows its quiet line. */
+        const val QUIET_UPDATE_BYTES = 15_000_000L
+        const val MAX_UPDATE_FAILURES = 3
         val BUNDLED_PAGES = setOf(455, 574)
         const val KEY_ID = "id"
         const val KEY_MANIFEST = "manifest"

@@ -3,6 +3,12 @@
 Personal Khatma app ("رتّل — ختمة على مُكث") for the owner's Samsung Galaxy A56. Kotlin +
 Jetpack Compose, Arabic and English. See README.md for features and the project map.
 
+## The owner's rule
+
+Build a thing once, bulletproof, and take the time that needs; where the hard route is a must, take
+it (owner, 7 Dec 2026). No shortcut that has to be redone, no "good enough for now". It goes with
+"Ask first" (below): lay the change out, wait for the go, then do it properly.
+
 ## How changes ship
 
 - No local Android SDK is needed. Every push to `main` runs `.github/workflows/build.yml`:
@@ -88,6 +94,32 @@ release's own manifest must carry the same hash and version, `MushafInstaller.tr
 replaced release is refused) and unpacked all-or-nothing (`data/MushafInstaller.kt`, unit-tested), either
 by `data/MushafDownloadDone` (DOWNLOAD_COMPLETE) or the next time the app opens.
 
+- **Updates fetch only what changed** (owner, 7 Dec 2026; `data/MushafUpdater.kt`, `FilesManifest.kt`,
+  `MushafFolders`; tested in `MushafUpdaterTest`, `FilesManifestTest`). The full zip is only for a
+  first install. A later data release also ships `mushaf-vN.files.json` (every file's path, size,
+  SHA-256 and place in the zip). A build that pins newer data than the folder it reads
+  (`rattil.mushafFilesSha256`, the manifest's SHA-256, pinned like the zip's; the build refuses data
+  v2 or later without it) fetches that manifest in the background, hashes the files it has, and reads
+  only the changed ones out of the new zip by byte range (`HttpMushafSource`; neighbouring files in
+  one request, because GitHub throttles bursts with 429 and `Retry-After`: measured, about 40
+  requests in a few seconds), each checked against its hash. Everything goes into `files/mushaf/vN.upd`
+  beside the folder being read (kept files hard-linked, else copied), is hashed once more, gets its
+  marker last, and the folder is renamed to `vN`. Rules that must not be broken:
+  - the folder being read is never touched; it is read all through the session, and `vN` from the
+    next start (older folders and stale `.upd` ones go then, `MushafFolders.leftovers`);
+  - nothing becomes `vN` unless every file in it was verified; a stop at any moment leaves `vN.upd`
+    with the verified files, which the next run keeps; a file that will not verify twice wipes it;
+  - a reader who has any whole Mushaf is never asked to download again (`MushafFolders.readable`:
+    the target's folder, else the newest older whole one; a higher version is never read);
+  - the manifest is trusted only as the pinned hash, every path is checked (no `..`, no marker name),
+    a format this build does not know is refused; a refused or damaged update is tried at most three
+    times per build (a hotel's sign-in page can stand in for the manifest), network and storage
+    failures never count;
+  - small updates (up to 15 MB, `QUIET_UPDATE_BYTES`) are silent; a larger one shows one quiet line on
+    Home (`MushafUpdateLine`, `mushaf_updating`); never a button or a wait;
+  - fonts are copied or fetched as they are, never converted or re-saved on the phone.
+  `RangeFetchTest` (the bot's journey part, Android 15 and 10) reads real entries of the published v1
+  zip back by byte range through the phone's own HTTP stack.
 - **Every install downloads it, Play's too** (owner, 1 Dec 2026). Build 143 and before put it
   in the Play bundle as an install-time asset pack, which made the Play listing 164 MB; a
   fast-follow pack needs Google's Play Asset Delivery library, which brings
@@ -100,10 +132,16 @@ by `data/MushafDownloadDone` (DOWNLOAD_COMPLETE) or the next time the app opens.
   (release `mushaf-vN`: `mushaf-vN.zip`, `mushaf-vN.json`, `quran-index.json`). Public because
   the phone downloads it without a login.
 - `rattil.mushafData` in `gradle.properties` is the version the app downloads. To ship new data:
-  change the pipeline in rattil-data, bump its `VERSION`, let it publish, then bump
-  `rattil.mushafData` and `rattil.mushafSha256` (the new zip's SHA-256) here and replace
-  `app/src/main/assets/quran-index.json` with the release's (CI fails if they differ).
-  `ci/fill-mushaf-pack.sh` checks the pinned hash too. A full phone while unpacking is told as
+  change the pipeline or dataset in rattil-data, bump its `VERSION`, let it publish (its run's summary
+  lists what changed against the last release and the three pins; it stops if most fonts would change
+  unless `MASS_CHANGE_OK` names the version), then bump `rattil.mushafData`, `rattil.mushafSha256` (the
+  zip's) and `rattil.mushafFilesSha256` (the file manifest's) here and replace
+  `app/src/main/assets/quran-index.json` with the release's. CI fails if the index, the zip's hash or
+  the manifest's hash differ from the release's ("Check the pinned file manifest"). The index stays
+  bundled, so an index change always rides an app release together with its pages.
+  rattil-data keeps the previous release's exact font bytes for every unchanged font (a saved font
+  carries the time of the save, so a rebuilt one never matches; without this every release would look
+  changed in every font and each update would be the whole Mushaf again). A full phone while unpacking is told as
   "storage", and the download starts clean next time.
 - Fonts are shipped unmodified. Their hint programs blot glyphs at phone sizes, so the page
   paints use `Paint.HINTING_OFF` (`ui/reader/MushafCanvas.kt`).

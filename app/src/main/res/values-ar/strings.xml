@@ -145,6 +145,7 @@
     <string name="download_progress">%1$d من %2$d ميغابايت</string>
     <string name="download_connecting">جارٍ الاتصال…</string>
     <string name="download_installing">جارٍ تجهيز الصفحات…</string>
+    <string name="mushaf_updating">جارٍ تحديث صفحات المصحف: %1$d من %2$d ميغابايت</string>
     <string name="download_keep_open">يمكنك مغادرة رتّل؛ سيستمر التنزيل، وتُجهَّز الصفحات فور اكتماله.</string>
     <string name="download_failed_network">توقّف التنزيل. تحقّق من الاتصال وحاول مجددًا.</string>
     <string name="download_failed_storage">لا توجد مساحة كافية. يلزم نحو ٣٠٠ ميغابايت.</string>

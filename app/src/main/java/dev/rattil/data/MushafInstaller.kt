@@ -18,7 +18,7 @@ data class DataManifest(val version: Int, val size: Long, val sha256: String, va
 
 /** Checks and unpacks a downloaded Mushaf zip. Plain JVM code, unit-tested. */
 object MushafInstaller {
-    const val MARKER = "manifest.json"
+    const val MARKER = MushafFolders.MARKER
     private const val HEX = "0123456789abcdef"
 
     /**
