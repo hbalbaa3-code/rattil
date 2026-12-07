@@ -245,10 +245,16 @@ grep -q "Events injected: 4000" "$OUT/monkey.txt" || echo "::warning title=Rando
 # 5. The Play install (owner, 7 Dec 2026): the bundle's base with its Mushaf pack, on a phone
 # without Rattil and offline. The first page, then page 3, open at once: read from the pack,
 # nothing downloaded (a GitHub install stops at page 2 until its download is done).
+# The random taps can leave the quick-settings panel pulled down over everything (build 172's
+# first run): close it, and start from the home screen.
+adb shell cmd statusbar collapse || true
+adb shell input keyevent KEYCODE_HOME || true
+sleep 1
 adb uninstall "$APP" > /dev/null 2>&1 || true
 adb shell svc wifi disable || true; adb shell svc data disable || true
 adb install apks/play.apk || fail "the Play install (the bundle's universal APK) does not install"
 adb shell am start -W -n "$APP/dev.rattil.MainActivity" > /dev/null
+adb shell cmd statusbar collapse || true
 await "Make it a Khatma" 45 || fail "the Play install did not open on page 1 with its question"
 screen | grep -q 'text="The Mushaf is downloading' && fail "the Play install started downloading the Mushaf it carries"
 shot 7a-play-first-page
