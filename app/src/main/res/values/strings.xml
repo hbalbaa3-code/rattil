@@ -19,6 +19,33 @@
         <item quantity="other">%1$d of %2$d quarters read</item>
     </plurals>
     <string name="plan_today_split">Today: %1$s</string>
+    <string name="year_letter_notice_title">Your year\'s letter</string>
+    <string name="year_letter_notice_body">The year %1$s AH has ended. What it held with the Quran is written in a letter for you.</string>
+    <string name="year_letter_open">Open the letter</string>
+    <string name="year_letter_later">Later, from the record</string>
+    <string name="year_letter_heading">The year\'s letter</string>
+    <string name="year_letter_title">The year %1$s AH</string>
+    <string name="year_letter_named">%1$s, this was your year with the Book of Allah.</string>
+    <string name="year_letter_unnamed">This was your year with the Book of Allah.</string>
+    <string name="year_letter_month">You read on the most days in %1$s.</string>
+    <string name="year_letter_row">Letter of the year %1$s AH</string>
+    <string name="imam_title">Tonight with the imam</string>
+    <string name="imam_juz">Juz\' %1$s</string>
+    <string name="imam_from">From %1$s, pages %2$s to %3$s</string>
+    <string name="imam_read">Read it before Taraweeh</string>
+    <string name="imam_go_on">Go on in it</string>
+    <string name="settings_imam">Tonight\'s juz\' with the imam</string>
+    <string name="settings_imam_hint">A card on Home in Ramadan with the juz\' read in Taraweeh tonight, night by night.</string>
+    <string name="settings_imam_masjid">Your masjid</string>
+    <string name="imam_behind">A night behind</string>
+    <string name="imam_on_time">Juz\' n on night n</string>
+    <string name="imam_ahead">A night ahead</string>
+    <string name="plan_intention_title">Your intention for this Khatma</string>
+    <string name="optional">optional</string>
+    <string name="plan_intention_placeholder">Write it if you like</string>
+    <string name="plan_intention_hint">Written into the Khatma\'s letter when you seal it, and never sent to us.</string>
+    <string name="letter_intention">Your intention when you began</string>
+    <string name="letter_intention_quote">“%1$s”</string>
     <plurals name="today_read_pages">
         <item quantity="one">%1$d of %2$d page read</item>
         <item quantity="other">%1$d of %2$d pages read</item>
@@ -485,8 +512,8 @@
     <string name="feedback_subject">رتّل %1$s: a note</string>
     <string name="feedback_email" translatable="false">h.balbaa3.dev@gmail.com</string>
     <string name="whats_new_title">What\'s new</string>
-    <string name="whats_new_body">Your portion can now be read in quarters, each sitting ending at a quarter mark: Khatma plan → In quarters.
-And the finish date is picked on a calendar of Rattil\'s own.</string>
+    <string name="whats_new_body">You can now write your intention for the Khatma, if you wish; it is written into its letter when you seal it: Khatma plan.
+When a Hijri year ends, a letter of what it held with the Quran comes in Muharram. And in Ramadan, Settings offers tonight\'s juz\' with the imam.</string>
     <string name="plan_end_keep">Keep it</string>
     <string name="reading_fig_days">Reading days\nthis month</string>
     <string name="reading_fig_pages">Pages on\na reading day</string>

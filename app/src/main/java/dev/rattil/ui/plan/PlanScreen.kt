@@ -5,6 +5,9 @@ package dev.rattil.ui.plan
 import dev.rattil.model.isNow
 import androidx.compose.foundation.background
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -61,6 +64,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.rattil.R
 import dev.rattil.ui.HadithView
 import dev.rattil.model.Hadith
@@ -116,8 +120,8 @@ fun PlanScreen(
     khatma: Khatma?,
     index: QuranIndex,
     day: Long,
-    onSave: (mode: PlanMode, targetDay: Long, pace: Int, startPage: Int, quarters: Boolean) -> Unit,
-    onRamadan: (total: Int, startPage: Int, quarters: Boolean) -> Unit,
+    onSave: (mode: PlanMode, targetDay: Long, pace: Int, startPage: Int, quarters: Boolean, intention: String) -> Unit,
+    onRamadan: (total: Int, startPage: Int, quarters: Boolean, intention: String) -> Unit,
     onMove: (nextPage: Int) -> Unit,
     onEnd: () -> Unit,
     onBack: () -> Unit,
@@ -146,6 +150,7 @@ fun PlanScreen(
     var confirmEnd by remember { mutableStateOf(false) }
     // In quarters or pages: a new plan reads in quarters; one from before keeps pages until changed.
     var quarters by rememberSaveable { mutableStateOf(khatma?.quarters ?: true) }
+    var intention by rememberSaveable { mutableStateOf(khatma?.intention ?: "") }
 
     val done = if (khatma != null && startPage == khatma.nextPage) khatma.doneAtStartOf(day) else startPage - 1
     // The plan as it would be saved, to know whether it comes to half a juz' a day or more.
@@ -268,14 +273,17 @@ fun PlanScreen(
                 }
             }
 
+            HorizontalDivider(color = p.line)
+            IntentionField(intention) { intention = it }
+
             PrimaryButton(
                 stringResource(if (khatma == null) R.string.plan_start else R.string.plan_save),
                 onClick = {
                     if (ramadan) {
-                        onRamadan(total, startPage, quarters)
+                        onRamadan(total, startPage, quarters, intention)
                     } else {
                         if (khatma != null && startPage != khatma.nextPage) onMove(startPage)
-                        onSave(mode, target, pace, startPage, quarters)
+                        onSave(mode, target, pace, startPage, quarters, intention)
                     }
                 },
             )
@@ -533,6 +541,56 @@ private fun PageField(value: Int, onChange: (Int) -> Unit, modifier: Modifier = 
 private object ArabicDigits : VisualTransformation {
     override fun filter(text: AnnotatedString) =
         TransformedText(AnnotatedString(text.text.map { if (it in '0'..'9') '\u0660' + (it - '0') else it }.joinToString("")), OffsetMapping.Identity)
+}
+
+/**
+ * The Khatma's intention, in the reader's words (owner, 7 Dec 2026): optional like the name, and
+ * it says so beside its title and under the field. It comes back written in the sealed letter.
+ */
+@Composable
+private fun IntentionField(value: String, onChange: (String) -> Unit) {
+    val p = LocalPalette.current
+    // The keyboard goes with the screen, never following the reader out of it.
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { keyboard?.hide() } }
+    Column(Modifier.fillMaxWidth().testTag("plan-intention"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // "Optional" sits with the title, in the same line of text, so it wraps with it at large
+        // sizes instead of being squeezed out beside it (owner: it must be seen to be optional).
+        val title = stringResource(R.string.plan_intention_title)
+        val optional = stringResource(R.string.optional)
+        val small = MaterialTheme.typography.bodyMedium
+        Text(
+            androidx.compose.ui.text.buildAnnotatedString {
+                append(title)
+                append("  ")
+                withStyle(androidx.compose.ui.text.SpanStyle(fontSize = small.fontSize, fontFamily = small.fontFamily, fontWeight = small.fontWeight, color = p.muted)) {
+                    append("(")
+                    append(optional)
+                    append(")")
+                }
+            },
+            style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 34.sp),
+            color = p.ink,
+            modifier = Modifier.semantics { heading() },
+        )
+        OutlinedTextField(
+            value = value,
+            onValueChange = { onChange(it.take(dev.rattil.model.StateRepair.MAX_INTENTION)) },
+            minLines = 2,
+            maxLines = 3,
+            shape = RoundedCornerShape(if (p.eink) 4.dp else 12.dp),
+            placeholder = { Text(stringResource(R.string.plan_intention_placeholder), color = p.muted) },
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = p.ink,
+                unfocusedTextColor = p.ink,
+                focusedBorderColor = p.accent,
+                unfocusedBorderColor = p.line,
+                cursorColor = p.accent,
+            ),
+            modifier = Modifier.fillMaxWidth().testTag("plan-intention-field"),
+        )
+        Text(stringResource(R.string.plan_intention_hint), style = MaterialTheme.typography.bodySmall, color = p.muted)
+    }
 }
 
 /** A group of the plan: a quiet panel, or flat under the screen's answer. */

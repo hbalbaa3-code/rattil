@@ -125,6 +125,10 @@ fun SettingsScreen(
     onIcon: (AppIcon) -> Unit,
     onIconFramed: (Boolean) -> Unit,
     onReaderName: (String) -> Unit,
+    onImam: (Boolean) -> Unit = {},
+    onImamShift: (Int) -> Unit = {},
+    /** During Ramadan (and on its eve): the imam's card can be turned on. */
+    imamSeason: Boolean = false,
     onExport: (Uri, (Boolean) -> Unit) -> Unit,
     onImport: (Uri, (Int) -> Unit) -> Unit,
     onLicences: () -> Unit,
@@ -177,6 +181,30 @@ fun SettingsScreen(
             }
 
             Section(stringResource(R.string.settings_reading)) {
+                // Ramadan with the imam (owner, 7 Dec 2026): offered only in the month, as Ramadan is.
+                if (imamSeason) {
+                    ToggleRow(stringResource(R.string.settings_imam), settings.imam, onImam)
+                    Text(
+                        stringResource(R.string.settings_imam_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = p.muted,
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                    if (settings.imam) {
+                        Text(
+                            stringResource(R.string.settings_imam_masjid),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = p.ink,
+                            modifier = Modifier.padding(bottom = 8.dp),
+                        )
+                        Segmented(
+                            listOf(stringResource(R.string.imam_behind), stringResource(R.string.imam_on_time), stringResource(R.string.imam_ahead)),
+                            settings.imamShift.coerceIn(-1, 1) + 1,
+                            { onImamShift(it - 1) },
+                            Modifier.padding(bottom = 8.dp).testTag("settings-imam-shift"),
+                        )
+                    }
+                }
                 ToggleRow(stringResource(R.string.settings_volume_keys), settings.volumeKeys, onVolumeKeys)
                 ToggleRow(stringResource(R.string.settings_page_sound), settings.pageSound, onPageSound)
             }

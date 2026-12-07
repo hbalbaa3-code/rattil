@@ -214,6 +214,22 @@ a release with `rattil.apk` exists for it.
   al-Qura; each is a finish-by plan with a `Series`, and sealing one starts the next the
   following day. A plan that has not begun (`planStart` ahead) is `DayPortion.waiting`: Home
   shows when it begins, nothing is asked, reading does not count, no reminders.
+- The intention (owner, 7 Dec 2026): the plan screen's last field, «نيّتك في هذه الختمة (اختيارية)»,
+  optional like the name and visibly so (the word sits in the title's own line). `Khatma.intention`
+  (at most `StateRepair.MAX_INTENTION`, 120), carried into `CompletedKhatma.intention` on sealing and on
+  to the next Khatma of a Ramadan series; the letter shows it under the ordinal («وكانت نيّتكم حين
+  بدأتم»). On the phone only, in backups.
+- The year's letter (owner, 7 Dec 2026; `model/YearLetters.kt`, tested): when a Hijri year ends, a
+  letter of what it held, from the Khatmas' logs alone (nothing stored but `AppState.yearLetterSeen`):
+  Khatmas sealed, days read, the longest run, pages, the month with most reading days. Home offers it
+  once in Muharram (`YearLetters.due`, a `Notice` above the card, never with another notice); the
+  record keeps a row for every ended year (`Screen.YearLetter`).
+- Ramadan with the imam (owner, 7 Dec 2026; `Ramadan.imamJuz`, tested in `ImamTest`): offered in
+  Settings → Reading only in Ramadan (`imamSeason`); on, Home shows a quiet second card with the juz'
+  tonight's Taraweeh reads (night n, juz' n, from the eve of the first day; `Settings.imamShift` a
+  night either way), its bar where the reader is in it (from `lastPage`). Reading it never moves the
+  Khatma (`markRead`). `Occasions.testDay` lets the tour show Muharram and Ramadan in any month;
+  nothing in the app sets it.
 - A break (owner, 1 Dec 2026): the plan screen's «استراحة» pauses the plan for 3, 7 or 14 days
   from today (`Khatma.pauseFor`, `Pause`, `pausedOn`; tested in `PauseTest`): the plan begins
   again the day after (`planStart`), a finish-by plan keeps its pace and finishes later by the

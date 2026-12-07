@@ -148,6 +148,12 @@ import dev.rattil.ui.reader.LocalOpening
 import dev.rattil.ui.nameRes
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.foundation.layout.fillMaxHeight
+import dev.rattil.model.juzLastPage
+import dev.rattil.model.Ramadan
+import dev.rattil.model.Occasions
+import dev.rattil.model.YearLetters
 import androidx.compose.ui.semantics.semantics
 
 private val SkyOverlap = 110.dp
@@ -185,6 +191,8 @@ fun HomeScreen(
     whatsNew: Boolean = false,
     onWhatsNewSeen: () -> Unit = {},
     onResume: () -> Unit = {},
+    /** The year's letter offered in Muharram: opened (true) or put off till the record (false). */
+    onYearLetter: (year: Int, open: Boolean) -> Unit = { _, _ -> },
 ) {
     val p = LocalPalette.current
     val clock = currentDayClock(state.settings.city)
@@ -305,6 +313,29 @@ fun HomeScreen(
                     )
                 }
 
+                // In Muharram, once: the letter of the year just ended (model/YearLetters.kt).
+                val occasion = Occasions.day(day)
+                val shift = state.settings.hijriShift
+                val yearDue = if (recovery == null && !askCity && !whatsNew) {
+                    remember(occasion, shift, state.yearLetterSeen, state.completed, state.khatma?.log) {
+                        YearLetters.due(occasion, state.yearLetterSeen, state.completed, state.khatma, shift)
+                    }
+                } else {
+                    null
+                }
+                if (yearDue != null) {
+                    val digits = rememberNumberFormat()
+                    Notice(
+                        stringResource(R.string.year_letter_notice_title),
+                        stringResource(R.string.year_letter_notice_body, digits(yearDue)),
+                        listOf<Pair<String, () -> Unit>>(
+                            stringResource(R.string.year_letter_open) to { onYearLetter(yearDue, true) },
+                            stringResource(R.string.year_letter_later) to { onYearLetter(yearDue, false) },
+                        ),
+                        Modifier.testTag("year-letter-notice"),
+                    )
+                }
+
                 val khatma = state.khatma
                 if (khatma == null) {
                     StartCard(
@@ -352,6 +383,13 @@ fun HomeScreen(
                         hint != null -> HintNotice(hint, onHint)
                     }
                     KhatmaSection(khatma, index, day, onPlan)
+                }
+
+                // Ramadan with the imam (Settings): tonight's juz' in Taraweeh, its own quiet card.
+                if (state.settings.imam) {
+                    Ramadan.imamJuz(Occasions.day(day), state.settings.hijriShift, state.settings.imamShift)?.let { juz ->
+                        ImamCard(juz, index, state.lastPage, ready, onRead)
+                    }
                 }
 
                 // Where the Mushaf was left: the surah in the app's voice, its page and juz'. The
@@ -916,6 +954,58 @@ private fun Notice(title: String?, body: String, answers: List<Pair<String, () -
             answers.forEachIndexed { i, (label, onClick) ->
                 SecondaryButton(label, onClick, Modifier.fillMaxWidth(), color = if (i == 0) p.accent else p.muted)
             }
+        }
+    }
+}
+
+/**
+ * Tonight's juz' with the imam (owner, 7 Dec 2026): read before Taraweeh, apart from the Khatma
+ * (reading it never moves the Khatma: Khatma.markRead). Its bar is where the reader is in it, from
+ * the page last open; the way in goes on from there. A quiet card: the Khatma's is the main one.
+ */
+@Composable
+private fun ImamCard(juz: Int, index: QuranIndex, lastPage: Int, ready: Boolean, onRead: (Int) -> Unit) {
+    val p = LocalPalette.current
+    val digits = rememberNumberFormat()
+    val first = index.juz[juz - 1]
+    val last = juzLastPage(index.juz, juz - 1)
+    val inside = lastPage in first..last
+    val shape = RoundedCornerShape(if (p.eink) 4.dp else 16.dp)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(p.background)
+            .border(1.dp, p.line, shape)
+            .padding(16.dp)
+            .testTag("imam-card"),
+    ) {
+        Text(stringResource(R.string.imam_title), style = MaterialTheme.typography.titleSmall, color = p.muted)
+        Text(
+            stringResource(R.string.imam_juz, digits(juz)),
+            style = MaterialTheme.typography.headlineSmall,
+            color = p.ink,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            stringResource(R.string.imam_from, surahName(index, first), digits(first), digits(last)),
+            style = MaterialTheme.typography.bodyMedium,
+            color = p.muted,
+        )
+        if (inside) {
+            Spacer(Modifier.height(12.dp))
+            val fraction = (lastPage - first + 1).toFloat() / (last - first + 1)
+            Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(p.track)) {
+                Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).fillMaxHeight().background(if (p.eink) p.ink else p.accent))
+            }
+        }
+        if (ready) {
+            Spacer(Modifier.height(12.dp))
+            SecondaryButton(
+                stringResource(if (inside) R.string.imam_go_on else R.string.imam_read),
+                { onRead(if (inside) lastPage else first) },
+                Modifier.fillMaxWidth().testTag("imam-read"),
+            )
         }
     }
 }

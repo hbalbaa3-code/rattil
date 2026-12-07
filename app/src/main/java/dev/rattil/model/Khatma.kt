@@ -58,6 +58,11 @@ data class Khatma(
      * Khatmas read in pages.
      */
     val quarters: Boolean = false,
+    /**
+     * The reader's intention for this Khatma, in their own words; optional, like the name (owner,
+     * 7 Dec 2026). Written into its letter when it is sealed; never sent anywhere. "" if none.
+     */
+    val intention: String = "",
 )
 
 /**
@@ -176,6 +181,8 @@ data class CompletedKhatma(
     val plannedDays: Int = 0,
     /** Pages read on each day (epoch day to pages), for the reader's own view of their reading. */
     val log: Map<Long, Int> = emptyMap(),
+    /** The intention the Khatma was begun with ([Khatma.intention]), for its letter; "" if none. */
+    val intention: String = "",
 )
 
 /** What one day of a Khatma asks for. */

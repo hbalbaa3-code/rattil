@@ -23,6 +23,33 @@
         <item quantity="other">قرأت %1$d من %2$d ربع</item>
     </plurals>
     <string name="plan_today_split">وِرد اليوم: %1$s</string>
+    <string name="year_letter_notice_title">رسالة عامك</string>
+    <string name="year_letter_notice_body">انقضى عام %1$s هـ، وكُتب لك ما كان فيه مع القرآن في رسالة.</string>
+    <string name="year_letter_open">افتح الرسالة</string>
+    <string name="year_letter_later">لاحقًا، من السجل</string>
+    <string name="year_letter_heading">رسالة العام</string>
+    <string name="year_letter_title">عام %1$s هـ</string>
+    <string name="year_letter_named">يا %1$s، هذا عامكم مع كتاب الله.</string>
+    <string name="year_letter_unnamed">هذا عامكم مع كتاب الله.</string>
+    <string name="year_letter_month">وكان شهر %1$s أكثر شهوركم أيامَ قراءة.</string>
+    <string name="year_letter_row">رسالة عام %1$s هـ</string>
+    <string name="imam_title">الليلة مع الإمام</string>
+    <string name="imam_juz">الجزء %1$s</string>
+    <string name="imam_from">من سورة %1$s، من الصفحة %2$s إلى %3$s</string>
+    <string name="imam_read">اقرأه قبل التراويح</string>
+    <string name="imam_go_on">تابع فيه</string>
+    <string name="settings_imam">جزء الليلة مع الإمام</string>
+    <string name="settings_imam_hint">بطاقة في الرئيسية طوال رمضان بالجزء الذي يُقرأ الليلة في التراويح.</string>
+    <string name="settings_imam_masjid">مسجدك</string>
+    <string name="imam_behind">متأخر ليلة</string>
+    <string name="imam_on_time">كل ليلة بجزئها</string>
+    <string name="imam_ahead">متقدم ليلة</string>
+    <string name="plan_intention_title">نيّتك في هذه الختمة</string>
+    <string name="optional">اختيارية</string>
+    <string name="plan_intention_placeholder">اكتبها إن شئت</string>
+    <string name="plan_intention_hint">تُكتب في رسالة الختم حين تختم، ولا تُرسَل إلينا.</string>
+    <string name="letter_intention">وكانت نيّتكم حين بدأتم</string>
+    <string name="letter_intention_quote">«%1$s»</string>
     <plurals name="today_read_pages">
         <item quantity="zero">قرأت %1$d من %2$d صفحة</item>
         <item quantity="one">قرأت %1$d من صفحة واحدة</item>
@@ -602,8 +629,8 @@
     <string name="feedback">أرسل ملاحظة</string>
     <string name="feedback_subject">رتّل %1$s: ملاحظة</string>
     <string name="whats_new_title">ما الجديد</string>
-    <string name="whats_new_body">صار بوسعك أن تقرأ وِردك أرباعًا، فتنتهي كل جلسة عند علامة الربع: خطة الختمة ← أرباعًا.
-ويوم الختم يُختار الآن من تقويم رتّل، وفيه التاريخ الهجري تحت كل يوم.</string>
+    <string name="whats_new_body">صار بوسعك أن تكتب نيّتك في الختمة إن شئت، فتُكتب في رسالتها حين تختم: خطة الختمة.
+وإذا انقضى العام الهجري جاءتك في المحرّم رسالة بما كان لك فيه مع القرآن. وفي رمضان تجد في الإعدادات جزء الليلة مع الإمام.</string>
     <string name="plan_end_keep">إبقاء الختمة</string>
     <string name="reading_fig_days">أيام القراءة\nهذا الشهر</string>
     <string name="reading_fig_pages">صفحة

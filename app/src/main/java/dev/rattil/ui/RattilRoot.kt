@@ -35,6 +35,7 @@ import dev.rattil.ui.intro.IntroScreen
 import dev.rattil.ui.khatma.CompletionScreen
 import dev.rattil.ui.khatma.HistoryScreen
 import dev.rattil.ui.khatma.LetterScreen
+import dev.rattil.ui.khatma.YearLetterScreen
 import dev.rattil.ui.plan.PlanScreen
 import dev.rattil.ui.reader.LocalOpening
 import dev.rattil.ui.reader.Opening
@@ -114,6 +115,7 @@ fun RattilRoot(vm: MainViewModel) {
                             onKeepCity = vm::keepCity,
                             onPaper = vm::readOnPaper,
                             onResume = vm::resumePlan,
+                            onYearLetter = vm::yearLetterSeen,
                             whatsNew = vm.whatsNew,
                             onWhatsNewSeen = vm::whatsNewShown,
                             onUndoPaper = vm.paperUndo?.takeIf { it.first == day }?.let { { vm.undoPaper() } },
@@ -169,12 +171,14 @@ fun RattilRoot(vm: MainViewModel) {
                             khatma = state.khatma,
                             index = vm.index,
                             day = day,
-                            onSave = { mode, target, pace, startPage, quarters ->
+                            onSave = { mode, target, pace, startPage, quarters, intention ->
                                 vm.savePlan(mode, target, pace, startPage, quarters)
+                                vm.setIntention(intention)
                                 vm.back()
                             },
-                            onRamadan = { total, startPage, quarters ->
+                            onRamadan = { total, startPage, quarters, intention ->
                                 vm.saveRamadan(total, startPage, quarters)
+                                vm.setIntention(intention)
                                 vm.back()
                             },
                             onMove = vm::moveKhatma,
@@ -210,6 +214,9 @@ fun RattilRoot(vm: MainViewModel) {
                             onIcon = vm::setIcon,
                             onIconFramed = vm::setIconFramed,
                             onReaderName = vm::setReaderName,
+                            onImam = vm::setImam,
+                            onImamShift = vm::setImamShift,
+                            imamSeason = dev.rattil.model.Ramadan.imamSeason(dev.rattil.model.Occasions.day(day), state.settings.hijriShift),
                             onExport = vm::exportTo,
                             onImport = vm::importFrom,
                             onLicences = { vm.open(Screen.Licences) },
@@ -235,6 +242,19 @@ fun RattilRoot(vm: MainViewModel) {
                             icon = state.settings.icon,
                             byClock = state.settings.mode == dev.rattil.model.ReadingMode.Times,
                             onOpen = { vm.open(Screen.Letter(it)) },
+                            onBack = vm::back,
+                            years = remember(state.completed, state.khatma?.log, day, state.settings.hijriShift) {
+                                dev.rattil.model.YearLetters.ended(dev.rattil.model.Occasions.day(day), state.completed, state.khatma, state.settings.hijriShift)
+                            },
+                            onYear = { vm.open(Screen.YearLetter(it)) },
+                        )
+
+                        is Screen.YearLetter -> YearLetterScreen(
+                            year = remember(screen.year, state.completed, state.khatma?.log, state.settings.hijriShift) {
+                                dev.rattil.model.YearLetters.of(screen.year, state.completed, state.khatma, state.settings.hijriShift)
+                            },
+                            hijriYear = screen.year,
+                            name = state.settings.readerName,
                             onBack = vm::back,
                         )
 

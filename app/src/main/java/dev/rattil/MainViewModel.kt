@@ -17,6 +17,7 @@ import dev.rattil.model.Pace
 import dev.rattil.model.Welcome
 import dev.rattil.model.PaceUnit
 import dev.rattil.model.Ramadan
+import dev.rattil.model.StateRepair
 import dev.rattil.model.Prayer
 import dev.rattil.model.daysRead
 import dev.rattil.model.longestStreak
@@ -75,6 +76,9 @@ sealed interface Screen {
 
     /** The letter that sealed completed Khatma number [number] (1-based), read again. */
     data class Letter(val number: Int) : Screen
+
+    /** The letter of Hijri year [year]: what it held, from the logs (model/YearLetters.kt). */
+    data class YearLetter(val year: Int) : Screen
     data object Licences : Screen
 }
 
@@ -405,6 +409,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         s.begin(s.khatma, Ramadan.edit(s.khatma, month, total, day, startPage).copy(quarters = quarters))
     }
 
+    /** The Khatma's intention, as the reader wrote it (trimmed, at most StateRepair.MAX_INTENTION letters). */
+    fun setIntention(text: String) = update { s ->
+        s.copy(khatma = s.khatma?.copy(intention = text.trim().take(StateRepair.MAX_INTENTION)))
+    }
+
     fun moveKhatma(nextPage: Int) = update { s -> s.begin(null, s.khatma?.moveTo(nextPage, today())) }
 
     /**
@@ -436,9 +445,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 longestStreak = khatma.longestStreak(),
                 plannedDays = (khatma.targetDay - khatma.startedOn + 1).toInt().coerceAtLeast(1),
                 log = khatma.log,
+                intention = khatma.intention,
             )
-            // In a Ramadan series the next Khatma begins tomorrow.
-            s.begin(khatma, Ramadan.next(khatma, today())).copy(completed = s.completed + sealed)
+            // In a Ramadan series the next Khatma begins tomorrow, with the same intention.
+            s.begin(khatma, Ramadan.next(khatma, today())?.copy(intention = khatma.intention)).copy(completed = s.completed + sealed)
         }
     }
 
@@ -482,6 +492,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setIconFramed(framed: Boolean) = updateSettings { it.copy(icon = it.icon.current, iconFramed = framed) }
 
     fun setReminders(on: Boolean) = updateSettings { it.copy(reminders = on) }
+
+    /** Ramadan with the imam: Home's second card, and how far the reader's masjid runs ahead. */
+    fun setImam(on: Boolean) = updateSettings { it.copy(imam = on) }
+
+    fun setImamShift(nights: Int) = updateSettings { it.copy(imamShift = nights.coerceIn(-1, 1)) }
+
+    /** The year's letter offered on Home was opened ([open]) or put off: it is not offered again. */
+    fun yearLetterSeen(year: Int, open: Boolean) {
+        update { s -> s.copy(yearLetterSeen = maxOf(s.yearLetterSeen, year)) }
+        if (open) open(Screen.YearLetter(year))
+    }
 
     fun setReaderName(name: String) = updateSettings { it.copy(readerName = name.take(40)) }
 
@@ -637,4 +658,5 @@ private const val LAST_BACKUP = "lastBackup"
 private const val WHATS_NEW = "whatsNew"
 
 /** Change with each release whose news should be told (and the whats_new strings with it). */
-private const val WHATS_NEW_ID = "r7"
+private const val WHATS_NEW_ID = "r8"
+

@@ -16,6 +16,13 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
+import dev.rattil.model.Hijri
+import dev.rattil.model.YearLetters
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -571,6 +578,18 @@ private fun LetterSheet(record: CompletedKhatma, number: Int, mushaf: MushafData
             Spacer(Modifier.height(12.dp))
             Text(ordinal, style = MaterialTheme.typography.titleMedium, color = p.ink, textAlign = TextAlign.Center)
         }
+        // The intention it was begun with, in the reader's own words (optional; owner, 7 Dec 2026).
+        if (record.intention.isNotBlank()) {
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(R.string.letter_intention), style = MaterialTheme.typography.bodySmall, color = p.muted, textAlign = TextAlign.Center)
+            Text(
+                stringResource(R.string.letter_intention_quote, record.intention),
+                style = MaterialTheme.typography.titleMedium.copy(fontFamily = Naskh),
+                color = if (p.eink) p.ink else p.accent,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.testTag("letter-intention"),
+            )
+        }
         Spacer(Modifier.weight(1f))
         // Page 455's font ships with the app: the verse is there before the download too.
         if (ready || mushaf.canDraw(QuranLines.blessed.page)) {
@@ -703,6 +722,9 @@ fun HistoryScreen(
     stats: Stats.View? = null,
     /** The day is read at set times: say when by the clock, not after which prayer. */
     byClock: Boolean = false,
+    /** Hijri years that have ended with some reading, newest first: each has its letter. */
+    years: List<Int> = emptyList(),
+    onYear: (Int) -> Unit = {},
 ) {
     val p = LocalPalette.current
     val dayFormat = rememberDayFormat()
@@ -719,6 +741,11 @@ fun HistoryScreen(
             // The reader's own reading, quietly: the days, and how they read.
             if (stats != null && !stats.empty) {
                 item { ReadingPanel(stats, titled = completed.isNotEmpty(), byClock = byClock) }
+            }
+            // The letter of each Hijri year that has ended (owner, 7 Dec 2026), newest first.
+            if (years.isNotEmpty()) {
+                item { Spacer(Modifier.height(8.dp)) }
+                items(years) { year -> YearRow(year, digits) { onYear(year) } }
             }
             // The sealed letters on a shelf, two to a row, newest first (design pass, 6 Dec 2026):
             // the app's most beautiful object, larger than a list's thumbnail.
@@ -746,6 +773,109 @@ fun HistoryScreen(
                     p.muted,
                     Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 32.dp).testTag("history-hadith"),
                 )
+            }
+        }
+    }
+}
+
+/** A year's letter on the record: one quiet row. */
+@Composable
+private fun YearRow(year: Int, digits: (Int) -> String, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    Column(Modifier.clickable(onClick = onClick).testTag("history-year-$year")) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 4.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.year_letter_row, digits(year)), style = MaterialTheme.typography.bodyLarge, color = p.ink, modifier = Modifier.weight(1f))
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = p.muted)
+        }
+        HorizontalDivider(color = p.line)
+    }
+}
+
+/**
+ * The letter of Hijri year [year] (owner, 7 Dec 2026): what the year held, numbers only, as the
+ * record tells them, on the letter's paper. Every figure comes from the logs (YearLetters.of).
+ */
+@Composable
+fun YearLetterScreen(year: YearLetters.Year?, hijriYear: Int, name: String, onBack: () -> Unit) {
+    val p = LocalPalette.current
+    val digits = rememberNumberFormat()
+    val arabic = isArabicUi()
+    Column(Modifier.fillMaxSize().testTag("year-letter")) {
+        TopBar(stringResource(R.string.year_letter_heading), onBack)
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .padding(16.dp),
+        ) {
+            val shape = RoundedCornerShape(if (p.eink) 0.dp else 3.dp)
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .then(if (p.eink) Modifier else Modifier.shadow(6.dp, shape))
+                    .clip(shape)
+                    .background(p.paper())
+                    .border(1.dp, p.line, shape)
+                    .padding(horizontal = 24.dp, vertical = 32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    stringResource(R.string.year_letter_title, digits(hijriYear)),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = p.ink,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    if (name.isNotBlank()) stringResource(R.string.year_letter_named, name) else stringResource(R.string.year_letter_unnamed),
+                    style = MaterialTheme.typography.titleMedium.copy(fontFamily = Naskh),
+                    color = p.ink,
+                    textAlign = TextAlign.Center,
+                )
+                if (year != null) {
+                    Spacer(Modifier.height(24.dp))
+                    HorizontalDivider(Modifier.width(64.dp), color = p.line)
+                    Spacer(Modifier.height(24.dp))
+                    val figures = listOfNotNull(
+                        year.khatmas.takeIf { it > 0 }?.let { it to R.string.record_khatmas },
+                        year.daysRead to R.string.record_days,
+                        year.longestRun to R.string.record_streak,
+                        year.pages to R.string.record_pages,
+                    )
+                    // Two to a row: every word under a figure has room, at any text size.
+                    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                        figures.chunked(2).forEach { row ->
+                            Row(Modifier.fillMaxWidth()) {
+                                row.forEach { (n, label) ->
+                                    Column(Modifier.weight(1f).padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                        FitText(digits(n), MaterialTheme.typography.headlineMedium.copy(fontFamily = Naskh), p.ink)
+                                        Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = p.muted, textAlign = TextAlign.Center)
+                                    }
+                                }
+                                if (row.size == 1) Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                    year.dearestMonth?.let { m ->
+                        Spacer(Modifier.height(24.dp))
+                        Text(
+                            stringResource(R.string.year_letter_month, (if (arabic) Hijri.arabicMonths else Hijri.englishMonths)[m - 1]),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = p.ink,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.testTag("year-letter-month"),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(24.dp))
+                HorizontalDivider(Modifier.width(64.dp), color = p.line)
+                Spacer(Modifier.height(10.dp))
+                Text(stringResource(R.string.letter_colophon), style = MaterialTheme.typography.titleLarge.copy(fontFamily = Naskh), color = p.ink)
             }
         }
     }

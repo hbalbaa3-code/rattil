@@ -31,6 +31,24 @@ object Ramadan {
         if (today <= month.last) month else monthOf(year + 1, s)
     }.getOrNull()
 
+    /**
+     * Tonight's juz' with the imam (owner, 7 Dec 2026): the Taraweeh of the night that begins on
+     * the evening of [today], night n reading juz' n, moved by [imamShift] nights when the reader's
+     * masjid runs ahead (+1) or behind (−1). Null when tonight is not a night of Ramadan: from the
+     * eve of its first day to the eve of its last.
+     */
+    fun imamJuz(today: Long, shift: Int = 0, imamShift: Int = 0): Int? {
+        val tomorrow = today + 1
+        val month = of(tomorrow, shift) ?: return null
+        val night = (tomorrow - month.first + 1).toInt()
+        if (night < 1 || night > month.days) return null
+        return (night + imamShift.coerceIn(-1, 1)).coerceIn(1, 30)
+    }
+
+    /** Whether the imam's card can be offered: on a night of Ramadan, or during the month. */
+    fun imamSeason(today: Long, shift: Int = 0): Boolean =
+        imamJuz(today, shift) != null || of(today, shift).isNow(today)
+
     private fun monthOf(year: Int, shift: Int): Month {
         val first = HijrahDate.of(year, 9, 1)
         val last = first.plus(first.lengthOfMonth().toLong() - 1, java.time.temporal.ChronoUnit.DAYS)

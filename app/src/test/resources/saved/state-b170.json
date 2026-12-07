@@ -1,0 +1,99 @@
+{
+    "settings": {
+        "look": "Sepia",
+        "volumeKeys": false,
+        "keepScreenOn": false,
+        "sittings": true,
+        "city": "alexandria",
+        "dim": 0.25,
+        "pageSound": true,
+        "reminders": true,
+        "introSeen": true,
+        "icon": "Sapphire",
+        "iconFramed": false,
+        "readerName": "عبد الله",
+        "sittingPrayers": [
+            "Fajr",
+            "Maghrib",
+            "Isha"
+        ],
+        "reminderMinute": 1230,
+        "cityAsked": true,
+        "hijriShift": -1,
+        "readingMode": "Times",
+        "sittingTimes": [
+            420,
+            1260
+        ],
+        "sideways": "LargePage",
+        "autoBackupFolder": "content://com.android.externalstorage.documents/tree/primary%3ADocuments%2FRattil",
+        "imam": true,
+        "imamShift": 1
+    },
+    "khatma": {
+        "mode": "FinishBy",
+        "planStart": 20400,
+        "planStartDone": 40,
+        "targetDay": 20429,
+        "pace": 19,
+        "pagesDone": 75,
+        "dayMark": {
+            "day": 20405,
+            "doneAtStart": 70
+        },
+        "log": {
+            "20400": 10,
+            "20401": 12,
+            "20403": 13
+        },
+        "startedOn": 20390,
+        "daysDone": [
+            20400,
+            20401,
+            20403
+        ],
+        "series": {
+            "total": 3,
+            "number": 2,
+            "endDay": 20429
+        },
+        "paceUnit": "Juz",
+        "gapAnswered": 20402,
+        "pause": {
+            "from": 20395,
+            "until": 20399
+        },
+        "quarters": true,
+        "intention": "أن أختمه في رمضان"
+    },
+    "completed": [
+        {
+            "startedOn": 20300,
+            "finishedOn": 20329,
+            "name": "عبد الله",
+            "seal": "Gold",
+            "daysRead": 27,
+            "longestStreak": 12,
+            "plannedDays": 30,
+            "log": {
+                "20300": 20,
+                "20329": 24
+            },
+            "intention": "للوالدين"
+        }
+    ],
+    "lastPage": 76,
+    "secondsPerPage": 72.5,
+    "readingTimes": {
+        "20400": [
+            330,
+            1260
+        ],
+        "20401": [
+            335
+        ]
+    },
+    "hintAnswered": 20398,
+    "yearLetterSeen": 1447,
+    "version": 1
+}

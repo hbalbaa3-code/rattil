@@ -50,6 +50,7 @@ object StateRepair {
                 daysRead = it.daysRead.coerceAtLeast(0),
                 longestStreak = it.longestStreak.coerceAtLeast(0),
                 name = it.name.take(MAX_NAME),
+                intention = it.intention.take(MAX_INTENTION),
                 plannedDays = it.plannedDays.coerceAtLeast(0),
                 log = it.log.filterValues { n -> n > 0 }.mapValues { (_, v) -> v.coerceAtMost(TOTAL_PAGES) },
             )
@@ -61,6 +62,7 @@ object StateRepair {
             readerName = state.settings.readerName.take(MAX_NAME),
             reminderMinute = state.settings.reminderMinute?.takeIf { it in 0 until 24 * 60 },
             hijriShift = state.settings.hijriShift.coerceIn(-Ramadan.MAX_SHIFT, Ramadan.MAX_SHIFT),
+            imamShift = state.settings.imamShift.coerceIn(-1, 1),
             dim = state.settings.dim.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f,
             sittingPrayers = state.settings.sittingPrayers.distinct(),
             sittingTimes = state.settings.sittingTimes.filter { it in 0 until 24 * 60 }.distinct().sorted().take(Settings.MAX_TIMES),
@@ -75,6 +77,7 @@ object StateRepair {
             planStartDone = k.planStartDone.coerceIn(0, done),
             targetDay = maxOf(k.targetDay, k.planStart),
             dayMark = k.dayMark?.let { it.copy(doneAtStart = it.doneAtStart.coerceIn(0, TOTAL_PAGES)) },
+            intention = k.intention.take(MAX_INTENTION),
             log = k.log.filterValues { it > 0 }.mapValues { (_, v) -> v.coerceAtMost(TOTAL_PAGES) },
             series = k.series?.let { s ->
                 val total = s.total.coerceIn(1, MAX_SERIES)
@@ -87,4 +90,7 @@ object StateRepair {
     const val MAX_SERIES = 30
 
     const val MAX_NAME = 40
+
+    /** The most a Khatma's intention (niyyah) holds, in characters. */
+    const val MAX_INTENTION = 120
 }

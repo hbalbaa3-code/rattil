@@ -120,6 +120,10 @@ data class Settings(
     val sideways: Sideways = Sideways.TwoPages,
     /** A weekly copy of the backup file in a folder the reader chose (a content tree URI). */
     val autoBackupFolder: String? = null,
+    /** Ramadan with the imam: a second card on Home for the juz' tonight's Taraweeh reads. */
+    val imam: Boolean = false,
+    /** The reader's masjid runs this many nights ahead of night n reading juz' n (-1, 0 or 1). */
+    val imamShift: Int = 0,
 ) {
     /** How the day's portion is read: after prayers, once a day, or at set times. */
     val mode: ReadingMode
@@ -176,6 +180,8 @@ data class AppState(
     val readingTimes: Map<Long, List<Int>> = emptyMap(),
     /** The day a reminder or sitting suggestion was last answered (Habits.hint). */
     val hintAnswered: Long? = null,
+    /** The last Hijri year whose letter was opened or put off on Home (YearLetters.due); 0: none. */
+    val yearLetterSeen: Int = 0,
     /** The shape this state was written in (StateRepair.VERSION); files from before versions are 1. */
     val version: Int = 1,
 )

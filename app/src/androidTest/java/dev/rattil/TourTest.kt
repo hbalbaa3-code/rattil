@@ -700,7 +700,10 @@ class TourTest {
         step("section 10", "record") {
             set {
                 it.copy(
-                    khatma = fresh().copy(mode = PlanMode.DailyPortion, pace = 5, planStartDone = 603, pagesDone = 603, startedOn = today - 40),
+                    khatma = fresh().copy(
+                        mode = PlanMode.DailyPortion, pace = 5, planStartDone = 603, pagesDone = 603, startedOn = today - 40,
+                        intention = if (lang.startsWith("ar")) "أن أختمه قبل رمضان" else "To finish it before Ramadan",
+                    ),
                     completed = listOf(CompletedKhatma(today - 120, today - 61, it.settings.readerName, AppIcon.Gold)),
                     settings = it.settings.copy(sittings = false),
                 )
@@ -753,6 +756,78 @@ class TourTest {
             shot("letter-reopened")
             back()
             back()
+        }
+
+        // The Khatma's intention: optional, and said so beside its title (owner, 7 Dec 2026).
+        step("intention", "plan") {
+            set { it.copy(khatma = fresh()) }
+            open(Screen.Plan)
+            waitFor { shown(R.string.plan_where) }
+            compose.onNodeWithTag("plan-intention").performScrollTo()
+            shot("plan-intention-empty")
+            compose.onNodeWithTag("plan-intention-field").performTextInput(
+                if (lang.startsWith("ar")) "أن أختمه قبل رمضان، وأهب ثوابه لوالديّ" else "To finish it before Ramadan, its reward for my parents",
+            )
+            compose.onNodeWithTag("plan-intention").performScrollTo()
+            shot("plan-intention")
+            back()
+        }
+
+        // The year's letter: offered once in Muharram, read on its paper, kept on the record.
+        step("year letter", "record") {
+            val year = java.time.chrono.HijrahDate.from(java.time.LocalDate.ofEpochDay(today)).get(java.time.temporal.ChronoField.YEAR)
+            fun hday(y: Int, m: Int, d: Int) = java.time.LocalDate.from(java.time.chrono.HijrahDate.of(y, m, d)).toEpochDay()
+            val ramadan = (1..20).associate { hday(year - 1, 9, it) to 20 }
+            val shawwal = (1..6).associate { hday(year - 1, 10, it * 3) to 6 }
+            set {
+                it.copy(
+                    khatma = fresh().copy(log = shawwal),
+                    completed = listOf(CompletedKhatma(hday(year - 1, 8, 20), hday(year - 1, 9, 20), it.settings.readerName, AppIcon.Emerald, log = ramadan)),
+                    yearLetterSeen = 0,
+                )
+            }
+            dev.rattil.model.Occasions.testDay = hday(year, 1, 3)
+            try {
+                home()
+                waitFor { has("year-letter-notice") }
+                shot("home-year-letter")
+                compose.onNodeWithText(text(R.string.year_letter_open)).performScrollTo().performClick()
+                waitFor { has("year-letter") }
+                shot("year-letter")
+                back()
+                home()
+                check(!has("year-letter-notice")) { "$prefix: the year's letter was offered again after it was opened" }
+                open(Screen.History)
+                waitFor { has("history") }
+                compose.onNode(hasScrollAction()).performScrollToNode(hasTestTag("history-year-${year - 1}"))
+                shot("history-year")
+                back()
+            } finally {
+                dev.rattil.model.Occasions.testDay = null
+            }
+            set { it.copy(khatma = fresh(), completed = emptyList()) }
+        }
+
+        // Ramadan with the imam: tonight's juz' on Home, and a masjid a night ahead or behind.
+        step("imam", "settings") {
+            val month = dev.rattil.model.Ramadan.of(today)!!
+            // The evening of the tenth day: the eleventh night, the eleventh juz'.
+            dev.rattil.model.Occasions.testDay = month.first + 9
+            try {
+                set { it.copy(khatma = fresh(), lastPage = index().juz[10] + 4, settings = it.settings.copy(imam = true, imamShift = 0)) }
+                home()
+                waitFor { has("imam-card") }
+                compose.onNodeWithTag("imam-card").performScrollTo()
+                shot("home-imam")
+                open(Screen.Settings)
+                waitFor { shown(R.string.settings_look) }
+                compose.onNodeWithTag("settings-imam-shift").performScrollTo()
+                shot("settings-imam")
+                back()
+            } finally {
+                dev.rattil.model.Occasions.testDay = null
+                set { it.copy(settings = it.settings.copy(imam = false)) }
+            }
         }
 
         // Settings, panel by panel, its city list, reminders on, and the credits.
