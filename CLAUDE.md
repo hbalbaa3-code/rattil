@@ -462,7 +462,9 @@ a release with `rattil.apk` exists for it.
   done, back after days with where reading goes on, a streak, what is left), the card rises
   under it, and after 3.6 s the greeting gives way to the tagline. A tap ends it; E-Ink holds
   it still for 3 s. Never at the first opening, nor when a widget or reminder opens a page.
-- One clock for the screens (`LocalDayClock`, from `RattilRoot`); the welcome's motion is read
+- One clock for the screens (`LocalDayClock`, from `RattilRoot`), moved on by the system's own minute tick
+  (`ACTION_TIME_TICK`, time and zone changes, and each return to the screen; build 176: no waiting loop of
+  its own, which kept the bot's Compose from ever settling after a language switch on Android 15); the welcome's motion is read
   only in `graphicsLayer`, so Home is not recomposed every frame. In the reader the screen stays
   on for ten minutes after the last turn or tap, a held volume key turns one page, and widgets
   catch up when the reader is left (not on every page). Search draws the first 200 results.
@@ -593,7 +595,7 @@ a release with `rattil.apk` exists for it.
 - Never format file names, hashes or keys with `String.format`/`%d`/`%x` in the default locale:
   Arabic turns digits into Arabic-Indic ones.
 - The reader's controls are one quiet bar floating above the page's foot (build 175): the look's
-  swatch on the left, «وِرد اليوم» with its figure (`reader_today_short`, 14 sp and up) and the
+  swatch on the left, «وِرد اليوم» with its figure (in the UI's direction: the label right of the figure in Arabic) (`reader_today_short`, 14 sp and up) and the
   track, search and the index, Home on the physical right in both languages (thumb reach; above
   130 % text the house alone, its word left to TalkBack), hairlines between (`BarRule`). The
   index replaces the reader it came from (`openFromIndex`). The share's note at the page's foot is

@@ -1252,6 +1252,9 @@ private fun ClosingCard(closing: Closing, mushaf: MushafData, onContinue: () -> 
 @Composable
 private fun ReaderBar(khatma: Khatma?, day: Long, look: Look, now: Prayer, onLook: (Look) -> Unit, onSearch: () -> Unit, onIndex: () -> Unit, onHome: () -> Unit) {
     val p = LocalPalette.current
+    // The bar's parts keep their places in both languages, but the count reads in the UI's own
+    // direction: «وِرد اليوم» to the right of its figure in Arabic, its track filling from there.
+    val ui = LocalLayoutDirection.current
     val shape = RoundedCornerShape(if (p.eink) 4.dp else 16.dp)
     val cell = RoundedCornerShape(12.dp)
     Box(
@@ -1299,6 +1302,7 @@ private fun ReaderBar(khatma: Khatma?, day: Long, look: Look, now: Prayer, onLoo
                             measurer.measure(label, labelStyle, softWrap = false, maxLines = 1).size.width +
                                 measurer.measure(figure, figureStyle, softWrap = false, maxLines = 1).size.width + gap <= room
                         }
+                        CompositionLocalProvider(LocalLayoutDirection provides ui) {
                         Column(Modifier.testTag("reader-today")) {
                             if (both) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1327,6 +1331,7 @@ private fun ReaderBar(khatma: Khatma?, day: Long, look: Look, now: Prayer, onLoo
                             }
                             Spacer(Modifier.height(6.dp))
                             InkBar(if (today.goal == 0) 1f else today.read / today.goal.toFloat())
+                        }
                         }
                     }
                 }
