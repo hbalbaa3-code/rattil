@@ -22,3 +22,12 @@ Other App content answers:
 - **Target audience:** 13+ (or "all ages" if you are ready for the Families policy; 13+ is
   simpler and Rattil does not target children).
 - **News app:** No. **Government app:** No. **Financial features:** None. **Health:** None.
+
+## Note, build 177: Google Play's asset delivery library
+
+Since build 177 the Mushaf comes through Google Play's own Play Asset Delivery library (fast-follow
+pack). Google's page for the library (developer.android.com/guide/playcore/asset-delivery) lists, in
+its data safety table: data collected on usage, device metadata and the application version; used
+"to serve the right asset pack to the device and to preserve installed asset packs after an
+update"; encrypted; not transferred to third parties; deleted after a fixed retention period.
+Rattil itself collects nothing. The owner decides whether the form's answers change.

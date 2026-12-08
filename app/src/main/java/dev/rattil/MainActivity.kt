@@ -9,6 +9,11 @@ import android.view.ViewTreeObserver
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.launch
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import dev.rattil.model.TOTAL_PAGES
@@ -24,6 +29,11 @@ import dev.rattil.ui.settings.AppIcons
 class MainActivity : AppCompatActivity() {
     private val viewModel: MainViewModel by viewModels()
 
+    /** Play's own question before it brings the Mushaf's pack over mobile data (PlayPack). */
+    private val packQuestion = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        if (result.resultCode != RESULT_OK) viewModel.mushaf.packDeclined()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -37,6 +47,11 @@ class MainActivity : AppCompatActivity() {
         setContent { UiDigits { RattilRoot(viewModel) } }
         calmStart()
         if (savedInstanceState == null) openFrom(intent)
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.mushaf.packNeedsConfirmation.collect { if (it) viewModel.mushaf.confirmPack(packQuestion) }
+            }
+        }
     }
 
     /**

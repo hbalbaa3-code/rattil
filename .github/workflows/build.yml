@@ -147,8 +147,9 @@ jobs:
         run: |
           AAB=app/build/outputs/bundle/release/app-release.aab
           V=$(grep '^rattil.mushafData=' gradle.properties | cut -d= -f2)
-          printf '{"supportedAbis":["arm64-v8a"],"supportedLocales":["ar","en"],"screenDensity":420,"sdkVersion":35}' > /tmp/a56.json
-          java -jar /tmp/bundletool.jar build-apks --bundle="$AAB" --output=/tmp/a56.apks --device-spec=/tmp/a56.json --overwrite
+          # Fast-follow (build 177): Play brings it after the install and patches it with updates.
+          java -jar /tmp/bundletool.jar dump manifest --bundle="$AAB" --module=mushaf > /tmp/pack-manifest.xml
+          grep -q "fast-follow" /tmp/pack-manifest.xml || { echo "::error title=Mushaf pack::the pack is not fast-follow: $(head -c 600 /tmp/pack-manifest.xml)"; exit 1; }
           # The previous release's bundle, to compare its pack with this one's.
           prev=$(gh release list -R "$GITHUB_REPOSITORY" --limit 20 --json tagName,isPrerelease --jq '[.[] | select(.isPrerelease | not) | .tagName | select(startswith("build-"))][0]' || true)
           if [ -n "$prev" ]; then gh release download "$prev" -R "$GITHUB_REPOSITORY" -p rattil.aab -O /tmp/prev.aab || true; fi
@@ -165,20 +166,6 @@ jobs:
           if ours != want:
               missing = sorted(set(want) - set(ours))[:5]; odd = sorted(k for k in ours if want.get(k) != ours[k])[:5]
               print(f"::error title=Mushaf pack::the bundle's pack is not the release: missing {missing}, different {odd}"); sys.exit(1)
-          # What Play would install on a phone like the A56: the pack's files stored, not deflated.
-          apks = zipfile.ZipFile("/tmp/a56.apks")
-          splits = [n for n in apks.namelist() if n.endswith(".apk") and "mushaf" in n]
-          if not splits:
-              print(f"::error title=Mushaf pack::no pack split for the A56 in the APK set: {apks.namelist()}"); sys.exit(1)
-          stored = deflated = 0
-          for s in splits:
-              inner = zipfile.ZipFile(io.BytesIO(apks.read(s)))
-              for i in inner.infolist():
-                  if i.filename.startswith(f"assets/mushaf/v{v}/"):
-                      if i.compress_type == zipfile.ZIP_STORED: stored += 1
-                      else: deflated += 1
-          if deflated or stored != len(want):
-              print(f"::error title=Mushaf pack::in the A56's pack split {stored} files are stored and {deflated} deflated (want all {len(want)} stored)"); sys.exit(1)
           # The same bytes as the previous release, unless this build pins newer data.
           if os.path.exists("/tmp/prev.aab"):
               before = pack_of("/tmp/prev.aab")
@@ -191,7 +178,7 @@ jobs:
                   print(f"::error title=Mushaf pack::{changed} files differ from {prev_tag} while the pinned data is v{v}: an update would carry them"); sys.exit(1)
           else:
               note = "no earlier release to compare with"
-          print(f"::notice title=Mushaf pack::{len(ours)} files of v{v}, all stored uncompressed in the A56's split; {note}")
+          print(f"::notice title=Mushaf pack::{len(ours)} files of v{v}, fast-follow; {note}")
           PY
 
       # Play's rules: native code aligned for 16 KB pages (Android 15+), and no permission
@@ -316,11 +303,12 @@ jobs:
           printf '%s' "$PASS" > "$RUNNER_TEMP/throwaway.pass"
           keytool -genkeypair -keystore "$RUNNER_TEMP/throwaway.jks" -alias t -keyalg RSA -keysize 2048 -validity 2 \
             -dname "CN=smoke" -storepass:file "$RUNNER_TEMP/throwaway.pass" -keypass:file "$RUNNER_TEMP/throwaway.pass" > /dev/null
-          java -jar /tmp/bundletool.jar build-apks --bundle=bundle/release/app-release.aab --output=/tmp/play.apks --mode=universal \
+          # Play's own delivery, as Play would do it, through bundletool's local testing: the app's
+          # splits installed, the fast-follow pack handed to the asset delivery library on the phone.
+          java -jar /tmp/bundletool.jar build-apks --bundle=bundle/release/app-release.aab --output=apks/play.apks --local-testing \
             --ks="$RUNNER_TEMP/throwaway.jks" --ks-key-alias=t --ks-pass="file:$RUNNER_TEMP/throwaway.pass" --key-pass="file:$RUNNER_TEMP/throwaway.pass"
-          unzip -p /tmp/play.apks universal.apk > apks/play.apk
-          unzip -l apks/play.apk | grep -q "assets/mushaf/v" || { echo "::error::the Play install has no Mushaf pack"; exit 1; }
-          echo "Play install: $(( $(stat -c%s apks/play.apk) / 1048576 )) MB"
+          unzip -l apks/play.apks | grep -q "mushaf" || { echo "::error::the Play install has no Mushaf pack"; exit 1; }
+          echo "Play install: $(( $(stat -c%s apks/play.apks) / 1048576 )) MB"
 
       - name: Smoke-test the release APK
         timeout-minutes: 45

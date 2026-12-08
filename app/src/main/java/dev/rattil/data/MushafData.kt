@@ -14,6 +14,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.SupervisorJob
@@ -72,24 +73,40 @@ class MushafData(private val context: Context) {
     private val zipName = "mushaf-v$version.zip"
 
     /**
-     * Installed from Google Play, the Mushaf comes inside the app (owner, 7 Dec 2026): the `mushaf`
-     * install-time asset pack, stored uncompressed and byte for byte the pinned release, read
-     * straight from the app's assets (`mushaf/vN/…`). Nothing is downloaded or updated in the app
-     * then. The APK on GitHub has no pack and downloads as before. A copy downloaded earlier is left
-     * where it is while the pack is on trial (Play's update size is measured first: build 172).
+     * Installed from Google Play, the Mushaf comes from Play itself (owner, 8 Dec 2026, build 177):
+     * the `mushaf` fast-follow asset pack, which Play fetches straight after the install and patches
+     * on its own with each update ([PlayPack]). Once it is in, its folder is what is read, and
+     * nothing is downloaded or updated by Rattil. The APK on GitHub has no pack and downloads as
+     * before; a copy downloaded earlier is left where it is.
      */
-    private val pack = "mushaf/v$version"
-    val bundled: Boolean = runCatching {
-        for (f in listOf("pages/001.json", "pages/604.json", "fonts/p001.ttf", "fonts/p604.ttf", "fonts/bsml.ttf")) {
-            context.assets.open("$pack/$f").close()
+    private val play = PlayPack(context, version)
+
+    @Volatile
+    private var fromPack = false
+
+    /** Whether the Mushaf is read from Play's pack. */
+    val bundled: Boolean get() = fromPack
+
+    /** Play is waiting for the reader's yes to bring the pack ([confirmPack]). */
+    val packNeedsConfirmation = play.needsConfirmation
+
+    init {
+        play.folder()?.let {
+            dir = it
+            fromPack = true
         }
-    }.isSuccess
+    }
+
     private val downloads = context.getSystemService(DownloadManager::class.java)
     private val prefs = context.getSharedPreferences("mushaf-download", Context.MODE_PRIVATE)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
 
-    // A GitHub install downloads the Mushaf here once; a Play install has it in its pack.
+    /** The quiet follow of Play's pack begun at start, which a tap on download takes over. */
+    @Volatile
+    private var watching = false
+
+    // A GitHub install downloads the Mushaf here once; a Play install reads Play's pack.
     private val state = MutableStateFlow(if (bundled || MushafFolders.isComplete(dir)) Status.Ready else Status.Missing)
     val status: StateFlow<Status> = state.asStateFlow()
 
@@ -102,10 +119,48 @@ class MushafData(private val context: Context) {
     private var updateJob: Job? = null
 
     init {
-        if (!bundled && state.value != Status.Ready && prefs.contains(KEY_ID)) {
-            // A download started earlier, perhaps finished while Rattil was closed: pick it up.
-            download()
+        if (!bundled && state.value != Status.Ready) {
+            if (prefs.contains(KEY_ID)) {
+                // A download started earlier, perhaps finished while Rattil was closed: pick it up.
+                download()
+            } else {
+                // A Play install whose pack is still on its way (Play starts it after the install):
+                // follow it quietly. Not Play's to give, nothing changes and nothing starts.
+                watching = true
+                job = scope.launch {
+                    try {
+                        fromPlay()?.let { state.value = it }
+                    } finally {
+                        watching = false
+                    }
+                }
+            }
         }
+    }
+
+    /**
+     * Asks Play for its pack and follows it in [state]; null when the pack is not Play's to give
+     * here, so Rattil's own download is the way.
+     */
+    private suspend fun fromPlay(): Status? =
+        when (val got = play.fetch { done, total, installing -> state.value = if (installing) Status.Installing else Status.Downloading(done, total) }) {
+            is PlayPack.Result.Ready -> {
+                dir = got.folder
+                fromPack = true
+                Status.Ready
+            }
+            is PlayPack.Result.Failed -> Status.Failed(got.reason)
+            PlayPack.Result.Unavailable -> null
+        }
+
+    /** Shows Play's own question about bringing the pack (mobile data, or Wi-Fi only). */
+    fun confirmPack(launcher: androidx.activity.result.ActivityResultLauncher<androidx.activity.result.IntentSenderRequest>) {
+        play.confirm(launcher)
+    }
+
+    /** The reader said no to Play's question. */
+    fun packDeclined() {
+        play.decline()
     }
 
     /** For the test bot's tour only: shows the download panel in [status] (the files stay). */
@@ -117,9 +172,26 @@ class MushafData(private val context: Context) {
     /** Starts the download, or follows the one already running, unless the Mushaf is in. */
     @Synchronized
     fun download() {
-        if (bundled || job?.isActive == true || state.value == Status.Ready) return
+        if (bundled || state.value == Status.Ready) return
+        if (job?.isActive == true && !watching) return
+        val quiet = job
         state.value = Status.Downloading(0, 0)
         job = scope.launch {
+            // The quiet follow of Play's pack makes way; Play is asked again, now on screen.
+            quiet?.cancelAndJoin()
+            if (!prefs.contains(KEY_ID)) {
+                val fromPlay = try {
+                    fromPlay()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }
+                if (fromPlay != null) {
+                    state.value = fromPlay
+                    return@launch
+                }
+            }
             var tries = 0
             while (true) {
                 refused = false
@@ -292,7 +364,6 @@ class MushafData(private val context: Context) {
     private val pages = LruCache<Int, MushafPage>(24)
     private val fonts = LruCache<Int, Typeface>(12)
     private val basmala: Typeface by lazy {
-        if (bundled) return@lazy Typeface.createFromAsset(context.assets, "$pack/fonts/bsml.ttf")
         val file = File(dir, "fonts/bsml.ttf")
         // Before the download: the copy shipped with the first pages (the release's own bytes).
         if (file.isFile) Typeface.createFromFile(file) else Typeface.createFromAsset(context.assets, "$START/fonts/bsml.ttf")
@@ -325,10 +396,6 @@ class MushafData(private val context: Context) {
     }
 
     private fun page(number: Int): MushafPage = pages[number] ?: run {
-        if (bundled) {
-            val text = context.assets.open("$pack/pages/${pad(number)}.json").bufferedReader().use { it.readText() }
-            return@run MushafPageParser.parse(number, text).also { pages.put(number, it) }
-        }
         val file = File(dir, "pages/${pad(number)}.json")
         // The first pages ship whole inside the app, so a new reader reads at once (owner, 7 Dec 2026).
         val text = if (!file.isFile && number in MUSHAF_START_PAGES) {
@@ -340,7 +407,6 @@ class MushafData(private val context: Context) {
     }
 
     private fun font(number: Int): Typeface = fonts[number] ?: run {
-        if (bundled) return@run Typeface.createFromAsset(context.assets, "$pack/fonts/p${pad(number)}.ttf")
         val file = File(dir, "fonts/p${pad(number)}.ttf")
         // Pages 574 (the app's name and its verse) and 455 (the letter's verse) also ship inside
         // the app, unmodified, so they are drawn from the Mushaf before the download.
