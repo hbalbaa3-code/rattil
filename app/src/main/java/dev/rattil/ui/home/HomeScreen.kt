@@ -150,6 +150,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.Role
 import dev.rattil.model.juzLastPage
 import dev.rattil.model.Ramadan
 import dev.rattil.model.Occasions
@@ -228,6 +230,10 @@ fun HomeScreen(
     val grain = if (p.grain) rememberGrain() else null
     val density = LocalDensity.current
     var headerHeight by remember { mutableIntStateOf(0) }
+    // Where the name is drawn (in the window): the moon, or the E-Ink arc, is placed beside it, so
+    // nothing above it (the status bar's height after the reader, the welcome) can move it onto
+    // the button (bot, build 174: back from the reader the moon sat on search).
+    var nameBox by remember { mutableStateOf(Rect.Zero) }
     val opening = LocalOpening.current
     DisposableEffect(opening) { onDispose { opening.clear() } }
 
@@ -253,7 +259,7 @@ fun HomeScreen(
         val skyHeight = with(density) { (headerHeight + WindowInsets.statusBars.getTop(this)).toDp() } + SkyOverlap
         // The name is on the right in both languages (owner, 7 Dec 2026), so the sky keeps its
         // Arabic side for the sun's arc too.
-        Sky(clock, p, rtl = true, modifier = Modifier.fillMaxWidth().height(skyHeight))
+        Sky(clock, p, rtl = true, modifier = Modifier.fillMaxWidth().height(skyHeight), name = { nameBox })
         // On a tablet or an open foldable the sky spans the screen; the content keeps a
         // comfortable reading width in the middle.
         Column(
@@ -281,6 +287,7 @@ fun HomeScreen(
                 greetingAlpha = greeting,
                 greetingLineAlpha = greetingLine,
                 restingAlpha = resting,
+                onName = { nameBox = it },
             )
             Column(
                 Modifier
@@ -464,8 +471,10 @@ private fun Header(
     greetingAlpha: () -> Float = { 0f },
     greetingLineAlpha: () -> Float = { 0f },
     restingAlpha: () -> Float = { 1f },
+    onName: (Rect) -> Unit = {},
 ) {
     val p = LocalPalette.current
+    val outer = LocalLayoutDirection.current
     val ink = if (onSky) Color(0xFFF2EDE1) else p.ink
     val soft = ink.copy(alpha = 0.72f)
     val appName = stringResource(R.string.app_name)
@@ -473,20 +482,12 @@ private fun Header(
     // too, the tagline and greeting under it (owner, 7 Dec 2026). The verse below is centred.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
     Column(modifier.padding(start = 24.dp, end = 12.dp, top = 4.dp, bottom = 16.dp)) {
-        // The three ways out in a quiet row of their own across the top, on the left in both
-        // languages; the sky below them is open for the sun or the moon (owner, 8 Dec 2026: the
-        // crescent sat among the buttons, and on E-Ink its arc ran into them).
+        // Only Settings above, small, on the left in both languages; search and the index are one
+        // field under the verse (owner, 8 Dec 2026, direction B), so the sky is the name, the moon
+        // and the verse, not a toolbar.
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Spacer(Modifier.weight(1f))
-            // The index from Home too, beside search (owner, 7 Dec 2026): a surah or a juz' without
-            // opening the reader first. The same mark as in the reader's controls.
-            IconButton(onClick = onIndex, modifier = Modifier.testTag("home-index")) {
-                Icon(Icons.AutoMirrored.Filled.List, contentDescription = stringResource(R.string.index), tint = soft)
-            }
-            IconButton(onClick = onSearch, modifier = Modifier.testTag("home-search")) {
-                Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search_quran), tint = soft)
-            }
-            IconButton(onClick = onSettings) {
+            IconButton(onClick = onSettings, modifier = Modifier.testTag("home-settings")) {
                 Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings), tint = soft)
             }
         }
@@ -501,6 +502,7 @@ private fun Header(
             modifier = Modifier
                 .fillMaxWidth(0.62f)
                 .height(100.dp)
+                .onGloballyPositioned { onName(it.boundsInRoot()) }
                 .semantics { contentDescription = appName },
             alignStart = true,
         )
@@ -534,7 +536,51 @@ private fun Header(
                 }
             }
         }
+        Spacer(Modifier.height(16.dp))
+        CompositionLocalProvider(LocalLayoutDirection provides outer) {
+            SearchField(ink, onSearch, onIndex)
+        }
     }
+    }
+}
+
+/**
+ * Search and the index as one quiet field on the sky (direction B): the words open search, the
+ * mark at its end opens the index. Not a text field: typing happens on the search screen.
+ */
+@Composable
+private fun SearchField(ink: Color, onSearch: () -> Unit, onIndex: () -> Unit) {
+    val p = LocalPalette.current
+    val soft = ink.copy(alpha = if (p.eink) 1f else 0.78f)
+    val edge = ink.copy(alpha = if (p.eink) 1f else 0.24f)
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(end = 12.dp)
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .background(if (p.eink) p.background else ink.copy(alpha = 0.08f))
+            .border(1.dp, edge, shape),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            Modifier
+                .weight(1f)
+                .heightIn(min = 48.dp)
+                .clickable(role = Role.Button, onClick = onSearch)
+                .testTag("home-search")
+                .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Filled.Search, contentDescription = null, tint = soft)
+            Spacer(Modifier.width(12.dp))
+            Text(stringResource(R.string.search_field), style = MaterialTheme.typography.bodyLarge, color = soft)
+        }
+        Box(Modifier.width(1.dp).height(24.dp).background(edge))
+        IconButton(onClick = onIndex, modifier = Modifier.testTag("home-index")) {
+            Icon(Icons.AutoMirrored.Filled.List, contentDescription = stringResource(R.string.index), tint = soft)
+        }
     }
 }
 
@@ -759,12 +805,8 @@ private fun ReadingContent(
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             if (share != null) {
-                stringResource(
-                    R.string.sitting_label,
-                    slotName(share.nameAfter),
-                    // In quarters, how many it holds; the line under the bar says how many are read.
-                    shareSize(goal, share.sitting.quarters),
-                )
+                // Its size is in the line under the bar (owner, 8 Dec 2026: said twice on one card).
+                stringResource(R.string.sitting_name, slotName(share.nameAfter))
             } else {
                 stringResource(R.string.today_title)
             },
@@ -828,13 +870,18 @@ private fun ReadingContent(
     // Before the pages are in, nothing to open yet: the button says when it will be (owner,
     // 1 Dec 2026: «تابع القراءة» opened an empty page on a phone still downloading).
     if (ready) GoldButton(stringResource(R.string.continue_reading)) { onRead(khatma.nextPage) } else ReadingAfterDownload()
-    // The two quiet ways under the button sit close together (design pass: a wide uneven gap).
-    // Not while Home asks about the missed days: the question comes first, one way at a time.
-    if (onOnePage != null && ready && !asking) {
-        CardLink(stringResource(R.string.one_page_now), h.gold, MaterialTheme.typography.titleSmall, Modifier.testTag("one-page")) { onOnePage(khatma.nextPage) }
+    // The two quiet ways under the button, side by side in one voice, split by a hairline (owner,
+    // 8 Dec 2026: two styles stacked read as clutter). One page only on a day behind or late, and
+    // not while Home asks about the missed days; alone, the paper takes the whole row.
+    val one = onOnePage != null && ready && !asking
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (one) {
+            CardLink(stringResource(R.string.one_page_now), h.ink, MaterialTheme.typography.bodyMedium, Modifier.weight(1f).testTag("one-page")) { onOnePage?.invoke(khatma.nextPage) }
+            Box(Modifier.width(1.dp).height(24.dp).background(h.track))
+        }
+        // Read today from a paper Mushaf (at the masjid, say): one tap, and the day is counted.
+        CardLink(stringResource(R.string.paper_read), h.ink, MaterialTheme.typography.bodyMedium, Modifier.weight(1f).testTag("paper"), onPaper)
     }
-    // Read today from a paper Mushaf (at the masjid, say): one tap, and the day is counted.
-    CardLink(stringResource(R.string.paper_read), h.muted, MaterialTheme.typography.bodyMedium, Modifier.testTag("paper"), onPaper)
 }
 
 /**
@@ -847,7 +894,6 @@ private fun CardLink(text: String, color: Color, style: androidx.compose.ui.text
     val p = LocalPalette.current
     Box(
         modifier
-            .fillMaxWidth()
             .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(12.dp))
             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
@@ -1135,25 +1181,26 @@ private fun KhatmaSection(khatma: Khatma, index: QuranIndex, day: Long, onPlan: 
     val shownPages = pages.value.roundToInt()
     val juz = juzOf(index.juz, minOf(shownPages + 1, TOTAL_PAGES))
     val juzNow = juzOf(index.juz, khatma.nextPage)
+    // One rhythm under the card (owner, 8 Dec 2026): which juz' first, beside the plan's button;
+    // the line with its star; then when it ends. A Ramadan series names itself above.
     Column(Modifier.padding(horizontal = 4.dp)) {
+        if (khatma.series != null) {
+            Text(seriesTitle(khatma.series), style = MaterialTheme.typography.titleSmall, color = p.muted)
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                seriesTitle(khatma.series),
-                style = MaterialTheme.typography.titleSmall,
-                color = p.muted,
-                modifier = Modifier.weight(1f),
+                stringResource(R.string.juz_of, digits(juzNow), digits(index.juz.size)),
+                style = MaterialTheme.typography.bodyLarge,
+                color = p.ink,
+                modifier = Modifier.weight(1f).testTag("khatma-juz"),
             )
             EditPlanButton(onPlan)
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(4.dp))
         JuzRibbon(juzFractions(index.juz, shownPages), current = juz)
         Spacer(Modifier.height(8.dp))
         Text(
-            if (today.overdue) {
-                stringResource(R.string.khatma_line_overdue, digits(juzNow), digits(index.juz.size))
-            } else {
-                stringResource(R.string.khatma_line, digits(juzNow), digits(index.juz.size), formatDay(today.finishDay))
-            },
+            if (today.overdue) stringResource(R.string.finish_passed) else stringResource(R.string.finish_on, formatDay(today.finishDay)),
             style = MaterialTheme.typography.bodyMedium,
             color = p.muted,
         )
@@ -1259,7 +1306,7 @@ private fun PlaceRow(index: QuranIndex, page: Int, onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.mushaf), style = MaterialTheme.typography.titleSmall, color = p.muted)
+                Text(stringResource(R.string.place_label), style = MaterialTheme.typography.titleSmall, color = p.muted)
                 Text(surahName(index, page), style = MaterialTheme.typography.headlineSmall, color = p.ink)
                 Text(
                     stringResource(R.string.page_n, page) + stringResource(R.string.list_separator) +

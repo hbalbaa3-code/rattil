@@ -24,6 +24,12 @@ import dev.rattil.model.SkyPhase
 import dev.rattil.model.skyAt
 import dev.rattil.ui.DayClock
 import dev.rattil.ui.theme.Palette
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 /**
  * The home screen's sky: a soft gradient that follows the light outside (dawn after Fajr,
@@ -31,12 +37,18 @@ import dev.rattil.ui.theme.Palette
  * is no colour, a drawn horizon with the sun (or the crescent) along its arc instead.
  */
 @Composable
-fun Sky(clock: DayClock, palette: Palette, rtl: Boolean, modifier: Modifier = Modifier) {
+fun Sky(clock: DayClock, palette: Palette, rtl: Boolean, modifier: Modifier = Modifier, name: () -> Rect = { Rect.Zero }) {
     val phase = clock.times.skyAt(clock.minute)
+    // The sky's own place in the window, so the name's (also in the window) can be told in the
+    // sky's terms. Both are read only while drawing: placing them never recomposes Home.
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    val placed = Modifier.onGloballyPositioned { origin = it.positionInRoot() }
+    // The name's box in the sky's own terms, or null before it is laid out.
+    val nameHere = { val n = name(); if (n == Rect.Zero) null else n.translate(-origin.x, -origin.y) }
     if (palette.eink) {
         val position = remember(clock.times, clock.minute) { clock.times.sunAt(clock.minute) }
         val top = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
-        Box(modifier.drawBehind { drawInkSky(position, phase, palette, rtl, top) })
+        Box(modifier.then(placed).drawBehind { drawInkSky(position, phase, palette, rtl, top, nameHere()) })
         return
     }
     val (top, middle, low) = skyColors(phase, palette.dark)
@@ -54,12 +66,13 @@ fun Sky(clock: DayClock, palette: Palette, rtl: Boolean, modifier: Modifier = Mo
     )
     Box(
         modifier
+            .then(placed)
             .background(gradient)
             .drawBehind {
                 if (phase == SkyPhase.Night) {
-                    // The moon in the open sky beside the name, under the buttons' row and clear
-                    // of it (owner, 8 Dec 2026), at the same place whatever the sky's height.
-                    val moon = moonAt(inset)
+                    // The moon in the open sky left of the name, level with its middle, so it is
+                    // wherever the name is and never under the Settings button above it.
+                    val moon = moonAt(inset, nameHere())
                     drawGlow(glow, rtl, moon)
                     drawCrescent(moon, size.width * 0.028f, MOON.copy(alpha = 0.95f))
                 } else {
@@ -104,12 +117,14 @@ internal fun glowOf(phase: SkyPhase, dark: Boolean): Glow = when (phase) {
  * settings button, with a solid sun by day, a half-risen sun at dawn and dusk, and a crescent
  * by night. It moves along the arc the way the line is read: right to left in Arabic.
  */
-private fun DrawScope.drawInkSky(position: Float, phase: SkyPhase, palette: Palette, rtl: Boolean, top: Float) {
-    val radius = size.width * 0.1f
-    // In the open sky beside the name, its arc below the buttons' row (owner, 8 Dec 2026: it ran
-    // into them). Home lays its header out right to left, so the name is on the right.
+private fun DrawScope.drawInkSky(position: Float, phase: SkyPhase, palette: Palette, rtl: Boolean, top: Float, name: Rect?) {
+    // In the open sky left of the name, the horizon near the name's foot: the arc's top (the
+    // horizon less its radius, less the sun's) stays within the name's height, below the Settings
+    // button's row at every hour (owner, 8 Dec 2026: at noon it ran into the index button).
     val cx = size.width * MOON_X
-    val horizon = top + 140.dp.toPx()
+    val horizon = name?.let { it.bottom - 14.dp.toPx() } ?: (top + 140.dp.toPx())
+    val room = name?.let { horizon - it.top - 10.dp.toPx() - 2.dp.toPx() } ?: Float.MAX_VALUE
+    val radius = minOf(size.width * 0.1f, room)
     val line = 1.dp.toPx()
 
     drawLine(palette.muted, Offset(cx - radius * 1.25f, horizon), Offset(cx + radius * 1.25f, horizon), strokeWidth = line)
@@ -145,11 +160,11 @@ private fun DrawScope.drawInkSky(position: Float, phase: SkyPhase, palette: Pale
 
 private val MOON = Color(0xFFECE8D6)
 
-// Where the moon sits on Home: a fifth of the way in from the left, level with the name's middle
-// (the buttons' row is the header's first 52 dp, the name the next 100).
+// Where the moon sits on Home: a fifth of the way in from the left, level with the name's middle.
 private const val MOON_X = 0.2f
 
-private fun DrawScope.moonAt(statusBar: Float) = Offset(size.width * MOON_X, statusBar + 102.dp.toPx())
+private fun DrawScope.moonAt(statusBar: Float, name: Rect?) =
+    Offset(size.width * MOON_X, name?.center?.y ?: (statusBar + 102.dp.toPx()))
 
 /** A crescent opening to the right, in Arabic and English alike (owner, 1 Dec 2026). */
 private fun DrawScope.drawCrescent(center: Offset, r: Float, color: Color) {

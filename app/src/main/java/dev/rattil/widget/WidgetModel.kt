@@ -63,6 +63,8 @@ class WidgetModel(
             val container = (context.applicationContext as RattilApp).container
             val state = container.store.state.first()
             val res = context.uiResources()
+            // The UI's own digits (bot, build 174: «1 من 3» in Latin in an Arabic widget).
+            val digits = { n: Int -> java.text.NumberFormat.getIntegerInstance(res.configuration.locales[0]).format(n.toLong()) }
             val density = res.displayMetrics.density
             val arabic = res.configuration.locales[0]?.language == "ar"
             val clock = dayClockAt(state.settings.city)
@@ -104,7 +106,7 @@ class WidgetModel(
             if (portion.waiting) {
                 // A Ramadan Khatma not yet begun: when it begins.
                 val until = (khatma.planStart - day).toInt()
-                val title = if (khatma.series?.total == 1 || khatma.series == null) res.getString(R.string.ramadan_one) else res.getString(R.string.ramadan_of, khatma.series.number.toString(), khatma.series.total.toString())
+                val title = if (khatma.series?.total == 1 || khatma.series == null) res.getString(R.string.ramadan_one) else res.getString(R.string.ramadan_of, digits(khatma.series.number), digits(khatma.series.total))
                 val line = if (until == 1) res.getString(R.string.waiting_tomorrow_short) else res.getQuantityString(R.plurals.waiting_in, until, until)
                 return WidgetModel(
                     hero, Kind.Start, title, line, "", "", 0f, null, null, back,

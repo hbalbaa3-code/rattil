@@ -3,13 +3,14 @@ package dev.rattil.ui.intro
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
-import dev.rattil.ui.reader.mushafPageHeight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -86,6 +87,16 @@ fun FirstPageScreen(
     val grain = if (p.grain) rememberGrain() else null
     val surah = index.surah(1)
     val arabic = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]?.language == "ar"
+    // The whole window, as the reader has it (full screen): the page is drawn at the height the
+    // reader gives it, so the Fatiha here is the very size it is there (owner, 8 Dec 2026: it was
+    // still smaller, laid out in the room left by the question).
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val density = LocalDensity.current
+    val cutout = with(density) { WindowInsets.displayCutout.getTop(this).toDp() }
+    val furnitureLine = with(density) { 26.sp.toDp() }
+    // ReaderScreen's PageFrame: cut-out, 10 dp, the furniture row, the page (its canvas reaches
+    // over PAGE_MARGIN_Y above and below), the page number's row, 12 dp.
+    val readerH = maxHeight - cutout - 10.dp - furnitureLine * 2 - 12.dp
     Column(
         Modifier
             .fillMaxSize()
@@ -105,19 +116,19 @@ fun FirstPageScreen(
                 Text(MushafText.juzTitle(1), style = furniture, color = p.muted)
             }
         }
-        // The page at the width the reader gives it. Its eight lines sit in the middle of the page
-        // as in print, so only the empty paper above and below them may pass out of sight; when
-        // the room is shorter than the lines themselves (large text), the page is drawn smaller.
+        // The page as the reader draws it, width and height. Its lines sit in the middle of the page
+        // as in print (half its height, measured on the bot's shots); they are brought up under
+        // the furniture, so only the empty paper above and below them passes out of sight. Only
+        // when the room is shorter than the lines (large text) is the page drawn smaller.
         BoxWithConstraints(
             Modifier.weight(1f).fillMaxWidth().clipToBounds(),
-            contentAlignment = Alignment.Center,
         ) {
-            val density = LocalDensity.current
             val fullW = maxWidth
-            val fullH = with(density) { (mushafPageHeight((fullW - PAGE_MARGIN * 2).toPx()) + (PAGE_MARGIN_Y * 2).toPx()).toDp() }
-            // The lines and their marks: eight slots of fifteen, and a little paper round them.
-            val linesH = fullH * (8.6f / 15f)
+            val fullH = readerH
+            val linesH = fullH * LINES_SHARE
             val scale = (maxHeight / linesH).coerceAtMost(1f)
+            val w = fullW * scale
+            val h = fullH * scale
             val spoken = stringResource(R.string.a11y_page, 1, if (arabic) surah.ar else surah.en)
             page?.let {
                 MushafCanvas(
@@ -127,8 +138,13 @@ fun FirstPageScreen(
                     margin = PAGE_MARGIN,
                     marginY = PAGE_MARGIN_Y,
                     modifier = Modifier
-                        .wrapContentSize(unbounded = true)
-                        .requiredSize(fullW * scale, fullH * scale)
+                        .layout { measurable, constraints ->
+                            val placeable = measurable.measure(Constraints.fixed(w.roundToPx(), h.roundToPx()))
+                            layout(constraints.maxWidth, constraints.maxHeight) {
+                                // The lines' middle at half their height below the top.
+                                placeable.place((constraints.maxWidth - placeable.width) / 2, ((linesH * scale - h) / 2).roundToPx())
+                            }
+                        }
                         .testTag("first-page-mushaf")
                         .semantics { contentDescription = spoken },
                 )
@@ -158,7 +174,14 @@ fun FirstPageScreen(
             SecondaryButton(stringResource(R.string.first_read), onRead, Modifier.fillMaxWidth().testTag("first-read"))
         }
     }
+    }
 }
+
+/**
+ * How much of the reader's page height page 1's lines take, frame to last line, with a little
+ * paper for the strokes: 0.50 measured (build 174's shots: 1,035 of 2,072 px), 0.52 kept.
+ */
+private const val LINES_SHARE = 0.52f
 
 /** While the rest of the Mushaf comes down: a thin bar and its share, quietly. */
 @Composable

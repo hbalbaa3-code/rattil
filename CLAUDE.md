@@ -257,7 +257,9 @@ a release with `rattil.apk` exists for it.
   tested) told the same way, numbers only (owner chose it over a dot grid, a calendar and bars:
   "simplicity"): reading days this month, pages on a reading day, minutes a juz' takes, a figure
   left out until it is known, then one line «تقرأ غالبًا بعد الفجر». No targets, grades,
-  comparisons or charts. Each Khatma's row tells its story (planned days, days read), its dates kept whole on their line and the Hijri span beside the Gregorian one (`Hijri.range`: the year once when both ends share it). Before the first
+  comparisons or charts. Each Khatma's row tells its story (planned days, days read), on the shelf one date, the day it was sealed (Hijri in Arabic, as in the colophon;
+  Gregorian in English; build 175, owner: four grey lines under each letter were too many); the
+  letter keeps the whole span in both calendars (`Hijri.range`: the year once when both ends share it). Before the first
   seal, Home's row opens the same screen as «قراءتك».
 - Design: minimal but with character. Amiri (Naskh, `ui/theme/Type.kt`) for the name,
   headlines, big numbers and surah names; system font for body text and buttons. One
@@ -364,9 +366,10 @@ a release with `rattil.apk` exists for it.
   ونأخذ بيدك إن طال الغياب.», «نعم، ذكّرني» (asks for notifications on Android 13+, then turns the
   reminders on, the away reminder with them) or «ليس الآن». The journey says not now, the tour yes.
 - Read at once, plan after (owner, 7 Dec 2026; `ui/intro/FirstPage.kt`, the intro's second frame
-  since 8 Dec, after the language): the Mushaf's first page at the reader's own size (its eight lines
-  in view, only the empty paper above and below them may pass out of sight; smaller only when the
-  room is shorter than the lines), its furniture right to left, from the Play pack or else from pages 1–2 shipped inside the app (`assets/start/`: their
+  since 8 Dec, after the language): the Mushaf's first page at the reader's own size, width and
+  height (build 175: the reader's page height worked out from the window as `PageFrame` lays it
+  out; the lines, half the page's height, brought up under the furniture so only empty paper passes
+  out of sight; smaller only when the room is shorter than the lines), its furniture right to left, from the Play pack or else from pages 1–2 shipped inside the app (`assets/start/`: their
   fonts and layouts and the basmala's font, the pinned release's own bytes, checked by CI's "Check the
   pages shipped inside"; `MUSHAF_START_PAGES`, `MushafData.canRead`), the download starting under it,
   and a sheet under the page (never over its words): «أتجعلها ختمة؟», «نعم، رتّبها لي» (the
@@ -398,7 +401,8 @@ a release with `rattil.apk` exists for it.
   applied on save). Home's block under the green card is only the juz' ribbon and
   one line. Page 574's font ships
   in `assets/fonts` (unmodified) so the name and its verse are drawn before the download;
-  page 455's too (the downloaded file, byte for byte), for the letter's verse (Sad 38:29), so the
+  page 455's too (the downloaded file, byte for byte; p574 also since build 175, both checked
+  by CI's "Check the pages shipped inside"), for the letter's verse (Sad 38:29), so the
   intro's letter has no hole while the Mushaf downloads (`MushafData.canDraw`).
 - Counting what was read: a forward turn counts the page(s) turned past (a spread counts two;
   the pace learns per page), but only a page that was on screen at least 2 s
@@ -501,8 +505,11 @@ a release with `rattil.apk` exists for it.
   answer (`PlanAnswer`); where reading goes on is one row when editing. Home's Khatma line is one
   thin bar with the star on it at the juz' (`JuzRibbon`), filling from where it stood when Home
   was last seen (`ribbonSeen`, in memory) so the star moves forward after reading. The reader's
-  look button is the swatch alone. Below Home's card: one row for the place in the Mushaf (the
-  surah in Amiri, page and juz', `PlaceRow`), then the record. The index opens from the reader
+  look button is the swatch alone. Below Home's card (build 175): which juz' heads the Khatma's lines
+  («الجزء ٢ من ٣٠», `juz_of`) beside «تعديل الخطة», the ribbon, when it ends; then «حيث توقفت» (the
+  surah in Amiri, page and juz', `PlaceRow`, `place-row`), then the record. The card's sitting line
+  names the sitting only (`sitting_name`): its size is the line under the bar; its two quiet ways
+  sit side by side in one voice (one page only on a day behind or late). The index opens from the reader
   and from Home's header, beside search (`home-index`, owner 7 Dec 2026). When a Khatma starts
   somewhere new (a new plan, the next of a series, a new place), Home's place row shows that page
   until the reader is opened (`MainViewModel.begin`), not where the last one ended. The
@@ -534,9 +541,13 @@ a release with `rattil.apk` exists for it.
   their own `Palette.track` (about 1.8:1 on the page, fill near 3:1 on it; `Hero.track` on the
   card); `line` stays for rules and frames. Home's header is laid out right to left in both
   languages: «وَرَتِّلِ» is an ayah's word, on the right, tagline and greeting under it (owner); the
-  sky keeps its Arabic side. Since 8 Dec 2026 the three buttons have their own row across the top
-  (left), and the moon (and the E-Ink arc) sits in the open sky left of the name, below that row
-  (`Sky.moonAt`, `MOON_X`), never among the buttons. A Play install's About is one paragraph with
+  sky keeps its Arabic side. Since build 175 (owner, 8 Dec 2026, direction B) only Settings
+  sits above, small, on the left; search and the index are one field under the verse
+  (`SearchField`: the words open search, `home-search`; the mark at its end the index, `home-index`).
+  The moon (and the E-Ink arc) sits in the open sky left of the name, level with its middle, placed
+  from where the name is actually drawn (`Sky(name = …)`, `moonAt`), so nothing above the name (the
+  status bar coming back after the reader, the welcome) can move it onto a button; the arc's top
+  stays within the name's height. A Play install's About is one paragraph with
   nothing about downloading (`about_body_inside`). The card's two quiet ways are `CardLink`s (whole width, 48 dp, words
   wrap: Material's TextButton cut them at 200 %). The record row is a Body line, no subtitle. The
   record's list pads for the navigation bar (its hadith's source was under it); a Khatma begun and
@@ -581,9 +592,13 @@ a release with `rattil.apk` exists for it.
   (`ui/Util.kt` `MushafText`).
 - Never format file names, hashes or keys with `String.format`/`%d`/`%x` in the default locale:
   Arabic turns digits into Arabic-Indic ones.
-- The reader's bottom bar keeps Home on the physical right in both languages (thumb reach;
-  above 130 % text the house alone, its word left to TalkBack, so today's count has room),
-  the index just left of it (`openFromIndex` replaces the reader it came from).
+- The reader's controls are one quiet bar floating above the page's foot (build 175): the look's
+  swatch on the left, «وِرد اليوم» with its figure (`reader_today_short`, 14 sp and up) and the
+  track, search and the index, Home on the physical right in both languages (thumb reach; above
+  130 % text the house alone, its word left to TalkBack), hairlines between (`BarRule`). The
+  index replaces the reader it came from (`openFromIndex`). The share's note at the page's foot is
+  14 sp beside the page number: «تنتهي الجلسة بانتهاء الربع» (owner's words: everyone knows the
+  quarter's sign).
 - Permissions: INTERNET (only the Mushaf download) and POST_NOTIFICATIONS (only the opt-in
   sitting reminders, `notify/SittingReminders.kt`, WorkManager). While reminders are on and
   the phone still restricts Rattil's battery, Settings says so and opens the app's page (no

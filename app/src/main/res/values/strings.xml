@@ -355,7 +355,6 @@
     <string name="plan_by_page">Page</string>
     <string name="plan_choose_surah">Choose a surah</string>
     <string name="plan_starts_at">Starting at juz\' %1$s · %2$s · page %3$s</string>
-    <string name="khatma_line">Juz\' %1$s of %2$s · finishes %3$s</string>
     <!-- The last page: turning past it completes the Khatma. -->
     <string name="seal_turn">Turn the page to complete the Khatma</string>
     <string name="seal_title">The end of the Mushaf</string>
@@ -367,7 +366,6 @@
     <string name="a11y_next_page">Next page</string>
     <string name="a11y_previous_page">Previous page</string>
     <string name="a11y_controls">Show or hide the reading controls</string>
-    <string name="khatma_line_overdue">Juz\' %1$s of %2$s · past the finish date</string>
     <!-- Coming back to Rattil: Home's greeting after a while away. -->
     <string name="welcome_hello">Assalamu alaikum</string>
     <string name="welcome_hello_named">Assalamu alaikum, %1$s</string>
@@ -518,8 +516,7 @@
     <string name="feedback_subject">رتّل %1$s: a note</string>
     <string name="feedback_email" translatable="false">h.balbaa3.dev@gmail.com</string>
     <string name="whats_new_title">What\'s new</string>
-    <string name="whats_new_body">You can now write your intention for the Khatma, if you wish; it is written into its letter when you seal it: Khatma plan.
-When a Hijri year ends, a letter of what it held with the Quran comes in Muharram. And in Ramadan, Settings offers tonight\'s juz\' with the imam.</string>
+    <string name="whats_new_body">A calmer Home: search and the index now share one field under the verse, and the reader\'s controls are one quiet bar.</string>
     <string name="plan_end_keep">Keep it</string>
     <string name="reading_fig_days">Reading days\nthis month</string>
     <string name="reading_fig_pages">Pages on\na reading day</string>
@@ -545,9 +542,9 @@ When a Hijri year ends, a letter of what it held with the Quran comes in Muharra
     <string name="split_question">In quarters or in pages?</string>
     <string name="split_quarters">In quarters</string>
     <string name="split_pages">In pages</string>
-    <string name="sitting_ends_quarter">%1$s sitting ends at the quarter mark</string>
-    <string name="portion_ends_quarter">Today\'s portion ends at the quarter mark</string>
-    <string name="sitting_ends_surah">%1$s sitting ends where Surah %2$s begins</string>
+    <string name="sitting_ends_quarter">The sitting ends with the quarter</string>
+    <string name="portion_ends_quarter">Today\'s portion ends with the quarter</string>
+    <string name="sitting_ends_surah">The sitting ends where Surah %1$s begins</string>
     <string name="portion_ends_surah">Today\'s portion ends where Surah %1$s begins</string>
     <!-- The reminders, asked for in the setup (owner, 3 Dec 2026). -->
     <string name="intro_remind_title">Shall we remind you?</string>
@@ -568,4 +565,9 @@ When a Hijri year ends, a letter of what it held with the Quran comes in Muharra
         <item>Sat</item>
         <item>Sun</item>
     </string-array>
+    <string name="sitting_name">%1$s sitting</string>
+    <string name="search_field">Search the Quran</string>
+    <string name="juz_of">Juz\' %1$s of %2$s</string>
+    <string name="finish_passed">Past the finish date</string>
+    <string name="place_label">Where you stopped</string>
 </resources>

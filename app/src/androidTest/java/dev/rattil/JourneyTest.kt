@@ -208,7 +208,7 @@ class JourneyTest {
             chooseLook(look)
             // Home too where it differs most: E-Ink's drawn sky, and Auto's choice for now.
             if (look == Look.EInk || look == Look.Auto) shot("09-home-${look.name.lowercase()}")
-            compose.onNodeWithText(text(R.string.mushaf)).performClick()
+            compose.onNodeWithTag("place-row").performScrollTo().performClick()
             waitForPage(3)
             shot("09-look-${look.ordinal}-${look.name.lowercase()}")
             // The controls in this look: the bar keeps one height whatever the look's name.
@@ -251,10 +251,30 @@ class JourneyTest {
         assertTrue("the volume key turned instead of reading down", has("reader-page-$sidePage"))
         shot("09f2-large-page-down")
         goHome(sidePage)
-        compose.runOnUiThread { sideVm.openReader(sidePage) }
+        // Home first, the reader gone: reopened while it was still fading out, the same reader
+        // came back (the same screen), with nothing left behind to find (the stall of builds
+        // 163-174: its controls were still showing in the failure's shot).
+        waitFor { shown(R.string.continue_reading) && !has("reader-bar") && !has("large-page-$sidePage") }
+        compose.waitForIdle()
+        // The wash lasts 1.6 s of the test's own clock, which runs ahead whenever the test waits
+        // for Compose to settle: waited for that way, it had come and gone unseen (builds 163-174).
+        // So the clock is moved by hand, a frame at a time, until the wash is there.
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.runOnUiThread { sideVm.openReader(sidePage) }
+            var washed = false
+            val until = System.currentTimeMillis() + 30_000
+            while (!washed && System.currentTimeMillis() < until) {
+                compose.mainClock.advanceTimeByFrame()
+                washed = has("stopped-here")
+                if (!washed) Thread.sleep(16)
+            }
+            assertTrue("coming back to the large page showed no mark of where reading stopped", washed)
+            shot("09f3-large-page-back")
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
         waitForPage(sidePage)
-        waitFor { has("stopped-here") }
-        shot("09f3-large-page-back")
         goHome(sidePage)
         turn(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
         waitFor { shown(R.string.continue_reading) }
@@ -344,7 +364,7 @@ class JourneyTest {
         val lookArabic = runBlocking { (compose.activity.application as RattilApp).container.store.state.first().settings.look }
         for (look in Look.choices) {
             chooseLook(look)
-            compose.onNodeWithText(text(R.string.mushaf)).performScrollTo().performClick()
+            compose.onNodeWithTag("place-row").performScrollTo().performClick()
             val page = shownPage()
             barShot("12d-bar-ar-${look.ordinal}-${look.name.lowercase()}", page)
             goHome(page)

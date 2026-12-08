@@ -120,6 +120,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -567,8 +568,8 @@ private fun ReaderBody(
     val nextSurah = endsMid?.let { q -> Quarters.firstAyah(q + 1).takeIf { it.second == 1 }?.first }
     val nextSurahName = nextSurah?.let { index.surah(it).let { s -> if (LocalConfiguration.current.locales[0]?.language == "ar") s.ar else s.en } }
     val endLabel = when {
-        share != null && nextSurahName != null -> stringResource(R.string.sitting_ends_surah, slotName(share.nameAfter), nextSurahName)
-        share != null && endsMid != null -> stringResource(R.string.sitting_ends_quarter, slotName(share.nameAfter))
+        share != null && nextSurahName != null -> stringResource(R.string.sitting_ends_surah, nextSurahName)
+        share != null && endsMid != null -> stringResource(R.string.sitting_ends_quarter)
         share != null -> stringResource(R.string.sitting_ends_here, slotName(share.nameAfter))
         nextSurahName != null -> stringResource(R.string.portion_ends_surah, nextSurahName)
         endsMid != null -> stringResource(R.string.portion_ends_quarter)
@@ -1031,33 +1032,29 @@ private fun PageFrame(
                 result != null -> Text(stringResource(R.string.reader_page_error), color = p.muted)
             }
         }
-        Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-            Text(
-                MushafText.digits(number),
-                style = Furniture,
-                color = p.muted,
-                modifier = Modifier.align(Alignment.Center),
-            )
-            if (endsHere != null) {
-                // On the physical left, where the page's last line ends (End in this RTL frame).
-                // It keeps to its side of the page number, wrapping rather than running over it.
-                Row(
-                    Modifier
-                        .align(Alignment.CenterEnd)
-                        .fillMaxWidth(0.42f)
-                        .testTag("ends-here"),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        endsHere,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = p.accent,
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    HizbStar(color = p.accent, hole = p.background, size = 15.dp)
+        // The page number in the middle; the share's note fills the side to its left, where the
+        // page's last line ends (End in this RTL frame), at 14 sp (owner, 8 Dec 2026: 12 sp on two
+        // short lines was hard to read). Equal sides keep the number centred.
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.weight(1f))
+            Text(MushafText.digits(number), style = Furniture, color = p.muted, modifier = Modifier.padding(horizontal = 8.dp))
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                if (endsHere != null) {
+                    Row(
+                        Modifier.testTag("ends-here"),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            endsHere,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = p.accent,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        HizbStar(color = p.accent, hole = p.background, size = 15.dp)
+                    }
                 }
             }
         }
@@ -1247,125 +1244,143 @@ private fun ClosingCard(closing: Closing, mushaf: MushafData, onContinue: () -> 
 }
 
 /**
- * The controls, over the page when called. Laid out the same in both languages: the look on
- * the left, today's progress in the middle, Home on the right within the thumb's reach. One
- * height in every look and language ([BAR_HEIGHT]): the look's name is short and capped, and
- * today's count takes the room left in the longest form that fits it (BarCounter).
+ * The controls, over the page when called: one quiet bar floating above the page's foot (owner,
+ * 8 Dec 2026: four boxes of different widths read as clutter). Laid out the same in both
+ * languages: the look on the left, today's count, search and the index, Home on the right within
+ * the thumb's reach, hairlines between. One height in every look and language ([BAR_HEIGHT]).
  */
 @Composable
 private fun ReaderBar(khatma: Khatma?, day: Long, look: Look, now: Prayer, onLook: (Look) -> Unit, onSearch: () -> Unit, onIndex: () -> Unit, onHome: () -> Unit) {
     val p = LocalPalette.current
-    val shape = RoundedCornerShape(if (p.eink) 4.dp else 14.dp)
-    Column(
+    val shape = RoundedCornerShape(if (p.eink) 4.dp else 16.dp)
+    val cell = RoundedCornerShape(12.dp)
+    Box(
         Modifier
             .fillMaxWidth()
-            .background(p.surface)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+            .padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
             .testTag("reader-bar"),
     ) {
-        HorizontalDivider(color = p.line)
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                    .then(if (p.eink) Modifier else Modifier.shadow(10.dp, shape, spotColor = Color.Black.copy(alpha = 0.25f)))
+                    .clip(shape)
+                    .background(p.surface)
+                    .border(1.dp, p.line, shape)
+                    .padding(horizontal = 4.dp, vertical = 4.dp)
                     .height(BAR_HEIGHT)
                     .testTag("reader-bar-row"),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                LookButton(look, now, shape) { onLook(Look.choices[(Look.choices.indexOf(look) + 1) % Look.choices.size]) }
-
+                LookButton(look, now, cell) { onLook(Look.choices[(Look.choices.indexOf(look) + 1) % Look.choices.size]) }
+                BarRule()
                 BoxWithConstraints(
                     Modifier
                         .weight(1f)
-                        .padding(horizontal = 10.dp),
+                        .padding(horizontal = 12.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     val today = khatma?.portion(day)
                     if (khatma != null && today != null && !today.waiting) {
-                        val style = MaterialTheme.typography.labelLarge
                         val measurer = rememberTextMeasurer()
                         val room = constraints.maxWidth
                         // The same unit as Home's card: quarters when read in them, else pages.
                         val count = today.count
-                        val forms = listOf(
-                            stringResource(R.string.reader_today, count.read, count.goal),
-                            stringResource(R.string.reader_today_short, count.read, count.goal),
-                            stringResource(R.string.reader_today_min, count.read, count.goal),
-                        )
-                        // Two lines, or one when large text leaves no room for two above the line.
-                        val lineHeight = remember(style) { measurer.measure("0", style).size.height }
-                        val lines = if (lineHeight * 2 <= constraints.maxHeight - with(LocalDensity.current) { 12.dp.roundToPx() }) 2 else 1
-                        val fits = { form: String ->
-                            BarCounter.fits(
-                                form, room.toFloat(), lines,
-                                wordWidth = { w -> measurer.measure(w, style, softWrap = false, maxLines = 1).size.width.toFloat() },
-                                linesUsed = { t -> measurer.measure(t, style, constraints = Constraints(maxWidth = room)).lineCount },
-                            )
+                        val label = stringResource(R.string.today_title)
+                        val figure = stringResource(R.string.reader_today_short, count.read, count.goal)
+                        val labelStyle = MaterialTheme.typography.bodySmall
+                        val figureStyle = MaterialTheme.typography.titleSmall
+                        val gap = with(LocalDensity.current) { 8.dp.roundToPx() }
+                        // The name of the count beside its figure when both fit on one line; else
+                        // the longest form that fits (BarCounter), stepping down only at the largest text.
+                        val both = remember(label, figure, room) {
+                            measurer.measure(label, labelStyle, softWrap = false, maxLines = 1).size.width +
+                                measurer.measure(figure, figureStyle, softWrap = false, maxLines = 1).size.width + gap <= room
                         }
-                        val text = remember(forms, room, style, lines) { BarCounter.pick(forms, fits) }
-                        // At the largest text sizes not even "2/21" fits: then it steps down to fit, whole.
-                        val whole = remember(text, room, style, lines) { fits(text) }
-                        Column {
-                            if (whole) {
-                                Text(text, style = style, color = p.ink, maxLines = lines, overflow = TextOverflow.Clip, modifier = Modifier.testTag("reader-today"))
+                        Column(Modifier.testTag("reader-today")) {
+                            if (both) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(label, style = labelStyle, color = p.muted, maxLines = 1, modifier = Modifier.weight(1f))
+                                    Text(figure, style = figureStyle, color = p.ink, maxLines = 1)
+                                }
                             } else {
-                                FitText(text, style, p.ink, Modifier.testTag("reader-today"))
+                                val forms = listOf(
+                                    stringResource(R.string.reader_today, count.read, count.goal),
+                                    figure,
+                                    stringResource(R.string.reader_today_min, count.read, count.goal),
+                                )
+                                val fits = { form: String ->
+                                    BarCounter.fits(
+                                        form, room.toFloat(), 1,
+                                        wordWidth = { w -> measurer.measure(w, figureStyle, softWrap = false, maxLines = 1).size.width.toFloat() },
+                                        linesUsed = { t -> measurer.measure(t, figureStyle, constraints = Constraints(maxWidth = room)).lineCount },
+                                    )
+                                }
+                                val text = remember(forms, room) { BarCounter.pick(forms, fits) }
+                                if (remember(text, room) { fits(text) }) {
+                                    Text(text, style = figureStyle, color = p.ink, maxLines = 1, overflow = TextOverflow.Clip)
+                                } else {
+                                    FitText(text, figureStyle, p.ink)
+                                }
                             }
-                            Spacer(Modifier.height(5.dp))
+                            Spacer(Modifier.height(6.dp))
                             InkBar(if (today.goal == 0) 1f else today.read / today.goal.toFloat())
                         }
                     }
                 }
-
+                BarRule()
                 // Search, then the index, to go to an ayah, a surah or a juz' without going Home.
                 Box(
                     Modifier
                         .size(48.dp)
-                        .clip(shape)
-                        .border(1.dp, p.line, shape)
+                        .clip(cell)
                         .clickable(onClick = onSearch)
                         .testTag("reader-search"),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search_quran), tint = p.ink, modifier = Modifier.size(22.dp))
                 }
-                Spacer(Modifier.width(8.dp))
                 Box(
                     Modifier
                         .size(48.dp)
-                        .clip(shape)
-                        .border(1.dp, p.line, shape)
+                        .clip(cell)
                         .clickable(onClick = onIndex)
                         .testTag("reader-index"),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(Icons.AutoMirrored.Filled.List, contentDescription = stringResource(R.string.index), tint = p.ink, modifier = Modifier.size(22.dp))
                 }
-                Spacer(Modifier.width(8.dp))
-
-                Row(
+                BarRule()
+                // At large text the word gives its room to today's count: the house alone says
+                // Home (and TalkBack still hears it).
+                val roomy = LocalDensity.current.fontScale <= 1.3f
+                Column(
                     Modifier
                         .heightIn(min = 48.dp)
-                        .clip(shape)
-                        .border(1.dp, p.line, shape)
+                        .widthIn(min = 56.dp)
+                        .clip(cell)
                         .clickable(onClick = onHome)
-                        .padding(horizontal = 16.dp)
+                        .padding(horizontal = 8.dp)
                         .testTag("reader-home"),
-                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
                 ) {
-                    // At large text the word gives its room to today's count: the house alone says
-                    // Home (and TalkBack still hears it).
-                    val roomy = LocalDensity.current.fontScale <= 1.3f
                     Icon(Icons.Filled.Home, contentDescription = if (roomy) null else stringResource(R.string.home), tint = p.ink, modifier = Modifier.size(22.dp))
                     if (roomy) {
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.home), style = MaterialTheme.typography.titleSmall, color = p.ink)
+                        Text(stringResource(R.string.home), style = MaterialTheme.typography.labelMedium, color = p.ink, maxLines = 1)
                     }
                 }
             }
         }
     }
+}
+
+/** A hairline between the bar's parts. */
+@Composable
+private fun BarRule() {
+    Box(Modifier.padding(horizontal = 4.dp).width(1.dp).height(28.dp).background(LocalPalette.current.line))
 }
 
 /** The bar's height in every look and language: the buttons' 48 dp and two lines of the count. */
@@ -1383,7 +1398,6 @@ private fun LookButton(look: Look, now: Prayer, shape: RoundedCornerShape, onCli
         Modifier
             .size(48.dp)
             .clip(shape)
-            .border(1.dp, p.line, shape)
             .clickable(onClick = onClick)
             .semantics { contentDescription = fullName }
             .testTag("reader-look"),

@@ -417,7 +417,6 @@
     <string name="plan_by_page">صفحة</string>
     <string name="plan_choose_surah">اختر سورة</string>
     <string name="plan_starts_at">تبدأ من الجزء %1$s، سورة %2$s، الصفحة %3$s</string>
-    <string name="khatma_line">الجزء %1$s من %2$s، الختم يوم %3$s</string>
     <!-- آخر صفحة: يُقلب ما بعدها لإتمام الختمة. -->
     <string name="seal_turn">اقلب الصفحة لإتمام الختمة</string>
     <string name="seal_title">بلغت آخر المصحف</string>
@@ -429,7 +428,6 @@
     <string name="a11y_next_page">الصفحة التالية</string>
     <string name="a11y_previous_page">الصفحة السابقة</string>
     <string name="a11y_controls">إظهار أدوات القراءة أو إخفاؤها</string>
-    <string name="khatma_line_overdue">الجزء %1$s من %2$s، مضى موعد الختم</string>
     <!-- العودة إلى رتّل: تحية الشاشة الرئيسية بعد غياب. -->
     <string name="welcome_hello">السلام عليكم</string>
     <string name="welcome_hello_named">السلام عليكم يا %1$s</string>
@@ -635,8 +633,7 @@
     <string name="feedback">أرسل ملاحظة</string>
     <string name="feedback_subject">رتّل %1$s: ملاحظة</string>
     <string name="whats_new_title">ما الجديد</string>
-    <string name="whats_new_body">صار بوسعك أن تكتب نيّتك في الختمة إن شئت، فتُكتب في رسالتها حين تختم: خطة الختمة.
-وإذا انقضى العام الهجري جاءتك في المحرّم رسالة بما كان لك فيه مع القرآن. وفي رمضان تجد في الإعدادات جزء الليلة مع الإمام.</string>
+    <string name="whats_new_body">أعلى الرئيسية أهدأ: البحث والفهرس في حقل واحد تحت الآية، وأدوات القراءة في شريط واحد هادئ.</string>
     <string name="plan_end_keep">إبقاء الختمة</string>
     <string name="reading_fig_days">أيام القراءة\nهذا الشهر</string>
     <string name="reading_fig_pages">صفحة
@@ -672,9 +669,9 @@
     <string name="split_question">أرباعًا أم صفحات؟</string>
     <string name="split_quarters">أرباعًا</string>
     <string name="split_pages">صفحاتٍ</string>
-    <string name="sitting_ends_quarter">تنتهي جلسة %1$s عند علامة الربع</string>
-    <string name="portion_ends_quarter">ينتهي وِرد اليوم عند علامة الربع</string>
-    <string name="sitting_ends_surah">تنتهي جلسة %1$s عند سورة %2$s</string>
+    <string name="sitting_ends_quarter">تنتهي الجلسة بانتهاء الربع</string>
+    <string name="portion_ends_quarter">ينتهي وِرد اليوم بانتهاء الربع</string>
+    <string name="sitting_ends_surah">تنتهي الجلسة عند سورة %1$s</string>
     <string name="portion_ends_surah">ينتهي وِرد اليوم عند سورة %1$s</string>
     <!-- التذكير، يُسأل عنه في الإعداد (طلب المالك، ٣ ديسمبر ٢٠٢٦). -->
     <string name="intro_remind_title">أنذكّرك؟</string>
@@ -695,4 +692,9 @@
         <item>سبت</item>
         <item>أحد</item>
     </string-array>
+    <string name="sitting_name">جلسة %1$s</string>
+    <string name="search_field">ابحث في المصحف</string>
+    <string name="juz_of">الجزء %1$s من %2$s</string>
+    <string name="finish_passed">مضى موعد الختم</string>
+    <string name="place_label">حيث توقفت</string>
 </resources>

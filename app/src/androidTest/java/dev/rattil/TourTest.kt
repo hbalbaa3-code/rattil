@@ -290,7 +290,7 @@ class TourTest {
             set { it.copy(khatma = null) }
             home()
             shot("home-start")
-            scrollTo(R.string.mushaf)
+            scrollTo(R.string.place_label)
             shot("home-start-bottom")
             home()
             compose.onNode(hasText(text(R.string.start_button)) and hasClickAction()).performScrollTo().performClick()
@@ -333,7 +333,7 @@ class TourTest {
                 set { it.copy(khatma = fresh(), completed = emptyList(), settings = it.settings.copy(readerName = if (lang == "ar") "عبد الله" else "Abdullah")) }
             home()
             shot("home-reading")
-            scrollTo(R.string.mushaf)
+            scrollTo(R.string.place_label)
             shot("home-reading-bottom")
             set { it.copy(khatma = fresh().copy(pagesDone = 46, dayMark = DayMark(today, 40))) }
             home()

@@ -914,27 +914,18 @@ private fun ShelfLetter(
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(6.dp))
-        // The Hijri span under the Gregorian one. A Khatma sealed
-        // the day it began has one date, not "Monday 7 December to Monday 7 December".
-        val oneDay = record.startedOn == record.finishedOn
+        // One date on the shelf, the day it was sealed (owner, 8 Dec 2026: four lines of small grey
+        // dates under every letter): in Arabic the Hijri one, as written in the letter's colophon;
+        // in English the Gregorian. The whole span, in both calendars, is in the letter itself.
+        val arabic = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]?.language == "ar"
+        val sealed = (if (arabic) hijriRange(record.finishedOn, record.finishedOn)?.second else null) ?: dayFormat(record.finishedOn)
         Text(
-            if (oneDay) dayFormat(record.finishedOn).breakable()
-            else stringResource(R.string.completion_dates, dayFormat(record.startedOn).breakable(), dayFormat(record.finishedOn).breakable()),
+            sealed.breakable(),
             style = MaterialTheme.typography.bodyMedium,
             color = p.muted,
             textAlign = TextAlign.Center,
             modifier = Modifier.testTag("history-dates-$number"),
         )
-        hijriRange(record.startedOn, record.finishedOn)?.let { (from, to) ->
-            // A date may wrap between its parts but no word or number is ever split: kept whole,
-            // a date wider than the shelf's column broke as "144 / 8 AH" (A56, 7 Dec 2026).
-            Text(
-                if (oneDay) to.breakable() else stringResource(R.string.completion_dates, from.breakable(), to.breakable()),
-                style = MaterialTheme.typography.bodyMedium,
-                color = p.muted,
-                textAlign = TextAlign.Center,
-            )
-        }
         // Its story: what the plan gave it, and the days it was read on.
         val story = listOfNotNull(
             record.plannedDays.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.record_planned, it, digits(it)) },
