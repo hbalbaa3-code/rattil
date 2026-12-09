@@ -246,10 +246,9 @@ fi
 grep -E "// (CRASH|NOT RESPONDING): " "$OUT/monkey.txt" | grep -v "$APP " | head -2 | while read -r l; do echo "::notice title=Random taps::another app failed, not Rattil: $l"; done
 grep -q "Events injected: 4000" "$OUT/monkey.txt" || echo "::warning title=Random taps::stopped early: $(tail -3 "$OUT/monkey.txt" | tr '\n' ' ')"
 
-# 5. The Play install (owner, 7 Dec 2026; fast-follow since build 177): the bundle installed as Play
-# would, its Mushaf pack handed over by Play's asset delivery library (bundletool's local testing),
-# on a phone without Rattil and offline. Page 1 opens at once from the pages inside the app; page 3
-# opens once the library has brought the pack, with no network at all: the pack, not a download.
+# 5. The Play install (owner, 7 Dec 2026): the bundle's base with its Mushaf pack, on a phone
+# without Rattil and offline. The first page, then page 3, open at once: read from the pack,
+# nothing downloaded (a GitHub install stops at page 2 until its download is done).
 # The random taps can leave the quick-settings panel pulled down over everything (build 172's
 # first run): close it, and start from the home screen.
 adb shell cmd statusbar collapse || true
@@ -257,28 +256,24 @@ adb shell input keyevent KEYCODE_HOME || true
 sleep 1
 adb uninstall "$APP" > /dev/null 2>&1 || true
 adb shell svc wifi disable || true; adb shell svc data disable || true
-java -jar /tmp/bundletool.jar install-apks --apks=apks/play.apks --adb="$(command -v adb)" || fail "the Play install (the bundle, local testing) does not install"
+adb install apks/play.apk || fail "the Play install (the bundle's universal APK) does not install"
 adb shell am start -W -n "$APP/dev.rattil.MainActivity" > /dev/null
 adb shell cmd statusbar collapse || true
 await "English" 45 || fail "the Play install did not open on the language"
 tap "Continue"
 await "Make it a Khatma" 30 || fail "the Play install did not show page 1 with its question"
+screen | grep -q 'text="The Mushaf is downloading' && fail "the Play install started downloading the Mushaf it carries"
 shot 7a-play-first-page
 tap "Read now"
 desc "Mushaf page 1" 15 || fail "the Play install: Read now did not open page 1"
 adb shell input tap 108 1200
 desc "Mushaf page 2" 15 || fail "the Play install: page 2 did not open"
-# Until the library has brought the pack the reader holds pages 1-2: turn again until page 3 opens.
-p3=0
-for _ in $(seq 1 30); do
-  adb shell input tap 108 1200
-  if desc "Mushaf page 3" 2; then p3=1; break; fi
-done
-[ "$p3" = 1 ] || fail "the Play install: page 3 did not open offline, so the Mushaf did not come from Play's pack"
+adb shell input tap 108 1200
+desc "Mushaf page 3" 15 || fail "the Play install: page 3 did not open offline, so the Mushaf was not read from its pack"
 shot 7b-play-page-3
 alive || fail "the Play install closed while reading"
 adb shell svc wifi enable || true; adb shell svc data enable || true
-echo "::notice title=Play install::Play's fast-follow pack (local testing) read offline: page 1 at once, page 3 from the pack"
+echo "::notice title=Play install::the bundle's Mushaf pack read offline: page 1 at once, page 3 with nothing downloaded"
 
 kill "$LOGCAT" 2>/dev/null || true
 echo "::notice title=Release smoke test::the published build opens, saves and reads its state, opens the reader, and took $(grep -oE 'Events injected: [0-9]+' "$OUT/monkey.txt" | grep -oE '[0-9]+' || echo 0) random taps (seed $SEED) without a crash"
