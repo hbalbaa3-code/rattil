@@ -66,8 +66,8 @@ jobs:
             exit 1
           fi
 
-      # The Mushaf goes into the Play bundle's install-time pack (owner, 7 Dec 2026), from the
-      # pinned release; the APK on GitHub has no pack.
+      # The Mushaf goes into the Play bundle's base module (owner, 9 Dec 2026, build 177), from the
+      # pinned release; the APK on GitHub is built without it.
       - name: Mushaf for the app bundle
         run: ci/fill-mushaf-pack.sh
 
@@ -76,8 +76,11 @@ jobs:
           chmod +x gradlew
           set -o pipefail
           ./gradlew --no-daemon \
-            :app:testReleaseUnitTest :app:lintRelease :app:assembleRelease :app:bundleRelease \
+            :app:testReleaseUnitTest :app:lintRelease :app:assembleRelease \
             -PbuildNumber=$((${{ github.run_number }} + 100)) 2>&1 | tee build.log
+          # The bundle alone with the Mushaf in its base module; the APK above stays without it.
+          ./gradlew --no-daemon :app:bundleRelease -Prattil.mushafInBundle=true \
+            -PbuildNumber=$((${{ github.run_number }} + 100)) 2>&1 | tee -a build.log
 
       # Compiler, test and lint errors as one annotation, readable without the raw log.
       - name: Report build errors
@@ -113,15 +116,16 @@ jobs:
           PY
 
       # The APK (GitHub) stays small and downloads the Mushaf in the app; the bundle (Play) carries
-      # it in an install-time pack (owner, 7 Dec 2026).
+      # it in its base module (owner, 9 Dec 2026).
       - name: Check the APK and the Play bundle
         run: |
           APK=app/build/outputs/apk/release/app-release.apk
           AAB=app/build/outputs/bundle/release/app-release.aab
           apk=$(stat -c%s "$APK"); aab=$(stat -c%s "$AAB")
-          echo "::notice title=Sizes::APK $((apk/1048576)) MB (downloads the Mushaf); Play bundle $((aab/1048576)) MB with the Mushaf in its install-time pack"
+          echo "::notice title=Sizes::APK $((apk/1048576)) MB (downloads the Mushaf); Play bundle $((aab/1048576)) MB with the Mushaf in its base module"
           [ "$apk" -lt 40000000 ] || { echo "::error::the APK carries the Mushaf"; exit 1; }
-          unzip -l "$APK" | grep -q "assets/mushaf/v" && { echo "::error::the APK has the Mushaf pack"; exit 1; }
+          unzip -l "$APK" | grep -q "assets/mushaf/v" && { echo "::error::the APK has the Mushaf"; exit 1; }
+          unzip -l "$AAB" | grep -q " asset_pack\| mushaf/" && { echo "::error::the bundle still has a separate Mushaf pack"; exit 1; }
           # Play must give every phone both languages, or choosing Arabic on an English phone
           # changes nothing (build 146). The bundle's own config says whether it splits them.
           curl -fsSL https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar -o /tmp/bundletool.jar
@@ -159,17 +163,18 @@ jobs:
           want = {n: hashlib.sha256(release.read(n)).hexdigest() for n in release.namelist() if not n.endswith("/")}
           def pack_of(aab):
               z = zipfile.ZipFile(aab)
-              pre = f"mushaf/assets/mushaf/v{v}/"
+              pre = f"base/assets/mushaf/v{v}/"
               return {n[len(pre):]: hashlib.sha256(z.read(n)).hexdigest() for n in z.namelist() if n.startswith(pre) and not n.endswith("/")}
           ours = pack_of("app/build/outputs/bundle/release/app-release.aab")
           if ours != want:
               missing = sorted(set(want) - set(ours))[:5]; odd = sorted(k for k in ours if want.get(k) != ours[k])[:5]
-              print(f"::error title=Mushaf pack::the bundle's pack is not the release: missing {missing}, different {odd}"); sys.exit(1)
-          # What Play would install on a phone like the A56: the pack's files stored, not deflated.
+              print(f"::error title=Mushaf pack::the bundle's base module is not the release: missing {missing}, different {odd}"); sys.exit(1)
+          # What Play would install on a phone like the A56: the Mushaf's files stored, not deflated,
+          # in the base APK.
           apks = zipfile.ZipFile("/tmp/a56.apks")
-          splits = [n for n in apks.namelist() if n.endswith(".apk") and "mushaf" in n]
+          splits = [n for n in apks.namelist() if n.endswith(".apk") and "base-master" in n]
           if not splits:
-              print(f"::error title=Mushaf pack::no pack split for the A56 in the APK set: {apks.namelist()}"); sys.exit(1)
+              print(f"::error title=Mushaf pack::no base APK for the A56 in the APK set: {apks.namelist()}"); sys.exit(1)
           stored = deflated = 0
           for s in splits:
               inner = zipfile.ZipFile(io.BytesIO(apks.read(s)))
@@ -178,12 +183,12 @@ jobs:
                       if i.compress_type == zipfile.ZIP_STORED: stored += 1
                       else: deflated += 1
           if deflated or stored != len(want):
-              print(f"::error title=Mushaf pack::in the A56's pack split {stored} files are stored and {deflated} deflated (want all {len(want)} stored)"); sys.exit(1)
+              print(f"::error title=Mushaf pack::in the A56's base APK {stored} files are stored and {deflated} deflated (want all {len(want)} stored)"); sys.exit(1)
           # The same bytes as the previous release, unless this build pins newer data.
           if os.path.exists("/tmp/prev.aab"):
               before = pack_of("/tmp/prev.aab")
               if not before:
-                  note = f"{prev_tag} had no Mushaf pack: this is the first release with one"
+                  note = f"{prev_tag} had it elsewhere (a pack): the first release with it in the base module, so this update is whole"
               elif before == ours:
                   note = f"the same {len(ours)} files, byte for byte, as {prev_tag}: Play can send the update without them"
               else:
@@ -191,7 +196,7 @@ jobs:
                   print(f"::error title=Mushaf pack::{changed} files differ from {prev_tag} while the pinned data is v{v}: an update would carry them"); sys.exit(1)
           else:
               note = "no earlier release to compare with"
-          print(f"::notice title=Mushaf pack::{len(ours)} files of v{v}, all stored uncompressed in the A56's split; {note}")
+          print(f"::notice title=Mushaf pack::{len(ours)} files of v{v} in the base module, all stored uncompressed in the A56's base APK; {note}")
           PY
 
       # Play's rules: native code aligned for 16 KB pages (Android 15+), and no permission

@@ -29,12 +29,19 @@ android {
         language { enableSplit = false }
     }
 
-    // The Mushaf for Play installs, only in the app bundle (see mushaf/build.gradle.kts).
-    assetPacks += listOf(":mushaf")
+    // The Mushaf for Play installs, in the base module's own assets (owner, 9 Dec 2026, build 177):
+    // whole on the phone when Play's install ends, in the APK Play has long patched file by file,
+    // so an update that changes only code should send only the code. In a separate install-time
+    // pack (builds 173-176) Play sent all of it, about 114 MB, with every update, though not a byte
+    // had changed. CI fills mushaf-bundle/ from the pinned release (ci/fill-mushaf-pack.sh) and
+    // builds the bundle alone with -Prattil.mushafInBundle=true; the APK on GitHub is built without
+    // it, stays small and downloads in the app. Never committed.
+    if (providers.gradleProperty("rattil.mushafInBundle").orNull == "true") {
+        sourceSets.getByName("main").assets.srcDir(rootProject.file("mushaf-bundle/assets"))
+    }
 
-    // Page fonts and layouts stored uncompressed (in the APK and in the bundle's config): Play's
-    // build 143 pack, deflated, came down whole with every update (over 100 MB, owner, Dec 2026);
-    // stored as they are, unchanged files are the same bytes in every build.
+    // Page fonts and layouts stored uncompressed (in the APK and in the bundle's config), so an
+    // unchanged file is the same bytes in every build and Play's patch has nothing to send for it.
     androidResources {
         noCompress += listOf("ttf", "json")
     }

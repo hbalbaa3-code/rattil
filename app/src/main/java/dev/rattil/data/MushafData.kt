@@ -72,11 +72,12 @@ class MushafData(private val context: Context) {
     private val zipName = "mushaf-v$version.zip"
 
     /**
-     * Installed from Google Play, the Mushaf comes inside the app (owner, 7 Dec 2026): the `mushaf`
-     * install-time asset pack, stored uncompressed and byte for byte the pinned release, read
-     * straight from the app's assets (`mushaf/vN/…`). Nothing is downloaded or updated in the app
-     * then. The APK on GitHub has no pack and downloads as before. A copy downloaded earlier is left
-     * where it is while the pack is on trial (Play's update size is measured first: build 172).
+     * Installed from Google Play, the Mushaf comes inside the app (owner, 7 Dec 2026): since build
+     * 177 in the base module's own assets (`mushaf/vN/…`, stored uncompressed, byte for byte the
+     * pinned release), whole on the phone when Play's install ends; in builds 173–176 it was an
+     * install-time pack, which Play sent whole with every update. Nothing is downloaded or updated
+     * in the app then. The APK on GitHub has no Mushaf and downloads as before. A copy downloaded
+     * earlier is left where it is while Play's update size is measured.
      */
     private val pack = "mushaf/v$version"
     val bundled: Boolean = runCatching {
@@ -89,7 +90,7 @@ class MushafData(private val context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
 
-    // A GitHub install downloads the Mushaf here once; a Play install has it in its pack.
+    // A GitHub install downloads the Mushaf here once; a Play install has it in its assets.
     private val state = MutableStateFlow(if (bundled || MushafFolders.isComplete(dir)) Status.Ready else Status.Missing)
     val status: StateFlow<Status> = state.asStateFlow()
 
@@ -362,7 +363,7 @@ class MushafData(private val context: Context) {
         // Leftovers of an earlier start go first (an older folder once the newer one is whole),
         // then, if this build pins newer data than the folder being read, the update begins.
         scope.launch {
-            // A Play install reads its pack: no folder is cleaned or updated here.
+            // A Play install reads its own assets: no folder is cleaned or updated here.
             if (bundled) return@launch
             if (root.isDirectory) MushafFolders.leftovers(root, version).forEach { it.deleteRecursively() }
             update()

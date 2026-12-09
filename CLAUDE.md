@@ -123,22 +123,25 @@ by `data/MushafDownloadDone` (DOWNLOAD_COMPLETE) or the next time the app opens.
   - fonts are copied or fetched as they are, never converted or re-saved on the phone.
   `RangeFetchTest` (the bot's journey part, Android 15 and 10) reads real entries of the published v1
   zip back by byte range through the phone's own HTTP stack.
-- **Google Play carries it inside the app, on trial** (owner, 7 Dec 2026; build 172): the `:mushaf`
-  module is an install-time asset pack (`com.android.asset-pack`, no Play library, no permission),
-  filled by `ci/fill-mushaf-pack.sh` from the verified zip before the build, never committed. Only
-  `rattil.aab` has it; `rattil.apk` on GitHub stays small and downloads in the app (an APK installed
-  by hand always downloads whole). `MushafData.bundled` (the pack's files in the assets,
-  `mushaf/vN/…`) means Ready at once, everything read from the pack, no download and no update in
-  the app; a copy downloaded earlier is left alone while on trial. History: builds up to 143 had the
-  pack deflated, and the owner's two Play updates after a fresh Play install were each over 100 MB
-  (Play does not document when it gives up patching and sends a pack whole). Now the files are
-  stored uncompressed (`androidResources.noCompress` ttf, json), and CI's "Check the Mushaf pack"
-  fails unless the pack is the release byte for byte, every file stored in the split Play would give
-  an A56 (bundletool, device spec), and the same bytes as the previous release's pack while the pin
-  is unchanged ("Mushaf pack" notice). The verdict is the Play Console's expected update size for
-  the next release (a code-only change): a few MB keeps it; over 100 MB takes the pack out again.
-  The release check installs the bundle's universal APK offline and reads pages 1 to 3 ("Play
-  install" notice). The store texts still say the Mushaf is downloaded until the verdict.
+- **Google Play carries it inside the app, in the base module** (owner, 9 Dec 2026; build 177): CI
+  fills `mushaf-bundle/assets/mushaf/vN` from the verified zip (`ci/fill-mushaf-pack.sh`, never
+  committed) and builds the bundle alone with `-Prattil.mushafInBundle=true`, which adds that folder
+  to the app module's assets; `:app:assembleRelease` runs before it without, so `rattil.apk` on GitHub
+  stays small and downloads in the app (an APK installed by hand always downloads whole).
+  `MushafData.bundled` (the files in the app's assets, `mushaf/vN/…`) means Ready at once, everything
+  read from there, no download and no update in the app; a copy downloaded earlier is left alone.
+  Whole on the phone when Play's install ends (owner: non-negotiable), and in the base APK, the part
+  Play patches file by file, so a code-only update should send only code. History: as an install-time
+  asset pack (builds 172–176, deflated up to 143) Play sent all of it, 114–164 MB, with every update,
+  though CI proved it byte for byte unchanged (owner's A56 and a Pixel 8 emulator, build 175); a
+  fast-follow pack (build 177's first try, never released) came after the install, so not taken.
+  Files stored uncompressed (`androidResources.noCompress` ttf, json); CI's "Check the Mushaf pack"
+  fails unless the bundle's base module holds the release byte for byte, every file stored in the
+  base APK Play would give an A56 (bundletool, device spec), the same bytes as the previous release's
+  while the pin is unchanged, and no separate pack remains ("Mushaf pack" notice). The verdict is a
+  code-only update's size on Play (178 after 177; Play Console, App bundle explorer: update size). The
+  release check installs the bundle's universal APK offline and reads pages 1 to 3 ("Play install").
+  The store texts still say the Mushaf is downloaded until the verdict.
 - The data is built and published by the separate **public** repo `hbalbaa3-code/rattil-data`
   (release `mushaf-vN`: `mushaf-vN.zip`, `mushaf-vN.json`, `quran-index.json`). Public because
   the phone downloads it without a login.

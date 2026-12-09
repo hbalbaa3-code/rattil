@@ -9,8 +9,8 @@ captures/
 # Mushaf dataset checkout used by tools/build_mushaf.py (CI only).
 dataset/
 
-# The Mushaf inside the asset pack, filled by ci/fill-mushaf-pack.sh.
-mushaf/src/main/assets/mushaf/v*/
+# The Mushaf for the bundle's base module, filled by ci/fill-mushaf-pack.sh.
+mushaf-bundle/
 
 # Signing keys never go in this repository (the owner keeps them; CI reads Actions secrets).
 *.jks
