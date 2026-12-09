@@ -743,14 +743,7 @@ private fun ReminderTimeRow(minute: Int?, onMinute: (Int?) -> Unit) {
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .clickable {
-                val start = minute ?: (21 * 60)
-                android.app.TimePickerDialog(
-                    context,
-                    { _, h, m -> onMinute(h * 60 + m) },
-                    start / 60,
-                    start % 60,
-                    android.text.format.DateFormat.is24HourFormat(context),
-                ).show()
+                dev.rattil.ui.pickTime(context, p.dark, minute ?: (21 * 60), onMinute)
             },
         verticalAlignment = Alignment.CenterVertically,
     ) {

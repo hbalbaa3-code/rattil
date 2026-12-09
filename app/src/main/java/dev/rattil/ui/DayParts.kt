@@ -100,15 +100,7 @@ fun DaySplit(
     val p = LocalPalette.current
     val context = LocalContext.current
     val format = rememberMinuteFormat()
-    fun pick(start: Int, onPick: (Int) -> Unit) {
-        android.app.TimePickerDialog(
-            context,
-            { _, h, m -> onPick(h * 60 + m) },
-            start / 60,
-            start % 60,
-            android.text.format.DateFormat.is24HourFormat(context),
-        ).show()
-    }
+    fun pick(start: Int, onPick: (Int) -> Unit) = pickTime(context, p.dark, start, onPick)
     Column(Modifier.widthIn(max = 360.dp).fillMaxWidth().testTag("intro-split")) {
         if (times != null && onTimes != null) {
             // Set times: each one, with its share of today when the portion can be shared.
@@ -175,4 +167,21 @@ fun DaySplit(
             )
         }
     }
+}
+
+
+/**
+ * Android's own clock for picking a time, under a whole theme of its own, light or dark with the
+ * look (build 177: given the app's AppCompat window theme, the picker's overlay could not find one
+ * of its attributes and closed Rattil, found by the release check's random taps).
+ */
+internal fun pickTime(context: android.content.Context, dark: Boolean, start: Int, onPick: (Int) -> Unit) {
+    android.app.TimePickerDialog(
+        context,
+        if (dark) android.R.style.Theme_Material_Dialog else android.R.style.Theme_Material_Light_Dialog,
+        { _, h, m -> onPick(h * 60 + m) },
+        start / 60,
+        start % 60,
+        android.text.format.DateFormat.is24HourFormat(context),
+    ).show()
 }
