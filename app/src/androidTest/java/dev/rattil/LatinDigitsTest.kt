@@ -33,7 +33,17 @@ class LatinDigitsTest {
         try {
             ActivityScenario.launch(MainActivity::class.java).use {
                 settle(instrumentation, "on opening in Arabic with 0–9") { compose.waitForIdle() }
-                compose.waitUntil(30_000) { allTexts().any { t -> t.any { it in '٠'..'٩' } } }
+                try {
+                    compose.waitUntil(30_000) { allTexts().any { t -> t.any { it in '٠'..'٩' } } }
+                } catch (e: Throwable) {
+                    // What was on screen instead, beside the journey's screenshots.
+                    val dir = java.io.File(instrumentation.targetContext.getExternalFilesDir(null), "shots").apply { mkdirs() }
+                    instrumentation.uiAutomation.takeScreenshot()?.let { shot ->
+                        java.io.File(dir, "zz-digits-failed.png").outputStream().use { shot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                    }
+                    val texts = runCatching { allTexts().take(25) }.getOrElse { listOf("(no texts: $it)") }
+                    throw AssertionError("no Arabic digits on screen in 30 s; it showed: $texts", e)
+                }
                 val latin = allTexts().filter { t -> t.any { it in '0'..'9' } }
                 check(latin.isEmpty()) { "Arabic Home shows 0–9 on a phone set to them: $latin" }
             }
