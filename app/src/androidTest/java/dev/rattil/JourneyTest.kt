@@ -703,6 +703,7 @@ class JourneyTest {
         save(name, instrumentation.uiAutomation.takeScreenshot() ?: return)
         auditLabels(name)
         TextAudit.check(compose, name, File(instrumentation.targetContext.getExternalFilesDir(null), "shots"))
+        A11yChecks.check(instrumentation.uiAutomation, instrumentation.targetContext, name, File(instrumentation.targetContext.getExternalFilesDir(null), "shots"))
     }
 
     /**

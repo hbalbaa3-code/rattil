@@ -155,6 +155,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -1454,6 +1455,15 @@ private object ReaderWindows {
 private fun ClosingCard(closing: Closing, mushaf: MushafData, onContinue: () -> Unit, onHome: () -> Unit) {
     val p = LocalPalette.current
     val h = p.hero
+    // TalkBack hears the card come, by its title, as it does a dialog (accessibility review,
+    // 11 Dec 2026: the card rose over the page in silence).
+    val title = when (closing) {
+        is Closing.Day -> stringResource(R.string.today_done)
+        is Closing.Juz -> juzDoneTitle(closing.juz)
+        is Closing.Streak -> pluralStringResource(R.plurals.moment_streak, closing.days, closing.days)
+        is Closing.OnePage -> stringResource(R.string.one_page_title)
+        is Closing.Sitting -> stringResource(R.string.moment_sitting_done, closing.done, closing.of)
+    }
     Column(
         Modifier
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
@@ -1463,6 +1473,7 @@ private fun ClosingCard(closing: Closing, mushaf: MushafData, onContinue: () -> 
             .background(h.card)
             .then(if (p.eink) Modifier.border(1.dp, p.ink, RoundedCornerShape(4.dp)) else Modifier)
             .padding(horizontal = 22.dp, vertical = 18.dp)
+            .semantics { paneTitle = title }
             .testTag("closing-card"),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -1735,14 +1746,16 @@ private val BAR_HEIGHT = 56.dp
 private fun LookButton(look: Look, now: Prayer, shape: RoundedCornerShape, onClick: () -> Unit) {
     val p = LocalPalette.current
     // The look's colours alone (design audit P4: its name took the bar's most room for its least
-    // used control); TalkBack hears the whole name.
-    val fullName = stringResource(look.label())
+    // used control); TalkBack hears the whole name, and that a tap changes it (accessibility
+    // review, 11 Dec 2026: it heard only "Paper").
+    val fullName = stringResource(R.string.reader_look, stringResource(look.label()))
+    val change = stringResource(R.string.a11y_change_look)
     val swatch = paletteOf(look.at(now))
     Box(
         Modifier
             .size(48.dp)
             .clip(shape)
-            .clickable(onClick = onClick)
+            .clickable(onClickLabel = change, onClick = onClick)
             .semantics { contentDescription = fullName }
             .testTag("reader-look"),
         contentAlignment = Alignment.Center,

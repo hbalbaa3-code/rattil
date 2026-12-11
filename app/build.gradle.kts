@@ -147,5 +147,9 @@ dependencies {
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
+    // Android's own accessibility checks on every shot (A11yChecks, checks.txt). Guava named so
+    // its newer metadata settles the old listenablefuture stub the test libraries bring.
+    androidTestImplementation("com.google.android.apps.common.testing.accessibility.framework:accessibility-test-framework:4.1.1")
+    androidTestImplementation("com.google.guava:guava:33.3.1-android")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

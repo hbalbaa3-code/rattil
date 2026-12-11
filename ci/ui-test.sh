@@ -116,6 +116,12 @@ case "$MODE" in
     # The pass's language and text size before the app opens (the tour then leaves them).
     case "$PASS" in ar*) adb shell cmd locale set-app-locales "$APP" --locales ar || true ;; esac
     case "$PASS" in *200) adb shell settings put system font_scale 2.0 ;; *130) adb shell settings put system font_scale 1.3 ;; esac
+    # The largest Display size: the density at which the screen's short side is 320 dp, as
+    # Android's own Display size setting allows at most (accessibility review, 11 Dec 2026).
+    if [ "$PASS" = arbig ]; then
+      short=$(adb shell wm size | sed -n 's/.*: *\([0-9]*\)x\([0-9]*\).*/\1 \2/p' | tail -1 | awk '{print ($1<$2)?$1:$2}')
+      [ -n "$short" ] && adb shell wm density $(( short * 160 / 320 )) && adb shell wm density
+    fi
     run tour 60 dev.rattil.TourTest "-e passes $PASS" || true
     mkdir -p "$OUT/tour"
     pull shots/tour tour/
@@ -123,6 +129,7 @@ case "$MODE" in
     [ -s "$OUT/tour/errors.txt" ] && ok=1
     [ -f "$OUT/tour/a11y.txt" ] && cat "$OUT/tour/a11y.txt" >> "$OUT/a11y.txt"
     [ -f "$OUT/tour/text.txt" ] && cat "$OUT/tour/text.txt" >> "$OUT/text.txt"
+    [ -f "$OUT/tour/checks.txt" ] && cat "$OUT/tour/checks.txt" >> "$OUT/checks.txt"
     ;;
 esac
 

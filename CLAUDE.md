@@ -57,7 +57,10 @@ it (owner, 7 Dec 2026). No shortcut that has to be redone, no "good enough for n
   turns with animations on, frame times from the window) and posts them as the "Page turns"
   notice (`frames.txt` in ui-shots). Emulator, software drawing: compare builds, never gates.
 - The bot also lists anything tappable with no name for TalkBack (`a11y.txt`, the "TalkBack"
-  annotation) on every screenshot, and shoots Home, the plan, Settings, the reader's
+  annotation) on every screenshot, runs Android's own accessibility checks (the Accessibility
+  Test Framework, as Accessibility Scanner does: `A11yChecks`, `checks.txt`, the "Accessibility
+  checks" warning, never gating) on every shot, and tours Arabic at the largest Display size
+  (`arbig`: CI sets the density so the short side is 320 dp; accessibility review, 11 Dec 2026), and shoots Home, the plan, Settings, the reader's
   controls and the phone on its side (one large page, two pages) at 130 % and 200 % text
   (`17*-text*`). The bot turns the phone only on the main thread (`JourneyTest.turn`): asked from its own thread the rebuilt screen raced it and the bot waited for ever (runs 32–38). The tour does not turn the phone. The tour runs every screen four times: English
   and Arabic, then both again at 200 % text (`ar200-`, `en200-`), each pass on its own emulator. Every

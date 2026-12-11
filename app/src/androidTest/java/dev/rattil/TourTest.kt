@@ -91,7 +91,7 @@ class TourTest {
      */
     @Test
     fun everyScreenInBothLanguages() {
-        // CI runs each pass on its own emulator at once ("passes" argument: en, ar, ar200, en200, ar130, en130).
+        // CI runs each pass on its own emulator at once ("passes" argument: en, ar, ar200, en200, ar130, en130, arbig).
         val only = InstrumentationRegistry.getArguments().getString("passes")
             ?.takeIf { it.isNotBlank() && it != "all" }?.split(',')?.map { it.trim() }?.toSet()
         // The Mushaf, downloaded once as a reader would (every install downloads it in the app).
@@ -104,8 +104,14 @@ class TourTest {
             check(mushaf.status.value == MushafData.Status.Ready) { "the Mushaf did not download: ${mushaf.status.value}" }
         }
         try {
-            for ((tag, scale) in listOf("en" to 1f, "ar" to 1f, "ar" to 2f, "en" to 2f, "ar" to 1.3f, "en" to 1.3f)) {
-                val name = if (scale == 1f) tag else "$tag${kotlin.math.round(scale * 100).toInt()}"
+            // "arbig": Arabic at the phone's largest Display size (CI sets the screen's density so
+            // it is 320 dp wide, Android's own limit for it), the usual text size (accessibility
+            // review, 11 Dec 2026: text size was checked, display size never). Only when asked.
+            val passes = listOf("en" to 1f, "ar" to 1f, "ar" to 2f, "en" to 2f, "ar" to 1.3f, "en" to 1.3f).map { (tag, scale) ->
+                Triple(tag, scale, if (scale == 1f) tag else "$tag${kotlin.math.round(scale * 100).toInt()}")
+            } + Triple("ar", 1f, "arbig")
+            for ((tag, scale, name) in passes) {
+                if (name == "arbig" && only?.contains(name) != true) continue
                 if (only != null && name !in only) continue
                 lang = tag
                 prefix = name
@@ -1179,7 +1185,12 @@ class TourTest {
         Thread.sleep(600)
         val bitmap = instrumentation.uiAutomation.takeScreenshot() ?: return
         save(name, bitmap)
-        if (window) TextAudit.check(compose, String.format(java.util.Locale.ROOT, "%s-%02d-%s", prefix, n, name), File(instrumentation.targetContext.getExternalFilesDir(null), "shots/tour"))
+        if (window) {
+            val screen = String.format(java.util.Locale.ROOT, "%s-%02d-%s", prefix, n, name)
+            val dir = File(instrumentation.targetContext.getExternalFilesDir(null), "shots/tour")
+            TextAudit.check(compose, screen, dir)
+            A11yChecks.check(instrumentation.uiAutomation, instrumentation.targetContext, screen, dir)
+        }
     }
 
     private fun saveWidget(name: String, m: WidgetModel) {

@@ -581,7 +581,13 @@ private fun Header(
         // «تقبّل الله» felt rough). The easing reads only its own animation, and only while it
         // runs; nothing is clipped, so the fading words are never cut.
         Box(Modifier.easeHeight(settleMillis)) {
-            Column(Modifier.graphicsLayer { alpha = restingAlpha() }) {
+            // Faded out under the greeting, the tagline and the verse are not read either
+            // (accessibility review, 11 Dec 2026: TalkBack read both, one over the other).
+            Column(
+                Modifier
+                    .graphicsLayer { alpha = restingAlpha() }
+                    .then(if (greeting != null && !greetingLeaving) Modifier.clearAndSetSemantics {} else Modifier),
+            ) {
                 Text(stringResource(R.string.tagline), style = MaterialTheme.typography.bodyLarge, color = soft, textAlign = TextAlign.Right, modifier = Modifier.fillMaxWidth())
                 RestingVerse(mushaf, line, ink)
             }

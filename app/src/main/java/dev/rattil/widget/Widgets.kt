@@ -12,6 +12,8 @@ import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.action.Action
 import androidx.glance.action.clickable
+import androidx.glance.semantics.contentDescription
+import androidx.glance.semantics.semantics
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.LinearProgressIndicator
@@ -129,10 +131,16 @@ private fun TodayCard(context: Context, m: WidgetModel) {
  */
 @Composable
 private fun RingCard(context: Context, m: WidgetModel) {
+    // Pictures only, so TalkBack is told in words what the face shows (accessibility review,
+    // 11 Dec 2026: on the home screen it said nothing).
+    val spoken = listOfNotNull(m.title, m.subtitle, m.detail.takeIf { m.kind == WidgetModel.Kind.Reading })
+        .filter { it.isNotBlank() }
+        .joinToString(". ")
     Box(
         GlanceModifier
             .fillMaxSize()
             .cornerRadius(24.dp)
+            .semantics { contentDescription = spoken }
             .clickable(Widgets.open(context, m.openPage)),
         contentAlignment = Alignment.Center,
     ) {

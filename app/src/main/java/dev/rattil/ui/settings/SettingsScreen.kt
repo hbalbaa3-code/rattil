@@ -12,6 +12,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -700,14 +701,17 @@ private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
         Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
-            .clickable { onChange(!checked) }
+            // One switch for TalkBack: the label with its on or off, not the words and then a
+            // nameless switch as two stops (accessibility review, 11 Dec 2026).
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, style = MaterialTheme.typography.bodyLarge, color = p.ink, modifier = Modifier.weight(1f))
         Switch(
             checked = checked,
-            onCheckedChange = onChange,
+            // The row takes the tap; the switch only shows it.
+            onCheckedChange = null,
             // On is a filled track with a tick in the thumb, off an empty one: told apart at a
             // glance in both directions (design audit: "page sound" read as a third state).
             thumbContent = if (checked) {
