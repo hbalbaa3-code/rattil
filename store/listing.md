@@ -8,13 +8,11 @@ Play Console → Grow → Store presence → **Main store listing**.
 
 ## العربية (الافتراضية)
 
-**اسم التطبيق** (٢٩)
+**اسم التطبيق** (١٨)
 
 ```
-رتّل — ختمة القرآن ووِرد يومك
+رتّل — ختمة القرآن
 ```
-
-> مقترح جديد (١١ ديسمبر): كلمتا «ختمة القرآن» هما ما يكتبه الناس في البحث، والعنوان الحالي يصرف مساحته على حروف لاتينية. العنوان الحالي لو حبيت تبقيه: `رتّل — Rattil: Quran Khatma` (٢٧).
 
 **الوصف المختصر** (٥٤)
 
@@ -50,13 +48,11 @@ Play Console → Grow → Store presence → **Main store listing**.
 
 ## English
 
-**App name** (27)
+**App name** (21)
 
 ```
-رتّل — Quran Khatma Planner
+Rattil — Quran Khatma
 ```
-
-> New proposal (11 Dec): "Quran Khatma" is what people search for, with «رتّل» kept in Arabic. The current one, if you'd rather keep it: `رتّل — Rattil: Quran Khatma` (27).
 
 **Short description** (77)
 
