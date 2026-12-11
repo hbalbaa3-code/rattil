@@ -333,7 +333,9 @@ a release with `rattil.apk` exists for it.
   (`Greeting`, `Screen.Reader.greet`): the first page's foot says «أهلًا يا {name}، جلسة العصر: ٤ صفحات»
   (what is left of the share, in its unit; «أهلًا بعودتك…، صفحة واحدة تكفي الآن» after days away) for six
   seconds or until the page is turned, while the page number fades under it; no card, no tick,
-  never over the words, said once (`rememberSaveable`; widgets open without it). Every page of the
+  never over the words, said once (`rememberSaveable`; widgets open without it). One line, never
+  wrapped or under 14 sp at the usual size (`GreetingText`, laid out at the foot's whole width): the
+  first that fits of with the name, without it, the share alone. Every page of the
   share being read carries its star at the foot (`StepStar`), the gold growing from its heart page by
   page; on the share's last page it stands beside «هنا تنتهي…», and `MarginMoment` fills it from there.
   Read in quarters, the margin's quarter stars are filled for the quarters read and outlined ahead

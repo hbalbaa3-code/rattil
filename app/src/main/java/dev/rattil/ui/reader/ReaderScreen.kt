@@ -1,5 +1,13 @@
 package dev.rattil.ui.reader
 
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.semantics.getTextLayoutResult
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -636,11 +644,11 @@ private fun ReaderBody(
     // turned or a few seconds pass, then the foot as it was. No card, nothing over the words.
     val greetRequest = LocalGreeting.current
     val greetLine = greetRequest.greet?.let { greetingLine(it, settings.readerName, share, portion) }
-    var greetSaid by remember { mutableStateOf<String?>(null) }
+    var greetSaid by remember { mutableStateOf<List<String>?>(null) }
     val greetAlpha = remember { Animatable(0f) }
     LaunchedEffect(greetRequest.greet) {
         val line = greetLine
-        if (greetRequest.greet == null || line == null) {
+        if (greetRequest.greet == null || line.isNullOrEmpty()) {
             if (greetRequest.greet != null) greetRequest.end()
             return@LaunchedEffect
         }
@@ -1090,7 +1098,7 @@ private fun PageFrame(
     step: Step? = null,
     quartersDone: Int? = null,
     /** The word of welcome and how far it has come in (0 to 1), in place of the foot for a while. */
-    greeting: Pair<String, () -> Float>? = null,
+    greeting: Pair<List<String>, () -> Float>? = null,
 ) {
     val p = LocalPalette.current
     val mark = LocalMark.current?.takeIf { m -> m.spans.any { it.page == number } }
@@ -1186,7 +1194,9 @@ private fun PageFrame(
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 8.dp)
-                    .then(if (greetingIn != null) Modifier.graphicsLayer { alpha = 1f - greetingIn() } else Modifier),
+                    // While the welcome shows, the number and note are faded under it and say
+                    // nothing to TalkBack: the welcome is what is heard.
+                    .then(if (greetingIn != null) Modifier.graphicsLayer { alpha = 1f - greetingIn() }.clearAndSetSemantics {} else Modifier),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Spacer(Modifier.weight(1f))
@@ -1216,12 +1226,8 @@ private fun PageFrame(
                 }
             }
             if (greeting != null) {
-                FitText(
+                GreetingText(
                     greeting.first,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = p.accent,
-                    textAlign = TextAlign.Center,
-                    min = 10.sp,
                     modifier = Modifier
                         .matchParentSize()
                         .wrapContentHeight()
@@ -1264,11 +1270,12 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawStepStar(at: Of
 
 /** The word of welcome when a reminder opens the reader (null when there is nothing to say). */
 @Composable
-private fun greetingLine(greet: Greeting, name: String, share: NextShare?, portion: DayPortion?): String? {
-    // A long name would push the rest off the line: then the welcome goes without it.
-    val who = name.trim().takeIf { it.isNotEmpty() && it.length <= 20 }
+private fun greetingLine(greet: Greeting, name: String, share: NextShare?, portion: DayPortion?): List<String>? {
+    // Best first: with the name, then without it, then (for a sitting) the share alone. The foot
+    // shows the first that fits on one line at a size that can be read.
+    val who = name.trim().takeIf { it.isNotEmpty() }
     if (greet == Greeting.Away) {
-        return if (who != null) stringResource(R.string.greet_away_name, who) else stringResource(R.string.greet_away)
+        return listOfNotNull(who?.let { stringResource(R.string.greet_away_name, it) }, stringResource(R.string.greet_away))
     }
     if (portion == null || portion.done || portion.waiting) return null
     val count = share?.sitting?.count ?: portion.count
@@ -1281,7 +1288,70 @@ private fun greetingLine(greet: Greeting, name: String, share: NextShare?, porti
         count.read == 0 -> stringResource(R.string.greet_portion, amount)
         else -> stringResource(R.string.greet_portion_left, amount)
     }
-    return if (who != null) stringResource(R.string.greet_name, who, what) else stringResource(R.string.greet_plain, what)
+    return listOfNotNull(who?.let { stringResource(R.string.greet_name, it, what) }, stringResource(R.string.greet_plain, what), what)
+}
+
+/**
+ * The welcome at the page's foot: one line, never wrapped (the foot keeps its height), and never
+ * smaller than 14 sp looks at the usual text size. The first of [lines] that fits is drawn; the
+ * last, the shortest, may step down a little further rather than be cut. Laid out at the foot's
+ * whole width, so a line that fits is never broken by its own measuring.
+ */
+@Composable
+private fun GreetingText(lines: List<String>, modifier: Modifier = Modifier) {
+    val p = LocalPalette.current
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.bodySmall.copy(color = p.accent, textAlign = TextAlign.Center)
+    val drawn = remember { GreetingDrawn() }
+    val policy = remember(lines, style) {
+        MeasurePolicy { _, constraints ->
+            fun at(text: String, size: Float, width: Int) = measurer.measure(
+                text,
+                style.copy(fontSize = size.sp),
+                maxLines = 1,
+                constraints = Constraints(minWidth = width, maxWidth = width),
+            )
+            val width = if (constraints.hasBoundedWidth) constraints.maxWidth else 0
+            val top = style.fontSize.value
+            // 14 sp at the usual text size, wherever the phone's text size is set.
+            val floor = 14f / fontScale.coerceAtLeast(1f)
+            var chosen: Pair<String, TextLayoutResult>? = null // the line and how it was laid out
+            if (width > 0) {
+                for ((i, text) in lines.withIndex()) {
+                    val last = i == lines.lastIndex
+                    val least = if (last) floor * 0.85f else floor
+                    var size = top
+                    var result = at(text, size, width)
+                    while (result.didExceedMaxLines && size - 0.5f >= least) {
+                        size -= 0.5f
+                        result = at(text, size, width)
+                    }
+                    if (!result.didExceedMaxLines || last) {
+                        chosen = text to result
+                        break
+                    }
+                }
+            }
+            drawn.result = chosen?.second
+            val h = (chosen?.second?.size?.height ?: 0).coerceIn(constraints.minHeight, constraints.maxHeight)
+            layout(width, h) {}
+        }
+    }
+    Layout(
+        content = {},
+        modifier = modifier
+            .semantics {
+                // TalkBack hears the fullest line, the name with it.
+                lines.firstOrNull()?.let { this.text = AnnotatedString(it) }
+                getTextLayoutResult { out -> drawn.result?.let { out.add(it); true } ?: false }
+            }
+            .drawBehind { drawn.result?.let { drawText(it) } },
+        measurePolicy = policy,
+    )
+}
+
+private class GreetingDrawn {
+    var result: TextLayoutResult? = null
 }
 
 /**
