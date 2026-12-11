@@ -140,9 +140,13 @@ fun Khatma.resume(today: Long): Khatma {
     )
 }
 
-/** Khatma [number] of [total] planned together, the last of them due by [endDay] (Ramadan's last day). */
+/**
+ * Khatma [number] of [total] planned together, the last of them due by [endDay]: Ramadan's last
+ * day, or ([span]) the date the reader chose for two or more Khatmas of their own, such as two
+ * this month (owner, 11 Dec 2026). Either way each begins the day after the one before is sealed.
+ */
 @Serializable
-data class Series(val total: Int, val number: Int, val endDay: Long)
+data class Series(val total: Int, val number: Int, val endDay: Long, val span: Boolean = false)
 
 /**
  * Units a daily pace can be chosen in. Quarters and hizbs vary a little in length; a pace in

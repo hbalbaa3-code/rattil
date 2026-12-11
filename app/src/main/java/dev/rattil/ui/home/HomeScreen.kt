@@ -14,7 +14,6 @@ import dev.rattil.model.City
 import dev.rattil.model.Cities
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.animateContentSize
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import androidx.compose.ui.graphics.graphicsLayer
@@ -78,6 +77,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -220,6 +220,8 @@ fun HomeScreen(
     val greeting = { val t = welcome.value; if (stillGreeting) 1f else if (arrival == null) 0f else phase(t, 0.04f, 0.18f) * (1f - phase(t, 0.80f, 0.97f)) }
     val greetingLine = { val t = welcome.value; if (stillGreeting) 1f else if (arrival == null) 0f else phase(t, 0.14f, 0.30f) * (1f - phase(t, 0.80f, 0.97f)) }
     val resting = { val t = welcome.value; if (stillGreeting) 0f else if (arrival == null) 1f else phase(t, 0.82f, 1f) }
+    // The room a taller greeting took is given back while it fades, not after (E-Ink: at the swap).
+    val settle = { val t = welcome.value; if (arrival == null) 1f else if (stillGreeting) 0f else FastOutSlowInEasing.transform(phase(t, 0.80f, 0.97f)) }
     // Back from the reader the card is already there: only the words come and go.
     val rise = { if (arrival == null || p.eink || note != null) 1f else FastOutSlowInEasing.transform(phase(welcome.value, 0.36f, 0.58f)) }
     val welcoming by remember(arrival?.id) { derivedStateOf { welcome.value < 1f } }
@@ -287,6 +289,7 @@ fun HomeScreen(
                 greetingAlpha = greeting,
                 greetingLineAlpha = greetingLine,
                 restingAlpha = resting,
+                greetingSettle = settle,
                 onName = { nameBox = it },
             )
             Column(
@@ -471,6 +474,8 @@ private fun Header(
     greetingAlpha: () -> Float = { 0f },
     greetingLineAlpha: () -> Float = { 0f },
     restingAlpha: () -> Float = { 1f },
+    /** How far the room the greeting took has eased back to the tagline and verse's, 0 to 1. */
+    greetingSettle: () -> Float = { 1f },
     onName: (Rect) -> Unit = {},
 ) {
     val p = LocalPalette.current
@@ -506,35 +511,50 @@ private fun Header(
                 .semantics { contentDescription = appName },
             alignStart = true,
         )
-        // The greeting lies over the tagline and the verse; both keep their room, and when a
-        // longer greeting goes the sky eases back instead of jumping.
-        Box(Modifier.animateContentSize(tween(500))) {
-            Column(Modifier.graphicsLayer { alpha = restingAlpha() }) {
-                Text(stringResource(R.string.tagline), style = MaterialTheme.typography.bodyLarge, color = soft, textAlign = TextAlign.Right, modifier = Modifier.fillMaxWidth())
-                RestingVerse(mushaf, line, ink)
-            }
-            if (greeting != null) {
-                // Laid over the tagline and verse on purpose (one fades as the other comes).
-                Column(Modifier.fillMaxWidth().padding(end = 12.dp).testTag("greeting")) {
-                    Text(
-                        greeting.first,
-                        style = MaterialTheme.typography.headlineSmall.copy(fontFamily = Naskh),
-                        color = ink,
-                        textAlign = TextAlign.Right,
-                        modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = greetingAlpha() },
-                    )
-                    if (greeting.second != null) {
-                        Spacer(Modifier.height(6.dp))
+        // The greeting lies over the tagline and the verse; both keep their room. When a taller
+        // greeting gives way, the sky eases back to the verse's height during the same fade, one
+        // movement and not a slide after it; on E-Ink in the same redraw as the swap (owner,
+        // 11 Dec 2026: the step after «تقبّل الله» felt rough). Read in layout only, so Home is
+        // not recomposed on every frame.
+        Layout(
+            content = {
+                Column(Modifier.graphicsLayer { alpha = restingAlpha() }) {
+                    Text(stringResource(R.string.tagline), style = MaterialTheme.typography.bodyLarge, color = soft, textAlign = TextAlign.Right, modifier = Modifier.fillMaxWidth())
+                    RestingVerse(mushaf, line, ink)
+                }
+                if (greeting != null) {
+                    // Laid over the tagline and verse on purpose (one fades as the other comes).
+                    Column(Modifier.fillMaxWidth().padding(end = 12.dp).testTag("greeting")) {
                         Text(
-                            greeting.second!!,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = soft,
+                            greeting.first,
+                            style = MaterialTheme.typography.headlineSmall.copy(fontFamily = Naskh),
+                            color = ink,
                             textAlign = TextAlign.Right,
-                            modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = greetingLineAlpha() },
+                            modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = greetingAlpha() },
                         )
+                        if (greeting.second != null) {
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                greeting.second!!,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = soft,
+                                textAlign = TextAlign.Right,
+                                modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = greetingLineAlpha() },
+                            )
+                        }
                     }
                 }
-            }
+            },
+        ) { parts, constraints ->
+            val loose = constraints.copy(minHeight = 0)
+            val placed = parts.map { it.measure(loose) }
+            val rest = placed[0].height
+            val full = placed.maxOf { it.height }
+            val height = (full + (rest - full) * greetingSettle().coerceIn(0f, 1f)).roundToInt()
+            layout(
+                placed.maxOf { it.width }.coerceIn(constraints.minWidth, constraints.maxWidth),
+                height.coerceIn(constraints.minHeight, constraints.maxHeight),
+            ) { placed.forEach { it.place(0, 0) } }
         }
         Spacer(Modifier.height(16.dp))
         CompositionLocalProvider(LocalLayoutDirection provides outer) {
@@ -711,12 +731,13 @@ private fun PausedCard(khatma: Khatma, mushaf: MushafData, ready: Boolean, onRea
     }
 }
 
-/** «ختمة رمضان», or «ختمات رمضان: ٢ من ٣» when there are several. */
+/** «ختمة رمضان», or «ختمات رمضان: ٢ من ٣» when there are several; a span of the reader's own: «الختمة ١ من ٢». */
 @Composable
 fun seriesTitle(series: Series?): String {
     val digits = rememberNumberFormat()
     return when {
         series == null -> stringResource(R.string.khatma_title)
+        series.span -> stringResource(R.string.span_of, digits(series.number), digits(series.total))
         series.total == 1 -> stringResource(R.string.ramadan_one)
         else -> stringResource(R.string.ramadan_of, digits(series.number), digits(series.total))
     }

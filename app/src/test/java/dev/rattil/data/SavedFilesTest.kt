@@ -108,6 +108,9 @@ class SavedFilesTest {
         yearLetterSeen = 1447,
     )
 
+    /** Build 182 (11 Dec 2026): two or more Khatmas by the reader's own date (Series.span). */
+    private val b182 = b170.copy(khatma = b170.khatma!!.copy(series = b170.khatma!!.series!!.copy(span = true)))
+
     /** Build 100 (29 Nov 2026): before the large page and the weekly copy. */
     private val b100 = b133.copy(settings = b133.settings.copy(sideways = Sideways.TwoPages, autoBackupFolder = null))
 
@@ -120,6 +123,8 @@ class SavedFilesTest {
         assertFalse("$name read only in part", read!!.lost)
         assertEquals(name, expected, read.state)
     }
+
+    @Test fun build182() = readsWhole("state-b182.json", b182)
 
     @Test fun build170() = readsWhole("state-b170.json", b170)
 
@@ -149,6 +154,9 @@ class SavedFilesTest {
     }
 
     @Test
+    fun backupFromBuild182() = assertEquals(b182, KhatmaFile.read(text("backup-b182.json")))
+
+    @Test
     fun backupFromBuild170() = assertEquals(b170, KhatmaFile.read(text("backup-b170.json")))
 
     @Test
@@ -166,8 +174,8 @@ class SavedFilesTest {
     /** Written and read again by this build, nothing changes. */
     @Test
     fun thisBuildReadsWhatItWrites() {
-        assertEquals(b170, StateCodec.decode(StateCodec.encode(b170))!!.state)
-        assertEquals(b170, KhatmaFile.read(KhatmaFile.write(b170)))
+        assertEquals(b182, StateCodec.decode(StateCodec.encode(b182))!!.state)
+        assertEquals(b182, KhatmaFile.read(KhatmaFile.write(b182)))
     }
 
     /**
@@ -176,8 +184,8 @@ class SavedFilesTest {
      */
     @Test
     fun theNewestSavedFileHasEveryFieldThisBuildWrites() {
-        val written = paths(Json.parseToJsonElement(StateCodec.encode(b170)))
-        val newest = paths(Json.parseToJsonElement(text("state-b170.json")))
+        val written = paths(Json.parseToJsonElement(StateCodec.encode(b182)))
+        val newest = paths(Json.parseToJsonElement(text("state-b182.json")))
         assertEquals(
             "The saved format changed: add saved/state-b<build>.json of the new format (keep the old ones) and its test",
             newest.sorted(),

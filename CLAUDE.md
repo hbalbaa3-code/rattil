@@ -232,6 +232,12 @@ a release with `rattil.apk` exists for it.
   al-Qura; each is a finish-by plan with a `Series`, and sealing one starts the next the
   following day. A plan that has not begun (`planStart` ahead) is `DayPortion.waiting`: Home
   shows when it begins, nothing is asked, reading does not count, no reminders.
+- Two or more Khatmas by a date of the reader's own (owner, 11 Dec 2026; `model/Spans.kt`, tested in
+  `SpansTest`): under "Finish in days", «كم ختمة إلى ذلك اليوم؟» with Ramadan's chips (1–5, 10, never
+  more than days). The same `Series` with `span = true` (saved since build 182), so sealing one starts
+  the next the following day (`Ramadan.next`) and missed pages are spread as in any finish-by plan;
+  Home and the widget say «الختمة ١ من ٢». A span is never resized as Ramadan's (`Ramadan.edit`
+  starts Ramadan anew), and like Ramadan it takes no break (its last day is the reader's date).
 - The intention (owner, 7 Dec 2026): the plan screen's last field, «نيّتك في هذه الختمة (اختيارية)»,
   optional like the name and visibly so (the word sits in the title's own line). `Khatma.intention`
   (at most `StateRepair.MAX_INTENTION`, 120), carried into `CompletedKhatma.intention` on sealing and on
@@ -464,7 +470,10 @@ a release with `rattil.apk` exists for it.
   «السلام عليكم يا {name}» into the sky over the tagline and the verse, with one line (today
   done, back after days with where reading goes on, a streak, what is left), the card rises
   under it, and after 3.6 s the greeting gives way to the tagline. A tap ends it; E-Ink holds
-  it still for 3 s. Never at the first opening, nor when a widget or reminder opens a page.
+  it still for 3 s. When a taller greeting goes, the sky eases back to the verse's height during
+  the same fade (`greetingSettle`, read in layout only), not after it; on E-Ink in the same redraw
+  as the swap (owner, 11 Dec 2026: «تقبّل الله» to the verse felt rough; it was a 500 ms
+  `animateContentSize` after the fade, a smear on E-Ink). Never at the first opening, nor when a widget or reminder opens a page.
 - One clock for the screens (`LocalDayClock`, from `RattilRoot`), moved on by the system's own minute tick
   (`ACTION_TIME_TICK`, time and zone changes, and each return to the screen; build 176: no waiting loop of
   its own, which kept the bot's Compose from ever settling after a language switch on Android 15); the welcome's motion is read

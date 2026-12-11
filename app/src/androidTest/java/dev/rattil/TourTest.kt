@@ -319,6 +319,11 @@ class TourTest {
             // Half a juz' a day or more: in quarters or pages.
             compose.onNodeWithTag("split-quarters").performScrollTo()
             shot("plan-new-split")
+            // Two Khatmas by the same date, sharing its days (owner, 11 Dec 2026).
+            compose.onNodeWithTag("span-2").performScrollTo().performClick()
+            compose.waitForIdle()
+            shot("plan-new-span")
+            compose.onNodeWithTag("span-1").performScrollTo().performClick()
             compose.onNodeWithText(text(R.string.plan_mode_pace)).performScrollTo().performClick()
             shot("plan-new-pace")
             compose.onNodeWithText(text(R.string.plan_start)).performScrollTo()
@@ -427,6 +432,23 @@ class TourTest {
             set { it.copy(khatma = dev.rattil.model.Plans.finishBy(today + 1, today + 15).copy(series = dev.rattil.model.Series(2, 2, today + 15))) }
             home()
             shot("home-next-tomorrow")
+        }
+
+        // Two Khatmas of the reader's own by one date: the first under way, then the second
+        // waiting for tomorrow, and the plan with it, the date being the span's last day.
+        step("span", "plan") {
+            set { it.copy(khatma = dev.rattil.model.Spans.first(today - 3, today + 26, 2).copy(pagesDone = 160, planStartDone = 0)) }
+            home()
+            shot("home-span")
+            open(Screen.Plan)
+            waitFor { shown(R.string.plan_where) }
+            compose.onNodeWithTag("plan-span").performScrollTo()
+            shot("plan-span-running")
+            back()
+            set { s -> s.copy(khatma = dev.rattil.model.Ramadan.next(dev.rattil.model.Spans.first(today - 10, today + 19, 2), today)) }
+            home()
+            shot("home-span-next-tomorrow")
+            saveWidget("widget-span-waiting", runBlocking { WidgetModel.load(compose.activity) })
         }
 
         // A daily pace, in pages.

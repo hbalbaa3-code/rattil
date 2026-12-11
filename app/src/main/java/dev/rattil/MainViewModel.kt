@@ -17,6 +17,7 @@ import dev.rattil.model.Pace
 import dev.rattil.model.Welcome
 import dev.rattil.model.PaceUnit
 import dev.rattil.model.Ramadan
+import dev.rattil.model.Spans
 import dev.rattil.model.StateRepair
 import dev.rattil.model.Prayer
 import dev.rattil.model.daysRead
@@ -390,11 +391,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         update { s -> if (s.khatma?.startedOn == before.startedOn) s.copy(khatma = before) else s }
     }
 
-    fun savePlan(mode: PlanMode, targetDay: Long, pace: Int, startPage: Int, quarters: Boolean = true) = update { s ->
+    /** By a date, [total] Khatmas may share the days (model/Spans.kt); a daily pace is one. */
+    fun savePlan(mode: PlanMode, targetDay: Long, pace: Int, startPage: Int, quarters: Boolean = true, total: Int = 1) = update { s ->
         val day = today()
-        val khatma = s.khatma?.replan(mode, targetDay, pace, day)?.copy(series = null) ?: when (mode) {
-            PlanMode.FinishBy -> Plans.finishBy(day, targetDay, startPage)
-            PlanMode.DailyPortion -> Plans.dailyPortion(day, pace, startPage)
+        val khatma = when (mode) {
+            PlanMode.FinishBy -> Spans.edit(s.khatma, targetDay, total, day, startPage, pace)
+            PlanMode.DailyPortion -> s.khatma?.replan(mode, targetDay, pace, day)?.copy(series = null) ?: Plans.dailyPortion(day, pace, startPage)
         }
         s.begin(s.khatma, khatma.copy(paceUnit = PaceUnit.Page, quarters = quarters))
     }
@@ -447,7 +449,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 log = khatma.log,
                 intention = khatma.intention,
             )
-            // In a Ramadan series the next Khatma begins tomorrow, with the same intention.
+            // In a series (Ramadan's or the reader's own span) the next Khatma begins tomorrow, with the same intention.
             s.begin(khatma, Ramadan.next(khatma, today())?.copy(intention = khatma.intention)).copy(completed = s.completed + sealed)
         }
     }
@@ -667,5 +669,5 @@ private const val LAST_BACKUP = "lastBackup"
 private const val WHATS_NEW = "whatsNew"
 
 /** Change with each release whose news should be told (and the whats_new strings with it). */
-private const val WHATS_NEW_ID = "r9"
+private const val WHATS_NEW_ID = "r10"
 

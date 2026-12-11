@@ -70,6 +70,7 @@ import dev.rattil.ui.HadithView
 import dev.rattil.model.Hadith
 import dev.rattil.model.Hijri
 import dev.rattil.model.Ramadan
+import dev.rattil.model.Spans
 import dev.rattil.model.Khatma
 import dev.rattil.model.PlanMode
 import dev.rattil.model.Plans
@@ -113,14 +114,15 @@ private const val MAX_DAYS = 730
 
 /**
  * Starts a Khatma, or re-plans the current one. [onSave] gets the mode, the finish day
- * (FinishBy), the daily pages (DailyPortion) and, for a new Khatma, the start page.
+ * (FinishBy), the daily pages (DailyPortion), for a new Khatma the start page, and by a date
+ * how many Khatmas share the days (model/Spans.kt).
  */
 @Composable
 fun PlanScreen(
     khatma: Khatma?,
     index: QuranIndex,
     day: Long,
-    onSave: (mode: PlanMode, targetDay: Long, pace: Int, startPage: Int, quarters: Boolean, intention: String) -> Unit,
+    onSave: (mode: PlanMode, targetDay: Long, pace: Int, startPage: Int, quarters: Boolean, intention: String, total: Int) -> Unit,
     onRamadan: (total: Int, startPage: Int, quarters: Boolean, intention: String) -> Unit,
     onMove: (nextPage: Int) -> Unit,
     onEnd: () -> Unit,
@@ -135,13 +137,24 @@ fun PlanScreen(
 
     var mode by rememberSaveable { mutableStateOf(khatma?.mode ?: PlanMode.FinishBy) }
     val month = remember(day, hijriShift) { Ramadan.of(day, hijriShift) }
+    // Two or more Khatmas by the reader's own date (Spans) are not Ramadan's.
+    val span = Spans.of(khatma)
+    val ramadanSeries = khatma?.series?.takeIf { !it.span }
     // Ramadan is offered only during the month (owner: asking about it the rest of the year makes
     // no sense), or while a Ramadan plan is running, so it can still be changed.
-    val ramadanOffered = month.isNow(day) || (khatma?.series != null && month != null)
-    var ramadan by rememberSaveable { mutableStateOf(khatma?.series != null && ramadanOffered) }
-    var total by rememberSaveable { mutableIntStateOf(khatma?.series?.total ?: 1) }
+    val ramadanOffered = month.isNow(day) || (ramadanSeries != null && month != null)
+    var ramadan by rememberSaveable { mutableStateOf(ramadanSeries != null && ramadanOffered) }
+    var total by rememberSaveable { mutableIntStateOf(ramadanSeries?.total ?: 1) }
+    // By a date: how many Khatmas share the days, and the last one's day (a span's, not this one's).
+    var count by rememberSaveable { mutableIntStateOf(span?.total ?: 1) }
     var target by rememberSaveable {
-        mutableLongStateOf(if (khatma != null && khatma.targetDay >= day) khatma.targetDay else day + 29)
+        mutableLongStateOf(
+            when {
+                span != null && span.endDay >= day -> span.endDay
+                khatma != null && khatma.targetDay >= day -> khatma.targetDay
+                else -> day + 29
+            },
+        )
     }
     var pace by rememberSaveable { mutableIntStateOf(khatma?.basePace ?: 20) }
     // Where reading starts (a new Khatma) or goes on from (this one, moved when saved).
@@ -154,8 +167,13 @@ fun PlanScreen(
 
     val done = if (khatma != null && startPage == khatma.nextPage) khatma.doneAtStartOf(day) else startPage - 1
     // The plan as it would be saved, to know whether it comes to half a juz' a day or more.
+    val days = (target - day + 1).toInt()
+    val spanChoices = Spans.choices(days, span?.number ?: 1)
+    val khatmas = spanChoices.lastOrNull { it <= count } ?: spanChoices.firstOrNull() ?: 1
     val preview = when {
         ramadan && month != null -> Ramadan.first(month, total, day, done + 1)
+        mode == PlanMode.FinishBy && (khatmas > 1 || span != null) ->
+            if (span != null) Spans.edit(khatma, target, khatmas, day, startPage) else Spans.first(day, target, khatmas, done + 1)
         mode == PlanMode.FinishBy -> Plans.finishBy(day, target, done + 1)
         else -> Plans.dailyPortion(day, pace, done + 1)
     }
@@ -176,7 +194,7 @@ fun PlanScreen(
             if (!ramadan) {
                 val quarterLine = if (quartersPossible && quarters) preview.baseQuarters else null
                 if (mode == PlanMode.FinishBy) {
-                    val perDay = Plans.paceFor(day, target, done)
+                    val perDay = if (preview.series != null) preview.basePace else Plans.paceFor(day, target, done)
                     PlanAnswer(
                         pluralStringResource(R.plurals.pages_a_day, perDay, perDay),
                         stringResource(R.string.finish_on, formatDay(target).yearWithMonth()),
@@ -220,11 +238,13 @@ fun PlanScreen(
                 )
                 // What happens to missed days says something only to a Khatma already under way;
                 // a new plan has missed nothing (design audit, 7 Dec 2026). Ramadan's line always.
-                if (ramadan || khatma != null) {
+                val spanning = !ramadan && mode == PlanMode.FinishBy && khatmas > 1
+                if (ramadan || khatma != null || spanning) {
                     Text(
                         stringResource(
                             when {
                                 ramadan -> R.string.plan_mode_ramadan_hint
+                                spanning -> R.string.plan_span_hint
                                 mode == PlanMode.FinishBy -> R.string.plan_mode_date_hint
                                 else -> R.string.plan_mode_pace_hint
                             },
@@ -239,7 +259,6 @@ fun PlanScreen(
                 if (ramadan && month != null) {
                     RamadanChoice(month, total, khatma, day, done, startPage, hijriShift, onHijriShift) { total = it }
                 } else if (mode == PlanMode.FinishBy) {
-                    val days = (target - day + 1).toInt()
                     Stepper(
                         value = days,
                         range = 1..MAX_DAYS,
@@ -252,6 +271,11 @@ fun PlanScreen(
                     }
                     TextButton(onClick = { pickDate = true }, modifier = Modifier.padding(top = 4.dp)) {
                         Text(stringResource(R.string.plan_pick_date), color = p.accent, textDecoration = linkDecoration())
+                    }
+                    // Two Khatmas this month, or more, by the same date (owner, 11 Dec 2026).
+                    if (spanChoices.size > 1) {
+                        Spacer(Modifier.height(16.dp))
+                        SpanChoice(spanChoices, khatmas, preview) { count = it }
                     }
                 } else {
                     // The pace in pages (owner: quarters are how a day is split, not a pace).
@@ -283,7 +307,7 @@ fun PlanScreen(
                         onRamadan(total, startPage, quarters, intention)
                     } else {
                         if (khatma != null && startPage != khatma.nextPage) onMove(startPage)
-                        onSave(mode, target, pace, startPage, quarters, intention)
+                        onSave(mode, target, pace, startPage, quarters, intention, khatmas)
                     }
                 },
             )
@@ -650,6 +674,36 @@ private fun PlanAnswer(big: String, small: String, quarters: Int?) {
     }
 }
 
+/**
+ * How many Khatmas by the date chosen (Spans): one, as always, or two or more sharing the days,
+ * each in its own days, the last on that date. Under the choices, how long each one has.
+ */
+@Composable
+private fun SpanChoice(choices: List<Int>, khatmas: Int, plan: Khatma, onCount: (Int) -> Unit) {
+    val p = LocalPalette.current
+    val digits = rememberNumberFormat()
+    Text(stringResource(R.string.plan_span_count), style = MaterialTheme.typography.bodyMedium, color = p.ink)
+    Spacer(Modifier.height(8.dp))
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.testTag("plan-span"),
+    ) {
+        choices.forEach { n ->
+            OptionChip(pluralStringResource(R.plurals.ramadan_khatmas, n, digits(n)), khatmas == n, { onCount(n) }, modifier = Modifier.testTag("span-$n"))
+        }
+    }
+    if (khatmas > 1) {
+        val each = (plan.targetDay - plan.planStart + 1).toInt()
+        Text(
+            pluralStringResource(R.plurals.ramadan_each, each, digits(each)),
+            style = MaterialTheme.typography.bodyMedium,
+            color = p.muted,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+    }
+}
+
 /** What a plan asks each day: quarters when read in them, else pages (for the calendar). */
 internal fun Khatma.dailyShare(): Pair<Int, Boolean> = if (inQuarters) baseQuarters to true else basePace to false
 
@@ -678,7 +732,7 @@ private fun RamadanChoice(
         }
     }
     Spacer(Modifier.height(16.dp))
-    val running = khatma?.series?.takeIf { it.number > 1 }
+    val running = khatma?.series?.takeIf { !it.span && it.number > 1 }
     val plan = if (running != null) Ramadan.resize(khatma, total, day) else Ramadan.first(month, total, day, startPage)
     val perDay = plan.basePace
     val each = (plan.targetDay - plan.planStart + 1).toInt()

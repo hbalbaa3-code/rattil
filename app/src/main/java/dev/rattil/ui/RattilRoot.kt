@@ -179,8 +179,8 @@ fun RattilRoot(vm: MainViewModel) {
                             khatma = state.khatma,
                             index = vm.index,
                             day = day,
-                            onSave = { mode, target, pace, startPage, quarters, intention ->
-                                vm.savePlan(mode, target, pace, startPage, quarters)
+                            onSave = { mode, target, pace, startPage, quarters, intention, total ->
+                                vm.savePlan(mode, target, pace, startPage, quarters, total)
                                 vm.setIntention(intention)
                                 vm.back()
                             },

@@ -104,9 +104,14 @@ class WidgetModel(
             }
 
             if (portion.waiting) {
-                // A Ramadan Khatma not yet begun: when it begins.
+                // A Khatma of a series not yet begun (Ramadan's, or the next of a span): when it begins.
                 val until = (khatma.planStart - day).toInt()
-                val title = if (khatma.series?.total == 1 || khatma.series == null) res.getString(R.string.ramadan_one) else res.getString(R.string.ramadan_of, digits(khatma.series.number), digits(khatma.series.total))
+                val series = khatma.series
+                val title = when {
+                    series == null || (!series.span && series.total == 1) -> res.getString(R.string.ramadan_one)
+                    series.span -> res.getString(R.string.span_of, digits(series.number), digits(series.total))
+                    else -> res.getString(R.string.ramadan_of, digits(series.number), digits(series.total))
+                }
                 val line = if (until == 1) res.getString(R.string.waiting_tomorrow_short) else res.getQuantityString(R.plurals.waiting_in, until, until)
                 return WidgetModel(
                     hero, Kind.Start, title, line, "", "", 0f, null, null, back,

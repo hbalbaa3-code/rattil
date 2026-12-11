@@ -488,6 +488,9 @@
     <string name="ramadan_each_night">ختمة في كل ليلة</string>
     <string name="ramadan_span">من %1$s إلى %2$s</string>
     <string name="ramadan_span_now">من اليوم إلى %1$s</string>
+    <string name="plan_span_count">كم ختمة إلى ذلك اليوم؟</string>
+    <string name="plan_span_hint">ما فاتك يُوزَّع على الأيام الباقية. وتبدأ كل ختمة في اليوم التالي لختم سابقتها، وآخرها في اليوم الذي اخترته.</string>
+    <string name="span_of">الختمة %1$s من %2$s</string>
     <string name="ramadan_one">ختمة رمضان</string>
     <string name="ramadan_of">ختمات رمضان: %1$s من %2$s</string>
     <string name="waiting_on">تبدأ يوم %1$s، بعد %2$s، بإذن الله</string>
@@ -633,7 +636,7 @@
     <string name="feedback">أرسل ملاحظة</string>
     <string name="feedback_subject">رتّل %1$s: ملاحظة</string>
     <string name="whats_new_title">ما الجديد</string>
-    <string name="whats_new_body">أعلى الرئيسية أهدأ: البحث والفهرس في حقل واحد تحت الآية، وأدوات القراءة في شريط واحد هادئ.</string>
+    <string name="whats_new_body">جديد: أكثر من ختمة إلى يوم تختاره، كختمتين هذا الشهر. من «تعديل الخطة» اختر عدد الأيام، ثم كم ختمة.</string>
     <string name="plan_end_keep">إبقاء الختمة</string>
     <string name="reading_fig_days">أيام القراءة\nهذا الشهر</string>
     <string name="reading_fig_pages">صفحة

@@ -79,10 +79,12 @@ object Ramadan {
      * the plan it replaces. Either way the reader's place is [fromPage].
      */
     fun edit(current: Khatma?, month: Month, total: Int, today: Long, fromPage: Int): Khatma {
-        if (current?.series != null) {
+        // A span of the reader's own (Spans) is not resized as Ramadan's: Ramadan starts anew.
+        val series = current?.series?.takeIf { !it.span }
+        if (current != null && series != null) {
             // The month may have moved a day (the reader's start of Ramadan): its end with it.
-            val moved = if (current.series.endDay != month.last && month.last >= today) {
-                current.copy(series = current.series.copy(endDay = month.last))
+            val moved = if (series.endDay != month.last && month.last >= today) {
+                current.copy(series = series.copy(endDay = month.last))
             } else {
                 current
             }
