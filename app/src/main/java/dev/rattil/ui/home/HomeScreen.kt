@@ -77,7 +77,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.Layout
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.node.LayoutModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -220,8 +228,10 @@ fun HomeScreen(
     val greeting = { val t = welcome.value; if (stillGreeting) 1f else if (arrival == null) 0f else phase(t, 0.04f, 0.18f) * (1f - phase(t, 0.80f, 0.97f)) }
     val greetingLine = { val t = welcome.value; if (stillGreeting) 1f else if (arrival == null) 0f else phase(t, 0.14f, 0.30f) * (1f - phase(t, 0.80f, 0.97f)) }
     val resting = { val t = welcome.value; if (stillGreeting) 0f else if (arrival == null) 1f else phase(t, 0.82f, 1f) }
-    // The room a taller greeting took is given back while it fades, not after (E-Ink: at the swap).
-    val settle = { val t = welcome.value; if (arrival == null) 1f else if (stillGreeting) 0f else FastOutSlowInEasing.transform(phase(t, 0.80f, 0.97f)) }
+    // The room a taller greeting took is given back while it fades, not after: from the fade's
+    // start the greeting stops taking room and the sky eases to the verse's height over the
+    // fade (E-Ink: at the swap). A plain yes or no, so Home recomposes once, not every frame.
+    val greetingLeaving by remember(arrival?.id) { derivedStateOf { arrival == null || (!stillGreeting && welcome.value >= 0.80f) } }
     // Back from the reader the card is already there: only the words come and go.
     val rise = { if (arrival == null || p.eink || note != null) 1f else FastOutSlowInEasing.transform(phase(welcome.value, 0.36f, 0.58f)) }
     val welcoming by remember(arrival?.id) { derivedStateOf { welcome.value < 1f } }
@@ -292,7 +302,8 @@ fun HomeScreen(
                 greetingAlpha = greeting,
                 greetingLineAlpha = greetingLine,
                 restingAlpha = resting,
-                greetingSettle = settle,
+                greetingLeaving = greetingLeaving,
+                settleMillis = if (p.eink) 0 else (WelcomeMillis * 0.17f).toInt(),
                 onName = { nameBox = it },
             )
             Column(
@@ -477,8 +488,10 @@ private fun Header(
     greetingAlpha: () -> Float = { 0f },
     greetingLineAlpha: () -> Float = { 0f },
     restingAlpha: () -> Float = { 1f },
-    /** How far the room the greeting took has eased back to the tagline and verse's, 0 to 1. */
-    greetingSettle: () -> Float = { 1f },
+    /** The greeting is fading: it no longer takes room, and the sky eases to the verse's height. */
+    greetingLeaving: Boolean = true,
+    /** How long that easing takes; 0 on E-Ink, where it is one redraw. */
+    settleMillis: Int = 0,
     onName: (Rect) -> Unit = {},
 ) {
     val p = LocalPalette.current
@@ -519,50 +532,38 @@ private fun Header(
                 .semantics { contentDescription = appName },
             alignStart = true,
         )
-        // The greeting lies over the tagline and the verse; both keep their room. When a taller
-        // greeting gives way, the sky eases back to the verse's height during the same fade, one
-        // movement and not a slide after it; on E-Ink in the same redraw as the swap (owner,
-        // 11 Dec 2026: the step after «تقبّل الله» felt rough). Read in layout only, so Home is
-        // not recomposed on every frame.
-        Layout(
-            content = {
-                Column(Modifier.graphicsLayer { alpha = restingAlpha() }) {
-                    Text(stringResource(R.string.tagline), style = MaterialTheme.typography.bodyLarge, color = soft, textAlign = TextAlign.Right, modifier = Modifier.fillMaxWidth())
-                    RestingVerse(mushaf, line, ink)
-                }
-                if (greeting != null) {
-                    // Laid over the tagline and verse on purpose (one fades as the other comes).
-                    Column(Modifier.fillMaxWidth().padding(end = 12.dp).testTag("greeting")) {
+        // The greeting lies over the tagline and the verse. When a taller greeting gives way, the
+        // sky eases back to the verse's height during the same fade, one movement and not a slide
+        // after it; on E-Ink in the same redraw as the swap (owner, 11 Dec 2026: the step after
+        // «تقبّل الله» felt rough). The easing reads only its own animation, and only while it
+        // runs; nothing is clipped, so the fading words are never cut.
+        Box(Modifier.easeHeight(settleMillis)) {
+            Column(Modifier.graphicsLayer { alpha = restingAlpha() }) {
+                Text(stringResource(R.string.tagline), style = MaterialTheme.typography.bodyLarge, color = soft, textAlign = TextAlign.Right, modifier = Modifier.fillMaxWidth())
+                RestingVerse(mushaf, line, ink)
+            }
+            if (greeting != null) {
+                // Laid over the tagline and verse on purpose (one fades as the other comes).
+                Column(Modifier.fillMaxWidth().noRoomIf(greetingLeaving).padding(end = 12.dp).testTag("greeting")) {
+                    Text(
+                        greeting.first,
+                        style = MaterialTheme.typography.headlineSmall.copy(fontFamily = Naskh),
+                        color = ink,
+                        textAlign = TextAlign.Right,
+                        modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = greetingAlpha() },
+                    )
+                    if (greeting.second != null) {
+                        Spacer(Modifier.height(6.dp))
                         Text(
-                            greeting.first,
-                            style = MaterialTheme.typography.headlineSmall.copy(fontFamily = Naskh),
-                            color = ink,
+                            greeting.second!!,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = soft,
                             textAlign = TextAlign.Right,
-                            modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = greetingAlpha() },
+                            modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = greetingLineAlpha() },
                         )
-                        if (greeting.second != null) {
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                greeting.second!!,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = soft,
-                                textAlign = TextAlign.Right,
-                                modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = greetingLineAlpha() },
-                            )
-                        }
                     }
                 }
-            },
-        ) { parts, constraints ->
-            val loose = constraints.copy(minHeight = 0)
-            val placed = parts.map { it.measure(loose) }
-            val rest = placed[0].height
-            val full = placed.maxOf { it.height }
-            val height = (full + (rest - full) * greetingSettle().coerceIn(0f, 1f)).roundToInt()
-            layout(
-                placed.maxOf { it.width }.coerceIn(constraints.minWidth, constraints.maxWidth),
-                height.coerceIn(constraints.minHeight, constraints.maxHeight),
-            ) { placed.forEach { it.place(0, 0) } }
+            }
         }
     }
     }
@@ -1342,4 +1343,41 @@ fun surahName(index: QuranIndex, page: Int): String {
     val surah = index.surahOfPage(page)
     val arabic = LocalConfiguration.current.locales[0]?.language == "ar"
     return if (arabic) surah.ar else surah.en
+}
+
+/** Drawn where it is, but takes no height while [gone]: the words can fade over what follows. */
+private fun Modifier.noRoomIf(gone: Boolean): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout(placeable.width, if (gone) 0 else placeable.height) { placeable.place(0, 0) }
+}
+
+/**
+ * Eases to a new height over [millis] instead of jumping (0: jumps). Like animateContentSize,
+ * but height only and unclipped, so words fading out over the edge are not cut.
+ */
+private fun Modifier.easeHeight(millis: Int): Modifier = this then EaseHeightElement(millis)
+
+private data class EaseHeightElement(val millis: Int) : ModifierNodeElement<EaseHeightNode>() {
+    override fun create() = EaseHeightNode(millis)
+    override fun update(node: EaseHeightNode) { node.millis = millis }
+}
+
+private class EaseHeightNode(var millis: Int) : Modifier.Node(), LayoutModifierNode {
+    private var height: Animatable<Int, AnimationVector1D>? = null
+    private var target = -1
+
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+        val placeable = measurable.measure(constraints)
+        val anim = height ?: Animatable(placeable.height, Int.VectorConverter).also { height = it; target = placeable.height }
+        if (placeable.height != target) {
+            target = placeable.height
+            val to = target
+            if (millis <= 0) coroutineScope.launch { anim.snapTo(to) }
+            else coroutineScope.launch { anim.animateTo(to, tween(millis, easing = FastOutSlowInEasing)) }
+        }
+        val h = (if (millis <= 0) placeable.height else anim.value).coerceIn(constraints.minHeight, constraints.maxHeight)
+        return layout(placeable.width, h) { placeable.place(0, 0) }
+    }
+
+    override fun onDetach() { height = null; target = -1 }
 }

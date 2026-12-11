@@ -656,7 +656,7 @@ class JourneyTest {
 
     private fun setLanguage(tag: String) {
         compose.runOnUiThread { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag)) }
-        compose.waitForIdle()
+        settle(instrumentation, "after switching the language to \"$tag\"") { compose.waitForIdle() }
     }
 
     /** The widget's drawn parts on its card colour, as the bot cannot screenshot a launcher. */
