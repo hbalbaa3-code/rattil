@@ -245,8 +245,9 @@ a release with `rattil.apk` exists for it.
   following day. A plan that has not begun (`planStart` ahead) is `DayPortion.waiting`: Home
   shows when it begins, nothing is asked, reading does not count, no reminders.
 - Two or more Khatmas by a date of the reader's own (owner, 11 Dec 2026; `model/Spans.kt`, tested in
-  `SpansTest`): under "Finish in days", «كم ختمة إلى ذلك اليوم؟» with Ramadan's chips (1–5, 10, never
-  more than days). The same `Series` with `span = true` (saved since build 182), so sealing one starts
+  `SpansTest`): under "Finish in days", «كم ختمة إلى ذلك اليوم؟»: ختمة واحدة، ختمتان، ٣ ختمات and «عدد آخر» /
+  Other, which opens − and + from four to ten (owner, 11 Dec 2026: three presets and your own number;
+  never more than days, `Spans.range`/`choices`/`others`); a span set before at 4, 5 or 10 opens on Other. The same `Series` with `span = true` (saved since build 182), so sealing one starts
   the next the following day (`Ramadan.next`) and missed pages are spread as in any finish-by plan;
   Home and the widget say «الختمة ١ من ٢». A span is never resized as Ramadan's (`Ramadan.edit`
   starts Ramadan anew), and like Ramadan it takes no break (its last day is the reader's date).
