@@ -1,15 +1,29 @@
 package dev.rattil.model
 
 /**
- * The few hadith Rattil quotes, about the Quran and its reading. Only from Sahih al-Bukhari and
- * Sahih Muslim (owner's rule; where both have it and the wording differs, al-Bukhari's), each with its number, the wording checked against the collections
- * (the printed editions: al-Bukhari, Dar Tawq al-Najat after the Sultaniyya; Muslim, the Istanbul
- * edition of 1334, numbered by Muhammad Fuad Abd al-Baqi). Hadith are typed text; the Quran never is (see ui/QuranLines).
+ * The few hadith Rattil quotes, about the Quran, its reading and the reader's effort. From Sahih
+ * al-Bukhari and Sahih Muslim first (where both have it and the wording differs, al-Bukhari's);
+ * after them, from the Sunan of al-Tirmidhi, Abu Dawud and Ibn Majah only when graded sahih or
+ * hasan sahih, the [grade] and its grader cited with it (owner, 11 Dec 2026). Each with its
+ * number, the wording checked against the collections (the printed editions: al-Bukhari, Dar
+ * Tawq al-Najat after the Sultaniyya; Muslim, the Istanbul edition of 1334, numbered by Muhammad
+ * Fuad Abd al-Baqi; al-Tirmidhi, Shakir's edition; Abu Dawud, Muhyi al-Din Abd al-Hamid's; Ibn
+ * Majah, Abd al-Baqi's). Hadith are typed text; the Quran never is (see ui/QuranLines).
  * Their texts are string resources (ui/Hadith.kt): Arabic in values-ar, English in values,
  * shown as the scholars cite them: «عن {narrator} عن النبي صلى الله عليه وسلم قال: «…» رواه {book} ({number})».
- * HadithTest checks the strings against [book], [number] and [narrator].
+ * HadithTest checks the strings against [book], [number], [narrator] and [grade].
+ * One hadith to a moment, and none on the reading page.
  */
-enum class Hadith(val book: Book, val number: Int, val narrator: Narrator, val dialogue: Boolean = false) {
+enum class Hadith(
+    val book: Book,
+    val number: Int,
+    val narrator: Narrator,
+    val dialogue: Boolean = false,
+    /** Hadith qudsi: the Prophet ﷺ narrating from his Lord, «فيما يروي عن ربه عز وجل». */
+    val qudsi: Boolean = false,
+    /** For a hadith outside the two Sahihs: how al-Albani graded it, cited after the number. */
+    val grade: Grade? = null,
+) {
     /** خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ — al-Bukhari 5027. Reminders. */
     Learn(Book.Bukhari, 5027, Narrator.Uthman),
 
@@ -41,11 +55,47 @@ enum class Hadith(val book: Book, val number: Int, val narrator: Narrator, val d
     TwoOnly(Book.Bukhari, 5025, Narrator.IbnUmar),
 
     /** إِنَّ اللَّهَ يَرْفَعُ بِهَذَا الْكِتَابِ أَقْوَامًا، وَيَضَعُ بِهِ آخَرِينَ — Muslim 817. Reminders. */
-    Raised(Book.Muslim, 817, Narrator.Umar);
+    Raised(Book.Muslim, 817, Narrator.Umar),
+
+    /** إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى — al-Bukhari 1 (its first two sentences). The sealed letter, under the reader's intention. */
+    Intention(Book.Bukhari, 1, Narrator.Umar),
+
+    /** خُذُوا مِنَ الْعَمَلِ مَا تُطِيقُونَ … — al-Bukhari 1970. The plan screen under Ramadan, where 5054 is not shown. */
+    Bearable(Book.Bukhari, 1970, Narrator.Aisha),
+
+    /** إِنَّ الدِّينَ يُسْرٌ … — al-Bukhari 39. Home's notice of a few missed days. */
+    Ease(Book.Bukhari, 39, Narrator.AbuHurayra),
+
+    /** إِذَا مَرِضَ الْعَبْدُ أَوْ سَافَرَ … — al-Bukhari 2996. Home's card while the Khatma is paused. */
+    Excused(Book.Bukhari, 2996, Narrator.AbuMusa),
+
+    /** فَمَنْ هَمَّ بِحَسَنَةٍ … — al-Bukhari 6491 (its good deeds only). The card after a single page. */
+    Intended(Book.Bukhari, 6491, Narrator.IbnAbbas, qudsi = true),
+
+    /** أَنَا عِنْدَ ظَنِّ عَبْدِي بِي … — al-Bukhari 7405. Home's welcome back after a long gap. */
+    Near(Book.Bukhari, 7405, Narrator.AbuHurayra),
+
+    /** مَنْ قَرَأَ حَرْفًا مِنْ كِتَابِ اللَّهِ … — al-Tirmidhi 2910, sahih (al-Albani). Reminders. */
+    Letters(Book.Tirmidhi, 2910, Narrator.IbnMasud, grade = Grade.Sahih),
+
+    /** «إِنَّ لِلَّهِ أَهْلِينَ مِنَ النَّاسِ» … — Ibn Majah 215, sahih (al-Albani). The sealed letter of a reader who wrote no intention. */
+    People(Book.IbnMajah, 215, Narrator.Anas, dialogue = true, grade = Grade.Sahih),
+
+    /** يُقَالُ لِصَاحِبِ الْقُرْآنِ: اقْرَأْ، وَارْتَقِ، وَرَتِّلْ … — Abu Dawud 1464, hasan sahih (al-Albani). Settings, under the app's name. */
+    Ascend(Book.AbuDawud, 1464, Narrator.AbdullahIbnAmr, grade = Grade.HasanSahih);
 
     enum class Book(val arabic: String, val english: String) {
         Bukhari("البخاري", "al-Bukhari"),
         Muslim("مسلم", "Muslim"),
+        Tirmidhi("الترمذي", "al-Tirmidhi"),
+        AbuDawud("أبو داود", "Abu Dawud"),
+        IbnMajah("ابن ماجه", "Ibn Majah"),
+    }
+
+    /** Al-Albani's grading, cited after the number: «رواه الترمذي (٢٩١٠)، وصححه الألباني». */
+    enum class Grade(val arabic: String, val english: String) {
+        Sahih("وصححه الألباني", "graded sahih by al-Albani"),
+        HasanSahih("وقال الألباني: حسن صحيح", "graded hasan sahih by al-Albani"),
     }
 
     /**
@@ -60,11 +110,15 @@ enum class Hadith(val book: Book, val number: Int, val narrator: Narrator, val d
         AbuMusa("أبي موسى الأشعري", "Abu Musa al-Ash'ari", "رضي الله عنه"),
         IbnUmar("عبد الله بن عمر", "Abdullah ibn Umar", "رضي الله عنهما"),
         AbdullahIbnAmr("عبد الله بن عمرو", "Abdullah ibn Amr", "رضي الله عنهما"),
+        AbuHurayra("أبي هريرة", "Abu Hurayra", "رضي الله عنه"),
+        IbnAbbas("عبد الله بن عباس", "Abdullah ibn Abbas", "رضي الله عنهما"),
+        IbnMasud("عبد الله بن مسعود", "Abdullah ibn Mas'ud", "رضي الله عنه"),
+        Anas("أنس بن مالك", "Anas ibn Malik", "رضي الله عنه"),
     }
 
     companion object {
         /** Under reminders, taking turns through the day and from day to day. */
-        val rotation = listOf(Learn, Intercessor, Keep, Citron, Consistency, Tethered, Raised)
+        val rotation = listOf(Learn, Intercessor, Keep, Citron, Consistency, Tethered, Raised, Letters)
 
         /**
          * The hadith under a reminder. A reader who has fallen behind, or is catching up on missed

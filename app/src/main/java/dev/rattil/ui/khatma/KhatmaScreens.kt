@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBars
@@ -510,7 +511,24 @@ private fun OpenLetter(record: CompletedKhatma, number: Int, mushaf: MushafData,
         val width = min(maxWidth * 0.84f, 380.dp)
         LetterSheet(record, number, mushaf, ready, Modifier.size(width, width * LETTER_RATIO))
     }
+    LetterHadith(record, Modifier.padding(top = 20.dp))
     Spacer(Modifier.height(36.dp))
+}
+
+/**
+ * Under the opened letter, never on the paper (it is full, and keeps its one verse): deeds are
+ * by their intentions (al-Bukhari 1) when the reader wrote the intention they began with;
+ * otherwise, the people of the Quran are Allah's own people (Ibn Majah 215).
+ */
+@Composable
+private fun LetterHadith(record: CompletedKhatma, modifier: Modifier = Modifier) {
+    val p = LocalPalette.current
+    HadithView(
+        if (record.intention.isNotBlank()) Hadith.Intention else Hadith.People,
+        p.ink,
+        p.muted,
+        modifier.widthIn(max = 380.dp).fillMaxWidth().padding(horizontal = 24.dp).testTag("letter-hadith"),
+    )
 }
 
 /**
@@ -687,6 +705,8 @@ fun LetterScreen(completed: List<CompletedKhatma>, number: Int, icon: AppIcon, m
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(20.dp))
             SealingLetter(record, number, icon, mushaf, ready, 1f, 1f, fold.value, tuck.value, close.value, 1f, crack.value)
+            // Comes in as the letter finishes unfolding.
+            LetterHadith(record, Modifier.padding(top = 20.dp).graphicsLayer { alpha = 1f - fold.value })
             Spacer(Modifier.height(36.dp))
         }
     }

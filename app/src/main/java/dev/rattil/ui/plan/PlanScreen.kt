@@ -365,11 +365,15 @@ fun PlanScreen(
                     Text(stringResource(R.string.plan_end), color = p.muted)
                 }
             }
-            // How long a Khatma should take, as the Prophet ﷺ told Abdullah ibn Amr (not under
-            // Ramadan, whose nights are a season of their own).
-            if (!ramadan) {
-                HadithView(Hadith.Pace, p.ink, p.muted, Modifier.fillMaxWidth().padding(top = 16.dp).testTag("plan-hadith"))
-            }
+            // How long a Khatma should take, as the Prophet ﷺ told Abdullah ibn Amr; under
+            // Ramadan, whose nights are a season of their own, take on only what you can bear
+            // (al-Bukhari 1970) in its place.
+            HadithView(
+                if (ramadan) Hadith.Bearable else Hadith.Pace,
+                p.ink,
+                p.muted,
+                Modifier.fillMaxWidth().padding(top = 16.dp).testTag("plan-hadith"),
+            )
             Spacer(Modifier.height(8.dp))
         }
     }

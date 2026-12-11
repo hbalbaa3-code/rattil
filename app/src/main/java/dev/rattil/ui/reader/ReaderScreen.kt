@@ -1281,7 +1281,11 @@ private fun ClosingCard(closing: Closing, mushaf: MushafData, onContinue: () -> 
             }
             is Closing.OnePage -> {
                 Text(stringResource(R.string.one_page_title), style = MaterialTheme.typography.titleLarge, color = h.ink, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(10.dp))
+                // Whoever means a good deed has it written, and ten if they do it (al-Bukhari
+                // 6491): before the question of going on.
+                HadithView(Hadith.Intended, h.ink, h.muted, Modifier.testTag("one-page-hadith"))
+                Spacer(Modifier.height(10.dp))
                 Text(stringResource(R.string.one_page_body), style = MaterialTheme.typography.bodyMedium, color = h.muted, textAlign = TextAlign.Center)
             }
             is Closing.Sitting -> {

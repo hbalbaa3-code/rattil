@@ -55,7 +55,8 @@ The Mushaf data comes from the public repo
   page turns, a drawn horizon with the sun for the sky) and Auto (Paper by day, Night after
   Isha).
 - **Little goals**: a quiet card for each sitting, the day's portion, each juz' and streaks of
-  days, with an ayah or a hadith (Sahih al-Bukhari and Muslim only).
+  days, with an ayah or a hadith (from Sahih al-Bukhari and Muslim, and a few graded sahih
+  from the Sunan of al-Tirmidhi, Abu Dawud and Ibn Majah, each cited with its grade).
 - **The sealed letter**: finishing a Khatma brings a letter of blessing, by name if you give
   one, that folds and is sealed in your icon's wax; the record keeps every letter.
 - **App icon**: a wax seal with the name engraved, in five waxes (emerald, oxblood, sapphire,

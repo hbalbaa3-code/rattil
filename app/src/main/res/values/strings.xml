@@ -295,7 +295,7 @@
         <item quantity="other">Your full portion read %d\u00A0days in a row</item>
     </plurals>
 
-    <!-- Hadith (Sahih al-Bukhari and Sahih Muslim only), in English. -->
+    <!-- Hadith (Sahih al-Bukhari and Sahih Muslim, then a few graded sahih by al-Albani from the Sunan of al-Tirmidhi, Abu Dawud and Ibn Majah), in English. -->
     <string name="hadith_learn">The best of you are those who learn the Quran and teach it.</string>
     <string name="hadith_learn_chain">Uthman ibn Affan (may Allah be pleased with him) reported that the Prophet ﷺ said:</string>
     <string name="hadith_learn_source">Reported by al-Bukhari (5027)</string>
@@ -329,6 +329,33 @@
     <string name="hadith_raised">Allah raises some people by this Book, and brings others low by it.</string>
     <string name="hadith_raised_chain">Umar ibn al-Khattab (may Allah be pleased with him) reported that the Prophet ﷺ said:</string>
     <string name="hadith_raised_source">Reported by Muslim (817)</string>
+    <string name="hadith_intention">Deeds are only by their intentions, and each person will have only what he intended.</string>
+    <string name="hadith_intention_chain">Umar ibn al-Khattab (may Allah be pleased with him) reported that the Prophet ﷺ said:</string>
+    <string name="hadith_intention_source">Reported by al-Bukhari (1)</string>
+    <string name="hadith_bearable">Take on of deeds only as much as you can bear, for Allah does not grow weary until you grow weary.</string>
+    <string name="hadith_bearable_chain">Aisha (may Allah be pleased with her) reported that the Prophet ﷺ said:</string>
+    <string name="hadith_bearable_source">Reported by al-Bukhari (1970)</string>
+    <string name="hadith_ease">The religion is ease, and no one makes the religion hard on himself but it overcomes him. So keep to what is right and stay close to it, take good news, and seek help in the morning, the evening and a little of the night.</string>
+    <string name="hadith_ease_chain">Abu Hurayra (may Allah be pleased with him) reported that the Prophet ﷺ said:</string>
+    <string name="hadith_ease_source">Reported by al-Bukhari (39)</string>
+    <string name="hadith_excused">When the servant falls ill or travels, there is written for him the like of what he used to do when he was at home and in health.</string>
+    <string name="hadith_excused_chain">Abu Musa al-Ash\'ari (may Allah be pleased with him) reported that the Prophet ﷺ said:</string>
+    <string name="hadith_excused_source">Reported by al-Bukhari (2996)</string>
+    <string name="hadith_intended">Allah has written the good deeds and the bad ones, then made that clear. Whoever intends a good deed and does not do it, Allah writes it with Him as one complete good deed; and if he intends it and does it, Allah writes it with Him as ten good deeds, up to seven hundred times, and up to many times more…</string>
+    <string name="hadith_intended_chain">Abdullah ibn Abbas (may Allah be pleased with him and his father) reported that the Prophet ﷺ said, in what he narrates from his Lord, Mighty and Majestic:</string>
+    <string name="hadith_intended_source">Reported by al-Bukhari (6491)</string>
+    <string name="hadith_near">Allah the Exalted says: I am as My servant thinks of Me, and I am with him when he remembers Me. If he remembers Me in himself, I remember him in Myself; if he remembers Me in a gathering, I remember him in a gathering better than them. If he draws near to Me by a hand\'s span, I draw near to him by an arm\'s length; if he draws near to Me by an arm\'s length, I draw near to him by the reach of both arms; and if he comes to Me walking, I come to him in haste.</string>
+    <string name="hadith_near_chain">Abu Hurayra (may Allah be pleased with him) reported that the Prophet ﷺ said:</string>
+    <string name="hadith_near_source">Reported by al-Bukhari (7405)</string>
+    <string name="hadith_letters">Whoever reads a letter of the Book of Allah has a good deed for it, and a good deed is worth ten like it. I do not say that Alif Lam Mim is a letter: Alif is a letter, Lam is a letter and Mim is a letter.</string>
+    <string name="hadith_letters_chain">Abdullah ibn Mas\'ud (may Allah be pleased with him) reported that the Prophet ﷺ said:</string>
+    <string name="hadith_letters_source">Reported by al-Tirmidhi (2910), graded sahih by al-Albani</string>
+    <string name="hadith_people">“Allah has His own people among mankind.” They said: Messenger of Allah, who are they? He said: “They are the people of the Quran, the people of Allah and His chosen ones.”</string>
+    <string name="hadith_people_chain">Anas ibn Malik (may Allah be pleased with him) said: The Messenger of Allah ﷺ said:</string>
+    <string name="hadith_people_source">Reported by Ibn Majah (215), graded sahih by al-Albani</string>
+    <string name="hadith_ascend">It will be said to the companion of the Quran: Read, and rise, and recite with care as you used to recite in the world, for your place is at the last ayah you read.</string>
+    <string name="hadith_ascend_chain">Abdullah ibn Amr (may Allah be pleased with him and his father) reported that the Prophet ﷺ said:</string>
+    <string name="hadith_ascend_source">Reported by Abu Dawud (1464), graded hasan sahih by al-Albani</string>
 
     <!-- The letter that seals a completed Khatma. -->
     <string name="letter_blessing_named">May Allah bless you, %1$s. Allah has favoured you with completing His Noble Book.</string>

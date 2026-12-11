@@ -31,6 +31,15 @@ val Hadith.text: Int
         Hadith.Citron -> R.string.hadith_citron
         Hadith.TwoOnly -> R.string.hadith_two_only
         Hadith.Raised -> R.string.hadith_raised
+        Hadith.Intention -> R.string.hadith_intention
+        Hadith.Bearable -> R.string.hadith_bearable
+        Hadith.Ease -> R.string.hadith_ease
+        Hadith.Excused -> R.string.hadith_excused
+        Hadith.Intended -> R.string.hadith_intended
+        Hadith.Near -> R.string.hadith_near
+        Hadith.Letters -> R.string.hadith_letters
+        Hadith.People -> R.string.hadith_people
+        Hadith.Ascend -> R.string.hadith_ascend
     }
 
 /** «عن عائشة رضي الله عنها، عن النبي صلى الله عليه وسلم قال:» — the companion who narrated it. */
@@ -47,6 +56,15 @@ val Hadith.chain: Int
         Hadith.Citron -> R.string.hadith_citron_chain
         Hadith.TwoOnly -> R.string.hadith_two_only_chain
         Hadith.Raised -> R.string.hadith_raised_chain
+        Hadith.Intention -> R.string.hadith_intention_chain
+        Hadith.Bearable -> R.string.hadith_bearable_chain
+        Hadith.Ease -> R.string.hadith_ease_chain
+        Hadith.Excused -> R.string.hadith_excused_chain
+        Hadith.Intended -> R.string.hadith_intended_chain
+        Hadith.Near -> R.string.hadith_near_chain
+        Hadith.Letters -> R.string.hadith_letters_chain
+        Hadith.People -> R.string.hadith_people_chain
+        Hadith.Ascend -> R.string.hadith_ascend_chain
     }
 
 /** «رواه مسلم (٧٩٨)» — the collection and the hadith's number. */
@@ -63,6 +81,15 @@ val Hadith.source: Int
         Hadith.Citron -> R.string.hadith_citron_source
         Hadith.TwoOnly -> R.string.hadith_two_only_source
         Hadith.Raised -> R.string.hadith_raised_source
+        Hadith.Intention -> R.string.hadith_intention_source
+        Hadith.Bearable -> R.string.hadith_bearable_source
+        Hadith.Ease -> R.string.hadith_ease_source
+        Hadith.Excused -> R.string.hadith_excused_source
+        Hadith.Intended -> R.string.hadith_intended_source
+        Hadith.Near -> R.string.hadith_near_source
+        Hadith.Letters -> R.string.hadith_letters_source
+        Hadith.People -> R.string.hadith_people_source
+        Hadith.Ascend -> R.string.hadith_ascend_source
     }
 
 /** The words in quotation marks; a [Hadith.dialogue] carries its own around the Prophet's ﷺ words. */

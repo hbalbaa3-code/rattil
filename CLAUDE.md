@@ -289,20 +289,29 @@ a release with `rattil.apk` exists for it.
   ornament only, the hizb star (`ui/StarGeometry.kt`, `ui/Ornament.kt`): juz' ribbon
   marker, the day's seal, the reader's surah frames. Don't add more ornaments. The wax seal
   (the icon) appears in the app only where a Khatma is sealed: its letter and the record.
-- Hadith (`model/Hadith.kt`, texts in strings): ONLY from Sahih al-Bukhari and Sahih Muslim
-  (owner's rule); where both have a hadith and its wording differs, al-Bukhari's wording and
-  number (owner's rule). Each with its number, the wording taken from the books themselves
+- Hadith (`model/Hadith.kt`, texts in strings): from Sahih al-Bukhari and Sahih Muslim first;
+  where both have a hadith and its wording differs, al-Bukhari's wording and number (owner's
+  rule). After them (owner, 11 Dec 2026): the Sunan of al-Tirmidhi, Abu Dawud and Ibn Majah, only
+  a hadith graded sahih or hasan sahih, its grade and grader cited after the number
+  («رواه الترمذي (٢٩١٠)، وصححه الألباني»; `Hadith.grade`, checked by HadithTest). Each with its number, the wording taken from the books themselves
   (al-Bukhari: Dar Tawq al-Najat after the Sultaniyya; Muslim: the Istanbul edition, Abd
-  al-Baqi's numbers; the OpenITI/Shamela texts of them, never a website's quotation), fully
+  al-Baqi's numbers; al-Tirmidhi: Shakir's; Abu Dawud: Muhyi al-Din Abd al-Hamid's; Ibn Majah:
+  Abd al-Baqi's; the OpenITI/Shamela texts of them, never a website's quotation), fully
   voweled, cited as the scholars do: «عن {narrator} رضي الله عنه/عنها/عنهما، عن النبي صلى الله
   عليه وسلم قال:» then «the words» then «رواه البخاري (٥٠٢٥)» (`hadith_*_chain`/`_source`,
   checked by HadithTest, which also pins each matn letter for letter against the books' text;
   a `dialogue` like 5054 opens «…قال: قال رسول الله ﷺ:» and carries its
-  own quotation marks). Hadith are typed text (they may go in notifications); the Quran is
-  never typed. Each has its place: reminders take turns (`Hadith.rotation`: 5027, Muslim 804,
-  5033, 5020, 6464, 5031, Muslim 817); a reader who is behind hears Muslim 747 at the Fajr
-  reminder and 4937 (the two rewards) at the others; the streak card 6464; the plan screen
-  5054 (not under Ramadan); the record of sealed Khatmas 5025.
+  own quotation marks; a `qudsi` like 6491 says «…فيما يروي عن ربه عز وجل قال:»). Hadith are typed text (they may go in notifications); the Quran is
+  never typed. Each has its place, one hadith to a moment and none on the reading page (owner, 11 Dec 2026:
+  placed with care, not crammed in): reminders take turns (`Hadith.rotation`: 5027, Muslim 804,
+  5033, 5020, 6464, 5031, Muslim 817, al-Tirmidhi 2910); a reader who is behind hears Muslim 747
+  at the Fajr reminder and 4937 (the two rewards) at the others; the streak card 6464; the card
+  after a single page 6491 (its good deeds only); the plan screen 5054, and under Ramadan 1970 in
+  its place; Home's missed-days notice 39, and after a long absence («مرحبًا بعودتك») 7405;
+  Home's paused card 2996; under the opened sealed letter (never on the paper) 1 (its first two
+  sentences) when the reader wrote an intention, else Ibn Majah 215; Settings' About, under the
+  name «رتّل», Abu Dawud 1464; the record of sealed Khatmas 5025. Held back, no place yet (owner
+  saw them): Abu Dawud 1398 (ten ayat at night) and Ibn Hibban 124 (the Quran as intercessor).
 - A hadith, once added, is never removed or swapped out (owner: "a Hadith is a Hadith"). New
   ones are shown to the owner in full, from the books, before they go in.
 - Ask first: whenever the owner suggests or discusses a change, lay out what will be done and

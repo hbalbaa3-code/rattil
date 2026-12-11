@@ -76,6 +76,8 @@ import dev.rattil.BuildConfig
 import dev.rattil.R
 import androidx.compose.ui.res.pluralStringResource
 import dev.rattil.model.Prayer
+import dev.rattil.model.Hadith
+import dev.rattil.ui.HadithView
 import dev.rattil.data.MushafData
 import dev.rattil.model.Cities
 import dev.rattil.model.AppIcon
@@ -312,6 +314,8 @@ fun SettingsScreen(
                     color = p.muted,
                     modifier = Modifier.padding(top = 8.dp),
                 )
+                // Where the name comes from: «اقرأ، وارتق، ورتّل» (Abu Dawud 1464).
+                HadithView(Hadith.Ascend, p.ink, p.muted, Modifier.fillMaxWidth().padding(vertical = 12.dp).testTag("about-hadith"))
                 // A word to the maker: the email app opens with the version written in. Nothing
                 // is sent unless the reader sends it.
                 val context = LocalContext.current

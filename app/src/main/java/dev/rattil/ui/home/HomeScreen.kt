@@ -106,6 +106,8 @@ import androidx.compose.foundation.layout.FlowRow
 import dev.rattil.model.Pace
 import dev.rattil.model.Habits
 import dev.rattil.model.Gaps
+import dev.rattil.model.Hadith
+import dev.rattil.ui.HadithView
 import dev.rattil.data.MushafData
 import dev.rattil.data.QuranIndex
 import dev.rattil.model.AppState
@@ -718,6 +720,9 @@ private fun PausedCard(khatma: Khatma, mushaf: MushafData, ready: Boolean, onRea
             stringResource(R.string.paused_until, formatDay(khatma.pause!!.until).replace(' ', '\u00A0')),
             stringResource(R.string.paused_body),
         )
+        // A break for illness or travel: what the reader used to do is written for them
+        // (al-Bukhari 2996).
+        HadithView(Hadith.Excused, h.ink, h.muted, Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag("paused-hadith"))
         if (!ready) {
             ReadingAfterDownload()
         } else OutlinedButton(
@@ -1019,7 +1024,15 @@ private fun GapNotice(gap: Gaps.Gap, onGap: (extend: Boolean) -> Unit) {
         pluralStringResource(R.plurals.pages_a_day, gap.spreadPace, gap.spreadPace)
     }
     val spread = stringResource(R.string.gap_spread, share) to { onGap(false) }
-    Notice(title, body, if (gap.long) listOf(extend, spread) else listOf(spread, extend), Modifier.testTag("gap-notice"))
+    // After a long absence, «أنا عند ظن عبدي بي» (al-Bukhari 7405); after a few days, the
+    // religion is ease (al-Bukhari 39). Between the greeting and the question.
+    Notice(
+        title,
+        body,
+        if (gap.long) listOf(extend, spread) else listOf(spread, extend),
+        Modifier.testTag("gap-notice"),
+        hadith = if (gap.long) Hadith.Near else Hadith.Ease,
+    )
 }
 
 /** From when the reader actually reads: a reminder at their time, or a sitting they never keep. */
@@ -1042,7 +1055,13 @@ private fun HintNotice(hint: Habits.Hint, onHint: (Habits.Hint, Boolean) -> Unit
 
 /** A quiet question under the card: a few words and two answers, the first the suggested one. */
 @Composable
-private fun Notice(title: String?, body: String, answers: List<Pair<String, () -> Unit>>, modifier: Modifier = Modifier) {
+private fun Notice(
+    title: String?,
+    body: String,
+    answers: List<Pair<String, () -> Unit>>,
+    modifier: Modifier = Modifier,
+    hadith: Hadith? = null,
+) {
     val p = LocalPalette.current
     val shape = RoundedCornerShape(if (p.eink) 4.dp else 20.dp)
     Column(
@@ -1056,6 +1075,10 @@ private fun Notice(title: String?, body: String, answers: List<Pair<String, () -
     ) {
         if (title != null) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = p.ink)
+            Spacer(Modifier.height(4.dp))
+        }
+        if (hadith != null) {
+            HadithView(hadith, p.ink, p.muted, Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("notice-hadith"))
             Spacer(Modifier.height(4.dp))
         }
         Text(body, style = MaterialTheme.typography.bodyMedium, color = p.muted)
