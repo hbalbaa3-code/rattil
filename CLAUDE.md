@@ -18,7 +18,7 @@ it (owner, 7 Dec 2026). No shortcut that has to be redone, no "good enough for n
      gated by the build and release-smoke; Actions → Build → Run workflow with "bot" before a
      tester build, or Actions → Test bot by hand): the test bot, every part on its own fresh
      emulator at once (about 45 minutes in all; the emulator's own launcher is switched off, its "isn't responding" box covered the screenshots): the journey (`JourneyTest`: first launch, Mushaf
-     download, a Khatma, reading, every look, Arabic, then `SmoothnessTest`) on
+     download, a Khatma, reading, every look, Arabic and a phone set to 0–9, then `SmoothnessTest`; on Android 15 a screen closed by a language switch can stay on Compose test's list with a layout it never does, so after 20 s `Settle.kt` lays it out once and writes settle.txt, 11 Dec) on
      Android 15 as on the A56; the journey again on Android 10 (API 29, the oldest Rattil
      supports); and the tour's four passes (`TourTest` with `-e passes en|ar|ar200|en200`, each
      downloading the Mushaf at its start). An emulator that never boots is tried once more (`ui-shots/booted.txt`
