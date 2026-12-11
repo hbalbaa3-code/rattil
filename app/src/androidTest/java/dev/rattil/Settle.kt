@@ -76,8 +76,13 @@ private fun forgetDetachedRoots(): String = runCatching {
     fun registryIn(o: Any, depth: Int): Any? {
         if (o.javaClass.name.endsWith("ComposeRootRegistry")) return o
         if (depth == 0) return null
-        for (f in o.javaClass.declaredFields) {
-            f.isAccessible = true
+        // Every field up the class line: the callback is a function reference to the registry,
+        // whose receiver is kept by Kotlin's CallableReference, a superclass (bot, 11 Dec: "no
+        // Compose test list" every time a closed screen stayed listed).
+        val all = generateSequence(o.javaClass as Class<*>?) { it.superclass }.flatMap { it.declaredFields.asSequence() }
+        for (f in all) {
+            if (java.lang.reflect.Modifier.isStatic(f.modifiers)) continue
+            if (runCatching { f.isAccessible = true }.isFailure) continue
             val v = runCatching { f.get(o) }.getOrNull() ?: continue
             registryIn(v, depth - 1)?.let { return it }
         }
