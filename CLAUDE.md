@@ -293,6 +293,11 @@ a release with `rattil.apk` exists for it.
   ones are shown to the owner in full, from the books, before they go in.
 - Ask first: whenever the owner suggests or discusses a change, lay out what will be done and
   wait for an explicit go before writing code.
+- Feature freeze (owner, 11 Dec 2026): from 20 December 2026 until the release on 1 Sha'ban,
+  only fixes go in. A new idea, however good, is written in the ideas list and waits for 1.1;
+  that includes the tafsir if the Complex's permission and its text are not in hand by then.
+  A fix is something a tester or the bot found broken, or a check that fails; a new screen,
+  setting or flow is not a fix.
 - Milestones (`model/Milestones.kt`, tested): little goals keep a reader going. In the reader,
   one quiet card per step, the largest if several land together: a sitting, the day's portion
   (its ayah), each juz' (54:17; a juz' that ends partway down a page is done when that page is
