@@ -576,4 +576,6 @@
     <string name="ramadan_ahead_set">Ramadan\'s plan is saved and begins on %1$s.</string>
     <string name="ramadan_ahead_cancel">Take back Ramadan\'s plan</string>
     <string name="ramadan_ahead_home">Ramadan\'s plan begins on %1$s</string>
+    <string name="large_print_title">Larger words</string>
+    <string name="large_print_body">Turn your phone on its side while you read: one large page fills the screen, and you read it downwards, with no need to pinch.</string>
 </resources>

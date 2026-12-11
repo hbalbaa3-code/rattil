@@ -560,6 +560,15 @@ class TourTest {
             shot("home-reminders-held")
             compose.runOnUiThread { vm.remindersHeld = false }
 
+
+            // Larger words: the phone on its side, said once to a reader who keeps enlarging pages.
+            compose.runOnUiThread { vm.largePrint = true }
+            home()
+            waitFor { has("large-print") }
+            compose.onNodeWithTag("large-print").performScrollTo()
+            shot("home-large-print")
+            compose.runOnUiThread { vm.largePrint = false }
+
             // Read on paper: one tap, and the day can be taken back.
             home()
             compose.onNodeWithTag("paper").performScrollTo()

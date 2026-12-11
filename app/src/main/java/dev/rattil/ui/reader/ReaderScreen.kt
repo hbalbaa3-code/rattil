@@ -507,6 +507,14 @@ private fun ReaderBody(
     // Where reading stopped on a large page: the place is kept when the reader is left, and
     // coming back to that page scrolls there and marks it softly for a moment.
     val session = remember { context.getSharedPreferences("session", android.content.Context.MODE_PRIVATE) }
+    // Larger words (model/LargePrint.kt): a page enlarged with two fingers is counted, and a
+    // reader who has turned the phone to the large page knows it is there.
+    LaunchedEffect(anyZoom) {
+        if (anyZoom) session.edit().putInt(ZOOMS, session.getInt(ZOOMS, 0) + 1).apply()
+    }
+    if (scrolling) {
+        LaunchedEffect(Unit) { if (!session.getBoolean(SIDEWAYS, false)) session.edit().putBoolean(SIDEWAYS, true).apply() }
+    }
     val stopped = remember {
         // Stopped at the very top is no place to show again: the page opens there anyway.
         if (!scrolling) null else session.getInt(STOP_PAGE, 0).takeIf { it == startPage }?.let { it to session.getFloat(STOP_AT, 0f) }?.takeIf { it.second > 0.02f }
@@ -1586,6 +1594,8 @@ private val LocalAyahIndex = androidx.compose.runtime.compositionLocalOf<AyahInd
 
 private const val STOP_PAGE = "stopPage"
 private const val STOP_AT = "stopAt"
+internal const val ZOOMS = "zooms"
+internal const val SIDEWAYS = "sideways"
 
 /** How far one page is enlarged by pinching, and where it is moved to. */
 private class PageZoom {

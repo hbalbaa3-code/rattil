@@ -203,6 +203,9 @@ fun HomeScreen(
     /** The phone has been holding reminders back: say once how to let them through. */
     remindersHeld: Boolean = false,
     onRemindersHeld: (open: Boolean) -> Unit = {},
+    /** Larger words: say once that the phone on its side shows one large page (model/LargePrint.kt). */
+    largePrint: Boolean = false,
+    onLargePrintSeen: () -> Unit = {},
     onResume: () -> Unit = {},
     /** The year's letter offered in Muharram: opened (true) or put off till the record (false). */
     onYearLetter: (year: Int, open: Boolean) -> Unit = { _, _ -> },
@@ -373,6 +376,17 @@ fun HomeScreen(
                             stringResource(R.string.intro_remind_no) to { onRemindersHeld(false) },
                         ),
                         Modifier.testTag("reminders-held"),
+                    )
+                }
+
+
+                // Larger words, once, for a reader who keeps enlarging pages or reads at large text.
+                if (largePrint && !remindersHeld && recovery == null && !askCity && !whatsNew && yearDue == null) {
+                    Notice(
+                        stringResource(R.string.large_print_title),
+                        stringResource(R.string.large_print_body),
+                        listOf(stringResource(R.string.recovery_ok) to onLargePrintSeen),
+                        Modifier.testTag("large-print"),
                     )
                 }
 

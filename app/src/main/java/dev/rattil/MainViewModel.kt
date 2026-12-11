@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import dev.rattil.model.Gaps
 import dev.rattil.model.Habits
+import dev.rattil.model.LargePrint
 import dev.rattil.model.Pace
 import dev.rattil.model.Welcome
 import dev.rattil.model.PaceUnit
@@ -254,6 +255,28 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (open) runCatching { getApplication<Application>().startActivity(SittingReminders.appSettings(getApplication())) }
     }
 
+    /**
+     * Larger words (model/LargePrint.kt): Home says once that the phone on its side shows one
+     * large page, to a reader who keeps enlarging pages or reads at large text and has not
+     * turned the phone yet. Checked on coming to the front.
+     */
+    var largePrint by mutableStateOf(false)
+        internal set
+
+    private fun checkLargePrint() {
+        largePrint = LargePrint.offer(
+            zooms = session.getInt(dev.rattil.ui.reader.ZOOMS, 0),
+            fontScale = getApplication<Application>().resources.configuration.fontScale,
+            sideways = session.getBoolean(dev.rattil.ui.reader.SIDEWAYS, false),
+            answered = session.getBoolean(LARGE_PRINT_ANSWERED, false),
+        )
+    }
+
+    fun largePrintSeen() {
+        session.edit().putBoolean(LARGE_PRINT_ANSWERED, true).apply()
+        largePrint = false
+    }
+
     /** When a backup file was last saved from this phone (millis), or null. */
     var lastBackup by mutableStateOf(session.getLong(LAST_BACKUP, 0L).takeIf { it > 0 })
         private set
@@ -265,6 +288,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun arrive(now: Long = System.currentTimeMillis()) {
         runCatching { dev.rattil.notify.AwayReminder.cancel(getApplication()) }
         checkReminders()
+        checkLargePrint()
         // A Ramadan plan set ahead whose day has come is written as it now stands (AppStore).
         if (state.value?.ramadanAhead != null) update { it }
         val last = session.getLong(LAST_SEEN, 0L).takeIf { it > 0 }
@@ -708,6 +732,7 @@ private const val LAST_BACKUP = "lastBackup"
 private const val WHATS_NEW = "whatsNew"
 private const val HELD_ANSWERED = "heldAnswered"
 private const val HELD_QUIET_DAYS = 30
+private const val LARGE_PRINT_ANSWERED = "largePrintAnswered"
 
 /** Change with each release whose news should be told (and the whats_new strings with it). */
 private const val WHATS_NEW_ID = "r10"

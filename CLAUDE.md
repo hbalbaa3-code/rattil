@@ -374,6 +374,11 @@ a release with `rattil.apk` exists for it.
   moment. The dimmer's edge slide is lost to the scroll there. In portrait two fingers enlarge
   a page up to 3× (`PageZoom`, `pinchZoom`): one finger moves it, a double tap gives it back,
   edges and swipes do not turn while enlarged, a volume key or a new page resets it.
+  Larger words (audit, 11 Dec 2026; `model/LargePrint.kt`, tested): the reader counts pages
+  enlarged (`zooms`) and notes a read on the phone's side (`sideways`, both in "session"); Home
+  says once («كلمات أكبر», `large-print`) that the phone on its side shows one large page, to a
+  reader who has enlarged three pages or whose phone is at 130 % text or more, and has not
+  turned the phone yet.
   No verse sharing: Rattil is for the Khatma, not for socialising (owner's decision).
 - Search (`model/QuranSearch.kt`, tested; `ui/search/SearchScreen.kt`): a 🔍 on Home beside ⚙️
   and in the reader's controls beside the index. What is typed is matched, tashkeel and hamza
