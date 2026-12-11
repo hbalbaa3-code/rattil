@@ -51,5 +51,5 @@ fun IntroPlan.khatma(day: Long, startPage: Int, month: Ramadan.Month?): Khatma =
         ?: Plans.finishBy(day, day + IntroPlan.MONTH_DAYS - 1, startPage)
 }
 
-/** Whether [day] falls inside [month]: the only time the intro and the plan offer Ramadan. */
+/** Whether [day] falls inside [month]: the only time the intro offers Ramadan (the plan also from mid-Sha'ban, [Ramadan.ahead]). */
 fun Ramadan.Month?.isNow(day: Long): Boolean = this != null && day in first..last

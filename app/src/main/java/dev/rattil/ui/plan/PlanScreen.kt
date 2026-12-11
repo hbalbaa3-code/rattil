@@ -70,6 +70,7 @@ import dev.rattil.ui.HadithView
 import dev.rattil.model.Hadith
 import dev.rattil.model.Hijri
 import dev.rattil.model.Ramadan
+import dev.rattil.model.RamadanAhead
 import dev.rattil.model.Spans
 import dev.rattil.model.Khatma
 import dev.rattil.model.PlanMode
@@ -131,6 +132,9 @@ fun PlanScreen(
     onHijriShift: (Int) -> Unit = {},
     onPause: (days: Int) -> Unit = {},
     onResume: () -> Unit = {},
+    /** A Ramadan plan set ahead while this Khatma goes on (Ramadan.settle), and taking it back. */
+    ramadanAhead: RamadanAhead? = null,
+    onRamadanCancel: () -> Unit = {},
 ) {
     val p = LocalPalette.current
     val formatDay = rememberDayFormat()
@@ -140,11 +144,16 @@ fun PlanScreen(
     // Two or more Khatmas by the reader's own date (Spans) are not Ramadan's.
     val span = Spans.of(khatma)
     val ramadanSeries = khatma?.series?.takeIf { !it.span }
-    // Ramadan is offered only during the month (owner: asking about it the rest of the year makes
-    // no sense), or while a Ramadan plan is running, so it can still be changed.
-    val ramadanOffered = month.isNow(day) || (ramadanSeries != null && month != null)
-    var ramadan by rememberSaveable { mutableStateOf(ramadanSeries != null && ramadanOffered) }
-    var total by rememberSaveable { mutableIntStateOf(ramadanSeries?.total ?: 1) }
+    // From the middle of Sha'ban (audit, 11 Dec 2026), a Khatma under way goes on and Ramadan's
+    // plan waits for its first day, carrying on whatever is not sealed by then (owner: "It goes
+    // on, Ramadan's waits").
+    val aheadMonth = remember(day, hijriShift) { Ramadan.ahead(day, hijriShift) }
+    val goesOn = (aheadMonth != null || ramadanAhead != null) && khatma != null && !khatma.isComplete && ramadanSeries == null
+    // Ramadan is offered during the month (owner: asking about it the rest of the year makes no
+    // sense), from the middle of Sha'ban, or while a Ramadan plan is running, so it can still be changed.
+    val ramadanOffered = month.isNow(day) || aheadMonth != null || (ramadanSeries != null && month != null) || (goesOn && month != null)
+    var ramadan by rememberSaveable { mutableStateOf((ramadanSeries != null || (ramadanAhead != null && goesOn)) && ramadanOffered) }
+    var total by rememberSaveable { mutableIntStateOf(ramadanSeries?.total ?: ramadanAhead?.total ?: 1) }
     // By a date: how many Khatmas share the days, and the last one's day (a span's, not this one's).
     var count by rememberSaveable { mutableIntStateOf(span?.total ?: 1) }
     var target by rememberSaveable {
@@ -162,7 +171,7 @@ fun PlanScreen(
     var pickDate by remember { mutableStateOf(false) }
     var confirmEnd by remember { mutableStateOf(false) }
     // In quarters or pages: a new plan reads in quarters; one from before keeps pages until changed.
-    var quarters by rememberSaveable { mutableStateOf(khatma?.quarters ?: true) }
+    var quarters by rememberSaveable { mutableStateOf(ramadanAhead?.takeIf { goesOn }?.quarters ?: khatma?.quarters ?: true) }
     var intention by rememberSaveable { mutableStateOf(khatma?.intention ?: "") }
 
     val done = if (khatma != null && startPage == khatma.nextPage) khatma.doneAtStartOf(day) else startPage - 1
@@ -171,6 +180,8 @@ fun PlanScreen(
     val spanChoices = Spans.choices(days, span?.number ?: 1)
     val khatmas = spanChoices.lastOrNull { it <= count } ?: spanChoices.firstOrNull() ?: 1
     val preview = when {
+        // Set ahead, the Khatma under way carries on into it: what a whole Khatma of it asks.
+        ramadan && month != null && goesOn -> Ramadan.first(month, total, day)
         ramadan && month != null -> Ramadan.first(month, total, day, done + 1)
         mode == PlanMode.FinishBy && (khatmas > 1 || span != null) ->
             if (span != null) Spans.edit(khatma, target, khatmas, day, startPage) else Spans.first(day, target, khatmas, done + 1)
@@ -213,8 +224,11 @@ fun PlanScreen(
 
             // The same choice as at the start (a juz', a surah or a page), for a reader who read
             // on in a paper Mushaf or wants to go back.
-            WherePanel(index, startPage, editing = khatma != null, flat = true) { startPage = it }
-            HorizontalDivider(color = p.line)
+            // Not for Ramadan's plan set ahead: it begins where the Khatma under way has reached.
+            if (!(ramadan && goesOn)) {
+                WherePanel(index, startPage, editing = khatma != null, flat = true) { startPage = it }
+                HorizontalDivider(color = p.line)
+            }
 
             // One surface under the answer (design audit, 7 Dec 2026): sections, not a stack of cards.
             Column(Modifier.fillMaxWidth()) {
@@ -243,6 +257,7 @@ fun PlanScreen(
                     Text(
                         stringResource(
                             when {
+                                ramadan && goesOn -> R.string.plan_ramadan_ahead_hint
                                 ramadan -> R.string.plan_mode_ramadan_hint
                                 spanning -> R.string.plan_span_hint
                                 mode == PlanMode.FinishBy -> R.string.plan_mode_date_hint
@@ -257,7 +272,19 @@ fun PlanScreen(
                 Spacer(Modifier.height(16.dp))
 
                 if (ramadan && month != null) {
-                    RamadanChoice(month, total, khatma, day, done, startPage, hijriShift, onHijriShift) { total = it }
+                    RamadanChoice(month, total, khatma, day, done, if (goesOn) 1 else startPage, hijriShift, onHijriShift) { total = it }
+                    if (goesOn && ramadanAhead != null) {
+                        Spacer(Modifier.height(16.dp))
+                        Text(
+                            stringResource(R.string.ramadan_ahead_set, formatDay(month.first)),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = p.ink,
+                            modifier = Modifier.testTag("plan-ramadan-ahead"),
+                        )
+                        TextButton(onClick = onRamadanCancel, modifier = Modifier.testTag("plan-ramadan-cancel")) {
+                            Text(stringResource(R.string.ramadan_ahead_cancel), color = p.accent)
+                        }
+                    }
                 } else if (mode == PlanMode.FinishBy) {
                     Stepper(
                         value = days,

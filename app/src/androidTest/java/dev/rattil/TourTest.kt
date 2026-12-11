@@ -435,6 +435,25 @@ class TourTest {
             set { it.copy(khatma = dev.rattil.model.Plans.finishBy(today + 1, today + 15).copy(series = dev.rattil.model.Series(2, 2, today + 15))) }
             home()
             shot("home-next-tomorrow")
+
+            // Set ahead from mid-Sha'ban: the Khatma under way goes on, Ramadan's plan waits for
+            // its day (not while Ramadan is under way, when it begins at once).
+            if (!month.isNow(today)) {
+                set { it.copy(khatma = fresh(), ramadanAhead = dev.rattil.model.RamadanAhead(month.year, 2)) }
+                home()
+                waitFor { has("ramadan-ahead") }
+                compose.onNodeWithTag("ramadan-ahead").performScrollTo()
+                shot("home-ramadan-ahead")
+                open(Screen.Plan)
+                waitFor { has("plan-ramadan-ahead") }
+                compose.onNodeWithTag("plan-ramadan-ahead").performScrollTo()
+                shot("plan-ramadan-ahead")
+                compose.onNodeWithTag("plan-ramadan-cancel").performScrollTo().performClick()
+                waitFor { runBlocking { store().state.first() }.ramadanAhead == null }
+                home()
+                check(!has("ramadan-ahead")) { "Ramadan's plan still shown after it was taken back" }
+                set { it.copy(khatma = fresh()) }
+            }
         }
 
         // Two Khatmas of the reader's own by one date: the first under way, then the second

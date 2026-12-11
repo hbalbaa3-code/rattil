@@ -8,6 +8,11 @@ import androidx.datastore.core.Serializer
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.dataStoreFile
 import dev.rattil.model.AppState
+import dev.rattil.model.Cities
+import dev.rattil.model.Ramadan
+import kotlinx.coroutines.flow.map
+import java.time.Instant
+import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -77,11 +82,19 @@ class AppStore(context: Context) {
         produceFile = { file },
     )
 
-    val state: Flow<AppState> = store.data
+    /**
+     * The state as it stands today: a Ramadan plan set ahead begins when its day comes
+     * (Ramadan.settle), whoever reads it first (Home, a reminder, a widget), and is written
+     * with the next change.
+     */
+    val state: Flow<AppState> = store.data.map(::settled)
 
     suspend fun update(transform: (AppState) -> AppState) {
-        store.updateData { transform(it) }
+        store.updateData { transform(settled(it)) }
     }
+
+    private fun settled(s: AppState): AppState =
+        if (s.ramadanAhead == null) s else Ramadan.settle(s, Cities.dayOf(s.settings.city, Instant.now(), ZoneId.systemDefault()))
 
     /** The unreadable file, kept for later (the last three). */
     private fun keepAside() {

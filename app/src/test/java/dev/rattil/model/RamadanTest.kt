@@ -135,4 +135,99 @@ class RamadanTest {
         val edited = Ramadan.edit(k, later, 2, month.first + 1, k.nextPage)
         assertEquals(later.last, edited.series!!.endDay)
     }
+
+    // ---- Set ahead from the middle of Sha'ban (owner, 11 Dec 2026: "It goes on, Ramadan's waits").
+
+    private val underWay = Plans.finishBy(day("2026-01-20"), day("2026-03-30"))
+        .copy(pagesDone = 300, log = mapOf(day("2026-01-20") to 300), daysDone = setOf(day("2026-01-20")), intention = "للوالدين")
+
+    private fun ahead(khatma: Khatma?, total: Int = 2) =
+        AppState(khatma = khatma, lastPage = 300, ramadanAhead = RamadanAhead(1447, total, quarters = true))
+
+    @Test
+    fun theMonthOfAYear() {
+        assertEquals(month, Ramadan.ofYear(1447))
+        assertEquals(month.first + 1, Ramadan.ofYear(1447, shift = 1)!!.first)
+    }
+
+    @Test
+    fun offeredAheadFromTheMiddleOfShaban() {
+        assertNull(Ramadan.ahead(day("2026-02-02")))
+        assertEquals(month, Ramadan.ahead(day("2026-02-03"))) // fifteen days before
+        assertEquals(month, Ramadan.ahead(day("2026-02-17"))) // its eve
+        assertNull("during Ramadan its plan is set as always", Ramadan.ahead(month.first))
+        assertNull(Ramadan.ahead(day("2026-03-20")))
+    }
+
+    @Test
+    fun nothingSetAheadNothingChanges() {
+        val s = AppState(khatma = underWay)
+        assertTrue(s === Ramadan.settle(s, month.first))
+    }
+
+    @Test
+    fun theKhatmaUnderWayGoesOnUntilRamadan() {
+        val s = ahead(underWay)
+        assertTrue(s === Ramadan.settle(s, day("2026-02-10")))
+        assertTrue(s === Ramadan.settle(s, month.first - 1))
+    }
+
+    @Test
+    fun onItsFirstDayTheKhatmaCarriesOnAsRamadansFirst() {
+        val s = Ramadan.settle(ahead(underWay), month.first)
+        val k = s.khatma!!
+        assertNull(s.ramadanAhead)
+        assertEquals(Series(2, 1, month.last), k.series)
+        assertEquals(month.first, k.planStart)
+        assertEquals(month.first + 14, k.targetDay) // fifteen days each
+        assertEquals(300, k.pagesDone) // nothing read is lost
+        assertEquals(301, k.nextPage)
+        assertEquals(underWay.log, k.log)
+        assertEquals(underWay.daysDone, k.daysDone)
+        assertEquals(underWay.startedOn, k.startedOn)
+        assertEquals("للوالدين", k.intention)
+        assertTrue(k.quarters)
+        assertEquals("Home's Mushaf row stays where reading stopped", 300, s.lastPage)
+        assertFalse(k.portion(month.first).waiting)
+        // Sealing it starts the second the following day.
+        val second = Ramadan.next(k, month.first + 10)!!
+        assertEquals(Series(2, 2, month.last), second.series)
+        assertEquals(month.first + 11, second.planStart)
+    }
+
+    @Test
+    fun openedLateInRamadanItBeginsThatDay() {
+        val k = Ramadan.settle(ahead(underWay), month.first + 3).khatma!!
+        assertEquals(month.first + 3, k.planStart)
+        assertEquals(300, k.pagesDone)
+    }
+
+    @Test
+    fun withNoKhatmaUnderWayItBeginsAtOnceAndWaits() {
+        val today = day("2026-02-10")
+        for (before in listOf(null, underWay.copy(pagesDone = TOTAL_PAGES))) {
+            val s = Ramadan.settle(ahead(before, total = 1), today)
+            val k = s.khatma!!
+            assertNull(s.ramadanAhead)
+            assertEquals(month.first, k.planStart)
+            assertEquals(0, k.pagesDone)
+            assertEquals(Series(1, 1, month.last), k.series)
+            assertTrue(k.portion(today).waiting)
+            assertEquals(1, s.lastPage)
+        }
+    }
+
+    @Test
+    fun theMonthAsTheReaderSightsIt() {
+        val s = ahead(underWay).let { it.copy(settings = it.settings.copy(hijriShift = 1)) }
+        assertTrue("a day later where the moon is seen later", s === Ramadan.settle(s, month.first))
+        assertEquals(month.first + 1, Ramadan.settle(s, month.first + 1).khatma!!.planStart)
+    }
+
+    @Test
+    fun aMonthGoneByUnopenedIsLetGo() {
+        val s = Ramadan.settle(ahead(underWay), month.last + 1)
+        assertNull(s.ramadanAhead)
+        assertEquals(underWay, s.khatma)
+    }
 }

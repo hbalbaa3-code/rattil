@@ -202,6 +202,11 @@ fun RattilRoot(vm: MainViewModel) {
                                 vm.resumePlan()
                                 vm.back()
                             },
+                            ramadanAhead = state.ramadanAhead,
+                            onRamadanCancel = {
+                                vm.cancelRamadanAhead()
+                                vm.back()
+                            },
                             onEnd = {
                                 vm.endKhatma()
                                 vm.back()

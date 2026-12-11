@@ -4,6 +4,16 @@ import java.time.LocalDate
 import java.time.chrono.HijrahDate
 import java.time.temporal.ChronoField
 import kotlin.math.max
+import kotlinx.serialization.Serializable
+
+/**
+ * A Ramadan plan set ahead, from mid-Sha'ban, while a Khatma is under way (owner, 11 Dec 2026:
+ * "It goes on, Ramadan's waits"): that Khatma goes on as it is, and on 1 Ramadan of Hijri
+ * [year] its [total] Khatmas begin, the one under way then carrying on as the first. Read in
+ * [quarters] when the plan comes to half a juz' a day or more. See [Ramadan.settle].
+ */
+@Serializable
+data class RamadanAhead(val year: Int, val total: Int, val quarters: Boolean = true)
 
 /**
  * Ramadan Khatmas: as many as the reader chooses, from one in the month to one every night,
@@ -48,6 +58,47 @@ object Ramadan {
     /** Whether the imam's card can be offered: on a night of Ramadan, or during the month. */
     fun imamSeason(today: Long, shift: Int = 0): Boolean =
         imamJuz(today, shift) != null || of(today, shift).isNow(today)
+
+    /** How many days before Ramadan's first day its plan is offered: from the middle of Sha'ban. */
+    const val AHEAD_DAYS = 15
+
+    /** Ramadan of Hijri [year], moved by [shift]; null outside the calendar's range. */
+    fun ofYear(year: Int, shift: Int = 0): Month? = runCatching { monthOf(year, shift.coerceIn(-MAX_SHIFT, MAX_SHIFT)) }.getOrNull()
+
+    /**
+     * The Ramadan whose plan can be set ahead on [today]: from [AHEAD_DAYS] days before its
+     * first day (the middle of Sha'ban) to its eve. Null otherwise, and during Ramadan itself,
+     * when its plan is set as it always was.
+     */
+    fun ahead(today: Long, shift: Int = 0): Month? = of(today, shift)?.takeIf { today < it.first && today >= it.first - AHEAD_DAYS }
+
+    /**
+     * The plan set ahead, as it stands on [today]. A Khatma under way goes on until 1 Ramadan,
+     * then carries on as the first of the month's (its days read, its streak and its intention
+     * kept, from the page it reached). With no Khatma under way, or once it is sealed, the plan
+     * begins at once, waiting for 1 Ramadan as any plan set before its day. A plan whose month
+     * has gone by unopened is let go. [state] as it is when there is nothing to do.
+     */
+    fun settle(state: AppState, today: Long): AppState {
+        val ahead = state.ramadanAhead ?: return state
+        val month = ofYear(ahead.year, state.settings.hijriShift)
+        if (month == null || today > month.last) return state.copy(ramadanAhead = null)
+        val total = ahead.total.coerceIn(1, StateRepair.MAX_SERIES)
+        val current = state.khatma?.takeIf { !it.isComplete }
+        val next = when {
+            current == null -> first(month, total, today)
+            today < month.first -> return state
+            else -> first(month, total, today, current.nextPage).copy(
+                startedOn = current.startedOn,
+                log = current.log,
+                daysDone = current.daysDone,
+                intention = current.intention,
+            )
+        }.copy(quarters = ahead.quarters)
+        // Home's Mushaf row shows where the new plan begins, as when any plan begins elsewhere.
+        val moved = next.nextPage != state.khatma?.nextPage
+        return state.copy(khatma = next, ramadanAhead = null, lastPage = if (moved) next.nextPage else state.lastPage)
+    }
 
     private fun monthOf(year: Int, shift: Int): Month {
         val first = HijrahDate.of(year, 9, 1)

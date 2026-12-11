@@ -1,6 +1,7 @@
 package dev.rattil.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -30,5 +31,18 @@ class StateRepairTest {
     fun anOlderStateIsBroughtUpToDate() {
         assertEquals(StateRepair.VERSION, StateRepair.migrate(AppState(version = 0)).version)
         assertEquals(StateRepair.VERSION + 1, StateRepair.migrate(AppState(version = StateRepair.VERSION + 1)).version)
+    }
+
+    @Test
+    fun ramadanSetAheadIsKeptInRange() {
+        val sound = AppState(ramadanAhead = RamadanAhead(1448, 2))
+        assertTrue(StateRepair.problems(sound).isEmpty())
+        for (total in listOf(0, -3, StateRepair.MAX_SERIES + 1)) {
+            val bad = AppState(ramadanAhead = RamadanAhead(1448, total))
+            assertFalse(StateRepair.problems(bad).isEmpty())
+            val fixed = StateRepair.sanitized(bad)
+            assertTrue(StateRepair.problems(fixed).isEmpty())
+            assertEquals(1448, fixed.ramadanAhead!!.year)
+        }
     }
 }

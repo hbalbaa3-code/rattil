@@ -377,6 +377,8 @@ fun HomeScreen(
                 }
 
                 val khatma = state.khatma
+                // A Ramadan plan set ahead while this Khatma goes on: the day it begins, under it.
+                val ramadanFrom = state.ramadanAhead?.let { Ramadan.ofYear(it.year, state.settings.hijriShift)?.first }
                 if (khatma == null) {
                     StartCard(
                         finishedToday = state.completed.lastOrNull()?.finishedOn == day,
@@ -389,10 +391,10 @@ fun HomeScreen(
                     )
                 } else if (khatma.pausedOn(day)) {
                     PausedCard(khatma, mushaf, ready, onRead, onResume)
-                    KhatmaSection(khatma, index, day, onPlan)
+                    KhatmaSection(khatma, index, day, onPlan, ramadanFrom)
                 } else if (khatma.portion(day).waiting) {
                     WaitingCard(khatma, day, mushaf, ready)
-                    KhatmaSection(khatma, index, day, onPlan)
+                    KhatmaSection(khatma, index, day, onPlan, ramadanFrom)
                 } else {
                     val portion = khatma.portion(day)
                     val now = clock.times.prayerAt(clock.minute)
@@ -422,7 +424,7 @@ fun HomeScreen(
                         gap != null -> GapNotice(gap, onGap)
                         hint != null -> HintNotice(hint, onHint)
                     }
-                    KhatmaSection(khatma, index, day, onPlan)
+                    KhatmaSection(khatma, index, day, onPlan, ramadanFrom)
                 }
 
                 // Ramadan with the imam (Settings): tonight's juz' in Taraweeh, its own quiet card.
@@ -1168,7 +1170,7 @@ private var ribbonSeen: Int? = null
  * its button sits small beside the title.
  */
 @Composable
-private fun KhatmaSection(khatma: Khatma, index: QuranIndex, day: Long, onPlan: () -> Unit) {
+private fun KhatmaSection(khatma: Khatma, index: QuranIndex, day: Long, onPlan: () -> Unit, ramadanFrom: Long? = null) {
     val p = LocalPalette.current
     val today = khatma.portion(day)
     val formatDay = rememberDayFormat()
@@ -1206,6 +1208,14 @@ private fun KhatmaSection(khatma: Khatma, index: QuranIndex, day: Long, onPlan: 
             style = MaterialTheme.typography.bodyMedium,
             color = p.muted,
         )
+        if (ramadanFrom != null) {
+            Text(
+                stringResource(R.string.ramadan_ahead_home, formatDay(ramadanFrom)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = p.muted,
+                modifier = Modifier.padding(top = 4.dp).testTag("ramadan-ahead"),
+            )
+        }
     }
 }
 

@@ -572,4 +572,8 @@
     <string name="place_label">Where you stopped</string>
     <string name="reminders_held_title">Your reminders came late</string>
     <string name="reminders_held_body">Your phone held Rattil\'s reminders back more than once this week. To let them come on time, open Rattil\'s settings, then Battery, and choose Unrestricted.</string>
+    <string name="plan_ramadan_ahead_hint">Your Khatma goes on as it is. Ramadan\'s plan begins on its first day, and if your Khatma is not sealed by then, it carries on as Ramadan\'s first.</string>
+    <string name="ramadan_ahead_set">Ramadan\'s plan is saved and begins on %1$s.</string>
+    <string name="ramadan_ahead_cancel">Take back Ramadan\'s plan</string>
+    <string name="ramadan_ahead_home">Ramadan\'s plan begins on %1$s</string>
 </resources>

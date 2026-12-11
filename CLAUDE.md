@@ -422,7 +422,15 @@ a release with `rattil.apk` exists for it.
   APK), a quiet line shows it. E-Ink: still frames, the letter open.
 - Ramadan is offered (plan screen and intro) only while it is Ramadan (`Ramadan.Month.isNow`,
   Hijri shift included), or while a Ramadan series is running (owner: asking about it the rest
-  of the year makes no sense).
+  of the year makes no sense). The plan screen also offers it from the middle of Sha'ban
+  (`Ramadan.ahead`, 15 days before; audit, 11 Dec 2026). With a Khatma under way it goes on and
+  Ramadan's plan waits (owner: "It goes on, Ramadan's waits"): saved as `AppState.ramadanAhead`
+  (Hijri year, how many, quarters), shown under Home's card («تبدأ خطة رمضان يوم …») and on the
+  plan screen with a way to take it back; on 1 Ramadan (`Ramadan.settle`, applied by `AppStore`
+  to every read and write, so reminders and widgets see it too) the Khatma under way carries on
+  as Ramadan's first, its days, streak and intention kept, from the page it reached. With no
+  Khatma, or once it is sealed, the plan begins at once and waits for the month; a month gone by
+  unopened lets it go. Tested in `RamadanTest`; saved format in `state-b187.json`.
 - Moments: a first-launch introduction (above); the Khatma's
   sealed letter and the record of completed Khatmas (`ui/khatma`). Starting a Khatma asks
   "Where are you now?" (from the start, a juz', a surah or a page) since most people install a

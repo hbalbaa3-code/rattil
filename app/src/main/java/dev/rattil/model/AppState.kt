@@ -182,6 +182,8 @@ data class AppState(
     val hintAnswered: Long? = null,
     /** The last Hijri year whose letter was opened or put off on Home (YearLetters.due); 0: none. */
     val yearLetterSeen: Int = 0,
+    /** A Ramadan plan set ahead while a Khatma is under way (Ramadan.settle); null: none. */
+    val ramadanAhead: RamadanAhead? = null,
     /** The shape this state was written in (StateRepair.VERSION); files from before versions are 1. */
     val version: Int = 1,
 )

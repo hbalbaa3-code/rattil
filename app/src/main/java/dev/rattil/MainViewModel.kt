@@ -44,6 +44,7 @@ import dev.rattil.model.moveTo
 import dev.rattil.model.nextPage
 import dev.rattil.model.resumeAyah
 import dev.rattil.model.replan
+import dev.rattil.model.isComplete
 import dev.rattil.notify.SittingReminders
 import dev.rattil.widget.Widgets
 import kotlinx.coroutines.Dispatchers
@@ -264,6 +265,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun arrive(now: Long = System.currentTimeMillis()) {
         runCatching { dev.rattil.notify.AwayReminder.cancel(getApplication()) }
         checkReminders()
+        // A Ramadan plan set ahead whose day has come is written as it now stands (AppStore).
+        if (state.value?.ramadanAhead != null) update { it }
         val last = session.getLong(LAST_SEEN, 0L).takeIf { it > 0 }
         val zone = dev.rattil.model.Cities.zoneOf(state.value?.settings?.city, java.time.ZoneId.systemDefault())
         val lastDay = last?.let { java.time.Instant.ofEpochMilli(it).atZone(zone).toLocalDate().toEpochDay() }
@@ -435,8 +438,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun saveRamadan(total: Int, startPage: Int, quarters: Boolean = true) = update { s ->
         val day = today()
         val month = Ramadan.of(day, s.settings.hijriShift) ?: return@update s
-        s.begin(s.khatma, Ramadan.edit(s.khatma, month, total, day, startPage).copy(quarters = quarters))
+        // From mid-Sha'ban, with a Khatma under way: it goes on, and Ramadan's plan waits for
+        // its day (Ramadan.settle), carrying on whatever is not sealed by then.
+        val current = s.khatma?.takeIf { !it.isComplete && (it.series == null || it.series.span) }
+        if (current != null && Ramadan.ahead(day, s.settings.hijriShift) != null) {
+            return@update s.copy(ramadanAhead = dev.rattil.model.RamadanAhead(month.year, total, quarters))
+        }
+        s.begin(s.khatma, Ramadan.edit(s.khatma, month, total, day, startPage).copy(quarters = quarters)).copy(ramadanAhead = null)
     }
+
+    /** The Ramadan plan set ahead is taken back: the Khatma under way simply goes on. */
+    fun cancelRamadanAhead() = update { it.copy(ramadanAhead = null) }
 
     /** The Khatma's intention, as the reader wrote it (trimmed, at most StateRepair.MAX_INTENTION letters). */
     fun setIntention(text: String) = update { s ->

@@ -35,6 +35,7 @@ object StateRepair {
         if (state.completed.any { it.finishedOn < it.startedOn || it.daysRead < 0 || it.longestStreak < 0 }) add("completed")
         state.settings.reminderMinute?.let { if (it !in 0 until 24 * 60) add("reminderMinute $it") }
         if (state.settings.hijriShift !in -Ramadan.MAX_SHIFT..Ramadan.MAX_SHIFT) add("hijriShift ${state.settings.hijriShift}")
+        state.ramadanAhead?.let { if (it.total !in 1..MAX_SERIES) add("ramadanAhead ${it.total}") }
     }
 
     /**
@@ -57,6 +58,7 @@ object StateRepair {
         },
         secondsPerPage = state.secondsPerPage?.takeIf { it.isFinite() && it in Pace.MIN_SECONDS..Pace.MAX_SECONDS },
         readingTimes = state.readingTimes.mapValues { (_, minutes) -> minutes.filter { it in 0 until 24 * 60 } },
+        ramadanAhead = state.ramadanAhead?.let { it.copy(total = it.total.coerceIn(1, MAX_SERIES)) },
         settings = state.settings.copy(
             look = if (state.settings.look == Look.Amoled) Look.Night else state.settings.look,
             readerName = state.settings.readerName.take(MAX_NAME),

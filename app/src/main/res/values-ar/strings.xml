@@ -699,4 +699,8 @@
     <string name="place_label">حيث توقفت</string>
     <string name="reminders_held_title">تأخّرت تذكيراتك</string>
     <string name="reminders_held_body">أخّر هاتفك تذكيرات رتّل أكثر من مرة هذا الأسبوع. لتصل في وقتها: افتح إعدادات رتّل، ثم «البطارية»، واختر «غير مقيّدة».</string>
+    <string name="plan_ramadan_ahead_hint">تمضي ختمتك كما هي، وتبدأ خطة رمضان في أول يوم منه، فإن لم تُختم قبله أكملتَها فيه ختمتَه الأولى.</string>
+    <string name="ramadan_ahead_set">خطة رمضان محفوظة، وتبدأ يوم %1$s.</string>
+    <string name="ramadan_ahead_cancel">إلغاء خطة رمضان</string>
+    <string name="ramadan_ahead_home">تبدأ خطة رمضان يوم %1$s</string>
 </resources>
