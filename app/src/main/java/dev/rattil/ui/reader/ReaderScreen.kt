@@ -1322,11 +1322,11 @@ private fun GreetingText(lines: List<String>, modifier: Modifier = Modifier) {
                     val least = if (last) floor * 0.85f else floor
                     var size = top
                     var result = at(text, size, width)
-                    while (result.didExceedMaxLines && size - 0.5f >= least) {
+                    while (result.multiParagraph.didExceedMaxLines && size - 0.5f >= least) {
                         size -= 0.5f
                         result = at(text, size, width)
                     }
-                    if (!result.didExceedMaxLines || last) {
+                    if (!result.multiParagraph.didExceedMaxLines || last) {
                         chosen = text to result
                         break
                     }
