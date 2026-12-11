@@ -467,6 +467,7 @@
     <string name="a11y_previous_page">الصفحة السابقة</string>
     <string name="a11y_controls">إظهار أدوات القراءة أو إخفاؤها</string>
     <string name="a11y_change_look">تغيير المظهر</string>
+    <string name="a11y_meaning">معنى أول آية في هذه الصفحة</string>
     <!-- العودة إلى رتّل: تحية الشاشة الرئيسية بعد غياب. -->
     <string name="welcome_hello">السلام عليكم</string>
     <string name="welcome_hello_named">السلام عليكم يا %1$s</string>
@@ -587,6 +588,16 @@
     </plurals>
     <string name="credit_quarters_title">الأرباع</string>
     <string name="credit_quarters_body">مواضع بدايات الأرباع من مكتبة ⁨quran-meta⁩ لمشروع ⁨Quran-Center⁩، برخصة ⁨MIT⁩، وقد قوبلت بعلامات الأرباع في المصحف نفسه.</string>
+    <!-- معنى الآية (التفسير الميسر)، في النسخ التي فيها rattil.meaning فقط -->
+    <string name="meaning_where">%1$s، الآية %2$d</string>
+    <string name="meaning_credit">التفسير الميسر · مجمع الملك فهد لطباعة المصحف الشريف</string>
+    <string name="meaning_none">لا يوجد معنى لهذه الآية في النص بعد.</string>
+    <string name="meaning_next">الآية التالية</string>
+    <string name="meaning_previous">الآية السابقة</string>
+    <string name="meaning_close">إغلاق المعنى</string>
+    <string name="meaning_hint">اضغط مطوّلًا على أي آية لتقرأ معناها</string>
+    <string name="credit_meaning_title">معنى الآية</string>
+    <string name="credit_meaning_body">المعنى الذي يظهر حين تضغط مطوّلًا على آية هو «التفسير الميسر» من مجمع الملك فهد لطباعة المصحف الشريف، يُعرض دون أي تغيير. والنص في هذه النسخة التجريبية هو ما ينشره مشروع ⁨Tanzil⁩ (⁨tanzil.net⁩) عن طبعة المجمع، إلى أن يصل ملف المجمع نفسه.</string>
     <string name="credit_search_title">البحث</string>
     <string name="credit_search_body">يطابق البحثُ ما تكتبه على نصّ القرآن من مشروع ⁨Tanzil⁩ (الإملائي المجرّد، ⁨tanzil.net⁩)، دون أي تغيير فيه، برخصة ⁨CC BY 3.0⁩. وتُعرض الآيات التي يجدها من المصحف نفسه.</string>
     <string name="one_page_now">أو صفحة واحدة الآن</string>

@@ -9,9 +9,12 @@ import android.graphics.Typeface
 import android.text.TextPaint
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -30,7 +33,20 @@ import dev.rattil.data.MushafLine
 import dev.rattil.model.AyahSpan
 import dev.rattil.ui.StarGeometry
 import dev.rattil.ui.theme.Palette
+import kotlin.math.floor
 import kotlin.math.min
+
+/**
+ * Where each page on screen is drawn, and how: so a press on the reader can be traced to the word
+ * under it (the ayah meaning). Only provided when that is on; plain map, read only on a press.
+ */
+internal class PageHits {
+    class Hit(val coordinates: LayoutCoordinates, val painter: PagePainter)
+
+    val pages = HashMap<Int, Hit>()
+}
+
+internal val LocalPageHits = compositionLocalOf<PageHits?> { null }
 
 // The QPC V2 fonts use 2,500 units per em; the widest printed line is ~39,950 units.
 private const val UNITS_PER_EM = 2_500f
@@ -88,9 +104,17 @@ fun MushafCanvas(
             painter.lastLine(size.width.toFloat(), size.height.toFloat())?.let { callback(it.translate(coordinates.positionInRoot())) }
         }
     } ?: Modifier
+    val hits = LocalPageHits.current
+    val number = loaded.page.number
+    if (hits != null) {
+        DisposableEffect(hits, number, painter) {
+            onDispose { if (hits.pages[number]?.painter === painter) hits.pages.remove(number) }
+        }
+    }
+    val register = hits?.let { Modifier.onGloballyPositioned { c -> it.pages[number] = PageHits.Hit(c, painter) } } ?: Modifier
     // Own layer, kept as a picture once drawn (offscreen): swiping between pages moves the
     // picture instead of drawing the page's glyphs again on every frame of the turn.
-    Canvas(modifier.then(report).then(reportLast).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
+    Canvas(modifier.then(report).then(reportLast).then(register).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
         val lit = mark?.alpha?.invoke() ?: 0f
         drawIntoCanvas { painter.draw(it.nativeCanvas, size.width, size.height, mark?.spans, lit) }
     }
@@ -167,6 +191,28 @@ internal class PagePainter(
         val top = insetY + ((LINES_PER_PAGE - lines.size) / 2f + i) * slot
         val left = (width - lineWidth) / 2f
         return Rect(left, top, left + lineWidth, top + slot)
+    }
+
+    /**
+     * The word under ([x], [y]) on a page drawn [width] by [height]: its line (index among the
+     * page's lines, as in ayat.txt) and its place in that line. Null off the lines of verses.
+     */
+    fun tokenAt(width: Float, height: Float, x: Float, y: Float): Pair<Int, Int>? {
+        val slot = (height - 2 * insetY) / LINES_PER_PAGE
+        val size = min((width - 2 * inset) * UNITS_PER_EM / LINE_UNITS, slot / LINE_EMS)
+        val lineWidth = size * LINE_UNITS / UNITS_PER_EM
+        val left = (width - lineWidth) / 2f
+        val lines = loaded.page.lines
+        val firstSlot = (LINES_PER_PAGE - lines.size) / 2f
+        val i = floor((y - insetY) / slot - firstSlot).toInt()
+        val line = lines.getOrNull(i) as? MushafLine.Text ?: return null
+        text.textSize = size
+        val widths = FloatArray(line.tokens.size) { text.measureText(line.tokens[it]) }
+        val gap = size * 0.06f
+        val justify = LineLayout.shouldJustify(widths, lineWidth, gap, loaded.page.number <= 2)
+        val xs = LineLayout.place(widths, left, left + lineWidth, gap, justify)
+        val k = LineLayout.indexAt(xs, widths, x, reach = size * 0.6f) ?: return null
+        return i to k
     }
 
     fun draw(canvas: NativeCanvas, width: Float, height: Float, mark: List<AyahSpan>? = null, lit: Float = 0f) {

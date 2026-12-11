@@ -407,6 +407,7 @@
     <string name="a11y_previous_page">Previous page</string>
     <string name="a11y_controls">Show or hide the reading controls</string>
     <string name="a11y_change_look">change the look</string>
+    <string name="a11y_meaning">Meaning of the first ayah on this page</string>
     <!-- Coming back to Rattil: Home's greeting after a while away. -->
     <string name="welcome_hello">Assalamu alaikum</string>
     <string name="welcome_hello_named">Assalamu alaikum, %1$s</string>
@@ -491,6 +492,16 @@
     </plurals>
     <string name="credit_quarters_title">Quarters</string>
     <string name="credit_quarters_body">Where each quarter of a hizb begins, from quran-meta by Quran-Center, under the MIT licence, matched to the Mushaf\'s own quarter signs.</string>
+    <!-- The ayah meaning (al-Tafsir al-Muyassar), only in builds with rattil.meaning on -->
+    <string name="meaning_where">%1$s, ayah %2$d</string>
+    <string name="meaning_credit">Al-Tafsir al-Muyassar (in Arabic) · King Fahd Glorious Quran Printing Complex</string>
+    <string name="meaning_none">This ayah has no meaning in the text yet.</string>
+    <string name="meaning_next">Next ayah</string>
+    <string name="meaning_previous">Previous ayah</string>
+    <string name="meaning_close">Close the meaning</string>
+    <string name="meaning_hint">Hold on any ayah to read its meaning</string>
+    <string name="credit_meaning_title">Ayah meaning</string>
+    <string name="credit_meaning_body">The meaning shown when you hold an ayah is al-Tafsir al-Muyassar of the King Fahd Glorious Quran Printing Complex, shown unchanged. For this test the text is the copy the Tanzil Project (tanzil.net) publishes from the Complex\'s edition, until the Complex\'s own file is in.</string>
     <string name="credit_search_title">Search</string>
     <string name="credit_search_body">Ayah search matches what you type against the Quran text of the Tanzil Project (Simple Clean, tanzil.net), used unchanged under its licence (CC BY 3.0). The ayat found are shown from the Mushaf itself.</string>
     <string name="one_page_now">Or one page now</string>

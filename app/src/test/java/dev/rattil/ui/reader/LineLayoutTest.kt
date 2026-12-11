@@ -36,4 +36,14 @@ class LineLayoutTest {
         assertFalse(LineLayout.shouldJustify(short, 100f, 0.5f, openingPage = false))
         assertFalse(LineLayout.shouldJustify(full, 100f, 0.5f, openingPage = true))
     }
+
+    @Test
+    fun aPressFindsTheWordUnderIt() {
+        val widths = floatArrayOf(30f, 20f, 10f)
+        val xs = LineLayout.place(widths, left = 0f, right = 100f, gap = 2f, justify = true)
+        assertEquals(0, LineLayout.indexAt(xs, widths, 85f, reach = 5f)) // the first word, at the right
+        assertEquals(2, LineLayout.indexAt(xs, widths, 5f, reach = 5f)) // the last, at the left
+        assertEquals(1, LineLayout.indexAt(xs, widths, xs[1] - 3f, reach = 5f)) // between words: the nearer
+        assertEquals(null, LineLayout.indexAt(xs, widths, -20f, reach = 5f)) // far past the line's end
+    }
 }
