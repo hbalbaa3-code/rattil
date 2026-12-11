@@ -117,6 +117,19 @@ class AyahIndex(private val spans: Map<Long, List<AyahSpan>>) {
         firsts.mapValues { (p, f) -> f to lasts.getValue(p) }
     }
 
+    /** Every ayah's piece on each page: (surah * 1000 + ayah, span), for [at]. */
+    private val onPage: Map<Int, List<Pair<Long, AyahSpan>>> by lazy {
+        val map = HashMap<Int, MutableList<Pair<Long, AyahSpan>>>()
+        for ((k, list) in spans) for (s in list) map.getOrPut(s.page) { ArrayList() }.add(k to s)
+        map
+    }
+
+    /** The ayah (surah to ayah) whose words include token [token] of line [line] on [page]. */
+    fun at(page: Int, line: Int, token: Int): Pair<Int, Int>? =
+        onPage[page]?.firstOrNull { (_, s) -> s.line == line && token in s.first..s.last }?.let { (k, _) ->
+            (k / 1000).toInt() to (k % 1000).toInt()
+        }
+
     /** The ayat [page] holds: the first and the last (surah to ayah), or null. */
     fun range(page: Int): Pair<Pair<Int, Int>, Pair<Int, Int>>? = pages[page]?.let { (f, l) ->
         ((f / 1000).toInt() to (f % 1000).toInt()) to ((l / 1000).toInt() to (l % 1000).toInt())

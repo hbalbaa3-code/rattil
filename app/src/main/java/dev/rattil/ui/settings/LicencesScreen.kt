@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.rattil.R
+import dev.rattil.meaning.Meaning
 import dev.rattil.ui.TopBar
 import dev.rattil.ui.theme.LocalPalette
 
@@ -53,7 +54,12 @@ fun LicencesScreen(onBack: () -> Unit) {
                 .windowInsetsPadding(WindowInsets.navigationBars)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
-            credits.forEach { credit ->
+            // The ayah meaning's credit, only in builds that carry it (see meaning/README.md).
+            val context = LocalContext.current
+            val shown = remember {
+                if (Meaning.enabled(context.assets)) credits.take(1) + Credit(R.string.credit_meaning_title, R.string.credit_meaning_body) + credits.drop(1) else credits
+            }
+            shown.forEach { credit ->
                 CreditItem(credit)
                 HorizontalDivider(color = p.line)
             }

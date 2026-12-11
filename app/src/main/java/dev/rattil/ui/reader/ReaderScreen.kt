@@ -6,6 +6,12 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.BoxWithConstraints
 import dev.rattil.ui.FitText
+import dev.rattil.meaning.Meaning
+import dev.rattil.meaning.MeaningAt
+import dev.rattil.meaning.MeaningSheet
+import dev.rattil.meaning.MeaningText
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.layout.LayoutCoordinates
 import dev.rattil.ui.slotName
 import dev.rattil.ui.shareSize
 import kotlinx.coroutines.withContext
@@ -513,6 +519,55 @@ private fun ReaderBody(
     }
     var stopMark by remember { mutableStateOf(false) }
 
+    // The ayah meaning (al-Tafsir al-Muyassar): hold on an ayah to read it. Only when this build
+    // carries it (Meaning.enabled); off, nothing below is shown or listens.
+    val meaningText by produceState<MeaningText?>(null) {
+        value = withContext(Dispatchers.IO) { if (Meaning.enabled(context.assets)) Meaning.load(context.assets) else null }
+    }
+    val meaningOn = meaningText != null && ayahs != null
+    var meaningAt by remember { mutableStateOf<MeaningAt?>(null) }
+    val outerMark = LocalMark.current
+    // The ayah whose meaning is open stays lit for as long as it is open.
+    val held = remember { Animatable(0f) }
+    LaunchedEffect(meaningAt?.surah, meaningAt?.ayah) {
+        if (meaningAt == null) held.snapTo(0f) else if (instant) held.snapTo(1f) else held.animateTo(1f, tween(220))
+    }
+    val heldMark = meaningAt?.let { at -> ayahs?.of(at.surah, at.ayah)?.let { spans -> Mark(spans) { held.value } } }
+    val pageHits = remember { PageHits() }
+    val itemCoordinates = remember { HashMap<Int, LayoutCoordinates>() }
+    // The pager item [i] was held at [at]: the ayah under the finger, if any, opens its meaning.
+    fun holdAt(i: Int, at: androidx.compose.ui.geometry.Offset) {
+        if (!meaningOn || closing != null || ending) return
+        val item = itemCoordinates[i]?.takeIf { it.isAttached } ?: return
+        val pages = if (leaves == 2) listOf(firstOf(i), firstOf(i) + 1) else listOf(firstOf(i))
+        for (number in pages) {
+            val hit = pageHits.pages[number] ?: continue
+            if (!hit.coordinates.isAttached) continue
+            val local = hit.coordinates.localPositionOf(item, at)
+            val size = hit.coordinates.size
+            if (local.x < 0f || local.y < 0f || local.x > size.width || local.y > size.height) continue
+            val (line, token) = hit.painter.tokenAt(size.width.toFloat(), size.height.toFloat(), local.x, local.y) ?: continue
+            val ayah = ayahs?.at(number, line, token) ?: continue
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            controls = false
+            // The sheet takes the half of the screen away from the ayah.
+            meaningAt = MeaningAt(ayah.first, ayah.second, atTop = at.y > item.size.height / 2f)
+            session.edit().putBoolean(MEANING_HINT_SEEN, true).apply()
+            return
+        }
+    }
+    BackHandler(enabled = meaningAt != null) { meaningAt = null }
+    // Once, the first time the reader opens with the meaning in it: how to reach it.
+    var meaningHint by remember { mutableStateOf(false) }
+    LaunchedEffect(meaningOn) {
+        if (!meaningOn || session.getBoolean(MEANING_HINT_SEEN, false)) return@LaunchedEffect
+        delay(1_500)
+        meaningHint = true
+        session.edit().putBoolean(MEANING_HINT_SEEN, true).apply()
+        delay(6_000)
+        meaningHint = false
+    }
+
     LaunchedEffect(pager) {
         var previous = pager.settledPage
         snapshotFlow { pager.settledPage }.collect { current ->
@@ -693,6 +748,7 @@ private fun ReaderBody(
     val nextLabel = stringResource(R.string.a11y_next_page)
     val previousLabel = stringResource(R.string.a11y_previous_page)
     val controlsLabel = stringResource(R.string.a11y_controls)
+    val meaningLabel = stringResource(R.string.a11y_meaning)
     Box(
         Modifier
             .fillMaxSize()
@@ -703,11 +759,25 @@ private fun ReaderBody(
                     CustomAccessibilityAction(nextLabel) { step(1); true },
                     CustomAccessibilityAction(previousLabel) { step(-1); true },
                     CustomAccessibilityAction(controlsLabel) { controls = !controls; true },
-                )
+                ) + if (meaningOn) {
+                    listOf(
+                        CustomAccessibilityAction(meaningLabel) {
+                            val first = ayahs?.range(page)?.first
+                            if (first != null) meaningAt = MeaningAt(first.first, first.second, atTop = false)
+                            first != null
+                        },
+                    )
+                } else {
+                    emptyList()
+                }
             }
             .testTag("reader-page-$page"),
     ) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        CompositionLocalProvider(
+            LocalLayoutDirection provides LayoutDirection.Rtl,
+            LocalMark provides (heldMark ?: outerMark),
+            LocalPageHits provides if (meaningOn) pageHits else null,
+        ) {
             HorizontalPager(
                 state = pager,
                 modifier = Modifier
@@ -715,7 +785,7 @@ private fun ReaderBody(
                     .nestedScroll(pullPastEnd)
                     .graphicsLayer { alpha = ((arrival.value - 0.3f) / 0.7f).coerceIn(0f, 1f) * endWords.value },
                 beyondViewportPageCount = 2,
-                userScrollEnabled = !anyZoom && closing == null && !ending,
+                userScrollEnabled = !anyZoom && closing == null && !ending && meaningAt == null,
                 flingBehavior = PagerDefaults.flingBehavior(state = pager, snapAnimationSpec = Settle),
                 key = { it },
             ) { i ->
@@ -727,10 +797,19 @@ private fun ReaderBody(
                         .fillMaxSize()
                         .then(if (zoomable) Modifier.clipToBounds().pinchZoom(zoom) else Modifier)
                         .then(if (p.eink) Modifier else Modifier.turnShadow(pager, i, p))
-                        .pointerInput(zoomed) {
+                        .then(if (meaningOn) Modifier.onGloballyPositioned { itemCoordinates[i] = it } else Modifier)
+                        .pointerInput(zoomed, meaningOn) {
                             // Enlarged, a page does not turn: a tap in the middle still brings
-                            // the controls, and a double tap gives the whole page back.
-                            detectTapGestures(onDoubleTap = if (zoomed) { _ -> zoom.reset() } else null) {
+                            // the controls, and a double tap gives the whole page back. Held, an
+                            // ayah opens its meaning; while that is open, a tap only closes it.
+                            detectTapGestures(
+                                onDoubleTap = if (zoomed) { _ -> zoom.reset() } else null,
+                                onLongPress = if (meaningOn) { at -> holdAt(i, at) } else null,
+                            ) {
+                                if (meaningAt != null) {
+                                    meaningAt = null
+                                    return@detectTapGestures
+                                }
                                 when (TapZone.of(it.x / size.width)) {
                                     TapZone.Next -> if (!zoomed) go(1)
                                     TapZone.Previous -> if (!zoomed) go(-1)
@@ -906,6 +985,37 @@ private fun ReaderBody(
                     },
                     onHome = onBack,
                 )
+            }
+        }
+
+        val meaningShown = meaningAt
+        val meaningLoaded = meaningText
+        if (meaningShown != null && meaningLoaded != null) {
+            MeaningSheet(
+                at = meaningShown,
+                text = meaningLoaded,
+                index = index,
+                onMove = { meaningAt = it },
+                onClose = { meaningAt = null },
+            )
+        }
+        AnimatedVisibility(
+            visible = meaningHint && meaningAt == null && !controls,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = if (p.eink) EnterTransition.None else fadeIn(tween(420)),
+            exit = if (p.eink) ExitTransition.None else fadeOut(tween(420)),
+        ) {
+            val shape = RoundedCornerShape(if (p.eink) 4.dp else 20.dp)
+            Box(
+                Modifier
+                    .padding(horizontal = 24.dp, vertical = 28.dp)
+                    .clip(shape)
+                    .background(p.surface)
+                    .then(if (p.eink) Modifier.border(1.dp, p.ink, shape) else Modifier)
+                    .padding(horizontal = 18.dp, vertical = 10.dp)
+                    .testTag("meaning-hint"),
+            ) {
+                FitText(stringResource(R.string.meaning_hint), style = MaterialTheme.typography.bodyMedium, color = p.ink, textAlign = TextAlign.Center)
             }
         }
 
@@ -1580,6 +1690,7 @@ val LocalMark = compositionLocalOf<Mark?> { null }
 val LocalOnePage = compositionLocalOf { false }
 
 private const val MarkHoldMillis = 4500L
+private const val MEANING_HINT_SEEN = "meaning_hint_seen"
 
 /** Which ayat each page holds (for TalkBack's page label); null until it is read. */
 private val LocalAyahIndex = androidx.compose.runtime.compositionLocalOf<AyahIndex?> { null }

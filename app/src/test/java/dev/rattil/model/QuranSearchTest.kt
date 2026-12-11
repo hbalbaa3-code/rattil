@@ -56,4 +56,25 @@ class QuranSearchTest {
         assertEquals((2 to 1) to (2 to 5), index.range(2))
         assertEquals((112 to 1) to (114 to 6), index.range(604))
     }
+
+    @Test
+    fun aWordOnThePageLeadsBackToItsAyah() {
+        // Ayat al-Kursi runs from line 7 to line 12 of page 42.
+        assertEquals(2 to 255, index.at(42, 7, 5))
+        assertEquals(2 to 255, index.at(42, 10, 4))
+        assertEquals(2 to 255, index.at(42, 12, 3))
+        assertEquals(2 to 254, index.at(42, 7, 4)) // the ayah before, ending on the same line
+        assertEquals(1 to 1, index.at(1, 1, 0))
+        assertEquals(null, index.at(42, 99, 0))
+        // Every piece of every ayah leads back to it.
+        for (s in 1..114) {
+            var a = 1
+            while (true) {
+                val pieces = index.of(s, a)
+                if (pieces.isEmpty()) break
+                for (piece in pieces) assertEquals(s to a, index.at(piece.page, piece.line, piece.first))
+                a++
+            }
+        }
+    }
 }

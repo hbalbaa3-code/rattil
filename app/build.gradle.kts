@@ -9,6 +9,9 @@ plugins {
 // build 76 of the private one, and Android installs only a higher versionCode over the last).
 val buildNumber = (project.findProperty("buildNumber") as String?)?.toIntOrNull() ?: 1
 val mushafData = providers.gradleProperty("rattil.mushafData").get().toInt()
+// The ayah meaning (al-Tafsir al-Muyassar), on hold for the King Fahd Complex's permission: one
+// switch in gradle.properties. Off, the build has no tafsir text, no "hold on an ayah" and no credit.
+val meaning = providers.gradleProperty("rattil.meaning").orNull == "true"
 val mushafSha256 = providers.gradleProperty("rattil.mushafSha256").get().trim().lowercase()
 require(Regex("[0-9a-f]{64}").matches(mushafSha256)) { "rattil.mushafSha256 must be a SHA-256 in hex" }
 val mushafFilesSha256 = providers.gradleProperty("rattil.mushafFilesSha256").orElse("").get().trim().lowercase()
@@ -40,6 +43,12 @@ android {
         sourceSets.getByName("main").assets.srcDir(rootProject.file("mushaf-bundle/assets"))
     }
 
+    // The tafsir's text, kept in its own folder (meaning/assets/) so turning the switch off leaves
+    // nothing of it in the app. See meaning/README.md.
+    if (meaning) {
+        sourceSets.getByName("main").assets.srcDir(rootProject.file("meaning/assets"))
+    }
+
     // Page fonts and layouts stored uncompressed (in the APK and in the bundle's config), so an
     // unchanged file is the same bytes in every build and Play's patch has nothing to send for it.
     androidResources {
@@ -57,6 +66,7 @@ android {
         versionName = "1.0.$buildNumber"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("int", "MUSHAF_DATA_VERSION", "$mushafData")
+        buildConfigField("boolean", "MEANING", "$meaning")
         buildConfigField("String", "MUSHAF_DATA_SHA256", "\"$mushafSha256\"")
         buildConfigField("String", "MUSHAF_FILES_SHA256", "\"$mushafFilesSha256\"")
         buildConfigField(

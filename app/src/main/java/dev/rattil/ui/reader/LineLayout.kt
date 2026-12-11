@@ -22,6 +22,27 @@ object LineLayout {
         }
     }
 
+    /**
+     * The token under [x], given each token's left x ([xs], from [place]) and width: the one whose
+     * box holds it, else the nearest within [reach] (a press between two words, or just past the
+     * line's end), else null.
+     */
+    fun indexAt(xs: FloatArray, widths: FloatArray, x: Float, reach: Float): Int? {
+        var best: Int? = null
+        var bestDistance = Float.MAX_VALUE
+        for (i in xs.indices) {
+            val from = xs[i]
+            val to = xs[i] + widths[i]
+            if (x in from..to) return i
+            val distance = if (x < from) from - x else x - to
+            if (distance < bestDistance) {
+                bestDistance = distance
+                best = i
+            }
+        }
+        return best?.takeIf { bestDistance <= reach }
+    }
+
     /** Full lines are justified; short ones (end of a surah, the opening pages) are centred. */
     fun shouldJustify(widths: FloatArray, width: Float, gap: Float, openingPage: Boolean): Boolean {
         if (openingPage || widths.size < 2) return false
