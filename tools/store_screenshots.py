@@ -1,7 +1,7 @@
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 import sys
 S = '/tmp/shots/'
-FONT = '/home/claude/rattil-public/app/src/main/res/font/'
+FONT = '/home/claude/rattil/app/src/main/res/font/'
 OUT = sys.argv[1]
 BG = (243, 239, 230); INK = (28, 52, 42); SUB = (140, 106, 43)
 
@@ -9,7 +9,7 @@ def crop(path):
     return Image.open(S + path).convert('RGB').crop((0, 110, 1080, 2360))
 
 def looks():
-    parts = [crop(p) for p in ('09-look-0-paper.png', '09-look-1-sepia.png', '09-look-2-night.png')]
+    parts = [crop(p) for p in ('09-look-1-sepia.png', '09-look-2-night.png', '09-look-4-eink.png')]
     out = parts[0].copy(); w = out.width // 3
     for i, p in enumerate(parts):
         out.paste(p.crop((i * w, 0, (i + 1) * w if i < 2 else out.width, out.height)), (i * w, 0))
@@ -40,20 +40,20 @@ def frame(shot, title, sub, lang):
 
 SETS = {
     'ar': [
-        ('tour/ar-30-home-reading.jpg', 'وِردك على مدار يومك', 'جلسة بعد كل صلاة تختارها'),
-        ('10-an-nisa.png', 'مصحف المدينة كما هو مطبوع', 'صفحةً بصفحة، وسطرًا بسطر'),
-        ('tour/ar-07-intro-finish-pages.jpg', 'اختر كيف تختم', 'في شهر، أو في تاريخ تختاره، أو صفحات كل يوم'),
-        ('tour/ar-100-card-streak.jpg', 'أهداف صغيرة تعينك على المداومة', 'بطاقة هادئة عند كل جلسة وجزء'),
-        ('LOOKS', 'قراءة مريحة للعين', 'مظاهر ورقية وليلية، وحبر إلكتروني'),
-        ('tour/ar-108-letter-reopened.jpg', 'رسالة مختومة عند كل ختمة', 'وسجلّ لختماتك التامّة'),
+        ('tour/ar-04-first-read-page-1.jpg', 'مصحف المدينة كما هو مطبوع', 'صفحةً بصفحة، وسطرًا بسطر'),
+        ('tour/ar-45-home-reading.jpg', 'وِردك على مدار يومك', 'جلسة بعد كل صلاة تختارها'),
+        ('tour/ar-125-reader-quarter-ends.jpg', 'تنتهي جلستك عند رأس ربع', 'لا في منتصف المعنى'),
+        ('tour/ar-41-plan-new-span.jpg', 'ختمة أو أكثر في الوقت الذي تختاره', 'ختمتان هذا الشهر، أو أكثر'),
+        ('LOOKS', 'قراءة مريحة للعين', 'بنّي دافئ، وليلي، وحبر إلكتروني'),
+        ('tour/ar-141-letter-reopened.jpg', 'رسالة مختومة عند كل ختمة', 'وسجلّ لختماتك التامّة'),
     ],
     'en': [
-        ('tour/en-70-home-paper.jpg', 'Your portion, through the day', 'A sitting after each prayer you choose'),
-        ('10-an-nisa.png', 'The Madinah Mushaf, as printed', 'Page for page, line for line'),
-        ('tour/en-07-intro-finish-pages.jpg', 'Choose how you finish', 'In a month, by a date, or pages a day'),
-        ('tour/en-100-card-streak.jpg', 'Small goals to keep you going', "A quiet card for each sitting and juz'"),
-        ('LOOKS', 'Easy on the eyes', 'Paper, sepia and night looks, and E-Ink'),
-        ('tour/en-108-letter-reopened.jpg', 'A sealed letter for every Khatma', 'And a record of every Khatma completed'),
+        ('tour/en-04-first-read-page-1.jpg', 'The Madinah Mushaf, as printed', 'Page for page, line for line'),
+        ('tour/en-45-home-reading.jpg', 'Your portion, through the day', 'A sitting after each prayer you choose'),
+        ('tour/en-125-reader-quarter-ends.jpg', 'Each sitting ends at a quarter', 'Never in the middle of a passage'),
+        ('tour/en-41-plan-new-span.jpg', 'One Khatma or more, by your date', 'Two this month, or more'),
+        ('LOOKS', 'Easy on the eyes', 'Sepia, night and E-Ink'),
+        ('tour/en-141-letter-reopened.jpg', 'A sealed letter for every Khatma', 'And a record of every Khatma completed'),
     ],
 }
 for lang, items in SETS.items():
