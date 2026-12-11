@@ -1,12 +1,16 @@
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
-import os, sys
+import glob, os, sys
 S = os.environ.get('SHOTS', '/tmp/shots/')
 FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app', 'src', 'main', 'res', 'font') + '/'
 OUT = sys.argv[1]
 BG = (243, 239, 230); INK = (28, 52, 42); SUB = (140, 106, 43)
 
 def crop(path):
-    return Image.open(S + path).convert('RGB').crop((0, 110, 1080, 2360))
+    # Tour shots are found by name (tour/ar-*-plan-new-span.jpg): their numbers move as the tour grows.
+    found = sorted(glob.glob(S + path))
+    if len(found) != 1:
+        sys.exit(f'{path}: {len(found)} shots match')
+    return Image.open(found[0]).convert('RGB').crop((0, 110, 1080, 2360))
 
 def looks():
     parts = [crop(p) for p in ('09-look-1-sepia.png', '09-look-2-night.png', '09-look-4-eink.png')]
@@ -43,20 +47,20 @@ def frame(shot, title, sub, lang):
 
 SETS = {
     'ar': [
-        ('tour/ar-45-home-reading.jpg', 'وِردك على مدار يومك', 'في الأوقات التي تختارها'),
-        ('tour/ar-04-first-read-page-1.jpg', 'مصحف المدينة كما هو مطبوع', 'صفحةً بصفحة، وسطرًا بسطر'),
-        ('tour/ar-132-reader-quarter-ends.jpg', 'أرباعًا أم صفحات؟ الخيار لك', ''),
-        ('tour/ar-41-plan-new-span.jpg', 'ختمة أو أكثر في الوقت الذي تختاره', 'ختمتان هذا الشهر، أو أكثر'),
+        ('tour/ar-*-home-reading.jpg', 'وِردك على مدار يومك', 'في الأوقات التي تختارها'),
+        ('tour/ar-*-first-read-page-1.jpg', 'مصحف المدينة كما هو مطبوع', 'صفحةً بصفحة، وسطرًا بسطر'),
+        ('tour/ar-*-reader-quarter-ends.jpg', 'أرباعًا أم صفحات؟ الخيار لك', ''),
+        ('tour/ar-*-plan-new-span.jpg', 'ختمة أو أكثر في الوقت الذي تختاره', 'ختمتان هذا الشهر، أو أكثر'),
         ('LOOKS', 'قراءة مريحة للعين', 'بنّي دافئ، وليلي، وحبر إلكتروني'),
-        ('tour/ar-151-letter-reopened.jpg', 'رسالة مختومة عند كل ختمة', 'وسجلّ لختماتك التامّة'),
+        ('tour/ar-*-letter-reopened.jpg', 'رسالة مختومة عند كل ختمة', 'وسجلّ لختماتك التامّة'),
     ],
     'en': [
-        ('tour/en-45-home-reading.jpg', 'Your portion, through the day', 'At the times you choose'),
-        ('tour/en-04-first-read-page-1.jpg', 'The Madinah Mushaf, as printed', 'Page for page, line for line'),
-        ('tour/en-132-reader-quarter-ends.jpg', 'Quarters or pages: you choose', ''),
-        ('tour/en-41-plan-new-span.jpg', 'One Khatma or more, by your date', 'Two this month, or more'),
+        ('tour/en-*-home-reading.jpg', 'Your portion, through the day', 'At the times you choose'),
+        ('tour/en-*-first-read-page-1.jpg', 'The Madinah Mushaf, as printed', 'Page for page, line for line'),
+        ('tour/en-*-reader-quarter-ends.jpg', 'Quarters or pages: you choose', ''),
+        ('tour/en-*-plan-new-span.jpg', 'One Khatma or more, by your date', 'Two this month, or more'),
         ('LOOKS', 'Easy on the eyes', 'Sepia, night and E-Ink'),
-        ('tour/en-151-letter-reopened.jpg', 'A sealed letter for every Khatma', 'And a record of every Khatma completed'),
+        ('tour/en-*-letter-reopened.jpg', 'A sealed letter for every Khatma', 'And a record of every Khatma completed'),
     ],
 }
 for lang, items in SETS.items():
