@@ -23,7 +23,7 @@ Play Console → Grow → Store presence → **Main store listing**.
 **الوصف الكامل**
 
 ```
-رتّل تطبيق لختم القرآن الكريم، صُنع ليكون هادئًا: لا إعلانات، ولا اشتراكات، ولا تبرعات، ولا تتبّع، ولا شيء يشغلك عن القراءة.
+رتّل تطبيق لختم القرآن الكريم في هدوء وسكينة: لا إعلانات، ولا اشتراكات، ولا تبرعات، ولا تتبّع، ولا شيء يشغلك عن القراءة.
 
 وِردك على مدار اليوم: يُقسَّم وِرد اليوم على جلسات بعد الصلوات التي تختارها، بحسب مواقيت مدينتك (تُحسب على هاتفك دون إذن الموقع)، أو مرة واحدة في اليوم، أو في أوقات تختارها. ونجمة صغيرة في هامش الصفحة تدلّك أين تنتهي جلستك. وإن كان وِردك نصف جزء فأكثر فلك أن تقرأه أرباعًا، فتنتهي جلستك عند علامة الربع المطبوعة في المصحف.
 
@@ -31,9 +31,9 @@ Play Console → Grow → Store presence → **Main store listing**.
 
 مصحف المدينة النبوية كما هو مطبوع: بخطوط مجمع الملك فهد لطباعة المصحف الشريف، صفحةً بصفحة وسطرًا بسطر، بعلامات أرباع الأحزاب في الهامش.
 
-قراءة مريحة للعين: ملء الشاشة، وتقليب الصفحات من طرفيها أو بأزرار الصوت، وصفحة يدفأ لونها مع حلول المساء، وتخفيف للإضاءة ليلًا. مظهر الورق، والسيبيا، والليل، ومظهر تلقائي يتبع النهار والليل، ومظهر للحبر الإلكتروني. وإذا أدرت هاتفك أو جهازك اللوحي إلى الوضع الأفقي، ظهرت الصفحة كبيرة بعرض الشاشة تنزل فيها بإصبعك؛ وفي الوضع الرأسي تكبّر الصفحة بإصبعين.
+قراءة مريحة للعين: ملء الشاشة، وتقليب الصفحات من طرفيها أو بأزرار الصوت، وصفحة يدفأ لونها مع حلول المساء، وتخفيف للإضاءة ليلًا. وله مظاهر: الورقي والعاجي والليلي، ومظهر تلقائي يتبع النهار والليل، ومظهر للحبر الإلكتروني. وإذا أدرت هاتفك أو جهازك اللوحي إلى الوضع الأفقي، ظهرت الصفحة كبيرة بعرض الشاشة تنزل فيها بإصبعك؛ وفي الوضع الرأسي تكبّر الصفحة بإصبعين.
 
-أهداف صغيرة تعينك على المداومة: بطاقة هادئة عند إتمام الجلسة والوِرد والجزء، وعند مواظبتك أيامًا متتالية، بلا ضجيج.
+محطات صغيرة تعينك على المداومة: بطاقة هادئة حين تتمّ جلستك أو وِرد يومك أو جزءًا من القرآن، وحين تواظب أيامًا متتالية، دون صخب.
 
 ويضمّ أيضًا: بحثًا عن الآية بما تتذكّره من كلماتها، وتذكيرًا هادئًا بالجلسات (اختياري)، وأداتين لشاشتك الرئيسية، ونيّة تكتبها لختمتك إن شئت، ورسالة مختومة باسمك عند إتمام كل ختمة، وسجلًّا للختمات التامّة، ونسخًا احتياطيًا إلى ملف، والعربية والإنجليزية.
 
@@ -73,7 +73,7 @@ The Madinah Mushaf as printed: in the King Fahd Complex's own page fonts, page f
 
 Easy on the eyes: full screen, pages turned at the edges or with the volume keys, a page that warms as the evening comes, and a night dimmer. Paper, Sepia, Night, an Auto look that follows the day, and a true E-Ink look. Turn your phone or tablet on its side and the page fills the width as one large page you scroll down; upright, two fingers enlarge it.
 
-Small goals to keep you going: a quiet card when you finish a sitting, the day's portion or a juz', and for days read in a row. No confetti.
+Small milestones to keep you going: a quiet card when you finish a sitting, the day's portion or a juz', and for days read in a row. No confetti.
 
 Also: search for an ayah by the words you remember, gentle sitting reminders (optional), two home-screen widgets, an intention you can write for your Khatma, a sealed letter with your name when you finish each Khatma, a record of completed Khatmas, backup to a file, Arabic and English.
 

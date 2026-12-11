@@ -27,10 +27,10 @@
     <string name="first_body">نرتّب لك وِرد كل يوم، وتكمل من حيث أنت.</string>
     <string name="first_plan">نعم، رتّبها لي</string>
     <string name="first_read">أقرأ الآن، وأرتّبها لاحقًا</string>
-    <string name="reader_rest_coming">بقية المصحف في الطريق: %1$s٪</string>
-    <string name="reader_rest_later">تأتي بقية المصحف حين يكتمل تنزيله</string>
+    <string name="reader_rest_coming">جارٍ تنزيل بقية المصحف: %1$s٪</string>
+    <string name="reader_rest_later">تظهر بقية الصفحات حين يكتمل تنزيل المصحف</string>
     <string name="year_letter_notice_title">رسالة عامك</string>
-    <string name="year_letter_notice_body">انقضى عام %1$s هـ، وكُتب لك ما كان فيه مع القرآن في رسالة.</string>
+    <string name="year_letter_notice_body">انقضى عام %1$s هـ، وجمعنا لك في رسالةٍ ما كان لك فيه مع القرآن.</string>
     <string name="year_letter_open">افتح الرسالة</string>
     <string name="year_letter_later">لاحقًا، من السجل</string>
     <string name="year_letter_heading">رسالة العام</string>
@@ -43,9 +43,9 @@
     <string name="imam_juz">الجزء %1$s</string>
     <string name="imam_from">من سورة %1$s، من الصفحة %2$s إلى %3$s</string>
     <string name="imam_read">اقرأه قبل التراويح</string>
-    <string name="imam_go_on">تابع فيه</string>
+    <string name="imam_go_on">أكمل قراءته</string>
     <string name="settings_imam">جزء الليلة مع الإمام</string>
-    <string name="settings_imam_hint">بطاقة في الرئيسية طوال رمضان بالجزء الذي يُقرأ الليلة في التراويح.</string>
+    <string name="settings_imam_hint">في رمضان، بطاقة في الرئيسية بالجزء الذي يقرؤه الإمام في تراويح كل ليلة.</string>
     <string name="settings_imam_masjid">مسجدك</string>
     <string name="imam_behind">متأخر ليلة</string>
     <string name="imam_on_time">كل ليلة بجزئها</string>
@@ -145,7 +145,7 @@
     <string name="plan_juz_a_day">جزء يوميًا</string>
     <string name="plan_start">ابدأ الختمة</string>
     <string name="plan_save">احفظ الخطة</string>
-    <string name="plan_position_hint">قرأت من مصحف ورقي، أو تريد الرجوع؟ اختر أين وصلت، ويُعاد تقسيم الوِرد على ما بقي.</string>
+    <string name="plan_position_hint">قرأت في مصحف ورقي، أو أردت الرجوع إلى موضع سابق؟ اختر أين وصلت، ويُقسَّم الوِرد من جديد على ما بقي.</string>
     <string name="plan_end">إلغاء الختمة</string>
     <string name="plan_end_title">إلغاء الختمة؟</string>
     <string name="plan_end_body">سيُحذف تقدّمك فيها، ولا يمكن التراجع عن ذلك.</string>
@@ -224,7 +224,7 @@
     <string name="reader_today_min">%1$d من %2$d</string>
     <string name="reader_page_error">تعذّر تحميل هذه الصفحة.</string>
     <string name="widget_today_name">وِرد اليوم</string>
-    <string name="widget_today_desc">جلستك القادمة، وأين تبدأ في المصحف، وما بقي من اليوم</string>
+    <string name="widget_today_desc">جلستك القادمة، وموضع بدئها في المصحف، وما بقي من وِرد اليوم</string>
     <string name="widget_ring_name">سماء اليوم</string>
     <string name="widget_ring_desc">السماء كما هي الآن، وجلستك القادمة، وجلسات اليوم الخمس</string>
     <string name="widget_count">%1$d / %2$d</string>
@@ -240,8 +240,8 @@
     <string name="greet_sitting_left">بقي من جلسة %1$s %2$s</string>
     <string name="greet_portion">وِرد اليوم: %1$s</string>
     <string name="greet_portion_left">بقي من وِرد اليوم %1$s</string>
-    <string name="greet_away_name">أهلًا بعودتك يا %1$s، صفحة واحدة تكفي الآن</string>
-    <string name="greet_away">أهلًا بعودتك، صفحة واحدة تكفي الآن</string>
+    <string name="greet_away_name">أهلًا بعودتك يا %1$s، تكفيك الآن صفحة واحدة</string>
+    <string name="greet_away">أهلًا بعودتك، تكفيك الآن صفحة واحدة</string>
     <string name="margin_sitting_done">تمّت الجلسة %1$d من %2$d</string>
     <string name="moment_next">التالية: جلسة %1$s، %2$s</string>
     <string name="moment_continue">تابع القراءة</string>
@@ -358,12 +358,12 @@
         <item quantity="other">بقي %d\u00A0جزء</item>
     </plurals>
     <plurals name="moment_streak">
-        <item quantity="zero">%d\u00A0يوم من المواظبة على وِردك</item>
+        <item quantity="zero">واظبت على وِردك %d\u00A0يوم</item>
         <item quantity="one">أتممت وِردك اليوم</item>
-        <item quantity="two">يومان من المواظبة على وِردك</item>
-        <item quantity="few">%d\u00A0أيام من المواظبة على وِردك</item>
-        <item quantity="many">%d\u00A0يومًا من المواظبة على وِردك</item>
-        <item quantity="other">%d\u00A0يوم من المواظبة على وِردك</item>
+        <item quantity="two">واظبت على وِردك يومين متتاليين</item>
+        <item quantity="few">واظبت على وِردك %d\u00A0أيام متتالية</item>
+        <item quantity="many">واظبت على وِردك %d\u00A0يومًا متتاليًا</item>
+        <item quantity="other">واظبت على وِردك %d\u00A0يوم متتالٍ</item>
     </plurals>
 
     <!-- الأحاديث: من صحيحي البخاري ومسلم، ثم ما صححه الألباني من سنن الترمذي وأبي داود وابن ماجه. -->
@@ -455,7 +455,7 @@
     <string name="plan_starts_at">تبدأ من الجزء %1$s، سورة %2$s، الصفحة %3$s</string>
     <!-- آخر صفحة: يُقلب ما بعدها لإتمام الختمة. -->
     <string name="seal_turn">اقلب الصفحة لإتمام الختمة</string>
-    <string name="settings_reminders_battery">قد يؤخّر توفير البطارية في هاتفك التذكيرات أو يمنعها. ليقلّ تأخيرها: افتح إعدادات رتّل، ثم «البطارية»، واختر «غير مقيّدة».</string>
+    <string name="settings_reminders_battery">قد يؤخّر نظام توفير البطارية في هاتفك التذكيرات أو يمنعها. وللحدّ من ذلك: افتح إعدادات رتّل، ثم «البطارية»، واختر «غير مقيّدة».</string>
     <string name="settings_reminders_battery_open">فتح إعدادات رتّل</string>
     <string name="widget_sitting">جلسة %1$s</string>
     <string name="plan_continues_at">تتابع من الجزء %1$s، سورة %2$s، الصفحة %3$s</string>
@@ -582,7 +582,7 @@
         <item quantity="other">%d\u00A0آية</item>
     </plurals>
     <string name="credit_quarters_title">الأرباع</string>
-    <string name="credit_quarters_body">مواضع بدايات الأرباع من مكتبة ⁨quran-meta⁩ لمشروع ⁨Quran-Center⁩، برخصة ⁨MIT⁩، وقد طوبقت على علامات الربع في المصحف نفسه.</string>
+    <string name="credit_quarters_body">مواضع بدايات الأرباع من مكتبة ⁨quran-meta⁩ لمشروع ⁨Quran-Center⁩، برخصة ⁨MIT⁩، وقد قوبلت بعلامات الأرباع في المصحف نفسه.</string>
     <string name="credit_search_title">البحث</string>
     <string name="credit_search_body">يطابق البحثُ ما تكتبه على نصّ القرآن من مشروع ⁨Tanzil⁩ (الإملائي المجرّد، ⁨tanzil.net⁩)، دون أي تغيير فيه، برخصة ⁨CC BY 3.0⁩. وتُعرض الآيات التي يجدها من المصحف نفسه.</string>
     <string name="one_page_now">أو صفحة واحدة الآن</string>
@@ -634,7 +634,7 @@
     <string name="hint_yes">نعم</string>
     <string name="hint_no">لا، شكرًا</string>
     <string name="recovery_partial">تعذّرت قراءة جزء من بياناتك المحفوظة، فبقيت ختمتك ورسائلها، وعادت بعض الإعدادات إلى أصلها.</string>
-    <string name="recovery_yesterday">تعذّرت قراءة بياناتك المحفوظة، فاستُعيدت من نسخة الأمس. وقد تحتاج قراءة اليوم إلى تسجيلها من جديد.</string>
+    <string name="recovery_yesterday">تعذّرت قراءة بياناتك المحفوظة، فاستُعيدت من نسخة الأمس. وقد تحتاج إلى تسجيل قراءة اليوم من جديد.</string>
     <string name="recovery_lost">تعذّرت قراءة بياناتك المحفوظة. إن كانت لديك نسخة في ملف، فاستعِدها من الإعدادات.</string>
     <string name="recovery_ok">حسنًا</string>
     <string name="recovery_restore">استعادة من ملف</string>
@@ -679,7 +679,7 @@
     <string name="feedback">أرسل ملاحظة</string>
     <string name="feedback_subject">رتّل %1$s: ملاحظة</string>
     <string name="whats_new_title">ما الجديد</string>
-    <string name="whats_new_body">جديد: أكثر من ختمة إلى يوم تختاره، كختمتين هذا الشهر. من «تعديل الخطة» اختر عدد الأيام، ثم كم ختمة.</string>
+    <string name="whats_new_body">صار بوسعك أن تختم القرآن أكثر من مرة في مدة تحددها، كأن تختمه مرتين هذا الشهر. افتح «تعديل الخطة»، واختر عدد الأيام، ثم عدد الختمات.</string>
     <string name="plan_end_keep">إبقاء الختمة</string>
     <string name="reading_fig_days">أيام القراءة\nهذا الشهر</string>
     <string name="reading_fig_pages">صفحة
@@ -744,12 +744,12 @@
     <string name="finish_passed">مضى موعد الختم</string>
     <string name="place_label">حيث توقفت</string>
     <string name="reminders_held_title">تأخّرت تذكيراتك</string>
-    <string name="reminders_held_body">أخّر هاتفك تذكيرات رتّل أكثر من مرة هذا الأسبوع. ليقلّ تأخيرها: افتح إعدادات رتّل، ثم «البطارية»، واختر «غير مقيّدة».</string>
-    <string name="plan_ramadan_ahead_hint">تمضي ختمتك كما هي، وتبدأ خطة رمضان في أول يوم منه، فإن لم تُختم قبله أكملتَها فيه ختمتَه الأولى.</string>
+    <string name="reminders_held_body">أخّر هاتفك تذكيرات رتّل أكثر من مرة هذا الأسبوع. وللحدّ من ذلك: افتح إعدادات رتّل، ثم «البطارية»، واختر «غير مقيّدة».</string>
+    <string name="plan_ramadan_ahead_hint">تمضي ختمتك الحالية كما هي، وتبدأ خطة رمضان في أول أيامه؛ فإن لم تختمها قبله، كانت أولى ختماته.</string>
     <string name="ramadan_ahead_set">خطة رمضان محفوظة، وتبدأ يوم %1$s.</string>
     <string name="ramadan_ahead_cancel">إلغاء خطة رمضان</string>
     <string name="ramadan_ahead_home">تبدأ خطة رمضان يوم %1$s</string>
     <string name="large_print_title">كلمات أكبر</string>
-    <string name="large_print_body">أدِر هاتفك على جنبه وأنت تقرأ: تملأ صفحةٌ واحدة كبيرة الشاشة، وتقرؤها نزولًا دون حاجة إلى التكبير بإصبعين.</string>
+    <string name="large_print_body">اقرأ وهاتفك في الوضع الأفقي: تملأ الصفحةُ عرض الشاشة بخطٍّ أكبر، وتمرّرها نزولًا دون أن تكبّرها بإصبعين.</string>
     <string name="home_break">استراحة لبضعة أيام</string>
 </resources>

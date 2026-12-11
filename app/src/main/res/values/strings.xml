@@ -20,28 +20,28 @@
     </plurals>
     <string name="plan_today_split">Today: %1$s</string>
     <string name="first_title">Make it a Khatma?</string>
-    <string name="first_body">We\'ll set out a portion for each day, and you go on from where you are.</string>
+    <string name="first_body">We\'ll set out a portion for each day, and you carry on from where you are.</string>
     <string name="first_plan">Yes, plan it for me</string>
     <string name="first_read">Read now, plan later</string>
     <string name="reader_rest_coming">The rest of the Mushaf is on its way: %1$s%%</string>
-    <string name="reader_rest_later">The rest of the Mushaf comes with its download</string>
+    <string name="reader_rest_later">The rest of the Mushaf appears once its download finishes</string>
     <string name="year_letter_notice_title">Your year\'s letter</string>
-    <string name="year_letter_notice_body">The year %1$s AH has ended. What it held with the Quran is written in a letter for you.</string>
+    <string name="year_letter_notice_body">The year %1$s AH has ended, and your year with the Quran is written in a letter for you.</string>
     <string name="year_letter_open">Open the letter</string>
     <string name="year_letter_later">Later, from the record</string>
     <string name="year_letter_heading">The year\'s letter</string>
     <string name="year_letter_title">The year %1$s AH</string>
     <string name="year_letter_named">%1$s, this was your year with the Book of Allah.</string>
     <string name="year_letter_unnamed">This was your year with the Book of Allah.</string>
-    <string name="year_letter_month">You read on the most days in %1$s.</string>
+    <string name="year_letter_month">%1$s was your month with the most reading days.</string>
     <string name="year_letter_row">Letter of the year %1$s AH</string>
     <string name="imam_title">Tonight with the imam</string>
     <string name="imam_juz">Juz\' %1$s</string>
     <string name="imam_from">From %1$s, pages %2$s to %3$s</string>
     <string name="imam_read">Read it before Taraweeh</string>
-    <string name="imam_go_on">Go on in it</string>
+    <string name="imam_go_on">Keep reading it</string>
     <string name="settings_imam">Tonight\'s juz\' with the imam</string>
-    <string name="settings_imam_hint">A card on Home in Ramadan with the juz\' read in Taraweeh tonight, night by night.</string>
+    <string name="settings_imam_hint">Through Ramadan, a card on Home shows the juz\' recited in Taraweeh each night.</string>
     <string name="settings_imam_masjid">Your masjid</string>
     <string name="imam_behind">A night behind</string>
     <string name="imam_on_time">Juz\' n on night n</string>
@@ -109,7 +109,7 @@
     <string name="plan_juz_a_day">1 juz\' a day</string>
     <string name="plan_start">Start the Khatma</string>
     <string name="plan_save">Save plan</string>
-    <string name="plan_position_hint">Read on in a paper Mushaf, or want to go back? Pick where you are: today\'s portion is shared out over what is left.</string>
+    <string name="plan_position_hint">Read ahead in a paper Mushaf, or want to go back? Pick where you are, and the portions are shared out again over what\'s left.</string>
     <string name="plan_end">Cancel this Khatma</string>
     <string name="plan_end_title">Cancel this Khatma?</string>
     <string name="plan_end_body">Your progress in it will be removed. This can\'t be undone.</string>
@@ -191,7 +191,7 @@
     <string name="widget_ring_desc">The sky as it is now, your next sitting, and the day\'s five sittings</string>
     <string name="widget_count">%1$d / %2$d</string>
     <string name="look_auto">Auto</string>
-    <string name="look_auto_hint">Paper through the day, Night from Isha until Fajr. The page also warms a little as the evening comes, in every look.</string>
+    <string name="look_auto_hint">Paper by day, Night from Isha until Fajr. In every look, the page warms a little as evening comes.</string>
     <string name="sitting_ends_here">%1$s sitting ends here</string>
     <string name="portion_ends_here">Today\'s portion ends here</string>
     <string name="moment_sitting_done">Sitting done · %1$d of %2$d today</string>
@@ -222,7 +222,7 @@
     <string name="completion_number">Khatma %1$s</string>
     <string name="completion_next">Begin a new Khatma</string>
     <string name="history_title">Completed Khatmas</string>
-    <string name="settings_page_sound">Page sound</string>
+    <string name="settings_page_sound">Page-turn sound</string>
     <string name="settings_dim_hint">To dim the page at night, slide up or down along either edge of it.</string>
     <string name="intro_line">A Khatma at your own pace, through your day.</string>
     <string name="intro_begin">Begin</string>
@@ -408,7 +408,7 @@
     <string name="welcome_hello_named">Assalamu alaikum, %1$s</string>
     <string name="welcome_day_done">Today\'s portion is done. May Allah accept it from you</string>
     <string name="welcome_back_spread">Welcome back. We go on from page %1$s, and what you missed is shared out over the days left</string>
-    <string name="welcome_back_moves">Welcome back. We go on from page %1$s, and the finish moves back by what you missed</string>
+    <string name="welcome_back_moves">Welcome back. We go on from page %1$s, and your finish date moves back by the days you missed</string>
     <string name="welcome_back_plan">. You can change the plan whenever you like</string>
     <string name="welcome_streak">Your %1$s day in a row, alhamdulillah</string>
     <string name="welcome_streak_n">Day %1$s in a row, alhamdulillah</string>
@@ -453,7 +453,7 @@
         <item quantity="one">Khatma</item>
         <item quantity="other">Khatmas</item>
     </plurals>
-    <string name="plan_span_hint">Missed days are spread over the days left. Each Khatma begins the day after the one before is sealed, and the last is due on your date.</string>
+    <string name="plan_span_hint">Missed days are spread over the days left. Each Khatma begins the day after the one before is sealed, and the last ends on the date you chose.</string>
     <string name="span_of">Khatma %1$s of %2$s</string>
     <string name="ramadan_one">Ramadan Khatma</string>
     <string name="ramadan_of">Ramadan Khatma %1$s of %2$s</string>
@@ -491,7 +491,7 @@
     <string name="credit_search_body">Ayah search matches what you type against the Quran text of the Tanzil Project (Simple Clean, tanzil.net), used unchanged under its licence (CC BY 3.0). The ayat found are shown from the Mushaf itself.</string>
     <string name="one_page_now">Or one page now</string>
     <string name="one_page_title">A page read today</string>
-    <string name="one_page_body">Go on, or let that be enough for now?</string>
+    <string name="one_page_body">Keep going, or leave it there for now?</string>
     <plurals name="minutes_about">
         <item quantity="one">about a minute</item>
         <item quantity="other">about %d\u00A0minutes</item>
@@ -516,13 +516,13 @@
         <item quantity="other">%d\u00A0days without reading. Carry on from where you stopped at your usual pace, or spread the missed pages over the days left?</item>
     </plurals>
     <string name="gap_extend">Finish on %1$s</string>
-    <string name="gap_spread">Share them: %1$s</string>
+    <string name="gap_spread">Spread them: %1$s</string>
     <string name="hint_move">You usually read around %1$s. Should the reminder come then?</string>
     <string name="hint_drop">You rarely read the sitting after %1$s. Drop it and share its pages among the other sittings?</string>
     <string name="hint_yes">Yes</string>
     <string name="hint_no">No, thanks</string>
-    <string name="recovery_partial">Part of your saved data could not be read. Your Khatma and its letters are kept; some settings went back to how they began.</string>
-    <string name="recovery_yesterday">Your saved data could not be read, so yesterday\'s copy was used. Today\'s reading may need setting again.</string>
+    <string name="recovery_partial">Part of your saved data could not be read. Your Khatma and its letters are kept; some settings are back to their defaults.</string>
+    <string name="recovery_yesterday">Your saved data could not be read, so yesterday\'s copy was used. You may need to mark today\'s reading again.</string>
     <string name="recovery_lost">Your saved data could not be read. If you have a backup file, restore it from Settings.</string>
     <string name="recovery_ok">OK</string>
     <string name="recovery_restore">Restore from a file</string>
@@ -560,13 +560,13 @@
     <string name="feedback_subject">رتّل %1$s: a note</string>
     <string name="feedback_email" translatable="false">h.balbaa3.dev@gmail.com</string>
     <string name="whats_new_title">What\'s new</string>
-    <string name="whats_new_body">New: more than one Khatma by a date you choose, such as two this month. In Edit plan, choose the days, then how many Khatmas.</string>
+    <string name="whats_new_body">You can now plan more than one Khatma by a date you choose, say two this month. Open Edit plan, set the days, then pick how many Khatmas.</string>
     <string name="plan_end_keep">Keep it</string>
     <string name="reading_fig_days">Reading days\nthis month</string>
     <string name="reading_fig_pages">Pages on\na reading day</string>
     <string name="reading_fig_juz">Minutes\nper juz\'</string>
     <string name="pause_title">Take a break</string>
-    <string name="pause_hint">Travel, illness, the monthly ʿudhr or any time away: reminders rest, and the finish date moves on by the days of the break.</string>
+    <string name="pause_hint">Travel, illness, the monthly ʿudhr or any time away: reminders rest, and the finish date moves back by the length of the break.</string>
     <string name="paused_until">Paused until %1$s</string>
     <string name="paused_body">What you read meanwhile still counts.</string>
     <string name="pause_resume">Resume now</string>
@@ -616,11 +616,11 @@
     <string name="place_label">Where you stopped</string>
     <string name="reminders_held_title">Your reminders came late</string>
     <string name="reminders_held_body">Your phone held Rattil\'s reminders back more than once this week. To reduce delays, open Rattil\'s settings, then Battery, and choose Unrestricted.</string>
-    <string name="plan_ramadan_ahead_hint">Your Khatma goes on as it is. Ramadan\'s plan begins on its first day, and if your Khatma is not sealed by then, it carries on as Ramadan\'s first.</string>
+    <string name="plan_ramadan_ahead_hint">Your Khatma goes on as it is. Ramadan\'s plan begins on its first day, and if your Khatma isn\'t sealed by then, it becomes Ramadan\'s first.</string>
     <string name="ramadan_ahead_set">Ramadan\'s plan is saved and begins on %1$s.</string>
-    <string name="ramadan_ahead_cancel">Take back Ramadan\'s plan</string>
+    <string name="ramadan_ahead_cancel">Cancel Ramadan\'s plan</string>
     <string name="ramadan_ahead_home">Ramadan\'s plan begins on %1$s</string>
     <string name="large_print_title">Larger words</string>
-    <string name="large_print_body">Turn your phone on its side while you read: one large page fills the screen, and you read it downwards, with no need to pinch.</string>
+    <string name="large_print_body">Turn your phone sideways as you read: one large page fills the width, and you scroll down through it, with no pinching.</string>
     <string name="home_break">A break for a few days</string>
 </resources>
