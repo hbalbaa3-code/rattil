@@ -448,6 +448,11 @@
     <string name="ramadan_span">From %1$s to %2$s</string>
     <string name="ramadan_span_now">From today to %1$s</string>
     <string name="plan_span_count">How many Khatmas by then?</string>
+    <string name="plan_span_other">Other</string>
+    <plurals name="unit_khatmas">
+        <item quantity="one">Khatma</item>
+        <item quantity="other">Khatmas</item>
+    </plurals>
     <string name="plan_span_hint">Missed days are spread over the days left. Each Khatma begins the day after the one before is sealed, and the last is due on your date.</string>
     <string name="span_of">Khatma %1$s of %2$s</string>
     <string name="ramadan_one">Ramadan Khatma</string>

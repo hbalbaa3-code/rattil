@@ -156,6 +156,7 @@ fun PlanScreen(
     var total by rememberSaveable { mutableIntStateOf(ramadanSeries?.total ?: ramadanAhead?.total ?: 1) }
     // By a date: how many Khatmas share the days, and the last one's day (a span's, not this one's).
     var count by rememberSaveable { mutableIntStateOf(span?.total ?: 1) }
+    var otherCount by rememberSaveable { mutableStateOf((span?.total ?: 1) > Spans.PRESETS.last()) }
     var target by rememberSaveable {
         mutableLongStateOf(
             when {
@@ -177,8 +178,14 @@ fun PlanScreen(
     val done = if (khatma != null && startPage == khatma.nextPage) khatma.doneAtStartOf(day) else startPage - 1
     // The plan as it would be saved, to know whether it comes to half a juz' a day or more.
     val days = (target - day + 1).toInt()
-    val spanChoices = Spans.choices(days, span?.number ?: 1)
-    val khatmas = spanChoices.lastOrNull { it <= count } ?: spanChoices.firstOrNull() ?: 1
+    val spanNumber = span?.number ?: 1
+    val spanRange = Spans.range(days, spanNumber)
+    val spanChoices = Spans.choices(days, spanNumber)
+    val spanOthers = Spans.others(days, spanNumber)
+    // A number of the reader's own, above the presets (owner, 11 Dec 2026): open when chosen, or
+    // when the span already holds more (4, 5 or 10 from before), or none of the presets is left.
+    val spanOther = !spanOthers.isEmpty() && (otherCount || spanChoices.isEmpty())
+    val khatmas = if (spanOther) count.coerceIn(spanOthers) else count.coerceIn(spanRange)
     val preview = when {
         // Set ahead, the Khatma under way carries on into it: what a whole Khatma of it asks.
         ramadan && month != null && goesOn -> Ramadan.first(month, total, day)
@@ -300,9 +307,18 @@ fun PlanScreen(
                         Text(stringResource(R.string.plan_pick_date), color = p.accent, textDecoration = linkDecoration())
                     }
                     // Two Khatmas this month, or more, by the same date (owner, 11 Dec 2026).
-                    if (spanChoices.size > 1) {
+                    if (spanRange.last > spanRange.first) {
                         Spacer(Modifier.height(16.dp))
-                        SpanChoice(spanChoices, khatmas, preview) { count = it }
+                        SpanChoice(
+                            choices = spanChoices,
+                            others = spanOthers,
+                            khatmas = khatmas,
+                            other = spanOther,
+                            plan = preview,
+                            onCount = { otherCount = false; count = it },
+                            onOther = { otherCount = true; count = khatmas.coerceIn(spanOthers) },
+                            onOtherCount = { count = it },
+                        )
                     }
                 } else {
                     // The pace in pages (owner: quarters are how a day is split, not a pace).
@@ -706,22 +722,54 @@ private fun PlanAnswer(big: String, small: String, quarters: Int?) {
 }
 
 /**
- * How many Khatmas by the date chosen (Spans): one, as always, or two or more sharing the days,
- * each in its own days, the last on that date. Under the choices, how long each one has.
+ * How many Khatmas by the date chosen (Spans): one, as always, or two or three sharing the days,
+ * or a number of the reader's own, set with − and + (owner, 11 Dec 2026: three presets and your
+ * own number are truer to how people read than every count up to ten). Each Khatma has its own
+ * days, the last on that date; under the choices, how long each one has.
  */
 @Composable
-private fun SpanChoice(choices: List<Int>, khatmas: Int, plan: Khatma, onCount: (Int) -> Unit) {
+private fun SpanChoice(
+    choices: List<Int>,
+    others: IntRange,
+    khatmas: Int,
+    other: Boolean,
+    plan: Khatma,
+    onCount: (Int) -> Unit,
+    onOther: () -> Unit,
+    onOtherCount: (Int) -> Unit,
+) {
     val p = LocalPalette.current
     val digits = rememberNumberFormat()
     Text(stringResource(R.string.plan_span_count), style = MaterialTheme.typography.bodyMedium, color = p.ink)
     Spacer(Modifier.height(8.dp))
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+    // The presets, then «عدد آخر» when the days allow more: four cells, one row when they fit,
+    // else two and two (none alone on a line).
+    // A later Khatma of a span already past three (the fourth of five) has no preset left: the
+    // counter alone, no lone chip.
+    val items = if (choices.isEmpty()) emptyList() else choices + if (others.isEmpty()) emptyList() else listOf(OTHER_COUNT)
+    val otherLabel = stringResource(R.string.plan_span_other)
+    if (items.isNotEmpty()) ChipGrid(
+        items,
+        label = { n -> if (n == OTHER_COUNT) otherLabel else pluralStringResource(R.plurals.ramadan_khatmas, n, digits(n)) },
         modifier = Modifier.testTag("plan-span"),
-    ) {
-        choices.forEach { n ->
-            OptionChip(pluralStringResource(R.plurals.ramadan_khatmas, n, digits(n)), khatmas == n, { onCount(n) }, modifier = Modifier.testTag("span-$n"))
+        perRow = if (items.size == 4) 2 else 3,
+        oneRow = true,
+    ) { n, label ->
+        if (n == OTHER_COUNT) {
+            OptionChip(label, other, onOther, modifier = Modifier.testTag("span-other"))
+        } else {
+            OptionChip(label, !other && khatmas == n, { onCount(n) }, modifier = Modifier.testTag("span-$n"))
+        }
+    }
+    if (other) {
+        if (items.isNotEmpty()) Spacer(Modifier.height(16.dp))
+        Box(Modifier.testTag("span-stepper")) {
+            Stepper(
+                value = khatmas,
+                range = others,
+                unit = pluralStringResource(R.plurals.unit_khatmas, khatmas),
+                onChange = onOtherCount,
+            )
         }
     }
     if (khatmas > 1) {
@@ -734,6 +782,9 @@ private fun SpanChoice(choices: List<Int>, khatmas: Int, plan: Khatma, onCount: 
         )
     }
 }
+
+/** The «عدد آخر» chip among the counts. */
+private const val OTHER_COUNT = -1
 
 /** What a plan asks each day: quarters when read in them, else pages (for the calendar). */
 internal fun Khatma.dailyShare(): Pair<Int, Boolean> = if (inQuarters) baseQuarters to true else basePace to false

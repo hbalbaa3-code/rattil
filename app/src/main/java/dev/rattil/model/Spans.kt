@@ -11,15 +11,33 @@ import kotlin.math.min
  * series ([Series.span]); one Khatma is an ordinary finish-by plan. Pure, tested.
  */
 object Spans {
-    /**
-     * The choices offered, as in Ramadan: never more Khatmas than days, and in a span under way
-     * ([number] its current Khatma) none fewer than those already begun.
-     */
-    fun choices(days: Int, number: Int = 1): List<Int> =
-        listOf(1, 2, 3, 4, 5, 10).filter { it >= number && it - number + 1 <= max(1, days) }
+    /** The most Khatmas a span may hold. */
+    const val MAX = 10
 
-    /** [total] held to what [days] allows: at least one, at most one a day and ten. */
-    fun fit(total: Int, days: Int): Int = total.coerceIn(1, max(1, min(10, days)))
+    /** The counts offered as chips (owner, 11 Dec 2026: one, two, three, then a number of your own). */
+    val PRESETS = listOf(1, 2, 3)
+
+    /**
+     * Every count the plan allows: never more Khatmas than days (the days left sharing those not
+     * yet begun) nor [MAX], and in a span under way ([number] its current Khatma) none fewer than
+     * those already begun.
+     */
+    fun range(days: Int, number: Int = 1): IntRange {
+        val first = max(1, number)
+        return first..max(first, min(MAX, number - 1 + max(1, days)))
+    }
+
+    /** The presets the plan allows. */
+    fun choices(days: Int, number: Int = 1): List<Int> = PRESETS.filter { it in range(days, number) }
+
+    /** The counts above the presets, set with − and +; empty when the plan allows none. */
+    fun others(days: Int, number: Int = 1): IntRange {
+        val all = range(days, number)
+        return max(all.first, PRESETS.last() + 1)..all.last
+    }
+
+    /** [total] held to what [days] allows: at least one, at most one a day and [MAX]. */
+    fun fit(total: Int, days: Int): Int = total.coerceIn(1, max(1, min(MAX, days)))
 
     /** The span a running series of the reader's own was set for, or null. */
     fun of(khatma: Khatma?): Series? = khatma?.series?.takeIf { it.span }

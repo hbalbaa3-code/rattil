@@ -333,6 +333,11 @@ class TourTest {
             compose.onNodeWithTag("span-2").performScrollTo().performClick()
             compose.waitForIdle()
             shot("plan-new-span")
+            // A number of the reader's own: «عدد آخر» opens − and + from four.
+            compose.onNodeWithTag("span-other").performScrollTo().performClick()
+            compose.waitForIdle()
+            compose.onNodeWithTag("span-stepper").performScrollTo()
+            shot("plan-new-span-other")
             compose.onNodeWithTag("span-1").performScrollTo().performClick()
             compose.onNodeWithText(text(R.string.plan_mode_pace)).performScrollTo().performClick()
             shot("plan-new-pace")
@@ -485,6 +490,13 @@ class TourTest {
             waitFor { shown(R.string.plan_where) }
             compose.onNodeWithTag("plan-span").performScrollTo()
             shot("plan-span-running")
+            back()
+            // A span of five, set before the presets were one to three: «عدد آخر» with its five.
+            set { it.copy(khatma = dev.rattil.model.Spans.first(today - 3, today + 26, 5).copy(pagesDone = 60, planStartDone = 0)) }
+            open(Screen.Plan)
+            waitFor { shown(R.string.plan_where) }
+            compose.onNodeWithTag("span-stepper").performScrollTo()
+            shot("plan-span-five")
             back()
             set { s -> s.copy(khatma = dev.rattil.model.Ramadan.next(dev.rattil.model.Spans.first(today - 10, today + 19, 2), today)) }
             home()

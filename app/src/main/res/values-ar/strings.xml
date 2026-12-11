@@ -524,6 +524,15 @@
     <string name="ramadan_span">من %1$s إلى %2$s</string>
     <string name="ramadan_span_now">من اليوم إلى %1$s</string>
     <string name="plan_span_count">كم ختمة إلى ذلك اليوم؟</string>
+    <string name="plan_span_other">عدد آخر</string>
+    <plurals name="unit_khatmas">
+        <item quantity="zero">ختمة</item>
+        <item quantity="one">ختمة</item>
+        <item quantity="two">ختمتان</item>
+        <item quantity="few">ختمات</item>
+        <item quantity="many">ختمة</item>
+        <item quantity="other">ختمة</item>
+    </plurals>
     <string name="plan_span_hint">ما فاتك يُوزَّع على الأيام الباقية. وتبدأ كل ختمة في اليوم التالي لختم سابقتها، وآخرها في اليوم الذي اخترته.</string>
     <string name="span_of">الختمة %1$s من %2$s</string>
     <string name="ramadan_one">ختمة رمضان</string>

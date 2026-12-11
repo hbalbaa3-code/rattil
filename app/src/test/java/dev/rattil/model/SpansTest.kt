@@ -46,7 +46,13 @@ class SpansTest {
     @Test
     fun neverMoreKhatmasThanDays() {
         assertEquals(listOf(1, 2, 3), Spans.choices(3))
-        assertEquals(listOf(1, 2, 3, 4, 5, 10), Spans.choices(30))
+        assertTrue(Spans.others(3).isEmpty())
+        assertEquals(listOf(1, 2), Spans.choices(2))
+        assertEquals(listOf(1), Spans.choices(1))
+        assertEquals(listOf(1, 2, 3), Spans.choices(30))
+        assertEquals(4..10, Spans.others(30)) // never more than ten
+        assertEquals(4..7, Spans.others(7)) // one a day at most
+        assertEquals(1..10, Spans.range(30))
         val k = Spans.first(today, today + 2, total = 5)
         assertEquals(3, k.series!!.total)
         assertEquals(today, k.targetDay) // one a day
@@ -79,7 +85,13 @@ class SpansTest {
         val fewer = Spans.edit(second, end, total = 1, today = today, fromPage = second.nextPage)
         assertEquals(Series(2, 2, end, span = true), fewer.series)
         assertEquals(end, fewer.targetDay)
-        assertEquals(listOf(2, 3, 4, 5, 10), Spans.choices(30, number = 2))
+        assertEquals(listOf(2, 3), Spans.choices(30, number = 2))
+        assertEquals(4..10, Spans.others(30, number = 2))
+        // The fifth of a span: no preset is left, only a number of its own, from five.
+        assertEquals(emptyList<Int>(), Spans.choices(30, number = 5))
+        assertEquals(5..10, Spans.others(30, number = 5))
+        // Two days left for the third and on: the third and a fourth at most.
+        assertEquals(3..4, Spans.range(2, number = 3))
     }
 
     @Test
