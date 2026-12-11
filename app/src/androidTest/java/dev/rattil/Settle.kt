@@ -23,11 +23,54 @@ fun settle(instrumentation: Instrumentation, after: String, seconds: Long = 60, 
     Thread {
         try { wait() } catch (t: Throwable) { error = t } finally { done.countDown() }
     }.apply { isDaemon = true; start() }
-    if (done.await(seconds, TimeUnit.SECONDS)) {
+    if (done.await(FREE_AFTER, TimeUnit.SECONDS)) {
         error?.let { throw it }
         return
     }
-    throw AssertionError("the app never settled $after ($seconds s): ${busy(instrumentation)}")
+    // Android 15: a screen the language switch closed can stay on Compose test's list of
+    // resumed screens with a layout it will never do, being off the window, and the wait never
+    // ends while the live screen is settled and drawn (bot, 11 Dec: in every version of Home,
+    // the old one too). That closed screen is laid out once, where nobody sees it.
+    val freed = freeClosedScreens()
+    note(instrumentation, "$after: ${freed.ifEmpty { listOf("nothing closed to free") }}")
+    if (done.await(seconds - FREE_AFTER, TimeUnit.SECONDS)) {
+        error?.let { throw it }
+        return
+    }
+    throw AssertionError("the app never settled $after ($seconds s; freed: $freed): ${busy(instrumentation)}")
+}
+
+private const val FREE_AFTER = 20L
+
+/** Lays out, once, any closed screen's Compose view still waiting for a layout. */
+private fun freeClosedScreens(): List<String> {
+    val freed = mutableListOf<String>()
+    val listed = CountDownLatch(1)
+    Handler(Looper.getMainLooper()).post {
+        try {
+            val monitor = ActivityLifecycleMonitorRegistry.getInstance()
+            for (stage in listOf(Stage.DESTROYED, Stage.STOPPED)) for (a in monitor.getActivitiesInStage(stage)) {
+                for (v in composeViews(a.window.decorView)) {
+                    if (v.isAttachedToWindow) continue
+                    val pending = runCatching { v.javaClass.getMethod("getHasPendingMeasureOrLayout").invoke(v) == true }.getOrDefault(false)
+                    if (!pending) continue
+                    val done = runCatching { v.javaClass.getMethod("measureAndLayoutForTest").invoke(v) }
+                    val after = runCatching { v.javaClass.getMethod("getHasPendingMeasureOrLayout").invoke(v) }.getOrNull()
+                    freed += "${a.javaClass.simpleName} $stage: " + done.fold({ "laid out, still pending=$after" }, { "could not lay out ($it)" })
+                }
+            }
+        } finally { listed.countDown() }
+    }
+    if (!listed.await(5, TimeUnit.SECONDS)) freed += "the main thread did not answer in 5 s"
+    return freed
+}
+
+/** One line in settle.txt beside the screenshots, so a run shows when a closed screen was freed. */
+private fun note(instrumentation: Instrumentation, line: String) {
+    runCatching {
+        val dir = java.io.File(instrumentation.targetContext.getExternalFilesDir(null), "shots").apply { mkdirs() }
+        java.io.File(dir, "settle.txt").appendText(line + "\n")
+    }
 }
 
 /** What keeps Compose from settling: recompositions still counting up, and every screen alive. */
