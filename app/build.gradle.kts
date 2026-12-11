@@ -54,7 +54,7 @@ android {
         minSdk = 29
         targetSdk = 36
         versionCode = buildNumber
-        versionName = "0.1.$buildNumber"
+        versionName = "1.0.$buildNumber"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("int", "MUSHAF_DATA_VERSION", "$mushafData")
         buildConfigField("String", "MUSHAF_DATA_SHA256", "\"$mushafSha256\"")

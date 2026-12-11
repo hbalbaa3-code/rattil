@@ -373,6 +373,6 @@ jobs:
           cp bundle/release/app-release.aab rattil.aab
           n=$((${{ github.run_number }} + 100))
           gh release create "build-$n" rattil.apk rattil.aab \
-            --title "Rattil 0.1.$n" \
+            --title "Rattil 1.0.$n" \
             --notes "$(git log -1 --pretty=%s)" \
             --latest
