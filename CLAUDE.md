@@ -328,6 +328,17 @@ a release with `rattil.apk` exists for it.
   read: pages 62, 121, 201, 502, `SHARED_JUZ_PAGES`, checked against ayat.txt), a streak of days with the whole portion read (3, then every 7;
   `Khatma.daysDone`, al-Bukhari 6464). One haptic tick, two for a juz', three for a
   streak. No confetti: «على مُكث».
+- Small signs for each step (owner, 11 Dec 2026: "small rewards for each step"; no points, badges or
+  sounds). A sitting's reminder or the away reminder opens the reader with `EXTRA_GREET`
+  (`Greeting`, `Screen.Reader.greet`): the first page's foot says «أهلًا يا {name}، جلسة العصر: ٤ صفحات»
+  (what is left of the share, in its unit; «أهلًا بعودتك…، صفحة واحدة تكفي الآن» after days away) for six
+  seconds or until the page is turned, while the page number fades under it; no card, no tick,
+  never over the words, said once (`rememberSaveable`; widgets open without it). Every page of the
+  share being read carries its star at the foot (`StepStar`), the gold growing from its heart page by
+  page; on the share's last page it stands beside «هنا تنتهي…», and `MarginMoment` fills it from there.
+  Read in quarters, the margin's quarter stars are filled for the quarters read and outlined ahead
+  (`MushafCanvas` `quartersDone`, `Quarters.at`; the proof and `PageEdges` draw them all filled).
+  The tour shows `reader-sitting-step`, `reader-greeting`, `reader-greeting-away`.
 - The sealed letter (`ui/khatma/KhatmaScreens.kt`; E-Ink: the same moves as stop-motion, owner 6
   Dec 2026): finishing a Khatma brings a letter, «بارك
   الله فيكم يا {name}، لقد منّ الله عليكم بختم كتابه الكريم», from the second Khatma on «وهذه

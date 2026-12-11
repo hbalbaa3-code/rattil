@@ -19,6 +19,7 @@ import dev.rattil.ui.RattilRoot
 import dev.rattil.ui.UiDigits
 import dev.rattil.ui.UiLanguage
 import dev.rattil.ui.settings.AppIcons
+import dev.rattil.ui.reader.Greeting
 
 /** AppCompat only for the per-app language switch (AppCompatDelegate.setApplicationLocales). */
 class MainActivity : AppCompatActivity() {
@@ -113,13 +114,23 @@ class MainActivity : AppCompatActivity() {
         // Only a real page: the activity is reachable from outside, and a bad number would be saved.
         val page = intent?.getIntExtra(EXTRA_PAGE, 0) ?: 0
         val onePage = intent?.getBooleanExtra(EXTRA_ONE_PAGE, false) ?: false
-        if (page in 1..TOTAL_PAGES) viewModel.openFromWidget(page, onePage)
+        // A reminder's tap: a word of welcome at the page's foot (only these two words are known).
+        val greet = when (intent?.getStringExtra(EXTRA_GREET)) {
+            GREET_SITTING -> Greeting.Sitting
+            GREET_AWAY -> Greeting.Away
+            else -> null
+        }
+        if (page in 1..TOTAL_PAGES) viewModel.openFromWidget(page, onePage, greet)
     }
 
     companion object {
         const val EXTRA_PAGE = "dev.rattil.extra.PAGE"
         /** Opened for one page («جدد العهد بصفحة واحدة», after days away). */
         const val EXTRA_ONE_PAGE = "dev.rattil.extra.ONE_PAGE"
+        /** Opened from a reminder: [GREET_SITTING] (a sitting's) or [GREET_AWAY] (after days away). */
+        const val EXTRA_GREET = "dev.rattil.extra.GREET"
+        const val GREET_SITTING = "sitting"
+        const val GREET_AWAY = "away"
         const val ACTION_CONTINUE = "dev.rattil.action.CONTINUE"
         private const val SHORTCUT_CONTINUE = "continue"
     }

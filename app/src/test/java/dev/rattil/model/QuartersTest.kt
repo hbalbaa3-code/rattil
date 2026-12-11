@@ -35,6 +35,25 @@ class QuartersTest {
     }
 
     @Test
+    fun eachMarginStarNamesItsQuarter() {
+        // Every printed sign opens a quarter after the first: the one before it ends at the star.
+        for (page in 1..TOTAL_PAGES) for (line in QuarterMarks.on(page)) {
+            val q = Quarters.at(page, line)
+            assertTrue("no quarter at page $page line $line", q != null && q >= 2)
+            assertEquals(page to line, Quarters.startPage(q!!) to Quarters.startLine(q))
+        }
+        assertEquals(2, Quarters.at(5, 4))
+        assertEquals(9, Quarters.at(22, 1))
+        assertNull(Quarters.at(5, 5))
+        assertNull(Quarters.at(3, 1))
+        // Read to the end of page 46, the 18th quarter is read and the 19th's star (page 46) closes it.
+        val q = Quarters.at(46, 5)!!
+        assertEquals(19, q)
+        assertTrue(Quarters.doneBy(46) >= q - 1)
+        assertFalse(Quarters.doneBy(45) >= q - 1)
+    }
+
+    @Test
     fun whereEachQuarterEnds() {
         var last = 0
         for (q in 1..Quarters.COUNT) {

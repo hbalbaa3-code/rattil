@@ -233,6 +233,15 @@
     <string name="sitting_ends_here">هنا تنتهي جلسة %1$s</string>
     <string name="portion_ends_here">هنا ينتهي وِرد اليوم</string>
     <string name="moment_sitting_done">تمّت الجلسة، %1$d من %2$d اليوم</string>
+    <!-- A reminder's tap: a word of welcome at the first page's foot, for a few seconds. -->
+    <string name="greet_name">أهلًا يا %1$s، %2$s</string>
+    <string name="greet_plain">أهلًا بك، %1$s</string>
+    <string name="greet_sitting">جلسة %1$s: %2$s</string>
+    <string name="greet_sitting_left">بقي من جلسة %1$s %2$s</string>
+    <string name="greet_portion">وِرد اليوم: %1$s</string>
+    <string name="greet_portion_left">بقي من وِرد اليوم %1$s</string>
+    <string name="greet_away_name">أهلًا بعودتك يا %1$s، صفحة واحدة تكفي الآن</string>
+    <string name="greet_away">أهلًا بعودتك، صفحة واحدة تكفي الآن</string>
     <string name="margin_sitting_done">تمّت الجلسة %1$d من %2$d</string>
     <string name="moment_next">التالية: جلسة %1$s، %2$s</string>
     <string name="moment_continue">تابع القراءة</string>

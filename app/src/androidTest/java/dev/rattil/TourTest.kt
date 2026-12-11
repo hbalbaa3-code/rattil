@@ -796,6 +796,19 @@ class TourTest {
             compose.mainClock.advanceTimeBy(900)
             shot("reader-quarter-begins")
             home()
+            // Each page of a sitting read fills its star a little at the page's foot: the Fajr
+            // sitting holds pages 45 to 48, one read, and page 46 is open.
+            val steps = fresh().copy(mode = PlanMode.DailyPortion, pace = 20, quarters = false, planStartDone = 44, pagesDone = 45, dayMark = DayMark(today, 44))
+            set { it.copy(khatma = steps, settings = it.settings.withMode(dev.rattil.model.ReadingMode.Prayers).copy(sittingPrayers = dev.rattil.model.Prayer.entries)) }
+            home()
+            compose.runOnUiThread { vm.open(Screen.Reader(46)) }
+            waitFor(30_000) { has("mushaf-page-46") && has("step-star") }
+            compose.mainClock.advanceTimeBy(900)
+            shot("reader-sitting-step")
+            home()
+            // A reminder's tap: a word of welcome at the foot of the page it opens, for a while.
+            greeting("reader-greeting", 46, dev.rattil.ui.reader.Greeting.Sitting)
+            greeting("reader-greeting-away", 46, dev.rattil.ui.reader.Greeting.Away)
         }
 
         // The end: the last page, its card, the letter folding and sealed, the record.
@@ -1094,6 +1107,30 @@ class TourTest {
     private fun back() {
         compose.runOnUiThread { vm.back() }
         compose.waitForIdle()
+    }
+
+    /** The reader as a reminder's tap opens it, photographed while its welcome shows. */
+    private fun greeting(name: String, page: Int, greet: dev.rattil.ui.reader.Greeting) {
+        home()
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.runOnUiThread { vm.openFromWidget(page, onePage = greet == dev.rattil.ui.reader.Greeting.Away, greet = greet) }
+            var tries = 0
+            while (!(has("mushaf-page-$page") && has("reader-greeting")) && tries++ < 300) {
+                compose.mainClock.advanceTimeBy(50)
+                Thread.sleep(20)
+            }
+            check(has("reader-greeting")) { "$prefix: no welcome when a reminder opened the page" }
+            compose.mainClock.advanceTimeBy(900)
+            shot(name)
+            // It lets go by itself: the foot as it was.
+            compose.mainClock.advanceTimeBy(8_000)
+            check(!has("reader-greeting")) { "$prefix: the welcome stayed" }
+        } finally {
+            compose.mainClock.autoAdvance = true
+            compose.waitForIdle()
+        }
+        home()
     }
 
     private fun reader(page: Int) {

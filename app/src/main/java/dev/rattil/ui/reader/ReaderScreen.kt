@@ -45,6 +45,10 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import dev.rattil.model.DayPortion
+import dev.rattil.model.NextShare
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -249,6 +253,8 @@ private sealed interface Closing {
         val nextPages: Int,
         val nextQuarters: Int = 0,
         val back: Pair<Int, Pair<Int, Int>>? = null,
+        /** The pages of the sitting just done, for its star filling from where it stood. */
+        val pages: Int = 0,
     ) : Closing {
         override val ticks get() = 1
     }
@@ -282,6 +288,8 @@ fun ReaderScreen(
     startPage: Int,
     mark: List<AyahSpan>? = null,
     onePage: Boolean = false,
+    /** Opened from a reminder: a word of welcome at the first page's foot, for a few seconds. */
+    greet: Greeting? = null,
     index: QuranIndex,
     mushaf: MushafData,
     settings: Settings,
@@ -328,10 +336,13 @@ fun ReaderScreen(
             lit.animateTo(0f, tween(1800))
         }
     }
+    // Said once: not again when the screen turns or the reader is rebuilt.
+    var greeting by rememberSaveable { mutableStateOf(greet) }
     CompositionLocalProvider(
         LocalPalette provides p,
         LocalMark provides marked?.let { Mark(it.spans) { lit.value } },
         LocalOnePage provides onePage,
+        LocalGreeting provides GreetingRequest(greeting) { greeting = null },
         LocalAyahIndex provides ayahIndex,
         LocalRest provides Rest(readable.coerceIn(1, TOTAL_PAGES), restNote),
     ) {
@@ -601,6 +612,55 @@ private fun ReaderBody(
         endsMid != null -> stringResource(R.string.portion_ends_quarter)
         else -> stringResource(R.string.portion_ends_here)
     }
+    // Each page read of the share fills its star a little: on every page of it, at the foot, and
+    // on its last page beside where it ends (owner, 11 Dec 2026: small signs for each step).
+    val stepFrom = when {
+        endPage == null -> null
+        share != null -> share.sitting.firstPage
+        else -> portion?.firstPage
+    }
+    val stepTarget = when {
+        endPage == null -> 0f
+        share != null -> share.sitting.read / share.sitting.pages.coerceAtLeast(1).toFloat()
+        else -> portion?.let { it.read / it.goal.coerceAtLeast(1).toFloat() } ?: 0f
+    }.coerceIn(0f, 1f)
+    val stepFill = if (p.eink) stepTarget else animateFloatAsState(stepTarget, tween(600, easing = FastOutSlowInEasing), label = "step").value
+    val stepCount = share?.sitting?.count ?: portion?.count
+    val stepSaid = stepCount?.let {
+        pluralStringResource(if (it.quarters) R.plurals.today_read_quarters else R.plurals.today_read_pages, it.goal, it.read, it.goal)
+    }
+    // Read in quarters: the margin's stars, filled for the quarters read and outlined ahead.
+    val quartersDone = khatma?.takeIf { it.inQuarters }?.let { Quarters.doneBy(it.pagesDone) }
+
+    // Opened from a reminder: a word of welcome at the first page's foot, until the page is
+    // turned or a few seconds pass, then the foot as it was. No card, nothing over the words.
+    val greetRequest = LocalGreeting.current
+    val greetLine = greetRequest.greet?.let { greetingLine(it, settings.readerName, share, portion) }
+    var greetSaid by remember { mutableStateOf<String?>(null) }
+    val greetAlpha = remember { Animatable(0f) }
+    LaunchedEffect(greetRequest.greet) {
+        val line = greetLine
+        if (greetRequest.greet == null || line == null) {
+            if (greetRequest.greet != null) greetRequest.end()
+            return@LaunchedEffect
+        }
+        greetSaid = line
+        try {
+            if (p.eink) greetAlpha.snapTo(1f) else greetAlpha.animateTo(1f, tween(500, easing = FastOutSlowInEasing))
+            delay(GREETING_MILLIS)
+            if (p.eink) greetAlpha.snapTo(0f) else greetAlpha.animateTo(0f, tween(700))
+        } finally {
+            greetSaid = null
+            greetRequest.end()
+        }
+    }
+    LaunchedEffect(pager.settledPage) {
+        if (greetSaid != null && firstOf(pager.settledPage) != startPage) {
+            greetSaid = null
+            greetRequest.end()
+        }
+    }
+
     // Where the next quarter begins when the share just finished ended partway down [last].
     fun backTo(last: Int?): Pair<Int, Pair<Int, Int>>? {
         if (last == null || khatma?.inQuarters != true) return null
@@ -633,6 +693,7 @@ private fun ReaderBody(
                 Closing.Sitting(
                     page, doneSittings, sittings.size, share?.nameAfter, share?.sitting?.pages ?: 0, share?.sitting?.quarters ?: 0,
                     backTo(sittings.getOrNull(doneSittings - 1)?.lastPage),
+                    pages = sittings.getOrNull(doneSittings - 1)?.pages ?: 0,
                 )
             firstPage -> Closing.OnePage(page)
             else -> null
@@ -764,6 +825,9 @@ private fun ReaderBody(
                             onFirstLine = if (carry != null && number == startPage) { bounds, size -> target = bounds to size } else null,
                             onLastLine = if (sealable && number == TOTAL_PAGES) { bounds -> endLine = bounds } else null,
                             moment = marginMoment?.takeIf { it.page == number },
+                            step = if (stepFrom != null && endPage != null && number in stepFrom..endPage) Step(stepFill, stepSaid) else null,
+                            quartersDone = quartersDone,
+                            greeting = greetSaid?.takeIf { number == startPage }?.let { it to { greetAlpha.value } },
                         )
                     }
                     if (scrolling) {
@@ -1022,6 +1086,11 @@ private fun PageFrame(
     onFirstLine: ((Rect, Float) -> Unit)?,
     onLastLine: ((Rect) -> Unit)? = null,
     moment: Closing.Sitting? = null,
+    /** On a page of the share being read: its star, filled as far as the share is read. */
+    step: Step? = null,
+    quartersDone: Int? = null,
+    /** The word of welcome and how far it has come in (0 to 1), in place of the foot for a while. */
+    greeting: Pair<String, () -> Float>? = null,
 ) {
     val p = LocalPalette.current
     val mark = LocalMark.current?.takeIf { m -> m.spans.any { it.page == number } }
@@ -1101,6 +1170,7 @@ private fun PageFrame(
                         .semantics { contentDescription = spoken },
                     onFirstLine = onFirstLine,
                     onLastLine = onLastLine,
+                    quartersDone = quartersDone,
                 )
                 result != null -> Text(stringResource(R.string.reader_page_error), color = p.muted)
             }
@@ -1108,32 +1178,110 @@ private fun PageFrame(
         // The page number in the middle; the share's note fills the side to its left, where the
         // page's last line ends (End in this RTL frame), at 14 sp (owner, 8 Dec 2026: 12 sp on two
         // short lines was hard to read). Equal sides keep the number centred.
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Spacer(Modifier.weight(1f))
-            Text(MushafText.digits(number), style = Furniture, color = p.muted, modifier = Modifier.padding(horizontal = 8.dp))
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                if (moment != null) {
-                    MarginMoment(moment)
-                } else if (endsHere != null) {
-                    Row(
-                        Modifier.testTag("ends-here"),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            endsHere,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = p.accent,
-                            textAlign = TextAlign.End,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        HizbStar(color = p.accent, hole = p.background, size = 15.dp)
+        // A welcome from a reminder takes the whole foot for a few seconds, over the number and
+        // the note, which fade while it shows; it takes no room of its own, so nothing moves.
+        val greetingIn = greeting?.second
+        Box(Modifier.fillMaxWidth()) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp)
+                    .then(if (greetingIn != null) Modifier.graphicsLayer { alpha = 1f - greetingIn() } else Modifier),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Spacer(Modifier.weight(1f))
+                Text(MushafText.digits(number), style = Furniture, color = p.muted, modifier = Modifier.padding(horizontal = 8.dp))
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                    if (moment != null) {
+                        MarginMoment(moment)
+                    } else if (endsHere == null && step != null) {
+                        StepStar(step)
+                    } else if (endsHere != null) {
+                        Row(
+                            Modifier.testTag("ends-here"),
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                endsHere,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = p.accent,
+                                textAlign = TextAlign.End,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            if (step != null) StepStar(step, said = false) else HizbStar(color = p.accent, hole = p.background, size = 15.dp)
+                        }
                     }
                 }
             }
+            if (greeting != null) {
+                FitText(
+                    greeting.first,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = p.accent,
+                    textAlign = TextAlign.Center,
+                    min = 10.sp,
+                    modifier = Modifier
+                        .matchParentSize()
+                        .wrapContentHeight()
+                        .padding(horizontal = 8.dp)
+                        .testTag("reader-greeting")
+                        .semantics { liveRegion = LiveRegionMode.Polite }
+                        .graphicsLayer { alpha = greeting.second() },
+                )
+            }
         }
     }
+}
+
+/** How far the share being read has come (0 to 1), and the same said for TalkBack. */
+private class Step(val fill: Float, val said: String?)
+
+/**
+ * The share's star at the page's foot: a faint star, and the gold one inside it growing from its
+ * heart as pages are read, until the sitting is done and [MarginMoment] fills it.
+ */
+@Composable
+private fun StepStar(step: Step, said: Boolean = true) {
+    val p = LocalPalette.current
+    Canvas(
+        Modifier
+            .size(15.dp)
+            .testTag("step-star")
+            .then(if (said && step.said != null) Modifier.semantics { contentDescription = step.said } else Modifier),
+    ) {
+        val r = size.minDimension / 2f
+        drawStepStar(center, r, step.fill, p)
+    }
+}
+
+/** A star's outline in the track's tone, and the accent's star inside it as large as [fill] says. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawStepStar(at: Offset, r: Float, fill: Float, p: Palette) {
+    drawHizbStar(at, r, if (p.eink) p.muted else p.track, p.background)
+    if (fill > 0f) drawHizbStar(at, r * (0.35f + 0.65f * fill.coerceIn(0f, 1f)), lerp(p.track, p.accent, (0.5f + fill).coerceAtMost(1f)), p.background)
+}
+
+/** The word of welcome when a reminder opens the reader (null when there is nothing to say). */
+@Composable
+private fun greetingLine(greet: Greeting, name: String, share: NextShare?, portion: DayPortion?): String? {
+    // A long name would push the rest off the line: then the welcome goes without it.
+    val who = name.trim().takeIf { it.isNotEmpty() && it.length <= 20 }
+    if (greet == Greeting.Away) {
+        return if (who != null) stringResource(R.string.greet_away_name, who) else stringResource(R.string.greet_away)
+    }
+    if (portion == null || portion.done || portion.waiting) return null
+    val count = share?.sitting?.count ?: portion.count
+    val left = count.goal - count.read
+    if (left <= 0) return null
+    val amount = pluralStringResource(if (count.quarters) R.plurals.quarters_count else R.plurals.pages_in_portion, left, left)
+    val what = when {
+        share != null && count.read == 0 -> stringResource(R.string.greet_sitting, slotName(share.nameAfter), amount)
+        share != null -> stringResource(R.string.greet_sitting_left, slotName(share.nameAfter), amount)
+        count.read == 0 -> stringResource(R.string.greet_portion, amount)
+        else -> stringResource(R.string.greet_portion_left, amount)
+    }
+    return if (who != null) stringResource(R.string.greet_name, who, what) else stringResource(R.string.greet_plain, what)
 }
 
 /**
@@ -1143,7 +1291,9 @@ private fun PageFrame(
 @Composable
 private fun MarginMoment(moment: Closing.Sitting) {
     val p = LocalPalette.current
-    val fill = remember { Animatable(if (p.eink) 1f else 0f) }
+    // From where the share's star stood on this page (all but its last page read) to full.
+    val from = if (moment.pages > 0) (moment.pages - 1f) / moment.pages else 0f
+    val fill = remember { Animatable(if (p.eink) 1f else from) }
     LaunchedEffect(Unit) { if (!p.eink) fill.animateTo(1f, tween(500, easing = FastOutSlowInEasing)) }
     val words = stringResource(R.string.margin_sitting_done, moment.done, moment.of)
     Row(
@@ -1166,9 +1316,8 @@ private fun MarginMoment(moment: Closing.Sitting) {
         Spacer(Modifier.width(6.dp))
         Canvas(Modifier.size(15.dp)) {
             val r = size.minDimension / 2f
-            // The star's outline, then filling from its heart outwards.
-            drawHizbStar(center, r, p.line, p.background)
-            drawHizbStar(center, r * (0.35f + 0.65f * fill.value), lerp(p.line, p.accent, fill.value), p.background)
+            // The share's star, filling from its heart outwards to the full star.
+            drawStepStar(center, r, fill.value, p)
         }
     }
 }
@@ -1590,6 +1739,23 @@ val LocalMark = compositionLocalOf<Mark?> { null }
 
 /** The reader was opened for "one page now" (Home, on a day that has fallen behind). */
 val LocalOnePage = compositionLocalOf { false }
+
+/** Which reminder opened the reader, for the word of welcome at its first page's foot. */
+enum class Greeting {
+    /** A sitting's reminder: the sitting and what is left of it. */
+    Sitting,
+
+    /** The reminder after days away: one page is enough. */
+    Away,
+}
+
+/** The welcome still to be said, if any, and how to let it go. */
+private class GreetingRequest(val greet: Greeting?, val end: () -> Unit)
+
+private val LocalGreeting = compositionLocalOf { GreetingRequest(null) {} }
+
+/** How long the welcome stays at the page's foot unless the page is turned first. */
+private const val GREETING_MILLIS = 6_000L
 
 private const val MarkHoldMillis = 4500L
 

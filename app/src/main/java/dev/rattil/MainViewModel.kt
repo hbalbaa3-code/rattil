@@ -69,7 +69,13 @@ sealed interface Screen {
      * The Mushaf at [page]; [mark]: an ayah found by search, lit softly when the page opens;
      * [onePage]: opened for "one page now", a quiet card once that page is read.
      */
-    data class Reader(val page: Int, val mark: AyahRef? = null, val onePage: Boolean = false) : Screen
+    data class Reader(
+        val page: Int,
+        val mark: AyahRef? = null,
+        val onePage: Boolean = false,
+        /** Opened from a reminder: a word of welcome at the first page's foot. */
+        val greet: dev.rattil.ui.reader.Greeting? = null,
+    ) : Screen
     data object Index : Screen
     data object Search : Screen
     data object Plan : Screen
@@ -118,8 +124,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (screens.size > 1) screens.removeAt(screens.lastIndex)
     }
 
-    fun openReader(page: Int, onePage: Boolean = false) {
-        arrival = null // a widget or a reminder went straight to the page: no greeting behind it
+    fun openReader(page: Int, onePage: Boolean = false, greet: dev.rattil.ui.reader.Greeting? = null) {
+        arrival = null // a widget or a reminder went straight to the page: Home's greeting is not behind it
         // Read in quarters, going on where a quarter begins partway down the page last read
         // opens that page, the quarter's first ayah lit (Khatma.resumeAyah).
         val khatma = state.value?.khatma?.takeIf { page == it.nextPage }
@@ -127,7 +133,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val at = if (khatma != null && resume != null) khatma.pagesDone else page
         update { it.copy(lastPage = at) }
         startReading()
-        open(Screen.Reader(at, resume?.let { AyahRef(it.first, it.second) }, onePage = onePage))
+        open(Screen.Reader(at, resume?.let { AyahRef(it.first, it.second) }, onePage = onePage, greet = greet))
     }
 
     // ---- A reading session: how long a page takes, when the reader reads, and one line on
@@ -354,10 +360,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         open(Screen.Reader(page, AyahRef(surah, ayah)))
     }
 
-    /** From a widget: straight to the reader, with Home underneath. Home if the Mushaf is missing. */
-    fun openFromWidget(page: Int, onePage: Boolean = false) {
+    /** From a widget or a reminder: straight to the reader, with Home underneath. Home if the Mushaf is missing. */
+    fun openFromWidget(page: Int, onePage: Boolean = false, greet: dev.rattil.ui.reader.Greeting? = null) {
         home()
-        if (mushaf.status.value == MushafData.Status.Ready) openReader(page, onePage)
+        if (mushaf.status.value == MushafData.Status.Ready) openReader(page, onePage, greet)
     }
 
     fun downloadMushaf() = mushaf.download()

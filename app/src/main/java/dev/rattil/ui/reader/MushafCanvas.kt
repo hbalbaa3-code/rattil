@@ -1,5 +1,6 @@
 package dev.rattil.ui.reader
 
+import dev.rattil.model.Quarters
 import android.graphics.Canvas as NativeCanvas
 import android.graphics.Paint
 import android.graphics.Path
@@ -59,13 +60,20 @@ fun MushafCanvas(
     mark: Mark? = null,
     onFirstLine: ((bounds: Rect, textSize: Float) -> Unit)? = null,
     onLastLine: ((bounds: Rect) -> Unit)? = null,
+    /**
+     * Read in quarters: how many are wholly read in this Khatma. Their margin stars are filled,
+     * the ones still ahead drawn in outline. Null: every star filled, as in print.
+     */
+    quartersDone: Int? = null,
 ) {
     val density = LocalDensity.current.density
     val context = LocalContext.current
     val naskh = remember { ResourcesCompat.getFont(context, R.font.amiri_bold) ?: Typeface.SERIF }
     val inset = margin.value * density
     val insetY = marginY.value * density
-    val painter = remember(loaded, palette, density, inset, insetY) { PagePainter(loaded, palette, naskh, surahTitle, density, inset, insetY) }
+    val painter = remember(loaded, palette, density, inset, insetY, quartersDone) {
+        PagePainter(loaded, palette, naskh, surahTitle, density, inset, insetY, quartersDone)
+    }
     val report = onFirstLine?.let { callback ->
         Modifier.onGloballyPositioned { coordinates ->
             val size = coordinates.size
@@ -99,6 +107,8 @@ internal class PagePainter(
     private val inset: Float = 0f,
     /** The same above and below: the marks over the top line reach above its slot. */
     private val insetY: Float = 0f,
+    /** Quarters wholly read (stars filled up to their end, outlined beyond); null: all filled. */
+    private val quartersDone: Int? = null,
 ) {
     private val ink = palette.ink.toArgb()
     private val accent = palette.accent.toArgb()
@@ -120,6 +130,12 @@ internal class PagePainter(
     private val hole = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
         color = paper
+    }
+    private val outline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = accent
+        strokeWidth = 1f * density
+        strokeJoin = Paint.Join.ROUND
     }
     private val rect = RectF()
     private val bounds = android.graphics.Rect()
@@ -184,7 +200,9 @@ internal class PagePainter(
         for (n in QuarterMarks.on(loaded.page.number)) {
             val i = n - 1
             if (i !in lines.indices) continue
-            star(canvas, right + 9f * density, insetY + (firstSlot + i + 0.5f) * slot, 5.6f * density)
+            // In quarters, the star closes the quarter before it: filled once that one is read.
+            val read = quartersDone?.let { done -> Quarters.at(loaded.page.number, n)?.let { it - 1 <= done } ?: true } ?: true
+            star(canvas, right + 9f * density, insetY + (firstSlot + i + 0.5f) * slot, 5.6f * density, read)
         }
     }
 
@@ -244,14 +262,23 @@ internal class PagePainter(
     }
 
     /** The hizb star (۞), as everywhere else in Rattil. */
-    private fun star(canvas: NativeCanvas, cx: Float, cy: Float, r: Float) {
+    private fun star(canvas: NativeCanvas, cx: Float, cy: Float, r: Float, filled: Boolean = true) {
         val points = StarGeometry.points(cx, cy, r)
         path.reset()
         path.moveTo(points[0], points[1])
         for (k in 1 until StarGeometry.CORNERS) path.lineTo(points[2 * k], points[2 * k + 1])
         path.close()
-        canvas.drawPath(path, ornament)
-        canvas.drawCircle(cx, cy, r * 0.3f, hole)
+        if (filled) {
+            canvas.drawPath(path, ornament)
+            canvas.drawCircle(cx, cy, r * 0.3f, hole)
+        } else {
+            // Still ahead: the same star in outline, inside its own edge so it reaches no further.
+            canvas.save()
+            val k = (r - outline.strokeWidth / 2f) / r
+            canvas.scale(k, k, cx, cy)
+            canvas.drawPath(path, outline)
+            canvas.restore()
+        }
     }
 
     private fun baseline(paint: Paint, centerY: Float): Float {

@@ -142,6 +142,7 @@ fun RattilRoot(vm: MainViewModel) {
                                 startPage = screen.page,
                                 mark = screen.mark?.let { vm.ayat.of(it.surah, it.ayah) },
                                 onePage = screen.onePage,
+                                greet = screen.greet,
                                 index = vm.index,
                                 mushaf = vm.mushaf,
                                 settings = state.settings,

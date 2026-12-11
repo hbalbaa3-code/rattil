@@ -78,6 +78,20 @@ object Quarters {
     /** Its first ayah, (surah, ayah). */
     fun firstAyah(q: Int): Pair<Int, Int> = (q.coerceIn(1, COUNT) - 1).let { surahs[it] to ayat[it] }
 
+    /**
+     * The quarter that begins on [page] at [line] (1-based, as printed), if one does: where the
+     * reader's margin star stands. A star opens quarter q and closes q - 1.
+     */
+    fun at(page: Int, line: Int): Int? {
+        val q = pages.indexOfFirst { it == page }.takeIf { it >= 0 } ?: return null
+        var k = q
+        while (k < COUNT && pages[k] == page) {
+            if (lines[k] == line) return k + 1
+            k++
+        }
+        return null
+    }
+
     /** Whether quarter [q] begins partway down its page, after the end of the one before. */
     fun beginsMidPage(q: Int): Boolean = startLine(q) > 1
 

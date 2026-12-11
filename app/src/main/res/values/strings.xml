@@ -195,6 +195,15 @@
     <string name="sitting_ends_here">%1$s sitting ends here</string>
     <string name="portion_ends_here">Today\'s portion ends here</string>
     <string name="moment_sitting_done">Sitting done · %1$d of %2$d today</string>
+    <!-- A reminder's tap: a word of welcome at the first page's foot, for a few seconds. -->
+    <string name="greet_name">Welcome, %1$s. %2$s</string>
+    <string name="greet_plain">Welcome. %1$s</string>
+    <string name="greet_sitting">%1$s sitting: %2$s</string>
+    <string name="greet_sitting_left">%2$s left of the %1$s sitting</string>
+    <string name="greet_portion">Today\'s portion: %1$s</string>
+    <string name="greet_portion_left">%1$s left of today\'s portion</string>
+    <string name="greet_away_name">Welcome back, %1$s. One page is enough for now.</string>
+    <string name="greet_away">Welcome back. One page is enough for now.</string>
     <string name="margin_sitting_done">Sitting %1$d of %2$d done</string>
     <string name="moment_next">Next: %1$s sitting · %2$s</string>
     <string name="moment_continue">Keep reading</string>
