@@ -65,6 +65,51 @@ fun DayTimes.momentAt(minute: Int): Moment = when (skyAt(minute)) {
 }
 
 /**
+ * The sky between two of its looks: [from] melting into [to] by [t] (0 to 1, already eased),
+ * with [deep] (0 to 1) for how far the night has deepened in the hours before Fajr. The sky
+ * moves through the day without steps: dawn from Fajr to sunrise, day after it, warmer towards
+ * Maghrib, night after it until Isha, and deeper until the next Fajr.
+ */
+data class SkyBlend(val from: SkyPhase, val to: SkyPhase, val t: Float, val deep: Float = 0f) {
+    /** How much of the night is in the sky, 0 to 1. */
+    val night: Float
+        get() = (if (from == SkyPhase.Night) 1f - t else 0f) + (if (to == SkyPhase.Night) t else 0f)
+
+    /** Whether words on the sky are drawn light: once the night is the larger part of it. */
+    val dark: Boolean get() = night >= 0.5f
+
+    /** How much of [phase] is in the sky, 0 to 1. */
+    fun weight(phase: SkyPhase): Float =
+        (if (from == phase) 1f - t else 0f) + (if (to == phase) t else 0f)
+}
+
+/** How long before Maghrib the day starts to warm, in minutes. */
+private const val WARMING = 100
+
+fun DayTimes.skyBlendAt(minute: Int): SkyBlend {
+    fun eased(a: Int, b: Int): Float {
+        val x = ((minute - a).toFloat() / (b - a).coerceAtLeast(1)).coerceIn(0f, 1f)
+        return x * x * (3f - 2f * x)
+    }
+    val day = 24 * 60
+    val warm = (maghrib - WARMING).coerceAtLeast(sunrise + SUNRISE_GLOW)
+    return when {
+        minute in fajr until sunrise -> SkyBlend(SkyPhase.Night, SkyPhase.Dawn, eased(fajr, sunrise), deep = 1f)
+        minute in sunrise until sunrise + SUNRISE_GLOW -> SkyBlend(SkyPhase.Dawn, SkyPhase.Day, eased(sunrise, sunrise + SUNRISE_GLOW))
+        minute in sunrise + SUNRISE_GLOW until warm -> SkyBlend(SkyPhase.Day, SkyPhase.Day, 0f)
+        minute in warm until maghrib -> SkyBlend(SkyPhase.Day, SkyPhase.Dusk, eased(warm, maghrib))
+        minute in maghrib until isha -> SkyBlend(SkyPhase.Dusk, SkyPhase.Night, eased(maghrib, isha))
+        else -> {
+            // From Isha to Fajr, across midnight: the night deepens over its second half.
+            val since = if (minute >= isha) minute - isha else minute + day - isha
+            val length = (fajr + day - isha).coerceAtLeast(1)
+            val x = ((since - length / 2f) / (length / 2f)).coerceIn(0f, 1f)
+            SkyBlend(SkyPhase.Night, SkyPhase.Night, 0f, deep = x * x * (3f - 2f * x))
+        }
+    }
+}
+
+/**
  * Where the sun (or by night the moon) is along its arc: 0 rising, 1 setting. By day from
  * sunrise to Maghrib; by night from Maghrib to the next Fajr.
  */

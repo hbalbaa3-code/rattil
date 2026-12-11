@@ -117,7 +117,7 @@ import dev.rattil.model.portion
 import dev.rattil.model.pausedOn
 import dev.rattil.model.prayerAt
 import dev.rattil.model.sittings
-import dev.rattil.model.skyAt
+import dev.rattil.model.skyBlendAt
 import dev.rattil.ui.GlyphFit
 import dev.rattil.ui.HizbStar
 import dev.rattil.ui.MushafGlyphs
@@ -226,7 +226,7 @@ fun HomeScreen(
     val rise = { if (arrival == null || p.eink || note != null) 1f else FastOutSlowInEasing.transform(phase(welcome.value, 0.36f, 0.58f)) }
     val welcoming by remember(arrival?.id) { derivedStateOf { welcome.value < 1f } }
     val scope = rememberCoroutineScope()
-    val phase = clock.times.skyAt(clock.minute)
+    val sky = remember(clock.times, clock.minute) { clock.times.skyBlendAt(clock.minute) }
     val ready = mushafStatus == MushafData.Status.Ready
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val grain = if (p.grain) rememberGrain() else null
@@ -240,11 +240,14 @@ fun HomeScreen(
     DisposableEffect(opening) { onDispose { opening.clear() } }
 
     val scroll = rememberScrollState()
+    // A greeting after time away is written into the sky from its top: the name whole above it,
+    // never half under the status bar from where Home was last scrolled (bot, welcome frames).
+    LaunchedEffect(arrival?.id) { if (arrival != null && arrival.reading == null) scroll.scrollTo(0) }
     // Over a dark sky the clock and battery are drawn light, until the sky scrolls away from
     // under them (owner's A56, 1 Dec 2026: dark icons on the night sky).
     val statusIcons = dev.rattil.ui.theme.LocalLightStatusIcons.current
     val skyUnderBar by remember { derivedStateOf { scroll.value < headerHeight } }
-    val lightIcons = p.dark || (skyIsDark(phase, p) && skyUnderBar)
+    val lightIcons = p.dark || (skyIsDark(sky, p) && skyUnderBar)
     DisposableEffect(lightIcons) {
         statusIcons.value = lightIcons
         onDispose { statusIcons.value = null }
@@ -280,7 +283,7 @@ fun HomeScreen(
                     .graphicsLayer { if (!p.eink && headerHeight > 0) alpha = 1f - (scroll.value / (headerHeight * 0.6f)).coerceIn(0f, 1f) },
                 mushaf = mushaf,
                 ready = ready,
-                onSky = skyIsDark(phase, p),
+                onSky = skyIsDark(sky, p),
                 line = if (ready) QuranLines.forMoment(clock.times.momentAt(clock.minute)) else null,
                 onSettings = onSettings,
                 onSearch = onSearch,
@@ -479,7 +482,6 @@ private fun Header(
     onName: (Rect) -> Unit = {},
 ) {
     val p = LocalPalette.current
-    val outer = LocalLayoutDirection.current
     val ink = if (onSky) Color(0xFFF2EDE1) else p.ink
     val soft = ink.copy(alpha = 0.72f)
     val appName = stringResource(R.string.app_name)
@@ -487,11 +489,17 @@ private fun Header(
     // too, the tagline and greeting under it (owner, 7 Dec 2026). The verse below is centred.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
     Column(modifier.padding(start = 24.dp, end = 12.dp, top = 4.dp, bottom = 16.dp)) {
-        // Only Settings above, small, on the left in both languages; search and the index are one
-        // field under the verse (owner, 8 Dec 2026, direction B), so the sky is the name, the moon
-        // and the verse, not a toolbar.
+        // Search, the index and Settings: three small marks on the left in both languages, so the
+        // sky is the name, the moon and the verse, not a search bar (design pass, 11 Dec 2026; it
+        // was one wide field under the verse, direction B, 8 Dec 2026).
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Spacer(Modifier.weight(1f))
+            IconButton(onClick = onSearch, modifier = Modifier.testTag("home-search")) {
+                Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search_field), tint = soft)
+            }
+            IconButton(onClick = onIndex, modifier = Modifier.testTag("home-index")) {
+                Icon(Icons.AutoMirrored.Filled.List, contentDescription = stringResource(R.string.index), tint = soft)
+            }
             IconButton(onClick = onSettings, modifier = Modifier.testTag("home-settings")) {
                 Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings), tint = soft)
             }
@@ -556,51 +564,7 @@ private fun Header(
                 height.coerceIn(constraints.minHeight, constraints.maxHeight),
             ) { placed.forEach { it.place(0, 0) } }
         }
-        Spacer(Modifier.height(16.dp))
-        CompositionLocalProvider(LocalLayoutDirection provides outer) {
-            SearchField(ink, onSearch, onIndex)
-        }
     }
-    }
-}
-
-/**
- * Search and the index as one quiet field on the sky (direction B): the words open search, the
- * mark at its end opens the index. Not a text field: typing happens on the search screen.
- */
-@Composable
-private fun SearchField(ink: Color, onSearch: () -> Unit, onIndex: () -> Unit) {
-    val p = LocalPalette.current
-    val soft = ink.copy(alpha = if (p.eink) 1f else 0.78f)
-    val edge = ink.copy(alpha = if (p.eink) 1f else 0.24f)
-    val shape = RoundedCornerShape(14.dp)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(end = 12.dp)
-            .heightIn(min = 48.dp)
-            .clip(shape)
-            .background(if (p.eink) p.background else ink.copy(alpha = 0.08f))
-            .border(1.dp, edge, shape),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(
-            Modifier
-                .weight(1f)
-                .heightIn(min = 48.dp)
-                .clickable(role = Role.Button, onClick = onSearch)
-                .testTag("home-search")
-                .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Icons.Filled.Search, contentDescription = null, tint = soft)
-            Spacer(Modifier.width(12.dp))
-            Text(stringResource(R.string.search_field), style = MaterialTheme.typography.bodyLarge, color = soft)
-        }
-        Box(Modifier.width(1.dp).height(24.dp).background(edge))
-        IconButton(onClick = onIndex, modifier = Modifier.testTag("home-index")) {
-            Icon(Icons.AutoMirrored.Filled.List, contentDescription = stringResource(R.string.index), tint = soft)
-        }
     }
 }
 

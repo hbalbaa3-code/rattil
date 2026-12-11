@@ -240,7 +240,6 @@ fun RattilRoot(vm: MainViewModel) {
                             ready = mushafStatus == MushafData.Status.Ready,
                             onNext = vm::planNext,
                             onHome = vm::home,
-                            onBackup = vm::exportTo,
                         )
 
                         Screen.History -> HistoryScreen(

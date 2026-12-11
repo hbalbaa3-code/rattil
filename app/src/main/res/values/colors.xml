@@ -3,6 +3,8 @@
     <!-- The window and splash, before Compose draws: the Paper look, or Night in dark mode. -->
     <color name="window">#FBF8F1</color>
     <color name="icon_accent">#8C6A33</color>
+    <!-- Behind the hizb star in a reminder: the Mushaf-cover green of the home card, not the system's blue. -->
+    <color name="notification">#1E3A31</color>
     <!-- The matte black each seal was photographed on (app icon backgrounds). -->
     <color name="seal_plate_emerald">#231B19</color>
     <color name="seal_plate_oxblood">#211F1F</color>

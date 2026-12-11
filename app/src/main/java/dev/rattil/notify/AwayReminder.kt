@@ -97,6 +97,7 @@ object AwayReminder {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
+            .setColor(androidx.core.content.ContextCompat.getColor(context, R.color.notification))
             .setContentTitle(res.getString(R.string.away_title))
             .setContentText(res.getString(R.string.away_renew))
             .setStyle(NotificationCompat.BigTextStyle().bigText(expanded))

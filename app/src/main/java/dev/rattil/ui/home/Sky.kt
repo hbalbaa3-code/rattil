@@ -22,6 +22,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import dev.rattil.model.sunAt
 import dev.rattil.model.SkyPhase
 import dev.rattil.model.skyAt
+import dev.rattil.model.SkyBlend
+import dev.rattil.model.skyBlendAt
+import androidx.compose.ui.graphics.lerp
 import dev.rattil.ui.DayClock
 import dev.rattil.ui.theme.Palette
 import androidx.compose.ui.geometry.Rect
@@ -32,8 +35,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 /**
- * The home screen's sky: a soft gradient that follows the light outside (dawn after Fajr,
- * day, dusk towards Maghrib, night after Isha) and melts into the page. On E-Ink, where there
+ * The home screen's sky: a soft gradient that follows the light outside through the day (dawn
+ * after Fajr, day, warmer towards Maghrib, night after it, deeper before Fajr) without steps,
+ * and melts into the page. On E-Ink, where there
  * is no colour, a drawn horizon with the sun (or the crescent) along its arc instead.
  */
 @Composable
@@ -51,8 +55,12 @@ fun Sky(clock: DayClock, palette: Palette, rtl: Boolean, modifier: Modifier = Mo
         Box(modifier.then(placed).drawBehind { drawInkSky(position, phase, palette, rtl, top, nameHere()) })
         return
     }
-    val (top, middle, low) = skyColors(phase, palette.dark)
-    val glow = glowOf(phase, palette.dark)
+    // The coloured sky moves through the day without steps: its colours melt from one look into
+    // the next between the prayer times, and its light travels along an arc, the way the E-Ink
+    // sun does (design pass, 11 Dec 2026: four looks read as four slides).
+    val blend = remember(clock.times, clock.minute) { clock.times.skyBlendAt(clock.minute) }
+    val position = remember(clock.times, clock.minute) { clock.times.sunAt(clock.minute) }
+    val (top, middle, low) = blendedSky(blend, palette.dark)
     val inset = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
     // The sky keeps its colour behind the name and the verse, then melts into the page
     // behind the card.
@@ -69,21 +77,71 @@ fun Sky(clock: DayClock, palette: Palette, rtl: Boolean, modifier: Modifier = Mo
             .then(placed)
             .background(gradient)
             .drawBehind {
-                if (phase == SkyPhase.Night) {
+                val night = blend.night
+                if (night < 1f) {
+                    // The day's light, rising on the right and setting on the left, as the line
+                    // is read in Arabic; its colour is the hour's (dawn, day or dusk).
+                    val sun = blendedGlow(blend, palette.dark)
+                    val x = 0.82f - 0.64f * position
+                    val y = 0.62f - 0.46f * sin(Math.PI * position).toFloat()
+                    drawGlow(Glow(x, y, sun.radius, sun.color.copy(alpha = sun.color.alpha * (1f - night))), rtl)
+                }
+                if (night > 0f) {
                     // The moon in the open sky left of the name, level with its middle, so it is
-                    // wherever the name is and never under the Settings button above it.
+                    // wherever the name is and never under the Settings button above it. It comes
+                    // in as the dusk goes and leaves as the dawn comes.
                     val moon = moonAt(inset, nameHere())
-                    drawGlow(glow, rtl, moon)
-                    drawCrescent(moon, size.width * 0.028f, MOON.copy(alpha = 0.95f))
-                } else {
-                    drawGlow(glow, rtl)
+                    val glow = glowOf(SkyPhase.Night, palette.dark)
+                    drawGlow(Glow(glow.x, glow.y, glow.radius, glow.color.copy(alpha = glow.color.alpha * night)), rtl, moon)
+                    drawCrescent(moon, size.width * 0.028f, MOON.copy(alpha = 0.95f * night))
                 }
             },
     )
 }
 
+/** The sky's three colours at [blend]: each look's melted into the next, the night deepened. */
+internal fun blendedSky(blend: SkyBlend, dark: Boolean): List<Color> {
+    fun look(phase: SkyPhase): List<Color> {
+        val colors = skyColors(phase, dark)
+        if (phase != SkyPhase.Night || blend.deep <= 0f) return colors
+        val deep = deepNight(dark)
+        return colors.zip(deep) { a, b -> lerp(a, b, blend.deep) }
+    }
+    val from = look(blend.from)
+    if (blend.from == blend.to || blend.t <= 0f) return from
+    return from.zip(look(blend.to)) { a, b -> lerp(a, b, blend.t) }
+}
+
+/** The day's light at [blend], between dawn, day and dusk (the night's is the moon's). */
+internal fun blendedGlow(blend: SkyBlend, dark: Boolean): Glow {
+    val lights = listOf(SkyPhase.Dawn, SkyPhase.Day, SkyPhase.Dusk)
+    val weights = lights.map { blend.weight(it) }
+    val total = weights.sum()
+    // At night alone there is no sun; its glow is faded out by the caller, so any light will do.
+    if (total <= 0f) return glowOf(if (blend.to == SkyPhase.Night) SkyPhase.Dusk else SkyPhase.Dawn, dark)
+    var radius = 0f
+    var r = 0f; var g = 0f; var b = 0f; var a = 0f
+    lights.forEachIndexed { i, phase ->
+        val w = weights[i] / total
+        val glow = glowOf(phase, dark)
+        radius += glow.radius * w
+        r += glow.color.red * w; g += glow.color.green * w; b += glow.color.blue * w; a += glow.color.alpha * w
+    }
+    return Glow(0f, 0f, radius, Color(r, g, b, a))
+}
+
+/** The night's colours in its last hours, deeper than at Isha. */
+private fun deepNight(dark: Boolean): List<Color> = if (dark) {
+    listOf(Color(0xFF070D18), Color(0xFF0C162A), Color(0xFF141A28))
+} else {
+    listOf(Color(0xFF121A30), Color(0xFF1D2640), Color(0xFF2E3852))
+}
+
 /** Whether text on the sky should be light (night, or a dark look). */
 fun skyIsDark(phase: SkyPhase, palette: Palette) = !palette.eink && (palette.dark || phase == SkyPhase.Night)
+
+/** Whether text on the moving sky should be light: once the night is the larger part of it. */
+fun skyIsDark(blend: SkyBlend, palette: Palette) = !palette.eink && (palette.dark || blend.dark)
 
 internal class Glow(val x: Float, val y: Float, val radius: Float, val color: Color)
 

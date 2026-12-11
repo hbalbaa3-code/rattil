@@ -158,15 +158,11 @@ fun CompletionScreen(
     ready: Boolean,
     onNext: () -> Unit,
     onHome: () -> Unit,
-    onBackup: ((android.net.Uri, (Boolean) -> Unit) -> Unit)? = null,
 ) {
     val p = LocalPalette.current
     val record = completed.lastOrNull() ?: return
-    // A Khatma sealed is worth keeping safe: a copy to a file is offered, once, here.
-    var saved by rememberSaveable { mutableStateOf<Boolean?>(null) }
-    val save = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json"),
-    ) { uri -> if (uri != null) onBackup?.invoke(uri) { ok -> saved = ok } }
+    // The seal is the summit, with no chores beside it: a copy to a file is kept in Settings
+    // (design pass, 11 Dec 2026), and Android's own backup carries the Khatma to a new phone.
     val number = completed.size
     val view = LocalView.current
     val dayFormat = rememberDayFormat()
@@ -291,23 +287,6 @@ fun CompletionScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             PrimaryButton(stringResource(R.string.completion_next), onClick = onNext, modifier = Modifier.fillMaxWidth())
-            if (onBackup != null) {
-                if (saved == true) {
-                    Text(
-                        stringResource(R.string.backup_saved),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = p.muted,
-                        modifier = Modifier.padding(top = 14.dp).heightIn(min = 34.dp),
-                    )
-                } else {
-                    TextButton(
-                        onClick = { save.launch(dev.rattil.data.KhatmaFile.name(java.time.LocalDate.now())) },
-                        modifier = Modifier.heightIn(min = 48.dp).testTag("completion-backup"),
-                    ) {
-                        Text(stringResource(if (saved == false) R.string.backup_failed else R.string.completion_backup), color = p.accent, textDecoration = linkDecoration())
-                    }
-                }
-            }
             TextButton(onClick = onHome, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.home), color = p.muted)
             }
@@ -537,7 +516,7 @@ private fun OpenLetter(record: CompletedKhatma, number: Int, mushaf: MushafData,
 /**
  * The written side: the blessing, which Khatma this is, the verse of the Book, the days it took,
  * and at its foot the colophon, as at the end of a copied Mushaf: «تمّ بحمد الله» and the date,
- * Hijri then Gregorian. [colophon] writes it in from where the line begins (0..1).
+ * Hijri (the Gregorian dates are in the line above it). [colophon] writes it in from where the line begins (0..1).
  */
 @Composable
 private fun LetterSheet(record: CompletedKhatma, number: Int, mushaf: MushafData, ready: Boolean, modifier: Modifier, colophon: Float = 1f) {
@@ -636,9 +615,10 @@ private fun LetterSheet(record: CompletedKhatma, number: Int, mushaf: MushafData
                     color = if (p.eink) p.ink else p.ink.copy(alpha = 0.8f),
                 )
             } else {
+                // As in Arabic, the Hijri date alone: the Gregorian one is already in the line above,
+                // and a third line ran off the paper's foot (bot, en, the letter signed).
                 Text(stringResource(R.string.letter_colophon), style = MaterialTheme.typography.titleLarge.copy(fontFamily = Naskh), color = p.ink)
                 Text(hijri(record.finishedOn), style = MaterialTheme.typography.labelMedium, color = p.muted)
-                Text(dayFormat(record.finishedOn), style = MaterialTheme.typography.labelSmall, color = p.muted)
             }
         }
     }

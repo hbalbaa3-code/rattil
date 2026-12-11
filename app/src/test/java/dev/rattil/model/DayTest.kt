@@ -57,6 +57,35 @@ class DayTest {
     }
 
     @Test
+    fun skyMovesThroughTheDayWithoutSteps() {
+        val looks = SkyPhase.entries
+        var before = day.skyBlendAt(0)
+        for (minute in 1 until 24 * 60) {
+            val now = day.skyBlendAt(minute)
+            for (look in looks) {
+                assertTrue("$look jumps at $minute", abs(now.weight(look) - before.weight(look)) < 0.06f)
+            }
+            assertTrue("night deepens in a step at $minute", abs(now.deep * now.weight(SkyPhase.Night) - before.deep * before.weight(SkyPhase.Night)) < 0.06f)
+            assertEquals(1f, looks.sumOf { now.weight(it).toDouble() }.toFloat(), 0.001f)
+            before = now
+        }
+    }
+
+    @Test
+    fun skyLooksAtTheirHours() {
+        assertEquals(1f, day.skyBlendAt(hm(12, 0)).weight(SkyPhase.Day), 0.001f)
+        assertEquals(1f, day.skyBlendAt(hm(6, 17)).weight(SkyPhase.Dawn), 0.001f)
+        assertEquals(1f, day.skyBlendAt(hm(17, 2)).weight(SkyPhase.Dusk), 0.001f)
+        assertEquals(1f, day.skyBlendAt(hm(21, 0)).weight(SkyPhase.Night), 0.001f)
+        // Warmer before Maghrib, and the night deeper before Fajr than after Isha.
+        assertTrue(day.skyBlendAt(hm(16, 30)).weight(SkyPhase.Dusk) > 0.3f)
+        assertTrue(day.skyBlendAt(hm(4, 30)).deep > day.skyBlendAt(hm(19, 0)).deep)
+        // Words turn light once the night is the larger part of the sky.
+        assertTrue(day.skyBlendAt(hm(18, 15)).dark)
+        assertTrue(!day.skyBlendAt(hm(17, 10)).dark)
+    }
+
+    @Test
     fun skyAndMoment() {
         assertEquals(SkyPhase.Night, day.skyAt(hm(3, 0)))
         assertEquals(SkyPhase.Dawn, day.skyAt(hm(6, 0)))

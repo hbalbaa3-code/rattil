@@ -181,7 +181,6 @@
     </plurals>
 
     <!-- Reader -->
-    <string name="complete_khatma">Complete the Khatma</string>
     <string name="reader_today">%1$d of %2$d today</string>
     <string name="reader_today_short">%1$d of %2$d</string>
     <string name="reader_today_min">%1$d/%2$d</string>
@@ -196,6 +195,7 @@
     <string name="sitting_ends_here">%1$s sitting ends here</string>
     <string name="portion_ends_here">Today\'s portion ends here</string>
     <string name="moment_sitting_done">Sitting done · %1$d of %2$d today</string>
+    <string name="margin_sitting_done">Sitting %1$d of %2$d done</string>
     <string name="moment_next">Next: %1$s sitting · %2$s</string>
     <string name="moment_continue">Keep reading</string>
     <string name="reader_look">Look: %1$s</string>
@@ -357,8 +357,6 @@
     <string name="plan_starts_at">Starting at juz\' %1$s · %2$s · page %3$s</string>
     <!-- The last page: turning past it completes the Khatma. -->
     <string name="seal_turn">Turn the page to complete the Khatma</string>
-    <string name="seal_title">The end of the Mushaf</string>
-    <string name="seal_body">Complete the Khatma, and its letter is written and sealed.</string>
     <string name="settings_reminders_battery">Battery saving may delay or stop the reminders. So it holds them back less, open the app\'s settings, then Battery, and choose Unrestricted.</string>
     <string name="settings_reminders_battery_open">Open the app\'s settings</string>
     <string name="widget_sitting">%1$s sitting</string>
@@ -494,7 +492,6 @@
     <string name="record_pages">Pages</string>
     <string name="list_separator">"\u00A0· "</string>
     <string name="reading_mostly_after">You mostly read after %1$s</string>
-    <string name="completion_backup">Save a copy to a file</string>
     <string name="backup_last">Last copy saved: %1$s</string>
     <string name="ramadan_begins">Ramadan begins on %1$s</string>
     <string name="ramadan_ends">Ramadan ends on %1$s</string>

@@ -338,9 +338,15 @@ a release with `rattil.apk` exists for it.
   shows the controls over the page (the page never moves: it pads only for the camera
   cut-out). The page takes the light of the moment (`Palette.inLight`), turns settle without
   a bounce, a soft shadow marks the seam while turning, the hizb star marks where the sitting
-  ends, and finishing one brings a quiet card with one haptic tick. Nothing is ever laid over
-  the page's words unasked: on the last page the margin says «اقلب الصفحة لإتمام الختمة» and
-  turning on (tap, volume key or a swipe past the end) brings the seal card (`Closing.Seal`). Opening it from Home
+  ends. Moments have a scale (design pass, 11 Dec 2026): finishing a sitting is a word in the
+  page's margin at its foot, its star filling, with one haptic tick and no card (`MarginMoment`;
+  in quarters, where reading on goes back up the page, the sitting keeps its card); the day, a
+  juz' (its part of the ribbon closing, `JuzClosing`) and a streak keep a card over a lighter
+  wash (0.6), the page behind still readable, the filled button always on the right. Nothing is
+  ever laid over the page's words unasked: on the last page the margin says «اقلب الصفحة لإتمام
+  الختمة», and turning on (tap, volume key or a swipe past the end) brings no card: the last line
+  holds a soft light for a breath, the words give way to the paper and the ceremony's letter
+  rises (`ending`; E-Ink: a still moment, then the letter). Opening it from Home
   carries the card's words to their line on the page (`ui/reader/Opening.kt`). E-Ink: none of
   the motion, still black and white.
 - Wide screens: a screen on its side (phone, tablet, open foldable) always shows one large page
@@ -444,8 +450,8 @@ a release with `rattil.apk` exists for it.
   made for (`refused`) is told at once.
 - A reminder has «لاحقًا»/"Later" (`SittingReminders.Later`): it goes and comes back in an hour
   if the reading is still due; that one is not held back by the two-a-day limit.
-- After a Khatma is sealed, the ceremony offers to save a backup file; Settings → Backup shows
-  the last copy's date («آخر نسخة», `lastBackup` in the "session" preferences).
+- The sealed screen has no chores beside it (design pass, 11 Dec 2026): saving a backup file is in
+  Settings → Backup, which shows the last copy's date («آخر نسخة», `lastBackup` in the "session" preferences).
 - Ramadan and Hijri dates may be moved a day either way from Umm al-Qura (`Settings.hijriShift`,
   chips on the plan screen's Ramadan panel; `Ramadan.of(day, shift)`, `Hijri.of(day, shift)`,
   `LocalHijriShift`), since Egypt often begins a day apart.
@@ -496,8 +502,12 @@ a release with `rattil.apk` exists for it.
   then fades (`MainActivity.calmStart`).
 - Looks: Paper, Sepia, Night, E-Ink, and Auto (AMOLED merged into Night in build 158: `Look.Amoled`
   stays so older state reads, `StateRepair` turns it into Night, `Look.choices` leaves it out) (`Look.at`: Paper by day, Night from
-  Isha to Fajr). E-Ink's sky is a drawn horizon with the sun or crescent on its arc
-  (`DayTimes.sunAt`).
+  Isha to Fajr). The coloured sky moves through the day without steps (`DayTimes.skyBlendAt`,
+  `SkyBlend`, tested): dawn from Fajr to sunrise, day, warmer from 100 minutes before Maghrib,
+  night until Isha, deeper over the night's second half; its light travels an arc (`sunAt`),
+  rising on the right, and the moon comes in as the dusk goes. Words on it turn light once night
+  is the larger part (`SkyBlend.dark`). The widget keeps the four looks (`skyColors`). E-Ink's sky
+  is a drawn horizon with the sun or crescent on its arc (`DayTimes.sunAt`).
 - Widgets (`widget/`, Glance): today's card (4×2) and the small sky (2×2, `RingWidget` by its
   old class name: placed widgets keep working): Home's sky of the moment (`skyColors`,
   `glowOf`), the sun or crescent on its arc, the next sitting in Amiri and five beads.
@@ -516,8 +526,9 @@ a release with `rattil.apk` exists for it.
   24, 32), screen edge 16; corners 16 cards, 14 buttons, 12 chips and fields. Settings: the day
   first, then reading, the look, the icon, the name, the language, backup, about; flat sections
   with a rule between, not cards; switches show a tick when on. The plan screen opens with its
-  answer (`PlanAnswer`); where reading goes on is one row when editing. Home's Khatma line is one
-  thin bar with the star on it at the juz' (`JuzRibbon`), filling from where it stood when Home
+  answer (`PlanAnswer`); where reading goes on is one row when editing. Home's Khatma line is a
+  ribbon, a thin band with swallow-tail ends and the hizb star resting on it at the juz' (`JuzRibbon`;
+  design pass, 11 Dec 2026: a bar with the star at its middle read as a slider), filling from where it stood when Home
   was last seen (`ribbonSeen`, in memory) so the star moves forward after reading. The reader's
   look button is the swatch alone. Below Home's card (build 175): which juz' heads the Khatma's lines
   («الجزء ٢ من ٣٠», `juz_of`) beside «تعديل الخطة», the ribbon, when it ends; then «حيث توقفت» (the
@@ -555,9 +566,10 @@ a release with `rattil.apk` exists for it.
   their own `Palette.track` (about 1.8:1 on the page, fill near 3:1 on it; `Hero.track` on the
   card); `line` stays for rules and frames. Home's header is laid out right to left in both
   languages: «وَرَتِّلِ» is an ayah's word, on the right, tagline and greeting under it (owner); the
-  sky keeps its Arabic side. Since build 175 (owner, 8 Dec 2026, direction B) only Settings
-  sits above, small, on the left; search and the index are one field under the verse
-  (`SearchField`: the words open search, `home-search`; the mark at its end the index, `home-index`).
+  sky keeps its Arabic side. Search, the index and Settings are three small marks above, on the
+  left (design pass, 11 Dec 2026; `home-search`, `home-index`, `home-settings`): the sky is the name,
+  the moon and the verse, not a search bar (builds 175–182 had one wide field under the verse).
+  A welcome after time away starts at the top of Home, the name whole.
   The moon (and the E-Ink arc) sits in the open sky left of the name, level with its middle, placed
   from where the name is actually drawn (`Sky(name = …)`, `moonAt`), so nothing above the name (the
   status bar coming back after the reader, the welcome) can move it onto a button; the arc's top

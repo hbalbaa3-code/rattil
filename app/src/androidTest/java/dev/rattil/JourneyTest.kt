@@ -229,10 +229,10 @@ class JourneyTest {
         shot("09a-sitting-ends-here")
         pressKey(KeyEvent.KEYCODE_VOLUME_DOWN)
         waitForPage(6)
-        waitFor { has("closing-card") }
+        // A sitting done: a word in the margin at the page's foot, its star filling; no card.
+        waitFor { has("margin-moment") }
         shot("09b-sitting-done")
-        compose.onNodeWithText(text(R.string.moment_continue)).performClick()
-        waitFor { !has("closing-card") }
+        check(!has("closing-card")) { "a sitting done came with a card" }
         goHome(6)
 
         // On its side: one large page across the width (owner, build 158: no two-page spread).
@@ -443,10 +443,15 @@ class JourneyTest {
         waitFor { shown(R.string.seal_turn) }
         shot("14-last-page")
         dwell()
-        compose.onNodeWithTag("mushaf-page-604").performTouchInput { click(Offset(width * 0.1f, height / 2f)) }
-        waitFor { has("closing-card") }
-        shot("14a-seal-card")
-        compose.onNodeWithText(text(R.string.complete_khatma)).performClick()
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.onNodeWithTag("mushaf-page-604").performTouchInput { click(Offset(width * 0.1f, height / 2f)) }
+            compose.mainClock.advanceTimeBy(1_100)
+            shot("14a-khatma-end")
+            compose.mainClock.advanceTimeBy(1_600)
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
         waitFor { has("completion") }
         compose.mainClock.advanceTimeBy(2_500)
         compose.waitForIdle()

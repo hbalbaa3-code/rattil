@@ -232,6 +232,22 @@ fun IntroScreen(
         }
     }
     BackHandler(enabled = frame != frames.first()) { frame = frames[frame.ordinal - 1] }
+    // The name's keyboard never stays up over the next question (bot, 3 of 4 passes: it was up
+    // over «أين وصلت في ختمتك؟»): dropped as the frame changes, and once more after the frames
+    // have changed places, when the outgoing field could have taken it back.
+    val introFocus = LocalFocusManager.current
+    val introKeyboard = LocalSoftwareKeyboardController.current
+    val introView = androidx.compose.ui.platform.LocalView.current
+    LaunchedEffect(frame) {
+        if (frame == Frame.Name) return@LaunchedEffect
+        repeat(2) { i ->
+            if (i > 0) delay(400)
+            introFocus.clearFocus(force = true)
+            introKeyboard?.hide()
+            (context.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)
+                ?.hideSoftInputFromWindow(introView.windowToken, 0)
+        }
+    }
 
     // The Mushaf's first page fills the screen, the question under it: no dots, no skip.
     if (frame == Frame.First) {

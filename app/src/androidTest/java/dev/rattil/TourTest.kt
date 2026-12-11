@@ -720,7 +720,8 @@ class TourTest {
 
         // The quiet cards, each set up to land on one turn.
         step("section 9", "reader") {
-            card("card-sitting", fresh().copy(mode = PlanMode.DailyPortion, pace = 5, planStartDone = 44, pagesDone = 44), sittings = true)
+            // A sitting done is a word in the margin, its star filling, not a card (design pass, 11 Dec 2026).
+            card("margin-sitting", fresh().copy(mode = PlanMode.DailyPortion, pace = 5, planStartDone = 44, pagesDone = 44), sittings = true, tag = "margin-moment")
             card("card-day", fresh().copy(mode = PlanMode.DailyPortion, pace = 1, planStartDone = 44, pagesDone = 44), sittings = false)
             card("card-juz", fresh().copy(mode = PlanMode.DailyPortion, pace = 30, planStartDone = 20, pagesDone = 20), sittings = false)
             card("card-streak", fresh().copy(mode = PlanMode.DailyPortion, pace = 1, planStartDone = 44, pagesDone = 44, daysDone = setOf(today - 1, today - 2)), sittings = false)
@@ -760,10 +761,18 @@ class TourTest {
             }
             reader(604)
             shot("last-page")
-            turn(604)
-            waitFor { has("closing-card") }
-            shot("card-seal")
-            compose.onNodeWithText(text(R.string.complete_khatma)).performClick()
+            // Turned past it: no card. The last line holds a soft light for a breath, the words give
+            // way to the paper, and the letter rises (design pass, 11 Dec 2026).
+            compose.mainClock.autoAdvance = false
+            try {
+                turn(604)
+                compose.mainClock.advanceTimeBy(1_100)
+                shot("khatma-end-light")
+                check(!has("closing-card")) { "$prefix: a card came at the Khatma's end" }
+                compose.mainClock.advanceTimeBy(1_600)
+            } finally {
+                compose.mainClock.autoAdvance = true
+            }
             waitFor { has("completion") }
             shot("letter-rising")
             compose.mainClock.advanceTimeBy(2_900)
@@ -971,12 +980,13 @@ class TourTest {
 
     private fun doneToday() = fresh().copy(mode = PlanMode.DailyPortion, pace = 10, pagesDone = 50, dayMark = DayMark(today, 40), daysDone = setOf(today))
 
-    private fun card(name: String, khatma: Khatma, sittings: Boolean) {
+    private fun card(name: String, khatma: Khatma, sittings: Boolean, tag: String = "closing-card") {
         set { it.copy(khatma = khatma, settings = it.settings.copy(sittings = sittings)) }
         val page = khatma.pagesDone + 1
         reader(page)
         turn(page)
-        waitFor(20_000) { has("closing-card") }
+        waitFor(20_000) { has(tag) }
+        if (tag != "closing-card") check(!has("closing-card")) { "$prefix: $name came with a card" }
         shot(name)
         home()
     }

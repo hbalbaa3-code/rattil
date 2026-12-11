@@ -219,7 +219,6 @@
     </plurals>
 
     <!-- Reader -->
-    <string name="complete_khatma">إتمام الختمة</string>
     <string name="reader_today">وِرد اليوم: %1$d من %2$d</string>
     <string name="reader_today_short">%1$d من %2$d</string>
     <string name="reader_today_min">%1$d من %2$d</string>
@@ -234,6 +233,7 @@
     <string name="sitting_ends_here">هنا تنتهي جلسة %1$s</string>
     <string name="portion_ends_here">هنا ينتهي وِرد اليوم</string>
     <string name="moment_sitting_done">تمّت الجلسة، %1$d من %2$d اليوم</string>
+    <string name="margin_sitting_done">تمّت الجلسة %1$d من %2$d</string>
     <string name="moment_next">التالية: جلسة %1$s، %2$s</string>
     <string name="moment_continue">تابع القراءة</string>
     <string name="reader_look">المظهر: %1$s</string>
@@ -419,8 +419,6 @@
     <string name="plan_starts_at">تبدأ من الجزء %1$s، سورة %2$s، الصفحة %3$s</string>
     <!-- آخر صفحة: يُقلب ما بعدها لإتمام الختمة. -->
     <string name="seal_turn">اقلب الصفحة لإتمام الختمة</string>
-    <string name="seal_title">بلغت آخر المصحف</string>
-    <string name="seal_body">بإتمام الختمة تُكتب لك رسالتها وتُختم.</string>
     <string name="settings_reminders_battery">قد يؤخّر توفير البطارية في هاتفك التذكيرات أو يمنعها. حتى لا يؤخّرها: افتح إعدادات رتّل، ثم «البطارية»، واختر «غير مقيّدة».</string>
     <string name="settings_reminders_battery_open">فتح إعدادات رتّل</string>
     <string name="widget_sitting">جلسة %1$s</string>
@@ -604,7 +602,6 @@
     <string name="record_pages">الصفحات</string>
     <string name="list_separator">"، "</string>
     <string name="reading_mostly_after">تقرأ غالبًا بعد %1$s</string>
-    <string name="completion_backup">احفظ نسخة في ملف</string>
     <string name="backup_last">آخر نسخة: %1$s</string>
     <string name="ramadan_begins">يبدأ رمضان يوم %1$s</string>
     <string name="ramadan_ends">ينتهي رمضان يوم %1$s</string>

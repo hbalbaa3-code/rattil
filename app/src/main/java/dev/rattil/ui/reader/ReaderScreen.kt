@@ -137,6 +137,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import dev.rattil.ui.drawHizbStar
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.text.TextStyle
@@ -268,10 +271,6 @@ private sealed interface Closing {
         override val ticks get() = 1
     }
 
-    /** Turned past the last page with only it left: the Khatma is ready to be sealed. */
-    data class Seal(override val page: Int) : Closing {
-        override val ticks get() = 1
-    }
 }
 
 /**
@@ -432,18 +431,37 @@ private fun ReaderBody(
     val sealable = khatma != null && khatma.pagesDone == TOTAL_PAGES - 1 && rest.readable == TOTAL_PAGES
     val sealNow by rememberUpdatedState(sealable)
 
+    // The Khatma's end has its own entrance, not a card (design pass, 11 Dec 2026): turned past
+    // the last page, the page stays, its last line holds a soft light for a breath, the words
+    // give way to the bare paper, and the letter rises from it (the ceremony's own first move).
+    var ending by remember { mutableStateOf(false) }
+    // Where the last line of the last page is, in the window, once it is drawn.
+    var endLine by remember { mutableStateOf<Rect?>(null) }
+    val endLight = remember { Animatable(0f) }
+    val endWords = remember { Animatable(1f) }
+    val complete by rememberUpdatedState(onCompleteKhatma)
     fun seal() {
+        if (ending) return
         controls = false
-        val card = Closing.Seal(TOTAL_PAGES)
-        closing = card
-        lastClosing = card
-        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        ending = true
+    }
+    LaunchedEffect(ending) {
+        if (!ending) return@LaunchedEffect
+        if (instant) {
+            // E-Ink: no light that fades, only a still moment on the page before the letter.
+            delay(700)
+        } else {
+            endLight.animateTo(1f, tween(600, easing = FastOutSlowInEasing))
+            delay(1_100) // a breath on the last line
+            endWords.animateTo(0f, tween(600, easing = FastOutSlowInEasing))
+        }
+        complete()
     }
 
     fun go(delta: Int) {
         // A card is up (a sitting done, the day's portion, a juz'...): it stays until one of its
         // buttons is pressed, so a quick tap never reads past it unseen (owner, build 153).
-        if (closing != null) return
+        if (closing != null || ending) return
         if (delta > 0 && pager.currentPage == count - 1 && sealNow) {
             seal()
             return
@@ -455,7 +473,7 @@ private fun ReaderBody(
     }
 
     fun toggleControls() {
-        if (closing != null) return
+        if (closing != null || ending) return
         controls = !controls
     }
 
@@ -587,6 +605,11 @@ private fun ReaderBody(
     var seenSittings by remember { mutableIntStateOf(doneSittings) }
     var seenDay by remember { mutableStateOf(dayDone) }
     var seenKhatma by remember { mutableStateOf(khatma) }
+    // A sitting just done, said in the margin of the page it was done on, until that page is left.
+    var marginMoment by remember { mutableStateOf<Closing.Sitting?>(null) }
+    LaunchedEffect(pager.settledPage) {
+        if (marginMoment != null && firstOf(pager.settledPage) != marginMoment?.page) marginMoment = null
+    }
     // "One page now": a quiet word once that one page is read (unless a larger moment came).
     val onePage = LocalOnePage.current
     val openedAt = remember { khatma?.pagesDone }
@@ -611,9 +634,17 @@ private fun ReaderBody(
         seenDay = dayDone
         seenKhatma = khatma
         if (finished != null) {
-            controls = false
-            closing = finished
-            lastClosing = finished
+            // Moments have a scale (design pass, 11 Dec 2026): a sitting done is a word in the
+            // margin at the page's foot, its star filling, and the page stays; the day, a juz' and
+            // a streak keep a card. In quarters, where reading on must go back up the page to the
+            // next quarter, the sitting keeps its card for that choice.
+            if (finished is Closing.Sitting && finished.back == null) {
+                marginMoment = finished
+            } else {
+                controls = false
+                closing = finished
+                lastClosing = finished
+            }
             // One tick for a sitting or the day, two for a juz', three for a streak.
             repeat(finished.ticks) { i ->
                 if (i > 0) delay(140)
@@ -682,9 +713,9 @@ private fun ReaderBody(
                 modifier = Modifier
                     .fillMaxSize()
                     .nestedScroll(pullPastEnd)
-                    .graphicsLayer { alpha = ((arrival.value - 0.3f) / 0.7f).coerceIn(0f, 1f) },
+                    .graphicsLayer { alpha = ((arrival.value - 0.3f) / 0.7f).coerceIn(0f, 1f) * endWords.value },
                 beyondViewportPageCount = 2,
-                userScrollEnabled = !anyZoom && closing == null,
+                userScrollEnabled = !anyZoom && closing == null && !ending,
                 flingBehavior = PagerDefaults.flingBehavior(state = pager, snapAnimationSpec = Settle),
                 key = { it },
             ) { i ->
@@ -723,6 +754,8 @@ private fun ReaderBody(
                             },
                             modifier = modifier,
                             onFirstLine = if (carry != null && number == startPage) { bounds, size -> target = bounds to size } else null,
+                            onLastLine = if (sealable && number == TOTAL_PAGES) { bounds -> endLine = bounds } else null,
+                            moment = marginMoment?.takeIf { it.page == number },
                         )
                     }
                     if (scrolling) {
@@ -811,6 +844,34 @@ private fun ReaderBody(
             Carrying(carry, target, arrival.value, mushaf, startPage, p)
         }
 
+        // The Khatma's end: a soft light on the last line of the last page, for a breath, fading
+        // with the words as the letter comes (the reader turned past it: asked for).
+        if (ending && !p.eink) {
+            var origin by remember { mutableStateOf(Offset.Zero) }
+            val light = p.hero.gold
+            Canvas(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }.testTag("khatma-end")) {
+                val line = endLine?.translate(-origin.x, -origin.y) ?: return@Canvas
+                val strength = endLight.value * endWords.value * (if (p.dark) 0.3f else 0.42f)
+                if (strength <= 0f) return@Canvas
+                val padX = line.width * 0.06f
+                val padY = line.height * 0.18f
+                val box = Rect(line.left - padX, line.top - padY, line.right + padX, line.bottom + padY)
+                drawRoundRect(
+                    Brush.horizontalGradient(
+                        0f to light.copy(alpha = 0f),
+                        0.25f to light.copy(alpha = strength),
+                        0.75f to light.copy(alpha = strength),
+                        1f to light.copy(alpha = 0f),
+                        startX = box.left,
+                        endX = box.right,
+                    ),
+                    topLeft = box.topLeft,
+                    size = box.size,
+                    cornerRadius = CornerRadius(box.height / 2f),
+                )
+            }
+        }
+
         // Nothing lies over the page's words unasked: while a card is up, the page steps back
         // behind a veil of its own paper (E-Ink: hidden, never grey). It takes no touches, so
         // turning on still reads on.
@@ -819,7 +880,9 @@ private fun ReaderBody(
             enter = if (p.eink) EnterTransition.None else fadeIn(tween(420)),
             exit = if (p.eink) ExitTransition.None else fadeOut(tween(260)),
         ) {
-            Box(Modifier.fillMaxSize().background(p.background.copy(alpha = if (p.eink) 1f else 0.9f)).testTag("closing-veil"))
+            // Light enough that the page behind stays readable (design pass, 11 Dec 2026: at 0.9
+            // the page was gone and every moment felt like an interruption).
+            Box(Modifier.fillMaxSize().background(p.background.copy(alpha = if (p.eink) 1f else 0.6f)).testTag("closing-veil"))
         }
 
         AnimatedVisibility(
@@ -842,7 +905,6 @@ private fun ReaderBody(
                         }
                     },
                     onHome = onBack,
-                    onSeal = onCompleteKhatma,
                 )
             }
         }
@@ -950,6 +1012,8 @@ private fun PageFrame(
     endsHere: String?,
     modifier: Modifier,
     onFirstLine: ((Rect, Float) -> Unit)?,
+    onLastLine: ((Rect) -> Unit)? = null,
+    moment: Closing.Sitting? = null,
 ) {
     val p = LocalPalette.current
     val mark = LocalMark.current?.takeIf { m -> m.spans.any { it.page == number } }
@@ -1028,6 +1092,7 @@ private fun PageFrame(
                         .testTag("mushaf-page-$number")
                         .semantics { contentDescription = spoken },
                     onFirstLine = onFirstLine,
+                    onLastLine = onLastLine,
                 )
                 result != null -> Text(stringResource(R.string.reader_page_error), color = p.muted)
             }
@@ -1039,7 +1104,9 @@ private fun PageFrame(
             Spacer(Modifier.weight(1f))
             Text(MushafText.digits(number), style = Furniture, color = p.muted, modifier = Modifier.padding(horizontal = 8.dp))
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                if (endsHere != null) {
+                if (moment != null) {
+                    MarginMoment(moment)
+                } else if (endsHere != null) {
                     Row(
                         Modifier.testTag("ends-here"),
                         horizontalArrangement = Arrangement.End,
@@ -1057,6 +1124,43 @@ private fun PageFrame(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * A sitting done, in the page's margin: its star fills where the share's note would stand, with
+ * one line under the page's words, and nothing over them. Read aloud once by TalkBack.
+ */
+@Composable
+private fun MarginMoment(moment: Closing.Sitting) {
+    val p = LocalPalette.current
+    val fill = remember { Animatable(if (p.eink) 1f else 0f) }
+    LaunchedEffect(Unit) { if (!p.eink) fill.animateTo(1f, tween(500, easing = FastOutSlowInEasing)) }
+    val words = stringResource(R.string.margin_sitting_done, moment.done, moment.of)
+    Row(
+        Modifier
+            .testTag("margin-moment")
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        horizontalArrangement = Arrangement.End,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // One line, stepping its size down rather than wrapping: the foot keeps its height, so the
+        // page above never moves when the word comes.
+        FitText(
+            words,
+            style = MaterialTheme.typography.bodySmall,
+            color = p.accent,
+            textAlign = TextAlign.End,
+            min = 10.sp,
+            modifier = Modifier.weight(1f, fill = false).graphicsLayer { alpha = fill.value },
+        )
+        Spacer(Modifier.width(6.dp))
+        Canvas(Modifier.size(15.dp)) {
+            val r = size.minDimension / 2f
+            // The star's outline, then filling from its heart outwards.
+            drawHizbStar(center, r, p.line, p.background)
+            drawHizbStar(center, r * (0.35f + 0.65f * fill.value), lerp(p.line, p.accent, fill.value), p.background)
         }
     }
 }
@@ -1117,7 +1221,7 @@ private object ReaderWindows {
 
 /** A sitting (or the whole day) just finished: a quiet card over the page, gone on the next turn. */
 @Composable
-private fun ClosingCard(closing: Closing, mushaf: MushafData, onContinue: () -> Unit, onHome: () -> Unit, onSeal: () -> Unit) {
+private fun ClosingCard(closing: Closing, mushaf: MushafData, onContinue: () -> Unit, onHome: () -> Unit) {
     val p = LocalPalette.current
     val h = p.hero
     Column(
@@ -1146,7 +1250,9 @@ private fun ClosingCard(closing: Closing, mushaf: MushafData, onContinue: () -> 
                     color = h.ink,
                     textAlign = TextAlign.Center,
                 )
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(10.dp))
+                JuzClosing(closing.juz, closing.of)
+                Spacer(Modifier.height(10.dp))
                 val left = closing.of - closing.juz
                 Text(
                     pluralStringResource(R.plurals.moment_juz_left, left, left),
@@ -1170,21 +1276,6 @@ private fun ClosingCard(closing: Closing, mushaf: MushafData, onContinue: () -> 
                 Spacer(Modifier.height(4.dp))
                 Text(stringResource(R.string.one_page_body), style = MaterialTheme.typography.bodyMedium, color = h.muted, textAlign = TextAlign.Center)
             }
-            is Closing.Seal -> {
-                Text(
-                    stringResource(R.string.seal_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = h.ink,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    stringResource(R.string.seal_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = h.muted,
-                    textAlign = TextAlign.Center,
-                )
-            }
             is Closing.Sitting -> {
                 Text(
                     stringResource(R.string.moment_sitting_done, closing.done, closing.of),
@@ -1207,38 +1298,52 @@ private fun ClosingCard(closing: Closing, mushaf: MushafData, onContinue: () -> 
         }
         Spacer(Modifier.height(14.dp))
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            // Home on the physical right, as in the bar.
-            // Mid-portion (a juz' or a streak reached with pages still to read) reading on is the
-            // main choice; at the end of a sitting or the day, Home is. Places never swap.
+            // The main choice is always the filled button on the physical right, within the thumb's
+            // reach, and the other a quiet one on the left: mid-portion (a juz' or a streak reached
+            // with pages still to read) reading on, otherwise Home (design pass, 11 Dec 2026: the
+            // filled button used to change sides between cards).
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 val readOn = (closing as? Closing.Juz)?.more == true || (closing as? Closing.Streak)?.more == true
                 val shape = RoundedCornerShape(if (p.eink) 4.dp else 14.dp)
                 val filled = ButtonDefaults.buttonColors(containerColor = h.gold, contentColor = h.card)
-                if (readOn) {
-                    Button(onClick = onContinue, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = shape, colors = filled) {
-                        Text(stringResource(R.string.moment_continue), style = MaterialTheme.typography.titleSmall)
-                    }
-                } else {
-                    TextButton(onClick = onContinue, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.moment_continue), color = h.muted, style = MaterialTheme.typography.titleSmall)
-                    }
+                val quiet = if (readOn) R.string.home else R.string.moment_continue
+                val main = if (readOn) R.string.moment_continue else R.string.home
+                TextButton(onClick = if (readOn) onHome else onContinue, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                    Text(stringResource(quiet), color = h.muted, style = MaterialTheme.typography.titleSmall)
                 }
-                val seal = closing is Closing.Seal
-                if (readOn) {
-                    TextButton(onClick = onHome, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.home), color = h.muted, style = MaterialTheme.typography.titleSmall)
-                    }
-                } else {
-                    Button(
-                        onClick = if (seal) onSeal else onHome,
-                        modifier = Modifier.weight(if (seal) 1.6f else 1f).heightIn(min = 48.dp),
-                        shape = shape,
-                        colors = filled,
-                    ) {
-                        Text(stringResource(if (seal) R.string.complete_khatma else R.string.home), style = MaterialTheme.typography.titleSmall)
-                    }
+                Button(onClick = if (readOn) onContinue else onHome, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = shape, colors = filled) {
+                    Text(stringResource(main), style = MaterialTheme.typography.titleSmall)
                 }
             }
+        }
+    }
+}
+
+/**
+ * In the juz' card: the Khatma's ribbon, its thirty parts, the one just read closing as the card
+ * comes (still on E-Ink). Runs right to left in Arabic.
+ */
+@Composable
+private fun JuzClosing(juz: Int, of: Int) {
+    val p = LocalPalette.current
+    val h = p.hero
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val close = remember { Animatable(if (p.eink) 1f else 0f) }
+    LaunchedEffect(Unit) { if (!p.eink) close.animateTo(1f, tween(600, delayMillis = 300, easing = FastOutSlowInEasing)) }
+    Canvas(Modifier.fillMaxWidth(0.8f).height(10.dp).testTag("juz-closing")) {
+        val n = of.coerceAtLeast(1)
+        val band = 4.dp.toPx()
+        val top = (size.height - band) / 2f
+        val radius = CornerRadius(band / 2f)
+        drawRoundRect(h.track, Offset(0f, top), Size(size.width, band), radius)
+        val done = size.width * ((juz - 1).coerceAtLeast(0) + close.value) / n
+        if (done > 0f) drawRoundRect(h.gold, Offset(if (rtl) size.width - done else 0f, top), Size(done, band), radius)
+        // The part just read, marked by a hairline at each of its ends.
+        val step = size.width / n
+        for (edge in listOf(juz - 1, juz)) {
+            val x = step * edge
+            val at = if (rtl) size.width - x else x
+            drawLine(h.ink.copy(alpha = 0.6f * close.value), Offset(at, 0f), Offset(at, size.height), strokeWidth = 1.dp.toPx())
         }
     }
 }

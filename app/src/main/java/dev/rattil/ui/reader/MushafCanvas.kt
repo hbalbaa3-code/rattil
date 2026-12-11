@@ -58,6 +58,7 @@ fun MushafCanvas(
     marginY: Dp = 0.dp,
     mark: Mark? = null,
     onFirstLine: ((bounds: Rect, textSize: Float) -> Unit)? = null,
+    onLastLine: ((bounds: Rect) -> Unit)? = null,
 ) {
     val density = LocalDensity.current.density
     val context = LocalContext.current
@@ -73,9 +74,15 @@ fun MushafCanvas(
             }
         }
     } ?: Modifier
+    val reportLast = onLastLine?.let { callback ->
+        Modifier.onGloballyPositioned { coordinates ->
+            val size = coordinates.size
+            painter.lastLine(size.width.toFloat(), size.height.toFloat())?.let { callback(it.translate(coordinates.positionInRoot())) }
+        }
+    } ?: Modifier
     // Own layer, kept as a picture once drawn (offscreen): swiping between pages moves the
     // picture instead of drawing the page's glyphs again on every frame of the turn.
-    Canvas(modifier.then(report).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
+    Canvas(modifier.then(report).then(reportLast).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
         val lit = mark?.alpha?.invoke() ?: 0f
         drawIntoCanvas { painter.draw(it.nativeCanvas, size.width, size.height, mark?.spans, lit) }
     }
@@ -131,6 +138,19 @@ internal class PagePainter(
         val top = insetY + ((LINES_PER_PAGE - lines.size) / 2f + i) * slot
         val left = (width - lineWidth) / 2f
         return Rect(left, top, left + lineWidth, top + slot) to size
+    }
+
+    /** The box of the page's last line of verses: where the Khatma ends, on its last page. */
+    fun lastLine(width: Float, height: Float): Rect? {
+        val slot = (height - 2 * insetY) / LINES_PER_PAGE
+        val size = min((width - 2 * inset) * UNITS_PER_EM / LINE_UNITS, slot / LINE_EMS)
+        val lineWidth = size * LINE_UNITS / UNITS_PER_EM
+        val lines = loaded.page.lines
+        val i = lines.indexOfLast { it is MushafLine.Text }
+        if (i < 0) return null
+        val top = insetY + ((LINES_PER_PAGE - lines.size) / 2f + i) * slot
+        val left = (width - lineWidth) / 2f
+        return Rect(left, top, left + lineWidth, top + slot)
     }
 
     fun draw(canvas: NativeCanvas, width: Float, height: Float, mark: List<AyahSpan>? = null, lit: Float = 0f) {
