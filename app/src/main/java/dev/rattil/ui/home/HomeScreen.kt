@@ -200,6 +200,9 @@ fun HomeScreen(
     onUndoPaper: (() -> Unit)? = null,
     whatsNew: Boolean = false,
     onWhatsNewSeen: () -> Unit = {},
+    /** The phone has been holding reminders back: say once how to let them through. */
+    remindersHeld: Boolean = false,
+    onRemindersHeld: (open: Boolean) -> Unit = {},
     onResume: () -> Unit = {},
     /** The year's letter offered in Muharram: opened (true) or put off till the record (false). */
     onYearLetter: (year: Int, open: Boolean) -> Unit = { _, _ -> },
@@ -357,6 +360,19 @@ fun HomeScreen(
                             stringResource(R.string.year_letter_later) to { onYearLetter(yearDue, false) },
                         ),
                         Modifier.testTag("year-letter-notice"),
+                    )
+                }
+
+                // The phone has held reminders back this week (Samsung's sleeping apps): once.
+                if (remindersHeld && recovery == null && !askCity && !whatsNew && yearDue == null) {
+                    Notice(
+                        stringResource(R.string.reminders_held_title),
+                        stringResource(R.string.reminders_held_body),
+                        listOf<Pair<String, () -> Unit>>(
+                            stringResource(R.string.settings_reminders_battery_open) to { onRemindersHeld(true) },
+                            stringResource(R.string.intro_remind_no) to { onRemindersHeld(false) },
+                        ),
+                        Modifier.testTag("reminders-held"),
                     )
                 }
 

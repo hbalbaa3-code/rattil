@@ -22,6 +22,49 @@ object Reminders {
     fun tooLate(intended: java.time.Instant?, now: java.time.Instant): Boolean =
         intended != null && java.time.Duration.between(intended, now).toMinutes() > LATE_MINUTES
 
+    /**
+     * A reminder that comes this many minutes after its time or more was held back by the phone
+     * (Samsung's sleeping apps, a battery saver). The fallback that stands in for a lost alarm
+     * comes exactly this late, so a reminder it brings is always counted.
+     */
+    const val HELD_MINUTES = 20
+
+    /** Days looked back, and how many of them held back, before Home says how to let reminders through. */
+    const val HELD_LOOK_BACK = 7
+    const val HELD_ENOUGH = 2
+
+    /** Within this many minutes of its time an alarm rings at the time itself; further off, it comes closer first. */
+    const val APPROACH_MINUTES = 10
+
+    /** Whether a reminder meant for [intended] that came at [came] was held back by the phone. */
+    fun heldBack(intended: java.time.Instant, came: java.time.Instant): Boolean =
+        java.time.Duration.between(intended, came).toMinutes() >= HELD_MINUTES
+
+    /** The days kept of reminders held back, after one more on [today]: the last [HELD_LOOK_BACK] days only. */
+    fun addHeld(days: Collection<Long>, today: Long): List<Long> =
+        (days + today).filter { it in (today - HELD_LOOK_BACK + 1)..today }.distinct().sorted()
+
+    /** Whether the phone has held enough reminders back, in the days before and on [today], to say so. */
+    fun heldOften(days: Collection<Long>, today: Long): Boolean =
+        days.distinct().count { it in (today - HELD_LOOK_BACK + 1)..today } >= HELD_ENOUGH
+
+    /**
+     * When an alarm for the moment [at] should next ring, from [now] (both in milliseconds).
+     * Android may deliver an inexact alarm up to three quarters of the time ahead late (an hour
+     * at most from Android 12), so an alarm far off first rings halfway there: each ring still
+     * lands before [at], and the last is set within [APPROACH_MINUTES], a few minutes' slack.
+     */
+    fun nextRing(at: Long, now: Long): Long {
+        val ahead = at - now
+        return if (ahead <= APPROACH_MINUTES * 60_000L) at else now + ahead / 2
+    }
+
+    /**
+     * Whether a ring at [now] is the reminder itself rather than a step towards [at]. Never
+     * early, not even by a minute: a sitting at a set time is not yet due the minute before.
+     */
+    fun ringIsDue(at: Long, now: Long): Boolean = now >= at
+
     /** Whether another reminder may go today, after [sentToday] of them. */
     fun mayRemind(sentToday: Int, behind: Boolean): Boolean = !behind || sentToday < MAX_WHEN_BEHIND
 

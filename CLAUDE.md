@@ -207,7 +207,16 @@ a release with `rattil.apk` exists for it.
   Reminders follow the prayers or the set times; once a day there is one, at
   `Settings.reminderMinute` (null: after Asr). Scheduled on the city's clock; one that comes
   more than 90 minutes late is let go; a reader who is behind hears at most two a day
-  (`Reminders.tooLate`, `mayRemind`).
+  (`Reminders.tooLate`, `mayRemind`). Two ways bring each reminder, and «Later» (audit, 11 Dec
+  2026: WorkManager alone came late on Samsung): an inexact alarm allowed while the phone dozes
+  (`SittingReminders.Ring`, `setAndAllowWhileIdle`, no permission; far off, it rings halfway
+  there first, `Reminders.nextRing`, as Android may deliver it up to three quarters of the wait
+  late), and WorkManager 20 minutes after the time, which outlasts a restart of the phone; the
+  first to come reminds (`claim`, by the time it was meant for), the other only sets up the next.
+  One that comes 20 minutes late or more is noted by day (`Reminders.heldBack`, prefs
+  "reminders"); after two such days in a week, while Rattil is not let off the battery saver,
+  Home says once how to let them through (`reminders-held`, again a month on if it goes on) and
+  Settings says it whenever Rattil is held back.
 - Quarters (owner, 4 Dec 2026; `model/Quarters.kt`, tested in `QuartersTest`): a plan of half a
   juz' a day or more (`Quarters.MIN_A_DAY`, 4) can be read in quarters of a hizb
   (`Khatma.quarters`, `inQuarters`; new plans default to it, older Khatmas keep pages): the day is

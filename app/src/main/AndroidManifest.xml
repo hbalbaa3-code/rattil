@@ -190,6 +190,11 @@
             </intent-filter>
         </receiver>
 
+        <!-- A reminder's alarm (only Rattil's own alarms send it; inexact, so no permission). -->
+        <receiver
+            android:name=".notify.SittingReminders$Ring"
+            android:exported="false" />
+
         <!-- «Later» on a reminder (only Rattil's own notification sends it). -->
         <receiver
             android:name=".notify.SittingReminders$Later"

@@ -227,6 +227,32 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         whatsNew = false
     }
 
+    /**
+     * The phone has held reminders back on two days or more this week (Samsung's sleeping apps,
+     * a battery saver): Home says once how to let them through, and again a month on if it goes
+     * on (Settings says it whenever Rattil is held back). Checked on coming to the front.
+     */
+    var remindersHeld by mutableStateOf(false)
+        internal set
+
+    private fun checkReminders() {
+        viewModelScope.launch {
+            val s = container.store.state.first()
+            val today = today()
+            remindersHeld = withContext(Dispatchers.IO) {
+                SittingReminders.heldOften(getApplication(), s) &&
+                    session.getLong(HELD_ANSWERED, Long.MIN_VALUE).let { it == Long.MIN_VALUE || today - it >= HELD_QUIET_DAYS }
+            }
+        }
+    }
+
+    /** The reader answered Home's word about held-back reminders ([open]: show Rattil's settings). */
+    fun answerHeld(open: Boolean) {
+        session.edit().putLong(HELD_ANSWERED, today()).apply()
+        remindersHeld = false
+        if (open) runCatching { getApplication<Application>().startActivity(SittingReminders.appSettings(getApplication())) }
+    }
+
     /** When a backup file was last saved from this phone (millis), or null. */
     var lastBackup by mutableStateOf(session.getLong(LAST_BACKUP, 0L).takeIf { it > 0 })
         private set
@@ -237,6 +263,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** The app comes to the front: greet if it was left long enough ago and Home is what shows. */
     fun arrive(now: Long = System.currentTimeMillis()) {
         runCatching { dev.rattil.notify.AwayReminder.cancel(getApplication()) }
+        checkReminders()
         val last = session.getLong(LAST_SEEN, 0L).takeIf { it > 0 }
         val zone = dev.rattil.model.Cities.zoneOf(state.value?.settings?.city, java.time.ZoneId.systemDefault())
         val lastDay = last?.let { java.time.Instant.ofEpochMilli(it).atZone(zone).toLocalDate().toEpochDay() }
@@ -667,6 +694,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 private const val LAST_SEEN = "lastSeen"
 private const val LAST_BACKUP = "lastBackup"
 private const val WHATS_NEW = "whatsNew"
+private const val HELD_ANSWERED = "heldAnswered"
+private const val HELD_QUIET_DAYS = 30
 
 /** Change with each release whose news should be told (and the whats_new strings with it). */
 private const val WHATS_NEW_ID = "r10"

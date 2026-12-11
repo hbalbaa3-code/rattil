@@ -533,6 +533,14 @@ class TourTest {
             shot("home-whats-new")
             compose.runOnUiThread { vm.whatsNew = false }
 
+            // The phone held reminders back this week: how to let them through, once.
+            compose.runOnUiThread { vm.remindersHeld = true }
+            home()
+            waitFor { has("reminders-held") }
+            compose.onNodeWithTag("reminders-held").performScrollTo()
+            shot("home-reminders-held")
+            compose.runOnUiThread { vm.remindersHeld = false }
+
             // Read on paper: one tap, and the day can be taken back.
             home()
             compose.onNodeWithTag("paper").performScrollTo()

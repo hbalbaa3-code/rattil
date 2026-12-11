@@ -102,4 +102,56 @@ class RemindersTest {
         assertFalse(Reminders.due(half, morningRead, Prayer.Asr, 15 * 60)) // the 7:00 sitting is read
         assertTrue(Reminders.due(half, morningRead, Prayer.Isha, 21 * 60))
     }
+
+    @Test
+    fun heldBackOnlyFromTwentyMinutes() {
+        val at = java.time.Instant.parse("2026-12-11T12:00:00Z")
+        assertFalse(Reminders.heldBack(at, at))
+        assertFalse(Reminders.heldBack(at, at.plusSeconds(60L * 19 + 59)))
+        assertTrue("the fallback, twenty minutes on, counts", Reminders.heldBack(at, at.plusSeconds(60L * 20)))
+        assertTrue(Reminders.heldBack(at, at.plusSeconds(60L * 95)))
+    }
+
+    @Test
+    fun heldDaysKeepAWeek() {
+        assertEquals(listOf(100L), Reminders.addHeld(emptyList(), 100))
+        assertEquals(listOf(95L, 100L), Reminders.addHeld(listOf(95L, 100L), 100))
+        assertEquals("older than a week goes", listOf(94L, 99L, 100L), Reminders.addHeld(listOf(80L, 93L, 94L, 99L), 100))
+    }
+
+    @Test
+    fun saidOnceTwoDaysInAWeek() {
+        assertFalse(Reminders.heldOften(emptyList(), 100))
+        assertFalse("one day is not a pattern", Reminders.heldOften(listOf(100L), 100))
+        assertFalse("twice on one day is one day", Reminders.heldOften(listOf(100L, 100L), 100))
+        assertTrue(Reminders.heldOften(listOf(94L, 100L), 100))
+        assertFalse("a week ago and more does not count", Reminders.heldOften(listOf(93L, 100L), 100))
+        assertFalse("a day ahead (the clock moved back) does not count", Reminders.heldOften(listOf(101L, 102L), 100))
+    }
+
+    @Test
+    fun anAlarmComesCloserBeforeItRings() {
+        val minute = 60_000L
+        assertEquals(1_000L + 5 * minute, Reminders.nextRing(1_000L + 5 * minute, 1_000L))
+        assertEquals(10 * minute, Reminders.nextRing(10 * minute, 0))
+        assertEquals(4 * 60 * minute, Reminders.nextRing(8 * 60 * minute, 0))
+        // From eight hours off: every ring, even as late as Android allows, lands before the time,
+        // and the last is set within ten minutes of it.
+        val at = 8 * 60 * minute
+        var now = 0L
+        var rings = 0
+        while (Reminders.nextRing(at, now) != at) {
+            val ring = Reminders.nextRing(at, now)
+            val latest = ring + minOf((ring - now) * 3 / 4, 60 * minute)
+            assertTrue(latest < at)
+            now = latest
+            rings++
+        }
+        assertTrue(at - now <= Reminders.APPROACH_MINUTES * minute)
+        assertTrue("a handful of rings, not dozens", rings in 1..12)
+        assertTrue(Reminders.ringIsDue(at, at))
+        assertTrue(Reminders.ringIsDue(at, at + 3 * minute))
+        assertFalse("not even half a minute early", Reminders.ringIsDue(at, at - 30_000))
+        assertEquals("a ring just short of the time rings again at it", at, Reminders.nextRing(at, at - 30_000))
+    }
 }

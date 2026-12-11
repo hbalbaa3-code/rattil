@@ -570,4 +570,6 @@
     <string name="juz_of">Juz\' %1$s of %2$s</string>
     <string name="finish_passed">Past the finish date</string>
     <string name="place_label">Where you stopped</string>
+    <string name="reminders_held_title">Your reminders came late</string>
+    <string name="reminders_held_body">Your phone held Rattil\'s reminders back more than once this week. To let them come on time, open Rattil\'s settings, then Battery, and choose Unrestricted.</string>
 </resources>

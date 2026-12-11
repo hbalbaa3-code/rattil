@@ -123,6 +123,8 @@ fun RattilRoot(vm: MainViewModel) {
                             onYearLetter = vm::yearLetterSeen,
                             whatsNew = vm.whatsNew,
                             onWhatsNewSeen = vm::whatsNewShown,
+                            remindersHeld = vm.remindersHeld,
+                            onRemindersHeld = vm::answerHeld,
                             onUndoPaper = vm.paperUndo?.takeIf { it.first == day }?.let { { vm.undoPaper() } },
                             recovery = recovery,
                             onRecovery = { restore ->

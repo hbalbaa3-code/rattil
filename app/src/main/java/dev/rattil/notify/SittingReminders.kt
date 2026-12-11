@@ -5,6 +5,7 @@ import dev.rattil.model.behind
 import dev.rattil.ui.shareSize
 import dev.rattil.ui.slotName
 import android.Manifest
+import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -40,7 +41,11 @@ import dev.rattil.ui.nameRes
 import dev.rattil.ui.quoted
 import dev.rattil.ui.source
 import dev.rattil.ui.text
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
 import androidx.work.workDataOf
@@ -48,7 +53,14 @@ import androidx.work.workDataOf
 /**
  * The sitting reminders: one quiet notification a little after each prayer whose sitting is
  * still unread (or once after Asr without sittings). Only one is ever scheduled, the next; each
- * one schedules the one after it. WorkManager keeps it across restarts of the phone.
+ * one schedules the one after it.
+ *
+ * Two ways bring it (audit, 11 Dec 2026: WorkManager alone came late on Samsung): an alarm that
+ * may ring while the phone dozes ([Ring], no permission needed; far off, it rings closer first,
+ * [Reminders.nextRing]), and WorkManager [Reminders.HELD_MINUTES] later, which also outlasts a
+ * restart of the phone. Whichever comes first reminds ([claim]); the other only sets up the next.
+ * A reminder that came held back is noted by day, and after two such days in a week Home and
+ * Settings say how to let Rattil's reminders through ([heldOften]).
  */
 object SittingReminders {
     private const val WORK = "sitting-reminder"
@@ -58,6 +70,13 @@ object SittingReminders {
     private const val NOTIFICATION = 1
     private const val KEY_AT = "at"
     private const val PREFS = "reminders"
+    private const val KEY_LATER = "later"
+    private const val HANDLED = "handled"
+    private const val LATER_HANDLED = "later_handled"
+    private const val HELD_DAYS = "held_days"
+    private const val RING = 1
+    private const val LATER_RING = 2
+    private val lock = Any()
 
     /** Notifications may be shown (asked for on Android 13+, and not switched off). */
     fun allowed(context: Context): Boolean =
@@ -71,6 +90,7 @@ object SittingReminders {
         val work = WorkManager.getInstance(context)
         if (!state.settings.reminders || state.khatma == null || !allowed(context)) {
             work.cancelUniqueWork(WORK)
+            cancelRing(context, RING)
             return
         }
         val now = Instant.now()
@@ -82,14 +102,92 @@ object SittingReminders {
         } else {
             Reminders.instantOf(clock.date.plusDays(1), Reminders.firstTomorrow(clock.times, state.settings.sittings, state.settings.sittingsAfter, state.settings.reminderMinute, state.settings.reminderClock), clock.zone)
         }
+        ring(context, RING, at.toEpochMilli(), now.toEpochMilli())
+        // The fallback: a lost alarm (a restart of the phone, an update) still brings it, held back.
         work.enqueueUniqueWork(
             WORK,
             ExistingWorkPolicy.REPLACE,
             OneTimeWorkRequestBuilder<Worker>()
-                .setInitialDelay(Duration.between(now, at).coerceAtLeast(Duration.ZERO))
+                .setInitialDelay(Duration.between(now, at).coerceAtLeast(Duration.ZERO).plusMinutes(Reminders.HELD_MINUTES.toLong()))
                 .setInputData(workDataOf(KEY_AT to at.toEpochMilli()))
                 .build(),
         )
+    }
+
+    /** Sets the alarm [code] towards the moment [at], ringing closer first while it is far off. */
+    private fun ring(context: Context, code: Int, at: Long, now: Long) {
+        val alarms = context.getSystemService(AlarmManager::class.java) ?: return
+        // Allowed while the phone dozes and needs no permission; inexact, hence the approach.
+        runCatching { alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, Reminders.nextRing(at, now), ringIntent(context, code, at)) }
+    }
+
+    private fun cancelRing(context: Context, code: Int) {
+        val pending = PendingIntent.getBroadcast(
+            context,
+            code,
+            Intent(context, Ring::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE,
+        ) ?: return
+        context.getSystemService(AlarmManager::class.java)?.cancel(pending)
+        pending.cancel()
+    }
+
+    private fun ringIntent(context: Context, code: Int, at: Long): PendingIntent = PendingIntent.getBroadcast(
+        context,
+        code,
+        Intent(context, Ring::class.java).putExtra(KEY_AT, at).putExtra(KEY_LATER, code == LATER_RING),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    /**
+     * Claims the reminder meant for [at]: true for the first of its two ways only. A reminder
+     * that comes held back is noted for the day it came.
+     */
+    private fun claim(context: Context, at: Long, later: Boolean, came: Instant, city: String?): Boolean = synchronized(lock) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val key = if (later) LATER_HANDLED else HANDLED
+        if (prefs.getLong(key, 0L) == at) return false
+        val edit = prefs.edit().putLong(key, at)
+        if (Reminders.heldBack(Instant.ofEpochMilli(at), came)) {
+            val today = dayClockAt(city, came).date.toEpochDay()
+            edit.putString(HELD_DAYS, Reminders.addHeld(heldDays(prefs), today).joinToString(","))
+        }
+        edit.commit()
+        true
+    }
+
+    private fun heldDays(prefs: android.content.SharedPreferences): List<Long> =
+        prefs.getString(HELD_DAYS, null).orEmpty().split(',').mapNotNull { it.toLongOrNull() }
+
+    /**
+     * Whether the phone has held reminders back on two days or more this week (and Rattil is
+     * not already let off the battery saver), so Home and Settings say how to let them through.
+     */
+    fun heldOften(context: Context, state: AppState): Boolean {
+        if (!state.settings.reminders || state.khatma == null || !allowed(context)) return false
+        val power = context.getSystemService(android.os.PowerManager::class.java)
+        if (power?.isIgnoringBatteryOptimizations(context.packageName) == true) return false
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return Reminders.heldOften(heldDays(prefs), dayClockAt(state.settings.city).date.toEpochDay())
+    }
+
+    /** Rattil's own page in the phone's settings, where Battery can be set to Unrestricted. */
+    fun appSettings(context: Context): Intent =
+        Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    /** The reminder meant for [at] has come, by either way: remind once, then set up the next. */
+    private suspend fun arrive(context: Context, at: Long?, later: Boolean) {
+        val state = (context.applicationContext as RattilApp).container.store.state.first()
+        val now = Instant.now()
+        val intended = at?.takeIf { it > 0 }?.let(Instant::ofEpochMilli)
+        // An old request without its time (from before the alarm) still comes.
+        val first = intended == null || claim(context, intended.toEpochMilli(), later, now, state.settings.city)
+        // One that comes long after its time (the phone asleep) would only be noise.
+        if (first && state.settings.reminders && allowed(context) && (later || !Reminders.tooLate(intended, now))) {
+            remind(context, state, later)
+        }
+        if (!later) schedule(context)
     }
 
     /** The reminder itself, if reading is due right now. (The test bot's tour posts one.) */
@@ -175,15 +273,32 @@ object SittingReminders {
         }
     }
 
+    /** The fallback way, [Reminders.HELD_MINUTES] after the reminder's time. */
     class Worker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
-            val state = (applicationContext as RattilApp).container.store.state.first()
-            // One that comes long after its time (the phone asleep) would only be noise.
-            val intended = inputData.getLong(KEY_AT, 0L).takeIf { it > 0 }?.let(Instant::ofEpochMilli)
-            val late = Reminders.tooLate(intended, Instant.now())
-            if (state.settings.reminders && allowed(applicationContext) && !late) remind(applicationContext, state)
-            schedule(applicationContext)
+            arrive(applicationContext, inputData.getLong(KEY_AT, 0L), later = false)
             return Result.success()
+        }
+    }
+
+    /** The alarm's way: on time, or a step closer to it. */
+    class Ring : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val at = intent.getLongExtra(KEY_AT, 0L)
+            val later = intent.getBooleanExtra(KEY_LATER, false)
+            val now = System.currentTimeMillis()
+            if (at > 0 && !Reminders.ringIsDue(at, now)) {
+                ring(context, if (later) LATER_RING else RING, at, now)
+                return
+            }
+            val pending = goAsync()
+            CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
+                try {
+                    runCatching { arrive(context.applicationContext, at, later) }
+                } finally {
+                    pending.finish()
+                }
+            }
         }
     }
 
@@ -191,18 +306,24 @@ object SittingReminders {
     class Later : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             NotificationManagerCompat.from(context).cancel(NOTIFICATION)
+            val now = System.currentTimeMillis()
+            val at = now + LATER_DELAY.toMillis()
+            ring(context, LATER_RING, at, now)
             WorkManager.getInstance(context).enqueueUniqueWork(
                 LATER,
                 ExistingWorkPolicy.REPLACE,
-                OneTimeWorkRequestBuilder<LaterWorker>().setInitialDelay(LATER_DELAY).build(),
+                OneTimeWorkRequestBuilder<LaterWorker>()
+                    .setInitialDelay(LATER_DELAY.plusMinutes(Reminders.HELD_MINUTES.toLong()))
+                    .setInputData(workDataOf(KEY_AT to at))
+                    .build(),
             )
         }
     }
 
+    /** The fallback way for «Later». */
     class LaterWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
-            val state = (applicationContext as RattilApp).container.store.state.first()
-            if (state.settings.reminders && allowed(applicationContext)) remind(applicationContext, state, later = true)
+            arrive(applicationContext, inputData.getLong(KEY_AT, 0L), later = true)
             return Result.success()
         }
     }

@@ -697,4 +697,6 @@
     <string name="juz_of">الجزء %1$s من %2$s</string>
     <string name="finish_passed">مضى موعد الختم</string>
     <string name="place_label">حيث توقفت</string>
+    <string name="reminders_held_title">تأخّرت تذكيراتك</string>
+    <string name="reminders_held_body">أخّر هاتفك تذكيرات رتّل أكثر من مرة هذا الأسبوع. لتصل في وقتها: افتح إعدادات رتّل، ثم «البطارية»، واختر «غير مقيّدة».</string>
 </resources>
