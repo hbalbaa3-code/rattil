@@ -52,6 +52,7 @@ import androidx.compose.material.icons.automirrored.filled.List
 import dev.rattil.model.count
 import dev.rattil.ui.readOfCount
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -123,6 +124,9 @@ import dev.rattil.model.nextPage
 import dev.rattil.model.nextShare
 import dev.rattil.model.portion
 import dev.rattil.model.pausedOn
+import dev.rattil.model.breakOffered
+import dev.rattil.ui.ChipGrid
+import dev.rattil.ui.OptionChip
 import dev.rattil.model.prayerAt
 import dev.rattil.model.sittings
 import dev.rattil.model.skyBlendAt
@@ -207,6 +211,8 @@ fun HomeScreen(
     largePrint: Boolean = false,
     onLargePrintSeen: () -> Unit = {},
     onResume: () -> Unit = {},
+    /** A break of so many days, taken from Home's card by a reader who is behind (Khatma.breakOffered). */
+    onPause: (days: Int) -> Unit = {},
     /** The year's letter offered in Muharram: opened (true) or put off till the record (false). */
     onYearLetter: (year: Int, open: Boolean) -> Unit = { _, _ -> },
 ) {
@@ -391,6 +397,7 @@ fun HomeScreen(
                 }
 
                 val khatma = state.khatma
+                var askBreak by remember { mutableStateOf(false) }
                 // A Ramadan plan set ahead while this Khatma goes on: the day it begins, under it.
                 val ramadanFrom = state.ramadanAhead?.let { Ramadan.ofYear(it.year, state.settings.hijriShift)?.first }
                 if (khatma == null) {
@@ -430,6 +437,7 @@ fun HomeScreen(
                         onPaper = onPaper,
                         onUndoPaper = onUndoPaper,
                         asking = gap != null,
+                        onBreak = if (khatma.breakOffered(day)) { { askBreak = true } } else null,
                     )
                     // One question at most, quietly, under the card: missed days first.
                     val hint = if (gap == null) Habits.hint(state.settings, clock.times, state.readingTimes, day, state.hintAnswered) else null
@@ -439,6 +447,7 @@ fun HomeScreen(
                         hint != null -> HintNotice(hint, onHint)
                     }
                     KhatmaSection(khatma, index, day, onPlan, ramadanFrom)
+                    if (askBreak) BreakDialog(onPause = { n -> askBreak = false; onPause(n) }, onDismiss = { askBreak = false })
                 }
 
                 // Ramadan with the imam (Settings): tonight's juz' in Taraweeh, its own quiet card.
@@ -756,6 +765,7 @@ private fun TodayCard(
     onPaper: () -> Unit = {},
     onUndoPaper: (() -> Unit)? = null,
     asking: Boolean = false,
+    onBreak: (() -> Unit)? = null,
 ) {
     val h = LocalPalette.current.hero
     val opening = LocalOpening.current
@@ -789,7 +799,7 @@ private fun TodayCard(
                 }
             }
         } else {
-            ReadingContent(khatma, portion, sittings, now, index, mushaf, ready, h, secondsPerPage, onRead, onOnePage, onPaper, asking)
+            ReadingContent(khatma, portion, sittings, now, index, mushaf, ready, h, secondsPerPage, onRead, onOnePage, onPaper, asking, onBreak)
         }
     }
 }
@@ -809,6 +819,7 @@ private fun ReadingContent(
     onOnePage: ((Int) -> Unit)?,
     onPaper: () -> Unit,
     asking: Boolean,
+    onBreak: (() -> Unit)?,
 ) {
     val p = LocalPalette.current
     val share = sittings?.nextShare(now, LocalDayClock.current?.minute ?: 0)
@@ -900,6 +911,39 @@ private fun ReadingContent(
         // Read today from a paper Mushaf (at the masjid, say): one tap, and the day is counted.
         CardLink(stringResource(R.string.paper_read), h.ink, MaterialTheme.typography.bodyMedium, Modifier.weight(1f).testTag("paper"), onPaper)
     }
+    // A reader who is behind can take a break from here, not only from the plan (owner, 11 Dec
+    // 2026, a kinder monthly break): the same quiet voice, under a hairline, its own whole row.
+    // Not while Home asks about the missed days: one question at a time.
+    if (onBreak != null && !asking) {
+        HorizontalDivider(color = h.track)
+        CardLink(stringResource(R.string.home_break), h.ink, MaterialTheme.typography.bodyMedium, Modifier.fillMaxWidth().testTag("home-break"), onBreak)
+    }
+}
+
+/**
+ * The break's length, asked on Home: the plan screen's own words and choices (3, 7 or 14 days),
+ * so the two never differ. A choice starts the break at once; Home then shows it paused.
+ */
+@Composable
+private fun BreakDialog(onPause: (Int) -> Unit, onDismiss: () -> Unit) {
+    val p = LocalPalette.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.pause_title)) },
+        text = {
+            Column(Modifier.testTag("break-dialog")) {
+                Text(stringResource(R.string.pause_hint), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                Spacer(Modifier.height(12.dp))
+                ChipGrid(listOf(3, 7, 14), label = { n -> pluralStringResource(R.plurals.pause_days, n, n) }) { n, label ->
+                    OptionChip(label, false, { onPause(n) }, modifier = Modifier.testTag("break-$n"))
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = p.muted) }
+        },
+    )
 }
 
 /**

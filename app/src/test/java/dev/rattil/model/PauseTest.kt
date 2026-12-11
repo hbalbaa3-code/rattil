@@ -102,4 +102,25 @@ class PauseTest {
         val k = Plans.dailyPortion(d, pace = 10).pauseFor(4, d)
         assertEquals(Welcome.Line.Paused(d + 3), Welcome.line(k, k.portion(d + 1), null, d + 1, d))
     }
+
+    @Test
+    fun homeOffersTheBreakOnlyToAReaderWhoIsBehind() {
+        val k = Plans.finishBy(d, d + 29, 1).readPages(20, d)
+        // On time: the break stays on the plan screen.
+        assertFalse(k.breakOffered(d + 1))
+        // Two days unread: Home's card offers it.
+        assertTrue(k.breakOffered(d + 3))
+        // Not once today's share is read, nor during a break, nor for a series.
+        val read = k.readPages(k.portion(d + 3).goal, d + 3)
+        assertFalse(read.breakOffered(d + 3))
+        assertFalse(k.pauseFor(3, d + 3).breakOffered(d + 4))
+        assertFalse(k.copy(series = Series(2, 1, d + 29)).breakOffered(d + 3))
+    }
+
+    @Test
+    fun aDailyPortionWithMissedDaysIsOfferedTheBreak() {
+        val k = Plans.dailyPortion(d, pace = 10).readPages(10, d)
+        assertFalse(k.breakOffered(d + 1))
+        assertTrue(k.breakOffered(d + 2))
+    }
 }

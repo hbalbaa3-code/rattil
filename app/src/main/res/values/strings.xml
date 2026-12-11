@@ -522,7 +522,7 @@
     <string name="reading_fig_pages">Pages on\na reading day</string>
     <string name="reading_fig_juz">Minutes\nper juz\'</string>
     <string name="pause_title">Take a break</string>
-    <string name="pause_hint">Travel, illness or any time away: reminders rest, and the finish date moves on by the days of the break.</string>
+    <string name="pause_hint">Travel, illness, the monthly ʿudhr or any time away: reminders rest, and the finish date moves on by the days of the break.</string>
     <string name="paused_until">Paused until %1$s</string>
     <string name="paused_body">What you read meanwhile still counts.</string>
     <string name="pause_resume">Resume now</string>
@@ -578,4 +578,5 @@
     <string name="ramadan_ahead_home">Ramadan\'s plan begins on %1$s</string>
     <string name="large_print_title">Larger words</string>
     <string name="large_print_body">Turn your phone on its side while you read: one large page fills the screen, and you read it downwards, with no need to pinch.</string>
+    <string name="home_break">A break for a few days</string>
 </resources>

@@ -349,6 +349,18 @@ class TourTest {
             set { it.copy(khatma = behind()) }
             home()
             shot("home-behind")
+            // Behind, the missed days answered: the break from Home's card, its days, then paused.
+            set { it.copy(khatma = behind().copy(gapAnswered = today)) }
+            home()
+            compose.onNodeWithTag("home-break").performScrollTo()
+            shot("home-break")
+            compose.onNodeWithTag("home-break").performClick()
+            waitFor { has("break-dialog") }
+            shot("home-break-dialog")
+            compose.onNodeWithTag("break-7").performClick()
+            waitFor { has("paused-card") }
+            check(!has("home-break")) { "$prefix: the break still offered while paused" }
+            shot("home-break-paused")
             set { it.copy(khatma = behind().copy(targetDay = today - 1)) }
             home()
             shot("home-overdue")

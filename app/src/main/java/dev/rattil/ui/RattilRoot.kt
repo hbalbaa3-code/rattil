@@ -120,6 +120,7 @@ fun RattilRoot(vm: MainViewModel) {
                             onKeepCity = vm::keepCity,
                             onPaper = vm::readOnPaper,
                             onResume = vm::resumePlan,
+                            onPause = vm::pausePlan,
                             onYearLetter = vm::yearLetterSeen,
                             whatsNew = vm.whatsNew,
                             onWhatsNewSeen = vm::whatsNewShown,

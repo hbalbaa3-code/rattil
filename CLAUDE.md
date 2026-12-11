@@ -269,6 +269,11 @@ a release with `rattil.apk` exists for it.
   days paused, no reminders and no missed-days question, what is read meanwhile still counts,
   and a streak goes on over the break. Home shows «متوقفة حتى …» with «استأنف الآن»
   (`resume`: the unused days given back); the widget says it is paused. Not for a Ramadan series.
+  A kinder monthly break (owner, 11 Dec 2026): the hint names «العذر الشرعي» / "the monthly ʿudhr"
+  beside travel and illness, and a reader who is behind (`Khatma.breakOffered`: missed days, a
+  catch-up share or past the date, today's share unread, no series, not paused) has «استراحة
+  لبضعة أيام» as its own row under Home's card links; it asks 3, 7 or 14 days in a dialog with
+  the plan screen's words, and is hidden while Home asks about the missed days.
 - The record (`readingRecord`, tested): each `CompletedKhatma` keeps its days read, longest
   streak, the days its plan gave it (`plannedDays`) and its day-by-day `log`; the history screen
   opens with the totals (Khatmas, pages, days read, longest streak), then «قراءتك» (`Stats`,

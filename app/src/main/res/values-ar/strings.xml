@@ -641,7 +641,7 @@
     <string name="reading_fig_juz">دقيقة
 لكل جزء</string>
     <string name="pause_title">استراحة</string>
-    <string name="pause_hint">للسفر أو المرض أو أي انقطاع: يتوقف التذكير، ويتأخر موعد الختم بقدر أيام الاستراحة.</string>
+    <string name="pause_hint">للسفر أو المرض أو العذر الشرعي أو أي انقطاع: يتوقف التذكير، ويتأخر موعد الختم بقدر أيام الاستراحة.</string>
     <string name="paused_until">استراحة حتى %1$s</string>
     <string name="paused_body">وكل ما تقرؤه خلالها يُحسب في ختمتك.</string>
     <string name="pause_resume">استأنف الآن</string>
@@ -705,4 +705,5 @@
     <string name="ramadan_ahead_home">تبدأ خطة رمضان يوم %1$s</string>
     <string name="large_print_title">كلمات أكبر</string>
     <string name="large_print_body">أدِر هاتفك على جنبه وأنت تقرأ: تملأ صفحةٌ واحدة كبيرة الشاشة، وتقرؤها نزولًا دون حاجة إلى التكبير بإصبعين.</string>
+    <string name="home_break">استراحة لبضعة أيام</string>
 </resources>

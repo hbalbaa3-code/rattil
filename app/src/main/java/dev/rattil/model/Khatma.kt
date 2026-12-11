@@ -127,6 +127,19 @@ fun Khatma.pauseFor(days: Int, today: Long): Khatma {
     )
 }
 
+/**
+ * Whether Home's card offers the break on [today] (owner, 11 Dec 2026, a kinder monthly break):
+ * to a reader who has fallen behind, with today's share not yet read, so a few days away (the
+ * monthly ʿudhr, travel, illness) move the finish date on instead of the pages piling up. The
+ * plan screen offers it to everyone; not for a Ramadan or other series, nor while on a break.
+ */
+fun Khatma.breakOffered(today: Long): Boolean {
+    if (series != null || isComplete || pausedOn(today)) return false
+    val p = portion(today)
+    if (p.waiting || p.done) return false
+    return p.catchUp || p.overdue || Gaps.missedDays(this, today) > 0
+}
+
 /** The break ended early, on [today]: the plan begins again today, the unused days given back. */
 fun Khatma.resume(today: Long): Khatma {
     val p = pause ?: return this
