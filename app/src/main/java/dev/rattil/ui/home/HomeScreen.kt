@@ -86,6 +86,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -537,7 +538,7 @@ private fun Header(
         // after it; on E-Ink in the same redraw as the swap (owner, 11 Dec 2026: the step after
         // «تقبّل الله» felt rough). The easing reads only its own animation, and only while it
         // runs; nothing is clipped, so the fading words are never cut.
-        Box(Modifier.easeHeight(settleMillis)) {
+        Box(if (settleMillis > 0) Modifier.animateContentSize(tween(settleMillis, easing = FastOutSlowInEasing)) else Modifier) {
             Column(Modifier.graphicsLayer { alpha = restingAlpha() }) {
                 Text(stringResource(R.string.tagline), style = MaterialTheme.typography.bodyLarge, color = soft, textAlign = TextAlign.Right, modifier = Modifier.fillMaxWidth())
                 RestingVerse(mushaf, line, ink)
