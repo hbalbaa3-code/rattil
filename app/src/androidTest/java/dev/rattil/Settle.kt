@@ -62,8 +62,39 @@ private fun freeClosedScreens(): List<String> {
         } finally { listed.countDown() }
     }
     if (!listed.await(5, TimeUnit.SECONDS)) freed += "the main thread did not answer in 5 s"
+    freed += forgetDetachedRoots()
     return freed
 }
+
+/**
+ * Takes off Compose test's list of resumed screens any screen no longer on a window. The list
+ * is kept by the test library and reached by reflection; when that fails, says what it found.
+ */
+private fun forgetDetachedRoots(): String = runCatching {
+    val callback = androidx.compose.ui.platform.ViewRootForTest.onViewCreatedCallback
+        ?: return "no Compose test list to clean"
+    fun registryIn(o: Any, depth: Int): Any? {
+        if (o.javaClass.name.endsWith("ComposeRootRegistry")) return o
+        if (depth == 0) return null
+        for (f in o.javaClass.declaredFields) {
+            f.isAccessible = true
+            val v = runCatching { f.get(o) }.getOrNull() ?: continue
+            registryIn(v, depth - 1)?.let { return it }
+        }
+        return null
+    }
+    val registry = registryIn(callback, 2) ?: return "no Compose test list in ${callback.javaClass.name}"
+    val fields = registry.javaClass.declaredFields.onEach { it.isAccessible = true }
+    val roots = fields.firstOrNull { it.name.contains("resumedRoots") }?.get(registry) as? MutableSet<*>
+        ?: return "no list of resumed screens among ${fields.map { it.name }}"
+    val lock = fields.firstOrNull { it.name == "lock" }?.get(registry) ?: registry
+    val gone = synchronized(lock) {
+        val stale = roots.filter { r -> (r as? androidx.compose.ui.platform.ViewRootForTest)?.view?.isAttachedToWindow == false }
+        @Suppress("UNCHECKED_CAST") (roots as MutableSet<Any?>).removeAll(stale.toSet())
+        stale.size
+    }
+    "took $gone closed screen(s) off Compose test's list of ${roots.size + gone}"
+}.getOrElse { "could not clean Compose test's list ($it)" }
 
 /** One line in settle.txt beside the screenshots, so a run shows when a closed screen was freed. */
 private fun note(instrumentation: Instrumentation, line: String) {
