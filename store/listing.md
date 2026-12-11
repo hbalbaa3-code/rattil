@@ -14,10 +14,10 @@ Play Console → Grow → Store presence → **Main store listing**.
 رتّل — ختمة القرآن
 ```
 
-**الوصف المختصر** (٥٤)
+**الوصف المختصر** (٥٧)
 
 ```
-ختمة هادئة بمصحف المدينة، ووِرد يومك موزّع على صلواتك.
+ختمة هادئة بمصحف المدينة، ووِردك في الأوقات التي تختارها.
 ```
 
 **الوصف الكامل**
@@ -54,10 +54,10 @@ Play Console → Grow → Store presence → **Main store listing**.
 Rattil — Quran Khatma
 ```
 
-**Short description** (77)
+**Short description** (72)
 
 ```
-A calm Quran Khatma on the Madinah Mushaf, read after the prayers you choose.
+A calm Quran Khatma on the Madinah Mushaf, read at the times you choose.
 ```
 
 **Full description**
@@ -108,6 +108,6 @@ Rattil is an independent app, not affiliated with the King Fahd Glorious Quran P
 | `screenshots/ar/01..06.png` | Phone screenshots — العربية (1080×1920) |
 | `screenshots/en/01..06.png` | Phone screenshots — الإنجليزية (1080×1920) |
 
-ترتيب اللقطات (اختيار حسين، ١١ ديسمبر ٢٠٢٦): الرئيسية بسمائها وبطاقة اليوم ← الصفحة الأولى (الفاتحة) ← جلسة تنتهي عند علامة الربع ← الخطة بختمتين ← المظاهر (البنّي والليلي والحبر الإلكتروني) ← الرسالة المختومة.
+ترتيب اللقطات (اختيار حسين، ١١ ديسمبر ٢٠٢٦): الرئيسية بسمائها وبطاقة اليوم ← الصفحة الأولى (الفاتحة) ← أرباعًا أم صفحات (جلسة تنتهي عند علامة الربع) ← الخطة بختمتين ← المظاهر (البنّي والليلي والحبر الإلكتروني) ← الرسالة المختومة.
 
 اللقطات الحالية من جولة بوت الاختبار على كود البناء ١٩٠ (١١ ديسمبر ٢٠٢٦)، مركَّبة بـ `tools/store_screenshots.py` من ملف `ui-shots.zip` المفكوك في `/tmp/shots/` (أو المجلد في `SHOTS`). الصورة الدعائية فيها اسم المتجر الجديد: «رتّل» وتحته «ختمة القرآن»، و"Rattil" وتحته "Quran Khatma".
