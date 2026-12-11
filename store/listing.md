@@ -29,7 +29,7 @@ Play Console → Grow → Store presence → **Main store listing**.
 
 وِردك على مدار اليوم: يُقسَّم وِرد اليوم على جلسات بعد الصلوات التي تختارها، بحسب مواقيت مدينتك (تُحسب على هاتفك دون إذن الموقع)، أو مرة واحدة في اليوم، أو في أوقات تختارها. ونجمة صغيرة في هامش الصفحة تدلّك أين تنتهي جلستك. وإن كان وِردك نصف جزء فأكثر فلك أن تقرأه أرباعًا، فتنتهي جلستك عند علامة الربع ولا ينقطع بك سياق الآيات.
 
-اختر كيف تختم: في شهر، أو في تاريخ تختاره، أو بعدد صفحات كل يوم؛ وفي رمضان تختار عدد الختمات، فتكون آخرها مع آخر الشهر. ويسألك رتّل «أين وصلت؟» فتبدأ من حيث أنت: من البداية، أو من جزء أو سورة أو صفحة بعينها. يحفظ رتّل موضعك، وإن فاتتك أيام سألك مرة واحدة: توزّعها على الأيام الباقية أم تضيفها إلى آخر الختمة، دون عتاب. وإن كان سفر أو مرض، فخذ استراحة: يسكت التذكير، ويتأخر موعد الختم بقدر أيامها. وإن طال غيابك، ذكّرك رتّل برفق لتعود ولو بصفحة واحدة.
+اختر كيف تختم: في شهر، أو في تاريخ تختاره، أو بعدد صفحات كل يوم؛ وفي رمضان تختار عدد الختمات، فتكون آخرها مع آخر الشهر. ويسألك رتّل «أين وصلت؟» فتبدأ من حيث أنت: من البداية، أو من جزء أو سورة أو صفحة بعينها. يحفظ رتّل موضعك، وإن فاتتك أيام سألك مرة واحدة: توزّعها على الأيام الباقية أم تضيفها إلى آخر الختمة، دون عتاب. وإن كان سفر أو مرض أو عذر، فخذ استراحة: يسكت التذكير، ويتأخر موعد الختم بقدر أيامها. وإن طال غيابك، ذكّرك رتّل برفق لتعود ولو بصفحة واحدة.
 
 مصحف المدينة النبوية كما هو مطبوع: بخطوط مجمع الملك فهد لطباعة المصحف الشريف، صفحةً بصفحة وسطرًا بسطر، بعلامات أرباع الأحزاب في الهامش.
 
@@ -69,7 +69,7 @@ A calm Quran Khatma on the Madinah Mushaf, your daily portion after each prayer.
 
 Your reading, through the day: today's portion is shared into sittings after the prayers you choose, from your city's prayer times (worked out on your phone, no location permission), or read once a day, or at times you set. A small star in the page's margin shows where your sitting ends. When your portion is half a juz' or more, you can read it in quarters, so each sitting ends at a quarter's mark and never in the middle of a passage.
 
-Choose how you finish: in a month, by a date you pick, or a number of pages a day; in Ramadan, choose how many Khatmas, the last one sealed on the month's last day. Rattil asks "Where are you now?" so you can start from where you actually are: the beginning, a juz', a surah or a page. It keeps your place, and if you miss days it asks once: share them over the days left, or add them to the end. No guilt. Travelling or unwell? Take a break: the reminders go quiet and the finish date waits for you. And if you stay away a while, Rattil sends one gentle word to bring you back, even for a single page.
+Choose how you finish: in a month, by a date you pick, or a number of pages a day; in Ramadan, choose how many Khatmas, the last one sealed on the month's last day. Rattil asks "Where are you now?" so you can start from where you actually are: the beginning, a juz', a surah or a page. It keeps your place, and if you miss days it asks once: share them over the days left, or add them to the end. No guilt. Travelling, unwell or on your monthly ʿudhr? Take a break: the reminders go quiet and the finish date waits for you. And if you stay away a while, Rattil sends one gentle word to bring you back, even for a single page.
 
 The Madinah Mushaf as printed: in the King Fahd Complex's own page fonts, page for page and line for line, with the quarter-hizb marks in the margin.
 
