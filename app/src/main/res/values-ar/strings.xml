@@ -607,7 +607,7 @@
         <item quantity="many">فاتك %d\u00A0يومًا</item>
         <item quantity="other">فاتك %d\u00A0يوم</item>
     </plurals>
-    <string name="gap_body">أنوزّع صفحاتها على الأيام الباقية، أم نؤخّر موعد الختم بعددها؟</string>
+    <string name="gap_body">أنوزّع ما فات على الأيام الباقية، أم نؤخّر الختم بقدر ما فاتك؟</string>
     <string name="gap_long_title">مرحبًا بعودتك</string>
     <plurals name="gap_long_body">
         <item quantity="zero">مضى %d\u00A0يوم دون قراءة. أنكمل من حيث توقفت بوِردك المعتاد، أم نوزّع ما فات على الأيام الباقية؟</item>
