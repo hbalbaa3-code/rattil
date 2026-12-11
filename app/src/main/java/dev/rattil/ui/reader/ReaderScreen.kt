@@ -1,5 +1,6 @@
 package dev.rattil.ui.reader
 
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.AnnotatedString
@@ -1301,7 +1302,8 @@ private fun greetingLine(greet: Greeting, name: String, share: NextShare?, porti
 private fun GreetingText(lines: List<String>, modifier: Modifier = Modifier) {
     val p = LocalPalette.current
     val measurer = rememberTextMeasurer()
-    val style = MaterialTheme.typography.bodySmall.copy(color = p.accent, textAlign = TextAlign.Center)
+    // Its own direction (the page frame is right to left): an English line keeps its full stop at the end.
+    val style = MaterialTheme.typography.bodySmall.copy(color = p.accent, textAlign = TextAlign.Center, textDirection = TextDirection.Content)
     val drawn = remember { GreetingDrawn() }
     val policy = remember(lines, style) {
         MeasurePolicy { _, constraints ->
@@ -1313,8 +1315,9 @@ private fun GreetingText(lines: List<String>, modifier: Modifier = Modifier) {
             )
             val width = if (constraints.hasBoundedWidth) constraints.maxWidth else 0
             val top = style.fontSize.value
-            // 14 sp at the usual text size, wherever the phone's text size is set.
-            val floor = 14f / fontScale.coerceAtLeast(1f)
+            // 14 sp as it looks at the usual text size, wherever the phone's text size is set
+            // (measured as drawn: Android scales large text less than small).
+            val floor = 14.dp.toPx()
             var chosen: Pair<String, TextLayoutResult>? = null // the line and how it was laid out
             if (width > 0) {
                 for ((i, text) in lines.withIndex()) {
@@ -1322,7 +1325,7 @@ private fun GreetingText(lines: List<String>, modifier: Modifier = Modifier) {
                     val least = if (last) floor * 0.85f else floor
                     var size = top
                     var result = at(text, size, width)
-                    while (result.multiParagraph.didExceedMaxLines && size - 0.5f >= least) {
+                    while (result.multiParagraph.didExceedMaxLines && (size - 0.5f).sp.toPx() >= least) {
                         size -= 0.5f
                         result = at(text, size, width)
                     }
