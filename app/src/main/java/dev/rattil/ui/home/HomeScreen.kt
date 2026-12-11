@@ -78,6 +78,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
+import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -524,45 +525,33 @@ private fun Header(
         // movement and not a slide after it; on E-Ink in the same redraw as the swap (owner,
         // 11 Dec 2026: the step after «تقبّل الله» felt rough). Read in layout only, so Home is
         // not recomposed on every frame.
-        Layout(
-            content = {
-                Column(Modifier.graphicsLayer { alpha = restingAlpha() }) {
-                    Text(stringResource(R.string.tagline), style = MaterialTheme.typography.bodyLarge, color = soft, textAlign = TextAlign.Right, modifier = Modifier.fillMaxWidth())
-                    RestingVerse(mushaf, line, ink)
-                }
-                if (greeting != null) {
-                    // Laid over the tagline and verse on purpose (one fades as the other comes).
-                    Column(Modifier.fillMaxWidth().padding(end = 12.dp).testTag("greeting")) {
+        Box(Modifier.animateContentSize(tween(500))) {
+            Column(Modifier.graphicsLayer { alpha = restingAlpha() }) {
+                Text(stringResource(R.string.tagline), style = MaterialTheme.typography.bodyLarge, color = soft, textAlign = TextAlign.Right, modifier = Modifier.fillMaxWidth())
+                RestingVerse(mushaf, line, ink)
+            }
+            if (greeting != null) {
+                // Laid over the tagline and verse on purpose (one fades as the other comes).
+                Column(Modifier.fillMaxWidth().padding(end = 12.dp).testTag("greeting")) {
+                    Text(
+                        greeting.first,
+                        style = MaterialTheme.typography.headlineSmall.copy(fontFamily = Naskh),
+                        color = ink,
+                        textAlign = TextAlign.Right,
+                        modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = greetingAlpha() },
+                    )
+                    if (greeting.second != null) {
+                        Spacer(Modifier.height(6.dp))
                         Text(
-                            greeting.first,
-                            style = MaterialTheme.typography.headlineSmall.copy(fontFamily = Naskh),
-                            color = ink,
+                            greeting.second!!,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = soft,
                             textAlign = TextAlign.Right,
-                            modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = greetingAlpha() },
+                            modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = greetingLineAlpha() },
                         )
-                        if (greeting.second != null) {
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                greeting.second!!,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = soft,
-                                textAlign = TextAlign.Right,
-                                modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = greetingLineAlpha() },
-                            )
-                        }
                     }
                 }
-            },
-        ) { parts, constraints ->
-            val loose = constraints.copy(minHeight = 0)
-            val placed = parts.map { it.measure(loose) }
-            val rest = placed[0].height
-            val full = placed.maxOf { it.height }
-            val height = (full + (rest - full) * greetingSettle().coerceIn(0f, 1f)).roundToInt()
-            layout(
-                placed.maxOf { it.width }.coerceIn(constraints.minWidth, constraints.maxWidth),
-                height.coerceIn(constraints.minHeight, constraints.maxHeight),
-            ) { placed.forEach { it.place(0, 0) } }
+            }
         }
     }
     }
