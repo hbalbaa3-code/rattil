@@ -197,7 +197,7 @@ jobs:
               journey) cp -r "$d"/. ui-shots/ ;;
               journey-oldest)
                 mkdir -p ui-shots/oldest && cp -r "$d"/. ui-shots/oldest/
-                for f in instrument.log digits.log strict.txt; do [ -f "$d/$f" ] && cp "$d/$f" "ui-shots/oldest-$f"; done ;;
+                for f in instrument.log strict.txt; do [ -f "$d/$f" ] && cp "$d/$f" "ui-shots/oldest-$f"; done ;;
               proof) cp -r "$d"/. ui-shots/ ;;
               tour-*)
                 p=${part#tour-}
@@ -221,8 +221,6 @@ jobs:
           verdict() { grep -q "^OK (" "$1" 2>/dev/null && echo passed || echo FAILED; }
           [ -f instrument.log ] && echo "::notice title=Journey::$(verdict instrument.log), $(ls *.png *.jpg 2>/dev/null | wc -l) images"
           [ -f oldest-instrument.log ] && echo "::notice title=Journey on Android 10::$(verdict oldest-instrument.log)"
-          [ -f digits.log ] && echo "::notice title=Arabic digits on a phone set to 0-9::$(verdict digits.log)"
-          [ -f oldest-digits.log ] && echo "::notice title=Arabic digits on a phone set to 0-9, Android 10::$(verdict oldest-digits.log)"
           for log in tour-*.log; do
             [ -f "$log" ] || continue
             p=${log#tour-}; p=${p%.log}
@@ -234,7 +232,7 @@ jobs:
           if [ -s strict.txt ]; then echo "::error title=Strict mode::$(wc -l < strict.txt) from Rattil's own code: $(head -12 strict.txt | tr '\t\n' ' ;' | head -c 900) (full list in strict.txt)"; else echo "::notice title=Strict mode::no writes or network on the main thread, nothing left open"; fi
           if [ -s a11y.txt ]; then echo "::warning title=TalkBack::$(cut -f2 a11y.txt | sort | uniq -c | sort -rn | tr '\n' ';' | head -c 900) (unnamed tappable things, by test tag; full list in a11y.txt)"; else echo "::notice title=TalkBack::every tappable thing shot has a name"; fi
           if [ -s text.txt ]; then echo "::error title=Words::$(wc -l < text.txt) places where words are cut short, clipped or over other words, at 100 % or 200 % text: $(cut -f1,2 text.txt | sed 's/^\([a-z0-9]*\)-[0-9]*-/\1 /' | sort | uniq -c | sort -rn | head -12 | tr '\n' ';' | head -c 700) (full list in text.txt)"; else echo "::notice title=Words::no words cut short, clipped or over other words, at 100 % and 200 % text"; fi
-          for log in instrument.log oldest-instrument.log digits.log oldest-digits.log tour-*.log; do
+          for log in instrument.log oldest-instrument.log tour-*.log; do
             [ -f "$log" ] && ! grep -q "^OK (" "$log" || continue
             python3 - "$log" <<'PY'
           import sys

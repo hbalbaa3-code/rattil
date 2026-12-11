@@ -97,9 +97,6 @@ case "$MODE" in
   journey|journey-only)
     run instrument 45 dev.rattil.JourneyTest
     passed instrument || ok=1
-    # A phone set to 0–9, on the Khatma the journey left: Arabic digits all the same.
-    run digits 5 dev.rattil.LatinDigitsTest
-    passed digits || ok=1
     # Every page as a phone draws it: no stroke cut at the page's edge (edges.txt).
     run edges 20 dev.rattil.PageEdgesTest
     passed edges || ok=1

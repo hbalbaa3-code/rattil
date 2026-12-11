@@ -537,7 +537,7 @@ private fun Header(
         // after it; on E-Ink in the same redraw as the swap (owner, 11 Dec 2026: the step after
         // «تقبّل الله» felt rough). The easing reads only its own animation, and only while it
         // runs; nothing is clipped, so the fading words are never cut.
-        Box(Modifier.easeHeight(settleMillis).graphicsLayer()) {
+        Box(Modifier.easeHeight(settleMillis)) {
             Column(Modifier.graphicsLayer { alpha = restingAlpha() }) {
                 Text(stringResource(R.string.tagline), style = MaterialTheme.typography.bodyLarge, color = soft, textAlign = TextAlign.Right, modifier = Modifier.fillMaxWidth())
                 RestingVerse(mushaf, line, ink)
