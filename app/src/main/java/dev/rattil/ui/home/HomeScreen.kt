@@ -488,6 +488,8 @@ fun HomeScreen(
                 Modifier
                     .matchParentSize()
                     .testTag("welcome")
+                    // A tap only hurries the welcome; to TalkBack it would be a nameless full-screen button.
+                    .clearAndSetSemantics {}
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                         scope.launch { welcome.snapTo(1f) }
                     },
