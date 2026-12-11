@@ -31,9 +31,12 @@
       commercial use or income of any kind. The owner confirmed all of it the same day. The credit
       (app and listing) says: the Complex's release, used with its permission unmodified, all
       rights the Complex's, Rattil independent, free, earning nothing.
-- [ ] Check that the 604 page fonts we ship are the ones the Complex publishes (they come only
-      inside its Windows program «مصحف المدينة النبوية للنشر الحاسوبي», nashr.qurancomplex.gov.sa,
-      3.16); if not, switch to the Complex's own files (owner, 6 Dec 2026).
+- [x] Check that the 604 page fonts we ship are the ones the Complex publishes (owner, 6 Dec
+      2026). Done 11 Dec 2026: they are the QPC V2 set that the Nov request named and the Complex
+      approved on 6 Dec. Its site publishes no page fonts and no longer offers its Windows
+      program, and taking the fonts out of that program would mean changing them. Ours come from
+      Quran.com's WOFF2 copies, converted to TTF with no change to any glyph; all 604 pages
+      render complete, and page starts and sajdah marks match the printed Mushaf (owner, 11 Dec).
 
 ## Quality
 - [x] Look through the 604-page proof once (Actions → Test bot → Run workflow → "proof";
