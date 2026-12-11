@@ -31,6 +31,11 @@ class LatinDigitsTest {
     fun arabicHomeKeepsArabicDigitsOnAPhoneSetTo09() {
         instrumentation.runOnMainSync { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("ar-u-nu-latn")) }
         try {
+            // Android 13 and later hand the language to the system, which gives it back to the app
+            // a moment later: opened before then, Rattil came up in English (bot, 11 Dec).
+            val app = instrumentation.targetContext.applicationContext
+            val until = System.currentTimeMillis() + 15_000
+            while (app.resources.configuration.locales[0].language != "ar" && System.currentTimeMillis() < until) Thread.sleep(100)
             ActivityScenario.launch(MainActivity::class.java).use {
                 settle(instrumentation, "on opening in Arabic with 0–9") { compose.waitForIdle() }
                 try {
