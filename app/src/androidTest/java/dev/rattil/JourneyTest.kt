@@ -337,14 +337,8 @@ class JourneyTest {
         setLanguage("ar")
         waitFor { shown(R.string.edit_plan) }
         shot("12-home-arabic")
-        // A phone set to 0–9 (the owner's Samsung, build 152) still shows Arabic digits in Arabic.
-        setLanguage("ar-u-nu-latn")
-        waitFor { shown(R.string.edit_plan) }
-        val latin = allTexts().filter { t -> t.any { it in '0'..'9' } }
-        check(latin.isEmpty()) { "Arabic Home shows 0–9 on a phone set to them: $latin" }
-        check(allTexts().any { t -> t.any { it in '٠'..'٩' } }) { "Arabic Home shows no Arabic digits" }
-        setLanguage("ar")
-        waitFor { shown(R.string.edit_plan) }
+        // A phone set to 0–9 is LatinDigitsTest, run after the journey: switching to it and back
+        // here left the bot's Compose never settling on Android 15 (runs of 11 Dec).
         // Text made in the background (reminders, widgets) from the application, as a worker
         // makes it, is in Arabic too: Android 12 and older gave it the phone's language (owner's
         // Note 9). Read as a reminder reads it, without posting one over the screen.
@@ -656,7 +650,7 @@ class JourneyTest {
 
     private fun setLanguage(tag: String) {
         compose.runOnUiThread { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag)) }
-        compose.waitForIdle()
+        settle(instrumentation, "after switching the language to \"$tag\"") { compose.waitForIdle() }
     }
 
     /** The widget's drawn parts on its card colour, as the bot cannot screenshot a launcher. */
