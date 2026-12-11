@@ -41,6 +41,9 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -238,10 +241,17 @@ fun IntroScreen(
     val introFocus = LocalFocusManager.current
     val introKeyboard = LocalSoftwareKeyboardController.current
     val introView = androidx.compose.ui.platform.LocalView.current
+    // The keyboard goes with the name. A keyboard still coming up when the question changes takes
+    // no hide (the bot, build 184: asked mid-show, Android cancels it and the show finishes over
+    // «أين وصلت»), so it is asked again while one is still on screen, for up to three seconds.
+    val imeOnScreen by rememberUpdatedState(WindowInsets.isImeVisible)
     LaunchedEffect(frame) {
         if (frame == Frame.Name) return@LaunchedEffect
-        repeat(2) { i ->
-            if (i > 0) delay(400)
+        for (i in 0 until 12) {
+            if (i > 0) {
+                delay(250)
+                if (!imeOnScreen && i > 2) break
+            }
             introFocus.clearFocus(force = true)
             introKeyboard?.hide()
             (context.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)

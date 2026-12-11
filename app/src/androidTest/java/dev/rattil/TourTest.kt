@@ -206,6 +206,9 @@ class TourTest {
             introNext()
             waitFor { shown(R.string.plan_by_juz) }
             compose.onNodeWithText(text(R.string.plan_by_juz)).performClick()
+            // The name's keyboard has gone, even one that was still coming up as the question
+            // changed (build 184: it finished showing over «أين وصلت»).
+            waitFor(5_000) { !keyboardShown() }
             shot("intro-where")
             compose.onNodeWithText(text(R.string.plan_from_start)).performClick()
             introNext()
@@ -1072,6 +1075,16 @@ class TourTest {
     private fun shown(id: Int) = compose.onAllNodesWithText(text(id)).fetchSemanticsNodes().isNotEmpty()
 
     private fun waitFor(timeout: Long = 15_000, condition: () -> Boolean) = compose.waitUntil(timeout, condition)
+
+    private fun keyboardShown(): Boolean {
+        var shown = false
+        compose.runOnUiThread {
+            val insets = compose.activity.window.decorView.rootWindowInsets
+            shown = insets != null && androidx.core.view.WindowInsetsCompat.toWindowInsetsCompat(insets)
+                .isVisible(androidx.core.view.WindowInsetsCompat.Type.ime())
+        }
+        return shown
+    }
 
     // ---- Pictures.
 
