@@ -82,7 +82,14 @@ fun MeaningSheet(
     val count: (Int) -> Int = { index.surah(it).ayat }
     val next = AyahOrder.next(at.surah, at.ayah, count)
     val previous = AyahOrder.previous(at.surah, at.ayah, count)
-    val move by rememberUpdatedState { to: Pair<Int, Int>? -> to?.let { onMove(at.copy(surah = it.first, ayah = it.second)) } }
+    val onMoveNow by rememberUpdatedState(onMove)
+    val atNow by rememberUpdatedState(at)
+    // Read at the moment of the gesture: the drag handler outlives the ayah it was set up on.
+    fun move(forward: Boolean) {
+        val a = atNow
+        val to = if (forward) AyahOrder.next(a.surah, a.ayah, count) else AyahOrder.previous(a.surah, a.ayah, count)
+        if (to != null) onMoveNow(a.copy(surah = to.first, ayah = to.second))
+    }
     val close by rememberUpdatedState(onClose)
     val where = stringResource(R.string.meaning_where, if (arabic) surah.ar else surah.en, at.ayah)
     val nextLabel = stringResource(R.string.meaning_next)
@@ -110,7 +117,7 @@ fun MeaningSheet(
                         onDragStart = { dx = 0f },
                         onDragEnd = {
                             val far = 56.dp.toPx()
-                            if (dx > far) move(next) else if (dx < -far) move(previous)
+                            if (dx > far) move(forward = true) else if (dx < -far) move(forward = false)
                         },
                     ) { change, amount ->
                         change.consume()
@@ -119,8 +126,8 @@ fun MeaningSheet(
                 }
                 .semantics {
                     customActions = listOfNotNull(
-                        next?.let { CustomAccessibilityAction(nextLabel) { move(it); true } },
-                        previous?.let { CustomAccessibilityAction(previousLabel) { move(it); true } },
+                        next?.let { CustomAccessibilityAction(nextLabel) { move(forward = true); true } },
+                        previous?.let { CustomAccessibilityAction(previousLabel) { move(forward = false); true } },
                         CustomAccessibilityAction(closeLabel) { close(); true },
                     )
                 }
