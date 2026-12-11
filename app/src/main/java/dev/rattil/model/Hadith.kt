@@ -57,8 +57,11 @@ enum class Hadith(
     /** إِنَّ اللَّهَ يَرْفَعُ بِهَذَا الْكِتَابِ أَقْوَامًا، وَيَضَعُ بِهِ آخَرِينَ — Muslim 817. Reminders. */
     Raised(Book.Muslim, 817, Narrator.Umar),
 
-    /** إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى — al-Bukhari 1, in full (owner, 11 Dec 2026). The sealed letter, under the reader's intention. */
-    Intention(Book.Bukhari, 1, Narrator.Umar),
+    /**
+     * إِنَّمَا الْأَعْمَالُ بِالنِّيَّةِ … فَمَنْ كَانَتْ هِجْرَتُهُ إِلَى اللَّهِ وَرَسُولِهِ … — al-Bukhari 6689, in full: al-Bukhari 1
+     * leaves out «إلى الله ورسوله» (owner, 11 Dec 2026). The sealed letter, under the reader's intention.
+     */
+    Intention(Book.Bukhari, 6689, Narrator.Umar),
 
     /** خُذُوا مِنَ الْعَمَلِ مَا تُطِيقُونَ … — al-Bukhari 1970. The plan screen under Ramadan, where 5054 is not shown. */
     Bearable(Book.Bukhari, 1970, Narrator.Aisha),

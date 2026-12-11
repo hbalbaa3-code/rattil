@@ -517,7 +517,7 @@ private fun OpenLetter(record: CompletedKhatma, number: Int, mushaf: MushafData,
 
 /**
  * Under the opened letter, never on the paper (it is full, and keeps its one verse): deeds are
- * by their intentions (al-Bukhari 1) when the reader wrote the intention they began with;
+ * by their intention (al-Bukhari 6689) when the reader wrote the intention they began with;
  * otherwise, the people of the Quran are Allah's own people (Ibn Majah 215).
  */
 @Composable
