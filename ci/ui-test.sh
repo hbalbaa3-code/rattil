@@ -4,7 +4,7 @@
 #   MODE=journey       the journey (first launch, the Mushaf download, a Khatma, reading, every
 #                      look, Arabic), then page-turn timing
 #   MODE=journey-only  the journey alone (the oldest Android Rattil supports)
-#   MODE=tour PASS=en  one pass of the tour (en, ar, ar200 or en200)
+#   MODE=tour PASS=en  one pass of the tour (en, ar, ar200, en200, ar130 or en130)
 #   PROOF=1            all 604 pages for proofreading, nothing else
 # Plain `am instrument` instead of connectedAndroidTest so the app is not uninstalled before
 # the screenshots are pulled.
@@ -115,7 +115,7 @@ case "$MODE" in
     fresh
     # The pass's language and text size before the app opens (the tour then leaves them).
     case "$PASS" in ar*) adb shell cmd locale set-app-locales "$APP" --locales ar || true ;; esac
-    case "$PASS" in *200) adb shell settings put system font_scale 2.0 ;; esac
+    case "$PASS" in *200) adb shell settings put system font_scale 2.0 ;; *130) adb shell settings put system font_scale 1.3 ;; esac
     run tour 60 dev.rattil.TourTest "-e passes $PASS" || true
     mkdir -p "$OUT/tour"
     pull shots/tour tour/

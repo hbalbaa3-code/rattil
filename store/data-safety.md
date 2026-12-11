@@ -1,7 +1,8 @@
 # Data safety form (Play Console → Policy → App content → Data safety)
 
 - Does your app collect or share any of the required user data types? **No.**
-  - Nothing leaves the phone. Every install (Play or GitHub) downloads the Mushaf once from a
+  - Nothing is sent to the developer, and Rattil has no server. (If Android's own backup is on,
+    Android may copy the Khatma and settings to the reader's Google account; see below.) Every install (Play or GitHub) downloads the Mushaf once from a
     public GitHub release (github.com/hbalbaa3-code/rattil-data); that download, and the
     small updates of changed files from the same release, send no user data, and Rattil makes no
     other network request.

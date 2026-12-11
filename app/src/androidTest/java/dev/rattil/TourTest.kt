@@ -85,12 +85,13 @@ class TourTest {
 
     /**
      * Every screen in both languages, then again in both at 200 % text, as older readers set
-     * their phones (`ar200-`, `en200-`). Every shot is also checked for words cut short,
+     * their phones (`ar200-`, `en200-`), and at 130 %, a common middle setting (`ar130-`,
+     * `en130-`; audit round 2, owner 11 Dec 2026). Every shot is also checked for words cut short,
      * clipped or lying over other words (TextAudit, text.txt).
      */
     @Test
     fun everyScreenInBothLanguages() {
-        // CI runs each pass on its own emulator at once ("passes" argument: en, ar, ar200, en200).
+        // CI runs each pass on its own emulator at once ("passes" argument: en, ar, ar200, en200, ar130, en130).
         val only = InstrumentationRegistry.getArguments().getString("passes")
             ?.takeIf { it.isNotBlank() && it != "all" }?.split(',')?.map { it.trim() }?.toSet()
         // The Mushaf, downloaded once as a reader would (every install downloads it in the app).
@@ -103,8 +104,8 @@ class TourTest {
             check(mushaf.status.value == MushafData.Status.Ready) { "the Mushaf did not download: ${mushaf.status.value}" }
         }
         try {
-            for ((tag, scale) in listOf("en" to 1f, "ar" to 1f, "ar" to 2f, "en" to 2f)) {
-                val name = if (scale == 1f) tag else "$tag${(scale * 100).toInt()}"
+            for ((tag, scale) in listOf("en" to 1f, "ar" to 1f, "ar" to 2f, "en" to 2f, "ar" to 1.3f, "en" to 1.3f)) {
+                val name = if (scale == 1f) tag else "$tag${kotlin.math.round(scale * 100).toInt()}"
                 if (only != null && name !in only) continue
                 lang = tag
                 prefix = name

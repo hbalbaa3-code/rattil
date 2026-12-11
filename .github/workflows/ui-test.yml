@@ -6,7 +6,7 @@ name: Test bot
 # side by side on their own emulators (the repository is public: Actions cost nothing, so the
 # only cost is waiting): the journey (which downloads the Mushaf like a user would) on Android
 # 15 as on the owner's A56, the journey again on the oldest Android Rattil supports, and the
-# four passes of the tour. One job then gathers the screenshots and publishes them.
+# six passes of the tour (100 %, 200 % and 130 % text, in each language). One job then gathers the screenshots and publishes them.
 on:
   workflow_call:
   workflow_dispatch:
@@ -97,7 +97,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.proof && '[{"part":"proof","api":35,"mode":"proof","pass":""}]' || '[{"part":"journey","api":35,"mode":"journey","pass":""},{"part":"journey-oldest","api":29,"mode":"journey-only","pass":""},{"part":"tour-en","api":35,"mode":"tour","pass":"en"},{"part":"tour-ar","api":35,"mode":"tour","pass":"ar"},{"part":"tour-ar200","api":35,"mode":"tour","pass":"ar200"},{"part":"tour-en200","api":35,"mode":"tour","pass":"en200"}]') }}
+        include: ${{ fromJSON(inputs.proof && '[{"part":"proof","api":35,"mode":"proof","pass":""}]' || '[{"part":"journey","api":35,"mode":"journey","pass":""},{"part":"journey-oldest","api":29,"mode":"journey-only","pass":""},{"part":"tour-en","api":35,"mode":"tour","pass":"en"},{"part":"tour-ar","api":35,"mode":"tour","pass":"ar"},{"part":"tour-ar200","api":35,"mode":"tour","pass":"ar200"},{"part":"tour-en200","api":35,"mode":"tour","pass":"en200"},{"part":"tour-ar130","api":35,"mode":"tour","pass":"ar130"},{"part":"tour-en130","api":35,"mode":"tour","pass":"en130"}]') }}
     name: bot (${{ matrix.part }})
     steps:
       # The emulator needs ~7.5 GB free for its data partition; a stock runner has ~6 GB left.

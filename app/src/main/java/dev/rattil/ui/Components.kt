@@ -213,11 +213,18 @@ fun <T> ChipGrid(
 }
 
 /**
+ * The smallest a fitted label may look, as it would at 100 % text: 10 sp, so that at large text
+ * a short label never ends up smaller than the phone's ordinary small print (was 8 sp; audit
+ * round 2, owner 11 Dec 2026). Sentences never fit this way; they wrap (design rules, 14 sp).
+ */
+internal val LABEL_FLOOR = 10.sp
+
+/**
  * The size a group of labels shares (design rules §1: one style, one size): the largest at which
  * every word ([words]) or every whole label fits [room], never below [min] as it looks at 100 %.
  * Infinite when all fit at the style's own size.
  */
-internal fun fitCap(measurer: TextMeasurer, labels: List<String>, style: TextStyle, room: Int, fontScale: Float, words: Boolean, min: TextUnit = 8.sp): Float {
+internal fun fitCap(measurer: TextMeasurer, labels: List<String>, style: TextStyle, room: Int, fontScale: Float, words: Boolean, min: TextUnit = LABEL_FLOOR): Float {
     if (!style.fontSize.isSp || room <= 0) return Float.POSITIVE_INFINITY
     val floor = min.value / fontScale.coerceAtLeast(1f)
     val full = style.fontSize.value
@@ -402,7 +409,7 @@ fun FitText(
     color: Color,
     modifier: Modifier = Modifier,
     textAlign: TextAlign = TextAlign.Unspecified,
-    min: TextUnit = 8.sp,
+    min: TextUnit = LABEL_FLOOR,
 ) {
     val measurer = rememberTextMeasurer()
     val share = LocalFitShare.current
@@ -467,7 +474,7 @@ fun FitText(
  * Respects a group's shared size ([FitShare]). For a segment or a chip in a grid.
  */
 @Composable
-fun FitWrapText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier, min: TextUnit = 8.sp) {
+fun FitWrapText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier, min: TextUnit = LABEL_FLOOR) {
     val measurer = rememberTextMeasurer()
     val share = LocalFitShare.current
     val base = style.copy(color = color, textAlign = TextAlign.Center)

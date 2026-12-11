@@ -455,7 +455,7 @@
     <string name="plan_starts_at">تبدأ من الجزء %1$s، سورة %2$s، الصفحة %3$s</string>
     <!-- آخر صفحة: يُقلب ما بعدها لإتمام الختمة. -->
     <string name="seal_turn">اقلب الصفحة لإتمام الختمة</string>
-    <string name="settings_reminders_battery">قد يؤخّر توفير البطارية في هاتفك التذكيرات أو يمنعها. حتى لا يؤخّرها: افتح إعدادات رتّل، ثم «البطارية»، واختر «غير مقيّدة».</string>
+    <string name="settings_reminders_battery">قد يؤخّر توفير البطارية في هاتفك التذكيرات أو يمنعها. ليقلّ تأخيرها: افتح إعدادات رتّل، ثم «البطارية»، واختر «غير مقيّدة».</string>
     <string name="settings_reminders_battery_open">فتح إعدادات رتّل</string>
     <string name="widget_sitting">جلسة %1$s</string>
     <string name="plan_continues_at">تتابع من الجزء %1$s، سورة %2$s، الصفحة %3$s</string>
@@ -734,7 +734,7 @@
     <string name="finish_passed">مضى موعد الختم</string>
     <string name="place_label">حيث توقفت</string>
     <string name="reminders_held_title">تأخّرت تذكيراتك</string>
-    <string name="reminders_held_body">أخّر هاتفك تذكيرات رتّل أكثر من مرة هذا الأسبوع. لتصل في وقتها: افتح إعدادات رتّل، ثم «البطارية»، واختر «غير مقيّدة».</string>
+    <string name="reminders_held_body">أخّر هاتفك تذكيرات رتّل أكثر من مرة هذا الأسبوع. ليقلّ تأخيرها: افتح إعدادات رتّل، ثم «البطارية»، واختر «غير مقيّدة».</string>
     <string name="plan_ramadan_ahead_hint">تمضي ختمتك كما هي، وتبدأ خطة رمضان في أول يوم منه، فإن لم تُختم قبله أكملتَها فيه ختمتَه الأولى.</string>
     <string name="ramadan_ahead_set">خطة رمضان محفوظة، وتبدأ يوم %1$s.</string>
     <string name="ramadan_ahead_cancel">إلغاء خطة رمضان</string>

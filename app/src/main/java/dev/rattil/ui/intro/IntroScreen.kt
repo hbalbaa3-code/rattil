@@ -334,6 +334,17 @@ fun IntroScreen(
                     Frame.Name -> NameFrame(name, { name = it.take(40) }, onDone = ::next)
                     Frame.Where -> {
                         Question(if (shown.isEmpty()) stringResource(R.string.intro_where) else stringResource(R.string.intro_where_named, shown))
+                        // English readers meet the words Khatma and juz' here for the first time, so one
+                        // quiet line says what they are (audit round 2, owner 11 Dec 2026). Arabic needs none.
+                        if (!isArabicUi()) {
+                            Text(
+                                stringResource(R.string.intro_terms),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = LocalPalette.current.muted,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp).testTag("intro-terms"),
+                            )
+                        }
                         WherePanel(index, startPage, editing = false, onChange = { startPage = it }, titled = false)
                     }
                     Frame.Finish -> FinishFrame(

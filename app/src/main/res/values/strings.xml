@@ -241,6 +241,8 @@
     <string name="intro_name_field">Your name</string>
     <string name="intro_name_hint">To greet you, and to write on your Khatma\'s letter. It is never sent to us.</string>
     <string name="intro_where">Where are you in your Khatma?</string>
+    <!-- English only: Arabic readers know these words; English says "portion", not wird (audit round 2, owner 11 Dec 2026). -->
+    <string name="intro_terms" translatable="false">A Khatma is one full reading of the Quran, from its first page to its last. The Quran is in 30 parts, each called a juz\'.</string>
     <string name="intro_where_named">Where are you in your Khatma, %1$s?</string>
     <string name="intro_finish">When would you like to finish?</string>
     <string name="intro_in_month">In a month</string>
@@ -393,7 +395,7 @@
     <string name="plan_starts_at">Starting at juz\' %1$s · %2$s · page %3$s</string>
     <!-- The last page: turning past it completes the Khatma. -->
     <string name="seal_turn">Turn the page to complete the Khatma</string>
-    <string name="settings_reminders_battery">Battery saving may delay or stop the reminders. So it holds them back less, open the app\'s settings, then Battery, and choose Unrestricted.</string>
+    <string name="settings_reminders_battery">Battery saving may delay or stop the reminders. To reduce delays, open the app\'s settings, then Battery, and choose Unrestricted.</string>
     <string name="settings_reminders_battery_open">Open the app\'s settings</string>
     <string name="widget_sitting">%1$s sitting</string>
     <string name="plan_continues_at">Going on from juz\' %1$s · %2$s · page %3$s</string>
@@ -407,8 +409,8 @@
     <string name="welcome_back_spread">Welcome back. We go on from page %1$s, and what you missed is shared out over the days left</string>
     <string name="welcome_back_moves">Welcome back. We go on from page %1$s, and the finish moves back by what you missed</string>
     <string name="welcome_back_plan">. You can change the plan whenever you like</string>
-    <string name="welcome_streak">Your %1$s day of keeping up, alhamdulillah</string>
-    <string name="welcome_streak_n">Day %1$s of keeping up, alhamdulillah</string>
+    <string name="welcome_streak">Your %1$s day in a row, alhamdulillah</string>
+    <string name="welcome_streak_n">Day %1$s in a row, alhamdulillah</string>
     <string name="welcome_left">%1$s · %2$s left today</string>
     <string name="welcome_left_pages">%1$s of today\'s portion left</string>
     <plurals name="welcome_sittings">
@@ -501,11 +503,11 @@
         <item quantity="one">A day without reading</item>
         <item quantity="other">%d\u00A0days without reading</item>
     </plurals>
-    <string name="gap_body">Spread their pages over the days left, or finish that many days later?</string>
+    <string name="gap_body">Spread the missed pages over the days left, or push your finish date back by the days you missed?</string>
     <string name="gap_long_title">Welcome back</string>
     <plurals name="gap_long_body">
-        <item quantity="one">A day without reading. Carry on at your usual portion, or spread the missed pages over the days left?</item>
-        <item quantity="other">%d\u00A0days without reading. Carry on at your usual portion, or spread the missed pages over the days left?</item>
+        <item quantity="one">A day without reading. Carry on from where you stopped at your usual pace, or spread the missed pages over the days left?</item>
+        <item quantity="other">%d\u00A0days without reading. Carry on from where you stopped at your usual pace, or spread the missed pages over the days left?</item>
     </plurals>
     <string name="gap_extend">Finish on %1$s</string>
     <string name="gap_spread">Share them: %1$s</string>
@@ -607,7 +609,7 @@
     <string name="finish_passed">Past the finish date</string>
     <string name="place_label">Where you stopped</string>
     <string name="reminders_held_title">Your reminders came late</string>
-    <string name="reminders_held_body">Your phone held Rattil\'s reminders back more than once this week. To let them come on time, open Rattil\'s settings, then Battery, and choose Unrestricted.</string>
+    <string name="reminders_held_body">Your phone held Rattil\'s reminders back more than once this week. To reduce delays, open Rattil\'s settings, then Battery, and choose Unrestricted.</string>
     <string name="plan_ramadan_ahead_hint">Your Khatma goes on as it is. Ramadan\'s plan begins on its first day, and if your Khatma is not sealed by then, it carries on as Ramadan\'s first.</string>
     <string name="ramadan_ahead_set">Ramadan\'s plan is saved and begins on %1$s.</string>
     <string name="ramadan_ahead_cancel">Take back Ramadan\'s plan</string>
