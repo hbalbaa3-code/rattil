@@ -21,8 +21,11 @@ def frame(shot, title, sub, lang):
     tf = ImageFont.truetype(FONT + 'amiri_bold.ttf', 78 if lang == 'ar' else 70)
     sf = ImageFont.truetype(FONT + 'amiri_regular.ttf', 44 if lang == 'ar' else 42)
     kw = dict(direction='rtl', language='ar') if lang == 'ar' else {}
-    d.text((540, 120), title, font=tf, fill=INK, anchor='mm', **kw)
-    d.text((540, 225), sub, font=sf, fill=SUB, anchor='mm', **kw)
+    if sub:
+        d.text((540, 120), title, font=tf, fill=INK, anchor='mm', **kw)
+        d.text((540, 225), sub, font=sf, fill=SUB, anchor='mm', **kw)
+    else:  # a title alone sits in the middle of the band above the shot
+        d.text((540, 160), title, font=tf, fill=INK, anchor='mm', **kw)
     top, bottom = 300, 1870
     h = bottom - top; w = round(shot.width * h / shot.height)
     shot = shot.resize((w, h), Image.LANCZOS)
@@ -40,17 +43,17 @@ def frame(shot, title, sub, lang):
 
 SETS = {
     'ar': [
-        ('tour/ar-45-home-reading.jpg', 'وِردك على مدار يومك', 'جلسة بعد كل صلاة تختارها'),
+        ('tour/ar-45-home-reading.jpg', 'وِردك على مدار يومك', 'في الأوقات التي تختارها'),
         ('tour/ar-04-first-read-page-1.jpg', 'مصحف المدينة كما هو مطبوع', 'صفحةً بصفحة، وسطرًا بسطر'),
-        ('tour/ar-132-reader-quarter-ends.jpg', 'تنتهي جلستك عند رأس ربع', 'عند علامة الربع المطبوعة في المصحف'),
+        ('tour/ar-132-reader-quarter-ends.jpg', 'أرباعًا أم صفحات؟ الخيار لك', ''),
         ('tour/ar-41-plan-new-span.jpg', 'ختمة أو أكثر في الوقت الذي تختاره', 'ختمتان هذا الشهر، أو أكثر'),
         ('LOOKS', 'قراءة مريحة للعين', 'بنّي دافئ، وليلي، وحبر إلكتروني'),
         ('tour/ar-151-letter-reopened.jpg', 'رسالة مختومة عند كل ختمة', 'وسجلّ لختماتك التامّة'),
     ],
     'en': [
-        ('tour/en-45-home-reading.jpg', 'Your portion, through the day', 'A sitting after each prayer you choose'),
+        ('tour/en-45-home-reading.jpg', 'Your portion, through the day', 'At the times you choose'),
         ('tour/en-04-first-read-page-1.jpg', 'The Madinah Mushaf, as printed', 'Page for page, line for line'),
-        ('tour/en-132-reader-quarter-ends.jpg', 'Each sitting ends at a quarter', 'At the quarter mark printed in the Mushaf'),
+        ('tour/en-132-reader-quarter-ends.jpg', 'Quarters or pages: you choose', ''),
         ('tour/en-41-plan-new-span.jpg', 'One Khatma or more, by your date', 'Two this month, or more'),
         ('LOOKS', 'Easy on the eyes', 'Sepia, night and E-Ink'),
         ('tour/en-151-letter-reopened.jpg', 'A sealed letter for every Khatma', 'And a record of every Khatma completed'),
