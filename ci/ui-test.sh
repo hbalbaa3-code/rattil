@@ -13,14 +13,37 @@ set -uo pipefail
 APP=dev.rattil.app
 OUT=ui-shots
 mkdir -p "$OUT"
-# The emulator is up: a failure from here on is the bot's, not a boot that went wrong (the
-# workflow retries only the latter).
-touch "$OUT/booted.txt"
 
 # The phone's log as it happens, so a run that is cut short still says why.
 adb logcat -c || true
 adb logcat -v time > "$OUT/logcat.txt" 2>&1 &
 LOGCAT=$!
+
+# The emulator's Wi-Fi sometimes comes up with no DNS server ("DnsAddresses: [ ]"): nothing
+# resolves, the Mushaf cannot download and the journey fails though the app is fine (run of
+# 11 Dec 2026 on Android 15). Wait for a DNS server; if none comes, Wi-Fi off and on once; if
+# still none, stop before booted.txt, so the workflow tries again on a fresh emulator.
+has_dns() { adb shell dumpsys connectivity 2>/dev/null | grep -q 'DnsAddresses: \[ /'; }
+wait_dns() { # seconds
+  local waited=0
+  while [ "$waited" -lt "$1" ]; do has_dns && return 0; sleep 5; waited=$((waited + 5)); done
+  has_dns
+}
+if ! wait_dns 120; then
+  echo "No DNS server after 2 minutes; Wi-Fi off and on once"
+  adb shell svc wifi disable || true; sleep 5; adb shell svc wifi enable || true
+  if ! wait_dns 90; then
+    echo "::warning title=Test bot::the emulator never got a DNS server (no network); trying a fresh emulator"
+    echo "no DNS server on the emulator's network" > "$OUT/no-network.txt"
+    kill "$LOGCAT" 2>/dev/null || true
+    exit 1
+  fi
+fi
+echo "Network: $(adb shell dumpsys connectivity | grep -o 'DnsAddresses: \[[^]]*\]' | head -1)"
+
+# The emulator is up and online: a failure from here on is the bot's, not a boot or a network
+# that went wrong (the workflow retries only those).
+touch "$OUT/booted.txt"
 
 # Each run of the bot has a time limit, so the screenshots are pulled even if one hangs;
 # then what the screen showed is kept too.
