@@ -495,7 +495,7 @@
     <!-- The ayah meaning (al-Tafsir al-Muyassar), only in builds with rattil.meaning on -->
     <string name="meaning_where">%1$s, ayah %2$d</string>
     <string name="meaning_credit">Al-Tafsir al-Muyassar (in Arabic) · King Fahd Glorious Quran Printing Complex</string>
-    <string name="meaning_none">This ayah has no meaning in the text yet.</string>
+    <string name="meaning_none">This ayah\'s explanation isn\'t here yet.</string>
     <string name="meaning_next">Next ayah</string>
     <string name="meaning_previous">Previous ayah</string>
     <string name="meaning_close">Close the meaning</string>

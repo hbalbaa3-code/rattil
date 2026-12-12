@@ -591,7 +591,7 @@
     <!-- معنى الآية (التفسير الميسر)، في النسخ التي فيها rattil.meaning فقط -->
     <string name="meaning_where">%1$s، الآية %2$d</string>
     <string name="meaning_credit">التفسير الميسر · مجمع الملك فهد لطباعة المصحف الشريف</string>
-    <string name="meaning_none">لا يوجد معنى لهذه الآية في النص بعد.</string>
+    <string name="meaning_none">لم يصل تفسير هذه الآية بعد.</string>
     <string name="meaning_next">الآية التالية</string>
     <string name="meaning_previous">الآية السابقة</string>
     <string name="meaning_close">إغلاق المعنى</string>
