@@ -746,14 +746,14 @@
     <string name="search_field">ابحث في المصحف</string>
     <string name="juz_named">الجزء %1$s</string>
     <string name="juz_numbered">الجزء %1$s</string>
-    <string name="juz_beads_first">تقرأ الجزء %1$s من %2$s، ولم يكتمل جزء بعد</string>
+    <string name="juz_beads_first">أنت الآن في الجزء %1$s من %2$s\u00A0جزءًا، ولم تُتمّ جزءًا كاملًا بعد</string>
     <plurals name="juz_beads">
-        <item quantity="zero">أتممت %1$s جزء من %3$s، وتقرأ الجزء %2$s</item>
-        <item quantity="one">أتممت جزءًا من %3$s، وتقرأ الجزء %2$s</item>
-        <item quantity="two">أتممت جزأين من %3$s، وتقرأ الجزء %2$s</item>
-        <item quantity="few">أتممت %1$s أجزاء من %3$s، وتقرأ الجزء %2$s</item>
-        <item quantity="many">أتممت %1$s جزءًا من %3$s، وتقرأ الجزء %2$s</item>
-        <item quantity="other">أتممت %1$s جزء من %3$s، وتقرأ الجزء %2$s</item>
+        <item quantity="zero">أتممت %1$s\u00A0جزء من %3$s\u00A0جزءًا، وأنت الآن في الجزء %2$s</item>
+        <item quantity="one">أتممت جزءًا من %3$s\u00A0جزءًا، وأنت الآن في الجزء %2$s</item>
+        <item quantity="two">أتممت جزأين من %3$s\u00A0جزءًا، وأنت الآن في الجزء %2$s</item>
+        <item quantity="few">أتممت %1$s\u00A0أجزاء من %3$s\u00A0جزءًا، وأنت الآن في الجزء %2$s</item>
+        <item quantity="many">أتممت %1$s\u00A0جزءًا من %3$s\u00A0جزءًا، وأنت الآن في الجزء %2$s</item>
+        <item quantity="other">أتممت %1$s\u00A0جزء من %3$s\u00A0جزءًا، وأنت الآن في الجزء %2$s</item>
     </plurals>
     <string name="finish_passed">مضى موعد الختم</string>
     <string name="place_label">حيث توقفت</string>
