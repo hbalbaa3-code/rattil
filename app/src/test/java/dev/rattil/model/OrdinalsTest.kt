@@ -40,4 +40,15 @@ class OrdinalsTest {
         assertEquals("23rd", Ordinals.english(23))
         assertEquals("111th", Ordinals.english(111))
     }
+
+    @Test
+    fun englishWordsToThirty() {
+        assertEquals("first", Ordinals.englishWord(1))
+        assertEquals("eleventh", Ordinals.englishWord(11))
+        assertEquals("twelfth", Ordinals.englishWord(12))
+        assertEquals("twentieth", Ordinals.englishWord(20))
+        assertEquals("twenty-ninth", Ordinals.englishWord(29))
+        assertEquals("thirtieth", Ordinals.englishWord(30))
+        assertEquals(null, Ordinals.englishWord(31))
+    }
 }

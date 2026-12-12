@@ -213,10 +213,28 @@ fun PlanScreen(
                 val quarterLine = if (quartersPossible && quarters) preview.baseQuarters else null
                 if (mode == PlanMode.FinishBy) {
                     val perDay = if (preview.series != null) preview.basePace else Plans.paceFor(day, target, done)
+                    // Two Khatmas or more by the date (audit round 2: the answer says how many and
+                    // when this one ends, so nobody works out what the pages a day are for).
+                    val series = preview.series?.takeIf { it.span && it.total > 1 }
                     PlanAnswer(
                         pluralStringResource(R.plurals.pages_a_day, perDay, perDay),
-                        stringResource(R.string.finish_on, formatDay(target).yearWithMonth()),
+                        if (series == null) {
+                            stringResource(R.string.finish_on, formatDay(target).yearWithMonth())
+                        } else {
+                            val digits = rememberNumberFormat()
+                            stringResource(
+                                R.string.span_answer,
+                                pluralStringResource(R.plurals.ramadan_khatmas, series.total, digits(series.total)),
+                                formatDay(target).yearWithMonth(),
+                            )
+                        },
                         quarterLine,
+                        ends = series?.let {
+                            stringResource(
+                                if (span == null) R.string.span_first_ends else R.string.span_this_ends,
+                                formatDay(preview.targetDay).yearWithMonth(),
+                            )
+                        },
                     )
                 } else {
                     val finish = Plans.finishDayFor(day, pace, done)
@@ -702,12 +720,21 @@ private fun StepButton(symbol: String, enabled: Boolean, onClick: () -> Unit) {
 
 /** The plan's answer at the top: the big line, the line under it, and how today is split. */
 @Composable
-private fun PlanAnswer(big: String, small: String, quarters: Int?) {
+private fun PlanAnswer(big: String, small: String, quarters: Int?, ends: String? = null) {
     val p = LocalPalette.current
     Panel(Modifier.testTag("plan-answer")) {
         // The answer in the Figure style (rules §1: 34 sp Naskh), the way the record shows its numbers.
         Text(big, style = MaterialTheme.typography.headlineLarge, color = p.ink)
         Text(small, style = MaterialTheme.typography.bodyLarge, color = p.ink, modifier = Modifier.padding(top = 4.dp))
+        // Of several Khatmas by a date: the day the one being planned ends.
+        if (ends != null) {
+            Text(
+                ends,
+                style = MaterialTheme.typography.bodyMedium,
+                color = p.muted,
+                modifier = Modifier.padding(top = 4.dp).testTag("plan-span-ends"),
+            )
+        }
         // Read in quarters, they are how today is split, not a second pace beside the pages
         // (owner, 7 Dec 2026, after the outside audits): «وِرد اليوم: ٨ أرباع».
         if (quarters != null) {

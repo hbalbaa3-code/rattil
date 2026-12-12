@@ -104,6 +104,10 @@ import dev.rattil.data.AppStore
 import dev.rattil.ui.rememberMinuteFormat
 import androidx.compose.foundation.layout.FlowRow
 import dev.rattil.model.Pace
+import dev.rattil.ui.isArabicUi
+import dev.rattil.model.Ordinals
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.layout.Layout
 import dev.rattil.model.Habits
 import dev.rattil.model.Gaps
 import dev.rattil.model.Hadith
@@ -1280,17 +1284,20 @@ private fun KhatmaSection(khatma: Khatma, index: QuranIndex, day: Long, onPlan: 
         if (khatma.series != null) {
             Text(seriesTitle(khatma.series), style = MaterialTheme.typography.titleSmall, color = p.muted)
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.juz_of, digits(juzNow), digits(index.juz.size)),
-                style = MaterialTheme.typography.bodyLarge,
-                color = p.ink,
-                modifier = Modifier.weight(1f).testTag("khatma-juz"),
-            )
-            EditPlanButton(onPlan)
-        }
-        Spacer(Modifier.height(4.dp))
-        JuzRibbon(juzFractions(index.juz, shownPages), current = juz)
+        TitleBesideButton(
+            title = {
+                Text(
+                    juzTitle(juzNow, digits),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal),
+                    color = p.ink,
+                    modifier = Modifier.testTag("khatma-juz"),
+                )
+            },
+            button = { EditPlanButton(onPlan) },
+        )
+        Spacer(Modifier.height(8.dp))
+        val fractions = juzFractions(index.juz, shownPages)
+        JuzBeads(fractions, current = juz, description = beadsDescription(juz, fractions, digits))
         Spacer(Modifier.height(8.dp))
         Text(
             if (today.overdue) stringResource(R.string.finish_passed) else stringResource(R.string.finish_on, formatDay(today.finishDay)),
@@ -1306,6 +1313,50 @@ private fun KhatmaSection(khatma: Khatma, index: QuranIndex, day: Long, onPlan: 
             )
         }
     }
+}
+
+/**
+ * The juz' title with the plan's button at the row's end; when the title would not fit whole
+ * beside it (large text), the title takes the whole width and the button goes under it, at the end.
+ */
+@Composable
+private fun TitleBesideButton(title: @Composable () -> Unit, button: @Composable () -> Unit) {
+    Layout(contents = listOf(title, button)) { (t, b), c ->
+        val bp = b.first().measure(c.copy(minWidth = 0))
+        val full = t.first().maxIntrinsicWidth(c.maxHeight)
+        if (full + bp.width <= c.maxWidth) {
+            val tp = t.first().measure(c.copy(minWidth = 0, maxWidth = c.maxWidth - bp.width))
+            val h = maxOf(tp.height, bp.height)
+            layout(c.maxWidth, h) {
+                tp.placeRelative(0, (h - tp.height) / 2)
+                bp.placeRelative(c.maxWidth - bp.width, (h - bp.height) / 2)
+            }
+        } else {
+            val tp = t.first().measure(c.copy(minWidth = 0))
+            layout(c.maxWidth, tp.height + bp.height) {
+                tp.placeRelative(0, 0)
+                bp.placeRelative(c.maxWidth - bp.width, tp.height)
+            }
+        }
+    }
+}
+
+/** «الجزء الحادي عشر» / "Eleventh juz'": its ordinal in words, the number past thirty. */
+@Composable
+private fun juzTitle(juz: Int, digits: (Int) -> String): String {
+    val arabic = isArabicUi()
+    val word = if (arabic) Ordinals.arabicMasculine(juz) else Ordinals.englishWord(juz)?.replaceFirstChar { it.uppercase() }
+    return if (word != null) stringResource(R.string.juz_named, word) else stringResource(R.string.juz_numbered, digits(juz))
+}
+
+/** What TalkBack says of the beads: how many juz' are read whole, and which one is being read. */
+@Composable
+private fun beadsDescription(juz: Int, fractions: FloatArray, digits: (Int) -> String): String {
+    val arabic = isArabicUi()
+    val read = fractions.count { it >= 1f }
+    val which = (if (arabic) Ordinals.arabicMasculine(juz) else Ordinals.englishWord(juz)) ?: digits(juz)
+    return if (read == 0) stringResource(R.string.juz_beads_first, which, digits(fractions.size))
+    else pluralStringResource(R.plurals.juz_beads, read, digits(read), which, digits(fractions.size))
 }
 
 /** Small and gold beside the title: easy to find, but not asking for attention every day. */

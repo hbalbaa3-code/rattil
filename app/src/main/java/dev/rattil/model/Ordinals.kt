@@ -31,6 +31,18 @@ object Ordinals {
 
     private val englishWords = listOf("first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth")
 
+    private val englishTeens = listOf("eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth")
+
+    /** "first" … "thirtieth" in words, or null past thirty (for the juz' on Home). */
+    fun englishWord(n: Int): String? = when (n) {
+        in 1..10 -> englishWords[n - 1]
+        in 11..19 -> englishTeens[n - 11]
+        20 -> "twentieth"
+        in 21..29 -> "twenty-" + englishWords[n - 21]
+        30 -> "thirtieth"
+        else -> null
+    }
+
     /** "first" … "tenth", then "11th", "21st", "22nd", "23rd", "112th". */
     fun english(n: Int): String {
         if (n in 1..10) return englishWords[n - 1]

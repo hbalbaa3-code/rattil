@@ -585,12 +585,15 @@ a release with `rattil.apk` exists for it.
   24, 32), screen edge 16; corners 16 cards, 14 buttons, 12 chips and fields. Settings: the day
   first, then reading, the look, the icon, the name, the language, backup, about; flat sections
   with a rule between, not cards; switches show a tick when on. The plan screen opens with its
-  answer (`PlanAnswer`); where reading goes on is one row when editing. Home's Khatma line is a
-  ribbon, a thin band with swallow-tail ends and the hizb star resting on it at the juz' (`JuzRibbon`;
-  design pass, 11 Dec 2026: a bar with the star at its middle read as a slider), filling from where it stood when Home
-  was last seen (`ribbonSeen`, in memory) so the star moves forward after reading. The reader's
-  look button is the swatch alone. Below Home's card (build 175): which juz' heads the Khatma's lines
-  («الجزء ٢ من ٣٠», `juz_of`) beside «تعديل الخطة», the ribbon, when it ends; then «حيث توقفت» (the
+  answer (`PlanAnswer`); where reading goes on is one row when editing. Home's Khatma line is
+  thirty beads, one for each juz' in three tens like the card's sitting beads (`JuzBeads`; owner, 12
+  Dec 2026, after eleven rounds of mock-ups: words, stars, rosettes, strokes, a hairline, an arc):
+  read ones gold, the juz' being read gold with a ring, the rest the track's colour (E-Ink: black, a
+  ring, outlines), no ornament; TalkBack hears how many are finished and which is being read
+  (`juz_beads`). They fill from where they stood when Home was last seen (`ribbonSeen`, in memory). The reader's
+  look button is the swatch alone. Below Home's card: the juz' in words in Amiri («الجزء الحادي عشر»,
+  "Eleventh juz'", `juz_named`, `Ordinals.englishWord`) with «تعديل الخطة» at the row's end (under it
+  when the title would not fit whole, `TitleBesideButton`), the beads, when it ends; then «حيث توقفت» (the
   surah in Amiri, page and juz', `PlaceRow`, `place-row`), then the record. The card's sitting line
   names the sitting only (`sitting_name`): its size is the line under the bar; its two quiet ways
   sit side by side in one voice (one page only on a day behind or late). The index opens from the reader

@@ -64,6 +64,10 @@
     <string name="keep_reading">Keep reading</string>
     <string name="khatma_title">Your Khatma</string>
     <string name="finish_on">Finishes %1$s</string>
+    <!-- Two Khatmas or more by a date: the plan's answer says how many, and when the one planned ends. -->
+    <string name="span_answer">%1$s, the last one ending %2$s</string>
+    <string name="span_first_ends">The first ends %1$s</string>
+    <string name="span_this_ends">This one ends %1$s</string>
     <string name="edit_plan">Edit plan</string>
     <string name="mushaf">Mushaf</string>
     <string name="page_n">Page %1$d</string>
@@ -611,7 +615,13 @@
     </string-array>
     <string name="sitting_name">%1$s sitting</string>
     <string name="search_field">Search the Quran</string>
-    <string name="juz_of">Juz\' %1$s of %2$s</string>
+    <string name="juz_named">%1$s juz\'</string>
+    <string name="juz_numbered">Juz\' %1$s</string>
+    <string name="juz_beads_first">Reading the %1$s of %2$s juz\', none finished yet</string>
+    <plurals name="juz_beads">
+        <item quantity="one">%1$s of %3$s juz\' finished, now reading the %2$s</item>
+        <item quantity="other">%1$s of %3$s juz\' finished, now reading the %2$s</item>
+    </plurals>
     <string name="finish_passed">Past the finish date</string>
     <string name="place_label">Where you stopped</string>
     <string name="reminders_held_title">Your reminders came late</string>

@@ -72,6 +72,10 @@
     <string name="keep_reading">واصل القراءة</string>
     <string name="khatma_title">ختمتك</string>
     <string name="finish_on">الختم يوم %1$s</string>
+    <!-- أكثر من ختمة إلى يوم بعينه: كم ختمة، ومتى تُختم التي نرتّبها الآن. -->
+    <string name="span_answer">%1$s، تُختم الأخيرة يوم %2$s</string>
+    <string name="span_first_ends">تُختم الأولى يوم %1$s</string>
+    <string name="span_this_ends">تُختم هذه الختمة يوم %1$s</string>
     <string name="edit_plan">تعديل الخطة</string>
     <string name="mushaf">المصحف</string>
     <string name="page_n">صفحة %1$d</string>
@@ -740,7 +744,17 @@
     </string-array>
     <string name="sitting_name">جلسة %1$s</string>
     <string name="search_field">ابحث في المصحف</string>
-    <string name="juz_of">الجزء %1$s من %2$s</string>
+    <string name="juz_named">الجزء %1$s</string>
+    <string name="juz_numbered">الجزء %1$s</string>
+    <string name="juz_beads_first">تقرأ الجزء %1$s من %2$s، ولم يكتمل جزء بعد</string>
+    <plurals name="juz_beads">
+        <item quantity="zero">أتممت %1$s جزء من %3$s، وتقرأ الجزء %2$s</item>
+        <item quantity="one">أتممت جزءًا من %3$s، وتقرأ الجزء %2$s</item>
+        <item quantity="two">أتممت جزأين من %3$s، وتقرأ الجزء %2$s</item>
+        <item quantity="few">أتممت %1$s أجزاء من %3$s، وتقرأ الجزء %2$s</item>
+        <item quantity="many">أتممت %1$s جزءًا من %3$s، وتقرأ الجزء %2$s</item>
+        <item quantity="other">أتممت %1$s جزء من %3$s، وتقرأ الجزء %2$s</item>
+    </plurals>
     <string name="finish_passed">مضى موعد الختم</string>
     <string name="place_label">حيث توقفت</string>
     <string name="reminders_held_title">تأخّرت تذكيراتك</string>
