@@ -58,6 +58,9 @@ tap() {
   local xy
   xy=$(screen | python3 -c '
 import re, sys
+units = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth"]
+ORDINALS = units + ["tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth",
+    "seventeenth", "eighteenth", "nineteenth", "twentieth"] + ["twenty-" + u for u in units] + ["thirtieth"]
 t = sys.stdin.read()
 m = re.search(r"text=\"" + re.escape(sys.argv[1]) + r"[^\"]*\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", t)
 print("" if not m else "%d %d" % ((int(m[1]) + int(m[3])) // 2, (int(m[2]) + int(m[4])) // 2))' "$1")
@@ -103,6 +106,9 @@ adb shell settings put system screen_off_timeout 1800000 || true
 numbers() {
   { screen; adb shell input swipe 540 1700 540 500 400; sleep 2; screen; adb shell input swipe 540 500 540 1700 400; sleep 1; } | python3 -c '
 import re, sys
+units = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth"]
+ORDINALS = units + ["tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth",
+    "seventeenth", "eighteenth", "nineteenth", "twentieth"] + ["twenty-" + u for u in units] + ["thirtieth"]
 t = sys.stdin.read()
 for m in re.finditer(r"<node [^>]*>", t):
     n = m.group(0)
@@ -113,6 +119,9 @@ for m in re.finditer(r"<node [^>]*>", t):
         # The progress of the Mushaf download moves by itself.
         if re.search(r"MB|%|[Dd]ownload", text): continue
         for d in re.findall(r"\d+", text): print(d)
+        # The juz is told in words from build 197 ("Second juz"): its number is that word.
+        for w in re.findall(r"[A-Za-z-]+", text):
+            if w.lower() in ORDINALS: print(ORDINALS.index(w.lower()) + 1)
 ' | sort -u
 }
 
