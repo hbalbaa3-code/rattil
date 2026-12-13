@@ -909,7 +909,7 @@ private fun ShelfLetter(
         Text(stringResource(R.string.completion_number, digits(number)), style = MaterialTheme.typography.titleLarge, color = p.ink, textAlign = TextAlign.Center)
         // The days it took and the days it was read on, in one line (polish, 13 Dec 2026: a second
         // line repeated the first); "read on" only when some days went unread.
-        val took = pluralStringResource(R.plurals.completion_days, record.days, digits(record.days))
+        val took = pluralStringResource(R.plurals.record_took, record.days, digits(record.days))
         Text(
             if (record.daysRead in 1 until record.days) {
                 took + stringResource(R.string.list_separator) + pluralStringResource(R.plurals.record_read_of, record.daysRead, digits(record.daysRead))

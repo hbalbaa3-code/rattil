@@ -672,7 +672,16 @@
         <item quantity="many">%1$s\u00A0يومًا في الخطة</item>
         <item quantity="other">%1$s\u00A0يوم في الخطة</item>
     </plurals>
-    <!-- بعد الأيام التي استغرقتها الختمة على الرف: «٣٠ يومًا، قرأت في ٢٤ منها». -->
+    <!-- بعد الأيام التي استغرقتها الختمة على الرف: «أنهيتها في ٣٠ يومًا، قرأت في ٢٤ منها». -->
+    <!-- على الرف، الأيام التي استغرقتها الختمة: «أنهيتها في ٤٠ يومًا» (حسين، ١٣ ديسمبر ٢٠٢٦). -->
+    <plurals name="record_took">
+        <item quantity="zero">أنهيتها في %s\u00A0يوم</item>
+        <item quantity="one">أنهيتها في يوم واحد</item>
+        <item quantity="two">أنهيتها في يومين</item>
+        <item quantity="few">أنهيتها في %s\u00A0أيام</item>
+        <item quantity="many">أنهيتها في %s\u00A0يومًا</item>
+        <item quantity="other">أنهيتها في %s\u00A0يوم</item>
+    </plurals>
     <plurals name="record_read_of">
         <item quantity="zero">قرأت في %1$s منها</item>
         <item quantity="one">قرأت في يوم واحد منها</item>
