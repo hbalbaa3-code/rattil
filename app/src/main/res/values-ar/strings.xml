@@ -581,6 +581,7 @@
     <string name="reader_controls_hint">اضغط وسط الصفحة لتظهر أدوات القراءة</string>
     <string name="reader_controls_hint_short">اضغط وسط الصفحة لتظهر الأدوات</string>
     <string name="meaning_hint">اضغط مطوّلًا على أي آية لتقرأ معناها</string>
+    <string name="meaning_hint_short">لمعنى الآية اضغط عليها مطوّلًا</string>
     <string name="credit_meaning_title">معنى الآية</string>
     <string name="credit_meaning_body">المعنى الذي يظهر حين تضغط مطوّلًا على آية هو «التفسير الميسر» الصادر عن مجمع الملك فهد لطباعة المصحف الشريف، يُعرض بإذن المجمع كما هو دون أي تغيير، وجميع حقوقه محفوظة له. والنص مأخوذ عن طبعة المجمع من مشروع ⁨Tanzil⁩ (⁨tanzil.net⁩).</string>
     <string name="credit_search_title">البحث</string>

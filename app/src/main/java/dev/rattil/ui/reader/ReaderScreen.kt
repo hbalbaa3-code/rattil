@@ -588,18 +588,6 @@ private fun ReaderBody(
         }
     }
     BackHandler(enabled = meaningAt != null) { meaningAt = null }
-    // Once, the first time the reader opens with the meaning in it: how to reach it.
-    var meaningHint by remember { mutableStateOf(false) }
-    LaunchedEffect(meaningOn) {
-        // Never with the controls' hint, which is said first: the meaning's waits for a later opening.
-        if (!meaningOn || session.getBoolean(MEANING_HINT_SEEN, false) || controlsHintDue) return@LaunchedEffect
-        delay(1_500)
-        meaningHint = true
-        session.edit().putBoolean(MEANING_HINT_SEEN, true).apply()
-        delay(6_000)
-        meaningHint = false
-    }
-
     LaunchedEffect(pager) {
         var previous = pager.settledPage
         snapshotFlow { pager.settledPage }.collect { current ->
@@ -750,10 +738,35 @@ private fun ReaderBody(
             controlsHint = false
         }
     }
-    LaunchedEffect(controls) {
-        if (controls && controlsHint) {
+    // Once, the first time the reader opens with the meaning in it: how to reach it, at the first
+    // page's foot in the welcome's place and way, like the controls' hint (13 Dec 2026: a pill over
+    // the page's foot covered the page number at large text, and a juz' card's button). Never with
+    // the controls' hint, which is said first, nor a reminder's welcome, nor over a card or the
+    // controls: then it waits for a later opening.
+    var meaningHint by remember { mutableStateOf(false) }
+    val meaningHintLines = listOf(stringResource(R.string.meaning_hint), stringResource(R.string.meaning_hint_short))
+    LaunchedEffect(meaningOn) {
+        if (!meaningOn || greetRequest.greet != null || controlsHintDue || session.getBoolean(MEANING_HINT_SEEN, false)) return@LaunchedEffect
+        delay(CONTROLS_HINT_DELAY)
+        if (controls || closing != null || ending || meaningAt != null || greetSaid != null || firstOf(pager.settledPage) != startPage) return@LaunchedEffect
+        session.edit().putBoolean(MEANING_HINT_SEEN, true).apply()
+        meaningHint = true
+        greetSaid = meaningHintLines
+        try {
+            if (p.eink) greetAlpha.snapTo(1f) else greetAlpha.animateTo(1f, tween(500, easing = FastOutSlowInEasing))
+            delay(GREETING_MILLIS)
+            if (p.eink) greetAlpha.snapTo(0f) else greetAlpha.animateTo(0f, tween(700))
+        } finally {
+            if (meaningHint) greetSaid = null
+            meaningHint = false
+        }
+    }
+    LaunchedEffect(controls, closing, ending, meaningAt) {
+        val away = controls || closing != null || ending || meaningAt != null
+        if (away && (controlsHint || meaningHint)) {
             greetSaid = null
             controlsHint = false
+            meaningHint = false
         }
     }
 
@@ -947,7 +960,7 @@ private fun ReaderBody(
                             moment = marginMoment?.takeIf { it.page == number },
                             step = if (stepFrom != null && endPage != null && number in stepFrom..endPage) Step(stepFill, stepSaid) else null,
                             quartersDone = quartersDone,
-                            greeting = greetSaid?.takeIf { number == startPage }?.let { FootWord(it, if (controlsHint) "reader-hint" else "reader-greeting") { greetAlpha.value } },
+                            greeting = greetSaid?.takeIf { number == startPage }?.let { FootWord(it, when { controlsHint -> "reader-hint"; meaningHint -> "meaning-hint"; else -> "reader-greeting" }) { greetAlpha.value } },
                         )
                     }
                     if (scrolling) {
@@ -1112,26 +1125,6 @@ private fun ReaderBody(
                 onClose = { meaningAt = null },
             )
         }
-        AnimatedVisibility(
-            visible = meaningHint && meaningAt == null && !controls,
-            modifier = Modifier.align(Alignment.BottomCenter),
-            enter = if (p.eink) EnterTransition.None else fadeIn(tween(420)),
-            exit = if (p.eink) ExitTransition.None else fadeOut(tween(420)),
-        ) {
-            val shape = RoundedCornerShape(if (p.eink) 4.dp else 20.dp)
-            Box(
-                Modifier
-                    .padding(horizontal = 24.dp, vertical = 28.dp)
-                    .clip(shape)
-                    .background(p.surface)
-                    .then(if (p.eink) Modifier.border(1.dp, p.ink, shape) else Modifier)
-                    .padding(horizontal = 18.dp, vertical = 10.dp)
-                    .testTag("meaning-hint"),
-            ) {
-                FitText(stringResource(R.string.meaning_hint), style = MaterialTheme.typography.bodyMedium, color = p.ink, textAlign = TextAlign.Center)
-            }
-        }
-
         AnimatedVisibility(
             visible = controls,
             modifier = Modifier.align(Alignment.BottomCenter),

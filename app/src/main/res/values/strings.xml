@@ -493,6 +493,7 @@
     <string name="reader_controls_hint">Tap the middle of the page for the reading controls</string>
     <string name="reader_controls_hint_short">Tap mid-page for the controls</string>
     <string name="meaning_hint">Hold on any ayah to read its meaning</string>
+    <string name="meaning_hint_short">Hold an ayah for its meaning</string>
     <string name="credit_meaning_title">Ayah meaning</string>
     <string name="credit_meaning_body">The meaning shown when you hold an ayah is al-Tafsir al-Muyassar of the King Fahd Glorious Quran Printing Complex, shown unchanged with the Complex\'s permission; all its rights are the Complex\'s. The text is the Complex\'s edition as published by the Tanzil Project (tanzil.net).</string>
     <string name="credit_search_title">Search</string>

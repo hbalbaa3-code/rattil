@@ -89,7 +89,7 @@ object TextAudit {
             val tag = p.config.getOrNull(SemanticsProperties.TestTag)
             // The reader's bar lies over the foot of the page (its number is under the bar).
             // The reader's welcome lies over the page's foot while its number fades under it.
-            if (tag == "greeting" || tag == "closing-card" || tag == "reader-bar" || tag == "reader-greeting" || tag == "reader-hint") return tag
+            if (tag == "greeting" || tag == "closing-card" || tag == "reader-bar" || tag == "reader-greeting" || tag == "reader-hint" || tag == "meaning-hint") return tag
             p = p.parent
         }
         return null
