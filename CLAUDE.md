@@ -574,6 +574,15 @@ a release with `rattil.apk` exists for it.
   `nextShare`, same hero colours); words and pictures are bitmaps (`GlyphRun`, `WidgetArt`),
   since a widget cannot use the page fonts. `MainViewModel` refreshes them after each change;
   a tap opens `MainActivity` with `EXTRA_PAGE`. The bot saves their pictures (`08a-widget`). Reading steps in the bot reach Home through the controls (`goHome`).
+  Words drawn into the pictures follow the phone's text size and are never cut (13 Dec 2026): the
+  sitting names share one size stepped down until the widest fits (`thread`), the small widget's
+  line steps down, then keeps its first part (the share without the surah), else is left out
+  (`WidgetArt.fitWhole`).
+- Two one-time hints at the first page's foot, in the welcome's place and way (`FootWord`, never a
+  pill over the page): a tap in the middle shows the controls (`controls_hint_seen`, first), and,
+  with the tafsir in the build, holding an ayah shows its meaning (`meaning_hint_seen`, a later
+  opening; tag `meaning-hint`). Neither while a card, the controls or the meaning sheet is up
+  (13 Dec 2026: the meaning's pill covered the page number and a juz' card at large text).
 - **Design rules** (owner, 6 Dec 2026, "9.8 at least"; full text in the claude.ai project's
   `claude/rattil-design-rules.md`, screen scores in `claude/rattil-design-audit.md`): refine, never
   redesign the identity. Solid accent only for the one main action on a screen; a chosen chip,
