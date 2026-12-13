@@ -62,6 +62,10 @@ object WidgetArt {
         stroke.color = track
         stroke.strokeWidth = density
         canvas.drawLine(cx(sittings.lastIndex), cy, cx(0), cy, stroke)
+        // The names share one size, stepped down until the widest fits its place whole (13 Dec 2026:
+        // at 130 % and 200 % text they were cut, «Dh…», «المغر…»; a word is never cut).
+        val room = step - 2 * density
+        while (labels.any { text.measureText(it) > room } && text.textSize > LABEL_FLOOR_DP * density) text.textSize -= density / 4f
         sittings.forEachIndexed { i, s ->
             val x = cx(i)
             val current = !s.done && s.slot == now
@@ -148,6 +152,7 @@ object WidgetArt {
         rtl: Boolean,
         density: Float,
         sp: (Float) -> Float,
+        separator: String = "",
     ): Bitmap {
         val size = (SKY_DP * density).toInt()
         val s = size.toFloat()
@@ -231,7 +236,10 @@ object WidgetArt {
         canvas.drawText(title, cx, titleBase, head)
         if (line.isNotEmpty()) {
             val lineBase = titleBase + ink.bottom + gap - lineMetrics.ascent
-            canvas.drawText(TextUtils.ellipsize(line, small, s * 0.9f, TextUtils.TruncateAt.END).toString(), cx, lineBase, small)
+            // Whole words only: the line steps down to fit; still too wide, it keeps its first parts
+            // (the share before the surah); else it is left out rather than cut (13 Dec 2026).
+            val fitted = fitWhole(line, small, s * 0.9f, LINE_FLOOR_DP * density, separator)
+            if (fitted != null) canvas.drawText(fitted, cx, lineBase, small)
         }
 
         // The day: five beads in reading order, or a line of today's progress.
@@ -288,6 +296,26 @@ object WidgetArt {
     private const val SKY_DP = 160
 
     /** Text sizes, in sp: they follow the phone's text size. */
+    /**
+     * [line] as drawn whole in [width]: [paint] stepped down to [floor] at the most, then the line's
+     * last parts (split at [separator]) let go one by one; null when not even its first part fits.
+     */
+    internal fun fitWhole(line: String, paint: TextPaint, width: Float, floor: Float, separator: String): String? {
+        val start = paint.textSize
+        var parts = if (separator.isEmpty()) listOf(line) else line.split(separator)
+        while (parts.isNotEmpty()) {
+            val candidate = parts.joinToString(separator)
+            paint.textSize = start
+            while (paint.measureText(candidate) > width && paint.textSize > floor) paint.textSize -= 0.5f
+            if (paint.measureText(candidate) <= width) return candidate
+            parts = parts.dropLast(1)
+        }
+        paint.textSize = start
+        return null
+    }
+
+    private const val LABEL_FLOOR_DP = 9f
+    private const val LINE_FLOOR_DP = 10f
     private const val LABEL_SP = 13f
     private const val TITLE_SP = 21f
     private const val LINE_SP = 13f

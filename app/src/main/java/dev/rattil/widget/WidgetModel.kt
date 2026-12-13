@@ -79,8 +79,8 @@ class WidgetModel(
             val sun = clock.times.sunAt(clock.minute)
             val amiri = runCatching { ResourcesCompat.getFont(context, R.font.amiri_bold) }.getOrNull()
             val back = WidgetArt.skyBack(palette, phase, arabic, density)
-            fun front(title: String, line: String, sittings: List<Sitting>?, progress: Float) =
-                WidgetArt.skyFront(palette, phase, sun, title, line, sittings, sittings?.slotNow(now, clock.minute), progress, amiri, arabic, density, sp)
+            fun front(title: String, line: String, sittings: List<Sitting>?, progress: Float, separator: String = "") =
+                WidgetArt.skyFront(palette, phase, sun, title, line, sittings, sittings?.slotNow(now, clock.minute), progress, amiri, arabic, density, sp, separator)
 
             val khatma = state.khatma
                 ?: return WidgetModel(
@@ -176,6 +176,7 @@ class WidgetModel(
                     res.shareSize(goal, share.sitting.quarters) + res.getString(R.string.list_separator) + surah,
                     sittings,
                     read / goal.toFloat(),
+                    res.getString(R.string.list_separator),
                 )
             } else {
                 front(res.getString(R.string.today_title), res.readOfCount(count), null, read / goal.toFloat())
