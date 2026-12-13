@@ -25,9 +25,9 @@ Play Console → Grow → Store presence → **Main store listing**.
 ```
 رتّل تطبيق لختم القرآن الكريم في هدوء وسكينة: لا إعلانات، ولا اشتراكات، ولا تبرعات، ولا تتبّع، ولا شيء يشغلك عن القراءة.
 
-وِردك على مدار اليوم: يُقسَّم وِرد اليوم على جلسات بعد الصلوات التي تختارها، بحسب مواقيت مدينتك (تُحسب على هاتفك دون إذن الموقع)، أو مرة واحدة في اليوم، أو في أوقات تختارها. ونجمة صغيرة في هامش الصفحة تدلّك أين تنتهي جلستك. وإن كان وِردك نصف جزء فأكثر فلك أن تقرأه أرباعًا، فتنتهي جلستك عند علامة الربع المطبوعة في المصحف.
+وِردك على مدار اليوم: يقسّم رتّل وِرد يومك على جلسات بعد الصلوات التي تختارها، بحسب مواقيت مدينتك (يحسبها على هاتفك دون إذن الموقع)، أو مرة واحدة في اليوم، أو في أوقات تختارها. ونجمة صغيرة في هامش الصفحة تدلّك أين تنتهي جلستك. وإن كان وِردك نصف جزء فأكثر فلك أن تقرأه أرباعًا، فتنتهي جلستك عند علامة الربع المطبوعة في المصحف.
 
-اختر كيف تختم: في شهر، أو في تاريخ تختاره، أو بعدد صفحات كل يوم؛ وفي رمضان تختار عدد الختمات، فتكون آخرها مع آخر الشهر. ويسألك رتّل «أين وصلت؟» فتبدأ من حيث أنت: من البداية، أو من جزء أو سورة أو صفحة بعينها. يحفظ رتّل موضعك، وإن فاتتك أيام سألك مرة واحدة: توزّعها على الأيام الباقية أم تضيفها إلى آخر الختمة، دون عتاب. وإن كان سفر أو مرض أو عذر، فخذ استراحة: يسكت التذكير، ويتأخر موعد الختم بقدر أيامها. وإن طال غيابك، ذكّرك رتّل برفق لتعود ولو بصفحة واحدة.
+اختر كيف تختم: في شهر، أو في تاريخ تختاره، أو بعدد صفحات يوميًا، أو أكثر من ختمة إلى يوم تحدده؛ وفي رمضان تختار عدد الختمات، فتكون آخرها مع آخر الشهر. ويسألك رتّل «أين وصلت؟» فتبدأ من حيث أنت: من البداية، أو من جزء أو سورة أو صفحة بعينها. يحفظ رتّل موضعك، وإن فاتتك أيام سألك مرة واحدة: توزّعها على الأيام الباقية أم تضيفها إلى آخر الختمة، دون عتاب. وإن كان سفر أو مرض أو عذر شرعي، فخذ استراحة: يسكت التذكير، ويتأخر موعد الختم بقدر أيامها. وإن طال غيابك، ذكّرك رتّل برفق لتعود ولو بصفحة واحدة.
 
 مصحف المدينة النبوية كما هو مطبوع: بخطوط مجمع الملك فهد لطباعة المصحف الشريف، صفحةً بصفحة وسطرًا بسطر، بعلامات أرباع الأحزاب في الهامش.
 
@@ -35,13 +35,13 @@ Play Console → Grow → Store presence → **Main store listing**.
 
 محطات صغيرة تعينك على المداومة: بطاقة هادئة حين تتمّ جلستك أو وِرد يومك أو جزءًا من القرآن، وحين تواظب أيامًا متتالية، دون صخب.
 
-ويضمّ أيضًا: بحثًا عن الآية بما تتذكّره من كلماتها، وتذكيرًا هادئًا بالجلسات (اختياري)، وأداتين لشاشتك الرئيسية، ونيّة تكتبها لختمتك إن شئت، ورسالة مختومة باسمك عند إتمام كل ختمة، وسجلًّا للختمات التامّة، ونسخًا احتياطيًا إلى ملف، والعربية والإنجليزية.
+ويضمّ أيضًا: بحثًا عن الآية بما تتذكّره من كلماتها، وتذكيرًا هادئًا بالجلسات (اختياري)، وأداتين لشاشتك الرئيسية، ونيّة تكتبها لختمتك إن شئت، ورسالة مختومة باسمك عند إتمام كل ختمة، وسجلًّا للختمات المكتملة، ونسخًا احتياطيًا إلى ملف، والعربية والإنجليزية.
 
-رتّل للقراءة في المصحف نفسه: ليس فيه تلاوة صوتية ولا ترجمة.
+رتّل للقراءة في المصحف نفسه: ليس فيه تلاوة صوتية. واضغط مطوّلًا على أي آية لتقرأ معناها من «التفسير الميسر».
 
 المصحف كاملًا داخل التطبيق، فلا تنزيل بعد التثبيت، ويعمل رتّل دون إنترنت.
 
-رتّل تطبيق مستقل، وليس تابعًا لمجمع الملك فهد لطباعة المصحف الشريف؛ وخطوط المصحف المستخدمة فيه من إصدارات المجمع، تُستخدم بإذنه دون تعديل، وجميع حقوقها له.
+رتّل تطبيق مستقل، وليس تابعًا لمجمع الملك فهد لطباعة المصحف الشريف؛ وخطوط المصحف المستخدمة فيه من إصدارات المجمع، تُستخدم بإذنه دون تعديل، وجميع حقوقها له. و«التفسير الميسر» من إصدارات المجمع كذلك، يُعرض بإذنه دون تعديل، وجميع حقوقه له.
 ```
 
 ---
@@ -65,23 +65,23 @@ A calm Quran Khatma on the Madinah Mushaf, read at the times you choose.
 ```
 رتّل (Rattil) helps you complete a Khatma, one full reading of the Quran, at your own pace. It is made to be calm: no ads, no subscriptions, no donations, no tracking, nothing between you and the page.
 
-Your reading, through the day: today's portion is shared into sittings after the prayers you choose, from your city's prayer times (worked out on your phone, no location permission), or read once a day, or at times you set. A small star in the page's margin shows where your sitting ends. When your portion is half a juz' or more, you can read it in quarters, so each sitting ends at the quarter-hizb mark printed in the Mushaf.
+Your reading, through the day: Rattil splits today's portion into sittings after the prayers you choose, from your city's prayer times (worked out on your phone, no location permission), or you read it once a day, or at times you set. A small star in the page's margin shows where your sitting ends. When your portion is half a juz' or more, you can read it in quarters, so each sitting ends at the quarter-hizb mark printed in the Mushaf.
 
-Choose how you finish: in a month, by a date you pick, or a number of pages a day; in Ramadan, choose how many Khatmas, the last one sealed on the month's last day. Rattil asks "Where are you now?" so you can start from where you actually are: the beginning, a juz', a surah or a page. It keeps your place, and if you miss days it asks once: share them over the days left, or add them to the end. No guilt. Travelling, unwell or on your monthly ʿudhr? Take a break: the reminders go quiet and the finish date waits for you. And if you stay away a while, Rattil sends one gentle word to bring you back, even for a single page.
+Choose how you finish: in a month, by a date you pick, a number of pages a day, or two or more Khatmas by a day you set; in Ramadan, choose how many Khatmas, the last one finishing on the month's last day. Rattil asks "Where are you now?" so you can start from where you actually are: the beginning, a juz', a surah or a page. It keeps your place, and if you miss days it asks once: share them over the days left, or add them to the end. No guilt. Travelling, unwell or on your monthly ʿudhr? Take a break: the reminders go quiet and the finish date waits for you. And if you stay away a while, Rattil sends a gentle reminder to bring you back, even for a single page.
 
 The Madinah Mushaf as printed: in the King Fahd Complex's own page fonts, page for page and line for line, with the quarter-hizb marks in the margin.
 
 Easy on the eyes: full screen, pages turned at the edges or with the volume keys, a page that warms as the evening comes, and a night dimmer. Paper, Sepia, Night, an Auto look that follows the day, and a true E-Ink look. Turn your phone or tablet on its side and the page fills the width as one large page you scroll down; upright, two fingers enlarge it.
 
-Small milestones to keep you going: a quiet card when you finish a sitting, the day's portion or a juz', and for days read in a row. No confetti.
+Small milestones to keep you going: a quiet card when you finish a sitting, the day's portion or a juz', and when you keep it up day after day. No confetti.
 
 Also: search for an ayah by the words you remember, gentle sitting reminders (optional), two home-screen widgets, an intention you can write for your Khatma, a sealed letter with your name when you finish each Khatma, a record of completed Khatmas, backup to a file, Arabic and English.
 
-Rattil is for reading the Mushaf itself: it has no audio recitation and no translation.
+Rattil is for reading the Mushaf itself: it has no audio recitation and no translation. Hold any ayah to read its meaning, in Arabic, from al-Tafsir al-Muyassar.
 
 The whole Mushaf comes inside the app: nothing to download after installing, and Rattil works offline.
 
-Rattil is an independent app, not affiliated with the King Fahd Glorious Quran Printing Complex; the Mushaf fonts it uses are published by the Complex, used unmodified with its permission, and all rights to them are the Complex's.
+Rattil is an independent app, not affiliated with the King Fahd Glorious Quran Printing Complex; the Mushaf fonts it uses are published by the Complex, used unmodified with its permission, and all rights to them are the Complex's. Al-Tafsir al-Muyassar is also the Complex's, shown unmodified with its permission; all rights to it are the Complex's.
 ```
 
 ---
