@@ -672,14 +672,14 @@
         <item quantity="many">%1$s\u00A0يومًا في الخطة</item>
         <item quantity="other">%1$s\u00A0يوم في الخطة</item>
     </plurals>
-    <!-- بعد الأيام التي استغرقتها الختمة على الرف: «٣٠ يومًا، قُرئت في ٢٤ منها». -->
+    <!-- بعد الأيام التي استغرقتها الختمة على الرف: «٣٠ يومًا، قرأت في ٢٤ منها». -->
     <plurals name="record_read_of">
-        <item quantity="zero">قُرئت في %1$s منها</item>
-        <item quantity="one">قُرئت في يوم واحد منها</item>
-        <item quantity="two">قُرئت في يومين منها</item>
-        <item quantity="few">قُرئت في %1$s منها</item>
-        <item quantity="many">قُرئت في %1$s منها</item>
-        <item quantity="other">قُرئت في %1$s منها</item>
+        <item quantity="zero">قرأت في %1$s منها</item>
+        <item quantity="one">قرأت في يوم واحد منها</item>
+        <item quantity="two">قرأت في يومين منها</item>
+        <item quantity="few">قرأت في %1$s منها</item>
+        <item quantity="many">قرأت في %1$s منها</item>
+        <item quantity="other">قرأت في %1$s منها</item>
     </plurals>
     <string name="completion_blessing">تقبّل الله منّا ومنكم</string>
     <string name="search_first">تُعرض أول %1$d آية</string>
