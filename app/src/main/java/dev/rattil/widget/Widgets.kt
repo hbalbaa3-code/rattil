@@ -10,6 +10,8 @@ import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
+import androidx.glance.LocalSize
+import androidx.glance.appwidget.SizeMode
 import androidx.glance.action.Action
 import androidx.glance.action.clickable
 import androidx.glance.semantics.contentDescription
@@ -59,6 +61,10 @@ object Widgets {
 private fun Color.provider() = ColorProvider(this)
 
 class TodayWidget : GlanceAppWidget() {
+    // Laid out for the size it has on the home screen: what does not fit at the phone's text
+    // size is left out, least needed first, rather than cut off at the card's edge.
+    override val sizeMode: SizeMode = SizeMode.Exact
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val model = WidgetModel.load(context)
         provideContent { TodayCard(context, model) }
@@ -83,34 +89,47 @@ class RingWidgetReceiver : GlanceAppWidgetReceiver() {
 @Composable
 private fun TodayCard(context: Context, m: WidgetModel) {
     val hero = m.hero
+    // What fits, from the height the launcher gives and the phone's text size (polish, 13 Dec
+    // 2026: the words were 12 and 13 sp and stayed so; at a large text size the card ran over).
+    val size = LocalSize.current
+    val res = context.resources
+    val scale = res.configuration.fontScale.coerceAtLeast(1f)
+    fun line(sp: Float) = sp * scale * LINE_HEIGHT
+    val reading = m.kind == WidgetModel.Kind.Reading
+    val threadDp = m.thread?.let { it.height / res.displayMetrics.density + 6f } ?: 0f
+    val wordsDp = if (m.words != null) 4f + WORDS_DP else 0f
+    val core = 2 * PAD_V + line(TITLE_SP) + line(TEXT_SP) + if (reading) 8f + 4f + 4f + line(TEXT_SP) else 0f
+    val room = if (size.height.value > 0f) size.height.value else Float.MAX_VALUE
+    val showThread = m.thread != null && core + threadDp <= room
+    val showWords = m.words != null && core + (if (showThread) threadDp else 0f) + wordsDp <= room
     Column(
         GlanceModifier
             .fillMaxSize()
             .cornerRadius(24.dp)
             .background(hero.card.provider())
-            .padding(horizontal = 18.dp, vertical = 14.dp)
+            .padding(horizontal = 18.dp, vertical = PAD_V.dp)
             .clickable(Widgets.open(context, m.openPage)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        m.thread?.let {
-            Image(ImageProvider(it), null, GlanceModifier.fillMaxWidth().height(34.dp), contentScale = ContentScale.Fit)
+        if (showThread) m.thread?.let {
+            Image(ImageProvider(it), null, GlanceModifier.fillMaxWidth().height((it.height / res.displayMetrics.density).dp), contentScale = ContentScale.Fit)
             Spacer(GlanceModifier.height(6.dp))
         }
         Text(
             m.title,
-            style = TextStyle(color = hero.gold.provider(), fontSize = 13.sp, fontWeight = FontWeight.Medium),
+            style = TextStyle(color = hero.gold.provider(), fontSize = TITLE_SP.sp, fontWeight = FontWeight.Medium),
             maxLines = 1,
         )
         Text(
             m.subtitle,
-            style = TextStyle(color = hero.muted.provider(), fontSize = 12.sp),
+            style = TextStyle(color = hero.muted.provider(), fontSize = TEXT_SP.sp),
             maxLines = 1,
         )
-        m.words?.let {
+        if (showWords) m.words?.let {
             Spacer(GlanceModifier.height(4.dp))
-            Image(ImageProvider(it), null, GlanceModifier.fillMaxWidth().height(38.dp), contentScale = ContentScale.Fit)
+            Image(ImageProvider(it), null, GlanceModifier.fillMaxWidth().height(WORDS_DP.dp), contentScale = ContentScale.Fit)
         }
-        if (m.kind == WidgetModel.Kind.Reading) {
+        if (reading) {
             Spacer(GlanceModifier.height(8.dp))
             LinearProgressIndicator(
                 m.progress,
@@ -119,10 +138,19 @@ private fun TodayCard(context: Context, m: WidgetModel) {
                 backgroundColor = hero.track.provider(),
             )
             Spacer(GlanceModifier.height(4.dp))
-            Text(m.detail, style = TextStyle(color = hero.muted.provider(), fontSize = 12.sp), maxLines = 1)
+            Text(m.detail, style = TextStyle(color = hero.muted.provider(), fontSize = TEXT_SP.sp), maxLines = 1)
         }
     }
 }
+
+/** Today's card: its words in sp (they follow the phone's text size), its padding and pictures in dp. */
+private const val TITLE_SP = 15f
+private const val TEXT_SP = 14f
+private const val PAD_V = 14f
+private const val WORDS_DP = 38f
+
+/** A line's height for its text size, with room for Arabic's marks (generous: better left out than cut). */
+private const val LINE_HEIGHT = 1.45f
 
 /**
  * The small widget: the sky of the moment as on Home, the sun (or the crescent) on its arc,

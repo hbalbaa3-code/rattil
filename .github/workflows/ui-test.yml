@@ -206,13 +206,13 @@ jobs:
                 [ -f "$d/logcat.txt" ] && cp "$d/logcat.txt" "ui-shots/logcat-tour-$p.txt"
                 ls "$d"/tour-timeout.png > /dev/null 2>&1 && cp "$d/tour-timeout.png" "ui-shots/tour-$p-timeout.png" ;;
             esac
-            for f in a11y.txt text.txt strict.txt checks.txt; do
+            for f in a11y.txt text.txt small.txt strict.txt checks.txt; do
               [ -f "$d/$f" ] && [ "$part" != journey ] && cat "$d/$f" >> "ui-shots/$f"
             done
           done
           rm -f ui-shots/booted.txt ui-shots/oldest/booted.txt
           # One line per finding, however many parts saw it.
-          for f in strict.txt text.txt a11y.txt checks.txt; do [ -f "ui-shots/$f" ] && sort -u -o "ui-shots/$f" "ui-shots/$f"; done
+          for f in strict.txt text.txt small.txt a11y.txt checks.txt; do [ -f "ui-shots/$f" ] && sort -u -o "ui-shots/$f" "ui-shots/$f"; done
           ls ui-shots | head -50
 
       - name: Test bot summary
@@ -234,6 +234,9 @@ jobs:
           # Android's own accessibility checks on every shot (A11yChecks): looked at, never gating.
           if [ -s checks.txt ]; then echo "::warning title=Accessibility checks::$(wc -l < checks.txt) findings, by check: $(cut -f2,3 checks.txt | sort | uniq -c | sort -rn | head -12 | tr '\t\n' ' ;' | head -c 800) (full list in checks.txt)"; else echo "::notice title=Accessibility checks::nothing found on any shot"; fi
           if [ -s text.txt ]; then echo "::error title=Words::$(wc -l < text.txt) places where words are cut short, clipped or over other words, at 100 % or 200 % text: $(cut -f1,2 text.txt | sed 's/^\([a-z0-9]*\)-[0-9]*-/\1 /' | sort | uniq -c | sort -rn | head -12 | tr '\n' ';' | head -c 700) (full list in text.txt)"; else echo "::notice title=Words::no words cut short, clipped or over other words, at 100 % and 200 % text"; fi
+          # Words drawn under 14 sp (as they look at the usual text size; TextAudit, small.txt): listed
+          # to look at, never gating. Labels of several words wrap there rather than step down (polish, 13 Dec 2026).
+          if [ -s small.txt ]; then echo "::notice title=Small words::$(wc -l < small.txt) places drawn under 14 sp, by size: $(cut -f3,4 small.txt | sort | uniq -c | sort -rn | head -16 | tr '\t\n' ' ;' | head -c 800) (full list in small.txt)"; else echo "::notice title=Small words::nothing drawn under 14 sp"; fi
           for log in instrument.log oldest-instrument.log tour-*.log; do
             [ -f "$log" ] && ! grep -q "^OK (" "$log" || continue
             python3 - "$log" <<'PY'

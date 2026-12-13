@@ -8,6 +8,9 @@ import dev.rattil.model.ReadingMode
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.Image
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -75,7 +78,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
 import dev.rattil.BuildConfig
 import dev.rattil.R
-import androidx.compose.ui.res.pluralStringResource
 import dev.rattil.model.Prayer
 import dev.rattil.model.Hadith
 import dev.rattil.ui.HadithView
@@ -88,7 +90,6 @@ import dev.rattil.ui.OptionChip
 import dev.rattil.ui.nameRes
 import dev.rattil.ui.rememberDayFormat
 import dev.rattil.ui.Segmented
-import dev.rattil.ui.SectionLabel
 import dev.rattil.ui.TopBar
 import dev.rattil.ui.theme.LocalPalette
 import dev.rattil.ui.theme.paletteOf
@@ -172,13 +173,9 @@ fun SettingsScreen(
                     Text(stringResource(R.string.settings_sittings_after), style = MaterialTheme.typography.bodyLarge, color = p.ink)
                     Spacer(Modifier.height(8.dp))
                     // Each name at its own width, whole: a row that runs out of room wraps.
+                    // The chosen chips say how many sittings; no count under them (polish, 13 Dec 2026).
                     PrayerChips(settings.sittingsAfter, onSittingPrayer)
-                    Text(
-                        pluralStringResource(R.plurals.settings_sittings_count, settings.sittingsAfter.size, settings.sittingsAfter.size),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = p.muted,
-                        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
-                    )
+                    Spacer(Modifier.height(8.dp))
                 }
                 CityRow(settings.city, onCity)
                 RemindersRow(settings.reminders, onReminders)
@@ -463,7 +460,15 @@ private fun BackupPanel(
 private fun Section(title: String, last: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     val p = LocalPalette.current
     Column(Modifier.fillMaxWidth().padding(top = 16.dp)) {
-        SectionLabel(title)
+        // Clear titles (polish, 13 Dec 2026: small grey ones read as hints): the ink, a size up,
+        // headings for TalkBack, and room under them before the first row.
+        Text(
+            title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = p.ink,
+            modifier = Modifier.padding(bottom = 12.dp).semantics { heading() },
+        )
         content()
         if (!last) HorizontalDivider(Modifier.padding(top = 24.dp), thickness = 1.dp, color = p.line)
     }

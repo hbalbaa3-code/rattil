@@ -907,8 +907,15 @@ private fun ShelfLetter(
         }
         Spacer(Modifier.height(10.dp))
         Text(stringResource(R.string.completion_number, digits(number)), style = MaterialTheme.typography.titleLarge, color = p.ink, textAlign = TextAlign.Center)
+        // The days it took and the days it was read on, in one line (polish, 13 Dec 2026: a second
+        // line repeated the first); "read on" only when some days went unread.
+        val took = pluralStringResource(R.plurals.completion_days, record.days, digits(record.days))
         Text(
-            pluralStringResource(R.plurals.completion_days, record.days, digits(record.days)),
+            if (record.daysRead in 1 until record.days) {
+                took + stringResource(R.string.list_separator) + pluralStringResource(R.plurals.record_read_of, record.daysRead, digits(record.daysRead))
+            } else {
+                took
+            },
             style = MaterialTheme.typography.labelLarge,
             color = p.accent,
             textAlign = TextAlign.Center,
@@ -926,14 +933,11 @@ private fun ShelfLetter(
             textAlign = TextAlign.Center,
             modifier = Modifier.testTag("history-dates-$number"),
         )
-        // Its story: what the plan gave it, and the days it was read on.
-        val story = listOfNotNull(
-            record.plannedDays.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.record_planned, it, digits(it)) },
-            record.daysRead.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.record_read_on, it, digits(it)) },
-        )
-        if (story.isNotEmpty()) {
+        // What the plan gave it, only when that differs from the days it took.
+        val planned = record.plannedDays.takeIf { it > 0 && it != record.days }
+        if (planned != null) {
             Text(
-                story.joinToString(stringResource(R.string.list_separator)),
+                pluralStringResource(R.plurals.record_planned, planned, digits(planned)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = p.muted,
                 textAlign = TextAlign.Center,

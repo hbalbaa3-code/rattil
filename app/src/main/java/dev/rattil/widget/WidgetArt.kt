@@ -33,9 +33,22 @@ import kotlin.math.sin
 object WidgetArt {
     /** The day's five sittings: gold when read, a lit ring for now, hollow to come. */
     /** [labels]: one per sitting (the prayer's name or the time); [now]: the slot of this moment. */
-    fun thread(sittings: List<Sitting>, now: Slot?, labels: List<String>, hero: Hero, density: Float, widthDp: Int, rtl: Boolean): Bitmap {
+    /**
+     * [sp]: a text size in sp as pixels at the phone's text size, so the names grow with it as
+     * every other word does (polish, 13 Dec 2026: they were 11 px whatever the setting). The
+     * picture is as tall as its names need.
+     */
+    fun thread(sittings: List<Sitting>, now: Slot?, labels: List<String>, hero: Hero, density: Float, sp: (Float) -> Float, widthDp: Int, rtl: Boolean): Bitmap {
         val w = (widthDp * density).toInt()
-        val h = (38 * density).toInt()
+        val text = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = sp(LABEL_SP)
+            textAlign = Paint.Align.CENTER
+        }
+        val metrics = text.fontMetrics
+        val cy = 10 * density
+        // The beads (9 dp from their middle at most), a gap, then one line of names.
+        val baseline = cy + 9 * density + 4 * density - metrics.ascent
+        val h = kotlin.math.ceil(baseline + metrics.descent + 1 * density).toInt()
         val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val gold = hero.gold.toArgb()
@@ -43,11 +56,6 @@ object WidgetArt {
         val card = hero.card.toArgb()
         val fill = Paint(Paint.ANTI_ALIAS_FLAG)
         val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-        val text = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = 11 * density
-            textAlign = Paint.Align.CENTER
-        }
-        val cy = 10 * density
         val step = w / sittings.size.toFloat()
         // In reading order, as on Home: Fajr on the right in Arabic, on the left in English.
         fun cx(i: Int) = if (rtl) w - step * (i + 0.5f) else step * (i + 0.5f)
@@ -80,7 +88,7 @@ object WidgetArt {
                 }
             }
             text.color = if (current) gold else hero.muted.toArgb()
-            canvas.drawText(TextUtils.ellipsize(labels.getOrElse(i) { "" }, text, step - 2 * density, TextUtils.TruncateAt.END).toString(), x, h - 3 * density, text)
+            canvas.drawText(TextUtils.ellipsize(labels.getOrElse(i) { "" }, text, step - 2 * density, TextUtils.TruncateAt.END).toString(), x, baseline, text)
         }
         return bitmap
     }
@@ -139,6 +147,7 @@ object WidgetArt {
         amiri: Typeface?,
         rtl: Boolean,
         density: Float,
+        sp: (Float) -> Float,
     ): Bitmap {
         val size = (SKY_DP * density).toInt()
         val s = size.toFloat()
@@ -188,24 +197,44 @@ object WidgetArt {
             }
         }
 
-        // The words: the title in Amiri, as large as fits, then the line in the system font.
+        // The words, in the band between the sun's lowest place and the beads: the title in Amiri,
+        // then the line in the system font, both at the phone's text size (polish, 13 Dec 2026:
+        // fixed 21 and 12 px before). The line keeps its size; the title steps down to fit.
+        val beadY = s * 0.88f
+        val bandTop = horizon + r + 4 * density
+        val bandBottom = beadY - 4.5f * density - 6 * density
+        val small = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = c.muted
+            textAlign = Paint.Align.CENTER
+            textSize = sp(LINE_SP).coerceAtMost((bandBottom - bandTop) * 0.36f)
+        }
+        val lineMetrics = small.fontMetrics
+        val lineH = if (line.isEmpty()) 0f else lineMetrics.descent - lineMetrics.ascent
+        val gap = if (line.isEmpty()) 0f else 3 * density
         val head = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = amiri ?: Typeface.DEFAULT_BOLD
             color = c.ink
             textAlign = Paint.Align.CENTER
-            textSize = 21 * density
+            textSize = sp(TITLE_SP)
         }
-        while (head.measureText(title) > s * 0.9f && head.textSize > 12 * density) head.textSize -= density
-        canvas.drawText(title, cx, s * 0.64f, head)
-        val small = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = c.muted
-            textAlign = Paint.Align.CENTER
-            textSize = 12 * density
+        val ink = android.graphics.Rect()
+        fun inkHeight(): Float {
+            head.getTextBounds(title, 0, title.length, ink)
+            return ink.height().toFloat()
         }
-        if (line.isNotEmpty()) canvas.drawText(TextUtils.ellipsize(line, small, s * 0.9f, TextUtils.TruncateAt.END).toString(), cx, s * 0.76f, small)
+        val room = bandBottom - bandTop - lineH - gap
+        while ((head.measureText(title) > s * 0.9f || inkHeight() > room) && head.textSize > 12 * density) head.textSize -= density / 2f
+        head.getTextBounds(title, 0, title.length, ink)
+        val block = ink.height() + gap + lineH
+        val top = bandTop + ((bandBottom - bandTop - block) / 2f).coerceAtLeast(0f)
+        val titleBase = top - ink.top
+        canvas.drawText(title, cx, titleBase, head)
+        if (line.isNotEmpty()) {
+            val lineBase = titleBase + ink.bottom + gap - lineMetrics.ascent
+            canvas.drawText(TextUtils.ellipsize(line, small, s * 0.9f, TextUtils.TruncateAt.END).toString(), cx, lineBase, small)
+        }
 
         // The day: five beads in reading order, or a line of today's progress.
-        val beadY = s * 0.88f
         if (sittings != null) {
             val step = 17 * density
             val first = cx - step * (sittings.size - 1) / 2f
@@ -257,4 +286,9 @@ object WidgetArt {
     }
 
     private const val SKY_DP = 160
+
+    /** Text sizes, in sp: they follow the phone's text size. */
+    private const val LABEL_SP = 13f
+    private const val TITLE_SP = 21f
+    private const val LINE_SP = 13f
 }

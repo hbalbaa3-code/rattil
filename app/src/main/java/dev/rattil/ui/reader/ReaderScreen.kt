@@ -547,6 +547,8 @@ private fun ReaderBody(
         if (!scrolling) null else session.getInt(STOP_PAGE, 0).takeIf { it == startPage }?.let { it to session.getFloat(STOP_AT, 0f) }?.takeIf { it.second > 0.02f }
     }
     var stopMark by remember { mutableStateOf(false) }
+    // The one-time hint about the controls is still to be said (read once, as this reader opened).
+    val controlsHintDue = remember { !session.getBoolean(CONTROLS_HINT_SEEN, false) }
 
     // The ayah meaning (al-Tafsir al-Muyassar): hold on an ayah to read it. Only when this build
     // carries it (Meaning.enabled); off, nothing below is shown or listens.
@@ -589,7 +591,8 @@ private fun ReaderBody(
     // Once, the first time the reader opens with the meaning in it: how to reach it.
     var meaningHint by remember { mutableStateOf(false) }
     LaunchedEffect(meaningOn) {
-        if (!meaningOn || session.getBoolean(MEANING_HINT_SEEN, false)) return@LaunchedEffect
+        // Never with the controls' hint, which is said first: the meaning's waits for a later opening.
+        if (!meaningOn || session.getBoolean(MEANING_HINT_SEEN, false) || controlsHintDue) return@LaunchedEffect
         delay(1_500)
         meaningHint = true
         session.edit().putBoolean(MEANING_HINT_SEEN, true).apply()
@@ -723,6 +726,34 @@ private fun ReaderBody(
         if (greetSaid != null && firstOf(pager.settledPage) != startPage) {
             greetSaid = null
             greetRequest.end()
+        }
+    }
+
+    // Once, ever (polish, 13 Dec 2026: the middle tap had to be found by chance): the first page's
+    // foot says, in the welcome's place and way, that a tap in the middle shows the controls. Not
+    // when a reminder's welcome is to be said; gone when the page is turned or the controls come.
+    var controlsHint by remember { mutableStateOf(false) }
+    val controlsHintLines = listOf(stringResource(R.string.reader_controls_hint), stringResource(R.string.reader_controls_hint_short))
+    LaunchedEffect(Unit) {
+        if (greetRequest.greet != null || !controlsHintDue) return@LaunchedEffect
+        session.edit().putBoolean(CONTROLS_HINT_SEEN, true).apply()
+        delay(CONTROLS_HINT_DELAY)
+        if (controls || closing != null || ending || firstOf(pager.settledPage) != startPage) return@LaunchedEffect
+        controlsHint = true
+        greetSaid = controlsHintLines
+        try {
+            if (p.eink) greetAlpha.snapTo(1f) else greetAlpha.animateTo(1f, tween(500, easing = FastOutSlowInEasing))
+            delay(GREETING_MILLIS)
+            if (p.eink) greetAlpha.snapTo(0f) else greetAlpha.animateTo(0f, tween(700))
+        } finally {
+            if (controlsHint) greetSaid = null
+            controlsHint = false
+        }
+    }
+    LaunchedEffect(controls) {
+        if (controls && controlsHint) {
+            greetSaid = null
+            controlsHint = false
         }
     }
 
@@ -916,7 +947,7 @@ private fun ReaderBody(
                             moment = marginMoment?.takeIf { it.page == number },
                             step = if (stepFrom != null && endPage != null && number in stepFrom..endPage) Step(stepFill, stepSaid) else null,
                             quartersDone = quartersDone,
-                            greeting = greetSaid?.takeIf { number == startPage }?.let { it to { greetAlpha.value } },
+                            greeting = greetSaid?.takeIf { number == startPage }?.let { FootWord(it, if (controlsHint) "reader-hint" else "reader-greeting") { greetAlpha.value } },
                         )
                     }
                     if (scrolling) {
@@ -1209,8 +1240,8 @@ private fun PageFrame(
     /** On a page of the share being read: its star, filled as far as the share is read. */
     step: Step? = null,
     quartersDone: Int? = null,
-    /** The word of welcome and how far it has come in (0 to 1), in place of the foot for a while. */
-    greeting: Pair<List<String>, () -> Float>? = null,
+    /** The word of welcome (or the one-time hint) and how far it has come in, in place of the foot for a while. */
+    greeting: FootWord? = null,
 ) {
     val p = LocalPalette.current
     val mark = LocalMark.current?.takeIf { m -> m.spans.any { it.page == number } }
@@ -1300,7 +1331,7 @@ private fun PageFrame(
         // short lines was hard to read). Equal sides keep the number centred.
         // A welcome from a reminder takes the whole foot for a few seconds, over the number and
         // the note, which fade while it shows; it takes no room of its own, so nothing moves.
-        val greetingIn = greeting?.second
+        val greetingIn = greeting?.alpha
         Box(Modifier.fillMaxWidth()) {
             Row(
                 Modifier
@@ -1339,19 +1370,22 @@ private fun PageFrame(
             }
             if (greeting != null) {
                 GreetingText(
-                    greeting.first,
+                    greeting.lines,
                     modifier = Modifier
                         .matchParentSize()
                         .wrapContentHeight()
                         .padding(horizontal = 8.dp)
-                        .testTag("reader-greeting")
+                        .testTag(greeting.tag)
                         .semantics { liveRegion = LiveRegionMode.Polite }
-                        .graphicsLayer { alpha = greeting.second() },
+                        .graphicsLayer { alpha = greeting.alpha() },
                 )
             }
         }
     }
 }
+
+/** Words said for a while at the page's foot, over its number: [lines] best first, its [tag], how far faded in. */
+private class FootWord(val lines: List<String>, val tag: String, val alpha: () -> Float)
 
 /** How far the share being read has come (0 to 1), and the same said for TalkBack. */
 private class Step(val fill: Float, val said: String?)
@@ -1495,6 +1529,7 @@ private fun MarginMoment(moment: Closing.Sitting) {
             color = p.accent,
             textAlign = TextAlign.End,
             min = 10.sp,
+            wrap = false,
             modifier = Modifier.weight(1f, fill = false).graphicsLayer { alpha = fill.value },
         )
         Spacer(Modifier.width(6.dp))
@@ -1786,7 +1821,8 @@ private fun ReaderBar(khatma: Khatma?, day: Long, look: Look, now: Prayer, onLoo
                                 if (remember(text, room) { fits(text) }) {
                                     Text(text, style = figureStyle, color = p.ink, maxLines = 1, overflow = TextOverflow.Clip)
                                 } else {
-                                    FitText(text, figureStyle, p.ink)
+                                    // The bar keeps one height: one line, stepping down.
+                                    FitText(text, figureStyle, p.ink, wrap = false)
                                 }
                             }
                             Spacer(Modifier.height(6.dp))
@@ -1955,6 +1991,10 @@ private const val GREETING_MILLIS = 6_000L
 
 private const val MarkHoldMillis = 4500L
 private const val MEANING_HINT_SEEN = "meaning_hint_seen"
+private const val CONTROLS_HINT_SEEN = "controls_hint_seen"
+
+/** How long the first page rests before the one-time hint about the controls comes. */
+private const val CONTROLS_HINT_DELAY = 1_200L
 
 /** Which ayat each page holds (for TalkBack's page label); null until it is read. */
 private val LocalAyahIndex = androidx.compose.runtime.compositionLocalOf<AyahIndex?> { null }

@@ -13,6 +13,7 @@ import dev.rattil.R
 import dev.rattil.RattilApp
 import dev.rattil.data.MushafData
 import androidx.core.content.res.ResourcesCompat
+import dev.rattil.model.Pace
 import dev.rattil.model.Prayer
 import dev.rattil.model.Sitting
 import dev.rattil.model.skyAt
@@ -66,6 +67,9 @@ class WidgetModel(
             // The UI's own digits (bot, build 174: «1 من 3» in Latin in an Arabic widget).
             val digits = { n: Int -> java.text.NumberFormat.getIntegerInstance(res.configuration.locales[0]).format(n.toLong()) }
             val density = res.displayMetrics.density
+            // Words drawn into pictures follow the phone's text size, as the widget's own text does.
+            val metrics = res.displayMetrics
+            val sp = { v: Float -> android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, v, metrics) }
             val arabic = res.configuration.locales[0]?.language == "ar"
             val clock = dayClockAt(state.settings.city)
             val now = clock.times.prayerAt(clock.minute)
@@ -76,7 +80,7 @@ class WidgetModel(
             val amiri = runCatching { ResourcesCompat.getFont(context, R.font.amiri_bold) }.getOrNull()
             val back = WidgetArt.skyBack(palette, phase, arabic, density)
             fun front(title: String, line: String, sittings: List<Sitting>?, progress: Float) =
-                WidgetArt.skyFront(palette, phase, sun, title, line, sittings, sittings?.slotNow(now, clock.minute), progress, amiri, arabic, density)
+                WidgetArt.skyFront(palette, phase, sun, title, line, sittings, sittings?.slotNow(now, clock.minute), progress, amiri, arabic, density, sp)
 
             val khatma = state.khatma
                 ?: return WidgetModel(
@@ -90,7 +94,7 @@ class WidgetModel(
             val sittings = state.settings.sittingsOf(portion)
             val ready = container.mushaf.status.value == MushafData.Status.Ready
             val thread = sittings?.let { list ->
-                WidgetArt.thread(list, list.slotNow(now, clock.minute), list.map { slotName(context, it.slot) }, hero, density, WIDTH_DP, rtl = arabic)
+                WidgetArt.thread(list, list.slotNow(now, clock.minute), list.map { slotName(context, it.slot) }, hero, density, sp, WIDTH_DP, rtl = arabic)
             }
 
             if (khatma.pausedOn(day)) {
@@ -161,7 +165,11 @@ class WidgetModel(
             }.getOrNull() else {
                 null
             }
-            val detail = res.readOfCount(count)
+            // As Home's card says it: how far, and how long is left in this reader's own minutes
+            // (polish, 13 Dec 2026: the widget said only how far).
+            val minutes = Pace.minutes(goal - read, state.secondsPerPage)
+            val detail = res.readOfCount(count) +
+                if (minutes > 0) res.getString(R.string.list_separator) + res.getQuantityString(R.plurals.minutes_about, minutes, minutes) else ""
             val small = if (share != null) {
                 front(
                     res.getString(R.string.widget_sitting, slotName(context, share.nameAfter)),
@@ -170,7 +178,7 @@ class WidgetModel(
                     read / goal.toFloat(),
                 )
             } else {
-                front(res.getString(R.string.today_title), detail, null, read / goal.toFloat())
+                front(res.getString(R.string.today_title), res.readOfCount(count), null, read / goal.toFloat())
             }
             return WidgetModel(
                 hero, Kind.Reading, title, surah, detail,

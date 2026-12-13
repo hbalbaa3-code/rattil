@@ -63,6 +63,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -192,7 +193,7 @@ fun <T> ChipGrid(
         val single = oneRow && items.size > perRow &&
             labels.all { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width <= cell(items.size) - inset }
         val cols = if (single) items.size else perRow.coerceAtMost(items.size.coerceAtLeast(1))
-        share.cap = fitCap(measurer, labels, style, cell(cols) - inset, fontScale, words = true)
+        share.cap = fitCap(measurer, labels, style, cell(cols) - inset, this, words = true)
         val minHeight = 48.dp.roundToPx()
         val c = cell(cols)
         val rows = measurables.indices.chunked(cols).map { row ->
@@ -213,29 +214,52 @@ fun <T> ChipGrid(
 }
 
 /**
- * The smallest a fitted label may look, as it would at 100 % text: 10 sp, so that at large text
- * a short label never ends up smaller than the phone's ordinary small print (was 8 sp; audit
- * round 2, owner 11 Dec 2026). Sentences never fit this way; they wrap (design rules, 14 sp).
+ * The smallest a single word may look, as it would at 100 % text, when it cannot fit its room
+ * whole: 10 sp (was 8 sp; audit round 2, owner 11 Dec 2026). A word is never broken, so only a
+ * word steps down this far; a label of several words stops at [READABLE] and wraps instead.
  */
 internal val LABEL_FLOOR = 10.sp
 
 /**
- * The size a group of labels shares (design rules §1: one style, one size): the largest at which
- * every word ([words]) or every whole label fits [room], never below [min] as it looks at 100 %.
- * Infinite when all fit at the style's own size.
+ * 14 sp as it looks at the usual text size, measured as drawn (Android grows large text less
+ * than small): a fitted label of several words never steps below it, nor below its own size; it
+ * wraps between its words instead (polish item 8, 13 Dec 2026: no sentence below 14 sp).
  */
-internal fun fitCap(measurer: TextMeasurer, labels: List<String>, style: TextStyle, room: Int, fontScale: Float, words: Boolean, min: TextUnit = LABEL_FLOOR): Float {
+internal val READABLE = 14.dp
+
+/** The smallest [size] (sp) may step down to while the text can still wrap: [READABLE], or its own size if smaller. */
+internal fun Density.readableFloor(size: Float): Float {
+    val px = READABLE.toPx()
+    if (size.sp.toPx() <= px) return size
+    var s = size
+    while (s - 0.5f > 0f && (s - 0.5f).sp.toPx() >= px) s -= 0.5f
+    return s
+}
+
+/** The smallest a word may step down to when it cannot fit whole: [min] as it looks at 100 %, or its own size if smaller. */
+internal fun Density.wordFloor(size: Float, min: TextUnit): Float = minOf(size, min.value / fontScale.coerceAtLeast(1f))
+
+/**
+ * The size a group of labels shares (design rules §1: one style, one size): the largest at which
+ * every label fits [room] — whole on one line down to [READABLE] (unless [words]: chips that wrap
+ * anyway), then word by word, never a word below [min] as it looks at 100 %. Infinite when all
+ * fit at the style's own size.
+ */
+internal fun fitCap(measurer: TextMeasurer, labels: List<String>, style: TextStyle, room: Int, density: Density, words: Boolean, min: TextUnit = LABEL_FLOOR): Float {
     if (!style.fontSize.isSp || room <= 0) return Float.POSITIVE_INFINITY
-    val floor = min.value / fontScale.coerceAtLeast(1f)
     val full = style.fontSize.value
+    val readable = density.readableFloor(full)
+    val least = density.wordFloor(full, min)
+    fun width(text: String, size: Float) = measurer.measure(text, style.copy(fontSize = size.sp), softWrap = false, maxLines = 1).size.width
     var cap = full
     labels.forEach { label ->
-        val parts = if (words) label.split(' ').filter { it.isNotEmpty() } else listOf(label)
-        parts.forEach { part ->
-            var size = cap
-            while (size > floor && measurer.measure(part, style.copy(fontSize = size.sp), softWrap = false, maxLines = 1).size.width > room) size -= 0.5f
-            cap = minOf(cap, size)
+        var size = cap
+        // Whole on one line while it can be read; past that it wraps between its words.
+        if (!words) while (size - 0.5f >= readable && width(label, size) > room) size -= 0.5f
+        label.split(' ').filter { it.isNotEmpty() }.forEach { part ->
+            while (size > least && width(part, size) > room) size -= 0.5f
         }
+        cap = minOf(cap, size)
     }
     return if (cap >= full) Float.POSITIVE_INFINITY else cap
 }
@@ -257,7 +281,7 @@ fun SharedFit(labels: List<String>, style: TextStyle, columns: Int, inset: Dp, c
     val measurer = rememberTextMeasurer()
     Layout(content = { CompositionLocalProvider(LocalFitShare provides share) { content() } }) { measurables, constraints ->
         share.cap = if (constraints.hasBoundedWidth && columns > 0) {
-            fitCap(measurer, labels, style, constraints.maxWidth / columns - inset.roundToPx(), fontScale, words = false)
+            fitCap(measurer, labels, style, constraints.maxWidth / columns - inset.roundToPx(), this, words = false)
         } else {
             Float.POSITIVE_INFINITY
         }
@@ -331,7 +355,7 @@ fun Segmented(
             val n = measurables.size.coerceAtLeast(1)
             val width = if (constraints.hasBoundedWidth) constraints.maxWidth else 360.dp.roundToPx()
             val part = width / n
-            share.cap = fitCap(measurer, labels, widest, part - (16 + 3).dp.roundToPx(), fontScale, words = true)
+            share.cap = fitCap(measurer, labels, widest, part - (16 + 3).dp.roundToPx(), this, words = true)
             // 48 dp: a touch target (rules §2), not 44.
             val h = maxOf(48.dp.roundToPx(), measurables.maxOfOrNull { it.maxIntrinsicHeight(part) } ?: 0)
             val placeables = measurables.mapIndexed { i, m -> m.measure(Constraints.fixed(if (i == n - 1) width - part * (n - 1) else part, h)) }
@@ -396,11 +420,14 @@ fun TopBar(title: String, onBack: () -> Unit) {
 }
 
 /**
- * One line that always shows whole, at any text size the phone is set to: when it would not
- * fit, it steps its size down only as far as it must (never below [min]), instead of being cut
- * or breaking a word. For short labels in fixed places: the prayer beads, chips, a look's name.
- * Its own small layout: measured for the room it is given, drawn once, and fine inside rows
- * that ask for intrinsic sizes (Compose's auto-size and BoxWithConstraints were not).
+ * A short label that always shows whole, at any text size the phone is set to: when it would not
+ * fit one line, it steps its size down only as far as it must and never below [READABLE] (or its
+ * own size), then wraps between its words (polish item 8, 13 Dec 2026: no label of several words
+ * drawn under 14 sp); only a single word too wide for its room even so steps further, never below
+ * [min], instead of being cut or broken. [wrap] false keeps it to one line where the line's
+ * height must not change (the reader's foot and bar): it steps down as far as [min] instead.
+ * Its own small layout: measured for the room it is given, drawn once, and fine inside rows that
+ * ask for intrinsic sizes (Compose's auto-size and BoxWithConstraints were not).
  */
 @Composable
 fun FitText(
@@ -410,37 +437,60 @@ fun FitText(
     modifier: Modifier = Modifier,
     textAlign: TextAlign = TextAlign.Unspecified,
     min: TextUnit = LABEL_FLOOR,
+    wrap: Boolean = true,
 ) {
     val measurer = rememberTextMeasurer()
     val share = LocalFitShare.current
     val base = style.copy(color = color)
     val drawn = remember { FitDrawn() }
-    val policy = remember(text, base, min, textAlign, share) {
+    val policy = remember(text, base, min, textAlign, share, wrap) {
         object : MeasurePolicy {
+            val words = text.split(' ').filter { it.isNotEmpty() }
+
             // A group's shared size (FitShare) is where it starts: never larger than its neighbours.
             fun start(): TextStyle {
                 val cap = share?.cap ?: Float.POSITIVE_INFINITY
                 return if (base.fontSize.isSp && cap < base.fontSize.value) base.copy(fontSize = cap.sp) else base
             }
             fun natural() = measurer.measure(text, start(), softWrap = false, maxLines = 1)
+            fun oneLine(size: Float) = measurer.measure(text, base.copy(fontSize = size.sp), softWrap = false, maxLines = 1)
+
+            /** Laid out for [width] (null: unbounded), and whether it wrapped. */
+            fun Density.fit(width: Int?): Pair<TextLayoutResult, Boolean> {
+                var result = natural()
+                if (!base.fontSize.isSp || width == null || result.size.width <= width) return result to false
+                var size = start().fontSize.value
+                // One line, as long as it can still be read.
+                val readable = readableFloor(size)
+                while (result.size.width > width && size - 0.5f >= readable) {
+                    size -= 0.5f
+                    result = oneLine(size)
+                }
+                if (result.size.width <= width) return result to false
+                val least = wordFloor(size, min)
+                if (wrap && words.size > 1) {
+                    // Between its words, each word whole: a word wider than the room steps down alone.
+                    fun widest(s: Float) = words.maxOf { measurer.measure(it, base.copy(fontSize = s.sp), softWrap = false, maxLines = 1).size.width }
+                    while (widest(size) > width && size > least) size -= 0.5f
+                    val alignment = if (textAlign == TextAlign.Unspecified) base.textAlign else textAlign
+                    return measurer.measure(text, base.copy(fontSize = size.sp, textAlign = alignment), constraints = Constraints(maxWidth = width)) to true
+                }
+                // One word (or one line by need): it steps down as far as [min] allows.
+                while (result.size.width > width && size > least) {
+                    size -= 0.5f
+                    result = oneLine(size)
+                }
+                return result to false
+            }
 
             override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
-                var result = natural()
-                if (base.fontSize.isSp && constraints.hasBoundedWidth) {
-                    var size = start().fontSize.value
-                    // [min] is the smallest it may look, whatever the phone's text size: at 200 %
-                    // a label may step down to the size [min] has at 100 %, so it always fits.
-                    val floor = min.value / fontScale.coerceAtLeast(1f)
-                    while (result.size.width > constraints.maxWidth && size > floor) {
-                        size -= 0.5f
-                        result = measurer.measure(text, base.copy(fontSize = size.sp), softWrap = false, maxLines = 1)
-                    }
-                }
+                val (result, wrapped) = fit(if (constraints.hasBoundedWidth) constraints.maxWidth else null)
                 val w = result.size.width.coerceIn(constraints.minWidth, constraints.maxWidth)
                 val h = result.size.height.coerceIn(constraints.minHeight, constraints.maxHeight)
                 val spare = (w - result.size.width).coerceAtLeast(0).toFloat()
                 drawn.result = result
                 drawn.x = when {
+                    wrapped -> 0f // laid out at the room's width, aligned within it
                     textAlign == TextAlign.Center -> spare / 2f
                     layoutDirection == LayoutDirection.Rtl -> spare
                     else -> 0f
@@ -448,10 +498,12 @@ fun FitText(
                 return layout(w, h) {}
             }
 
+            fun bounded(width: Int) = if (width == Constraints.Infinity) null else width
+
             override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int) = natural().size.width
             override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int) = natural().size.width
-            override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int) = natural().size.height
-            override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int) = natural().size.height
+            override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int) = fit(bounded(width)).first.size.height
+            override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int) = fit(bounded(width)).first.size.height
         }
     }
     Layout(

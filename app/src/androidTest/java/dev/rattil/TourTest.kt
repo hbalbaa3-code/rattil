@@ -163,7 +163,27 @@ class TourTest {
             compose.waitForIdle()
             shot("first-page-downloading")
             // Read now, plan later: page 1, page 2 (its foot says the rest is coming), no further.
-            compose.onNodeWithTag("first-read").performClick()
+            // The reader's first page, the first time ever: its foot says once that a tap in the
+            // middle shows the controls (polish, 13 Dec 2026), then gives the foot back.
+            // Each pass sees it as a first reader would (passes can share an emulator).
+            compose.activity.getSharedPreferences("session", android.content.Context.MODE_PRIVATE).edit().remove("controls_hint_seen").commit()
+            compose.mainClock.autoAdvance = false
+            try {
+                compose.onNodeWithTag("first-read").performClick()
+                var tries = 0
+                while (!(has("mushaf-page-1") && has("reader-hint")) && tries++ < 600) {
+                    compose.mainClock.advanceTimeBy(50)
+                    Thread.sleep(20)
+                }
+                check(has("reader-hint")) { "$prefix: the first page did not say how to bring the controls" }
+                compose.mainClock.advanceTimeBy(900)
+                shot("first-read-hint")
+                compose.mainClock.advanceTimeBy(8_000)
+                check(!has("reader-hint")) { "$prefix: the hint about the controls stayed" }
+            } finally {
+                compose.mainClock.autoAdvance = true
+                compose.waitForIdle()
+            }
             waitFor(30_000) { has("mushaf-page-1") }
             shot("first-read-page-1")
             turn(1)

@@ -14,6 +14,7 @@ import java.io.File
  * The words on a screen, checked as the bot shoots it, at any text size: a line cut short
  * (ellipsis or lines dropped) or clipped by its box, and words lying over other words. Written
  * to text.txt beside the screenshots, one line each: screen, what, the words, where.
+ * Every word drawn under 14 sp goes to small.txt as well, to look at, never as a fault.
  * The Mushaf's own glyphs are drawn, not Text, so they are not looked at here.
  */
 object TextAudit {
@@ -57,6 +58,17 @@ object TextAudit {
             }
         }
         if (found.isNotEmpty()) File(dir.apply { mkdirs() }, "text.txt").appendText(found.joinToString("") { "$it\n" })
+
+        // Every word drawn under 14 sp as it looks at the usual text size (polish, 13 Dec 2026):
+        // listed in small.txt to look at (screen, "small", the words, the size drawn), never a fault.
+        val small = texts.mapNotNull { (node, words) ->
+            val layout = layoutOf(node) ?: return@mapNotNull null
+            val input = layout.layoutInput
+            if (!input.style.fontSize.isSp) return@mapNotNull null
+            val drawn = with(input.density) { input.style.fontSize.toPx() / density }
+            if (drawn >= 13.95f) null else "$screen\tsmall\t${words.replace('\n', ' ').take(60)}\t${"%.1f".format(java.util.Locale.ROOT, drawn)} sp"
+        }
+        if (small.isNotEmpty()) File(dir.apply { mkdirs() }, "small.txt").appendText(small.joinToString("") { "$it\n" })
     }
 
     private fun layoutOf(node: SemanticsNode): TextLayoutResult? {
@@ -77,7 +89,7 @@ object TextAudit {
             val tag = p.config.getOrNull(SemanticsProperties.TestTag)
             // The reader's bar lies over the foot of the page (its number is under the bar).
             // The reader's welcome lies over the page's foot while its number fades under it.
-            if (tag == "greeting" || tag == "closing-card" || tag == "reader-bar" || tag == "reader-greeting") return tag
+            if (tag == "greeting" || tag == "closing-card" || tag == "reader-bar" || tag == "reader-greeting" || tag == "reader-hint") return tag
             p = p.parent
         }
         return null

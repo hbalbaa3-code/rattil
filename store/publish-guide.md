@@ -38,7 +38,7 @@ java -jar pepk.jar --keystore=rattil.jks --alias=rattil --output=rattil_pepk.zip
 افتح **Policy → App content** وجاوب بالظبط من `play-console-answers.md`: سياسة الخصوصية، الإعلانات (لا)، الوصول للتطبيق، تصنيف المحتوى (IARC)، الجمهور المستهدف (13+)، Data safety (لا جمع ولا مشاركة)، باقي الإقرارات. لما "Publishing overview" يبقى فاضي من التنبيهات تكون خلّصت.
 
 ## المرحلة ٥ — صفحة المتجر 🧑 تلصق ويرفع / 🤖 النصوص والصور جاهزة
-**Grow → Store presence → Main store listing**: الصق النصوص من `listing-final.md` (عربي افتراضي)، ارفع الأيقونة 512 و`feature-graphic-ar.png` و`screenshots/ar/01–06.png`. بعدين **Manage translations → English** وارفع نسخة `en`.
+**Grow → Store presence → Main store listing**: الصق النصوص من `listing-final.md` (عربي افتراضي)، ارفع الأيقونة 512 و`feature-graphic-ar.png` و`screenshots/ar/01–08.png`. بعدين **Manage translations → English** وارفع نسخة `en`.
 
 ## المرحلة ٦ — أول إصدار في الاختبار المغلق 🧑
 1. نزّل `rattil.aab` من آخر `build-N` على GitHub (الريبو خاص: سجّل دخول في المتصفح). **ارفعه كما هو** (Play بياخد الـ AAB مش الـ APK).

@@ -19,7 +19,7 @@
 - [ ] Privacy policy, Data safety, content rating, target audience, ads: see
       `play-console-answers.md` (and `data-safety.md`).
 - [ ] Store listing in Arabic (default) and English: see `listing.md`; graphics are ready:
-      `feature-graphic-ar.png`, `feature-graphic-en.png`, `screenshots/ar|en/01-06.png`.
+      `feature-graphic-ar.png`, `feature-graphic-en.png`, `screenshots/ar|en/01-08.png`.
 - [ ] Testers: `testers-plan.md` (aim for 20 sign-ups; 12+ must stay opted in 14 days).
 
 ## Rights
