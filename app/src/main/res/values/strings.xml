@@ -556,18 +556,10 @@
     <string name="ramadan_shift_earlier">A day earlier</string>
     <string name="ramadan_shift_none">Umm al-Qura</string>
     <string name="ramadan_shift_later">A day later</string>
-    <plurals name="record_planned">
-        <item quantity="one">%1$s\u00A0day planned</item>
-        <item quantity="other">%1$s\u00A0days planned</item>
-    </plurals>
     <!-- After the days a Khatma took, on the shelf: "30 days · read on 24" (polish, 13 Dec 2026). -->
     <plurals name="record_took">
-        <item quantity="one">%s\u00A0day</item>
-        <item quantity="other">%s\u00A0days</item>
-    </plurals>
-    <plurals name="record_read_of">
-        <item quantity="one">read on %1$s</item>
-        <item quantity="other">read on %1$s</item>
+        <item quantity="one">Finished in %s\u00A0day</item>
+        <item quantity="other">Finished in %s\u00A0days</item>
     </plurals>
     <string name="completion_blessing">May Allah accept it from us and from you</string>
     <string name="search_first">the first %1$d shown</string>

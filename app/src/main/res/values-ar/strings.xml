@@ -664,14 +664,6 @@
     <string name="ramadan_shift_earlier">قبلها بيوم</string>
     <string name="ramadan_shift_none">أم القرى</string>
     <string name="ramadan_shift_later">بعدها بيوم</string>
-    <plurals name="record_planned">
-        <item quantity="zero">%1$s\u00A0يوم في الخطة</item>
-        <item quantity="one">يوم واحد في الخطة</item>
-        <item quantity="two">يومان في الخطة</item>
-        <item quantity="few">%1$s\u00A0أيام في الخطة</item>
-        <item quantity="many">%1$s\u00A0يومًا في الخطة</item>
-        <item quantity="other">%1$s\u00A0يوم في الخطة</item>
-    </plurals>
     <!-- بعد الأيام التي استغرقتها الختمة على الرف: «أنهيتها في ٣٠ يومًا، قرأت في ٢٤ منها». -->
     <!-- على الرف، الأيام التي استغرقتها الختمة: «أنهيتها في ٤٠ يومًا» (حسين، ١٣ ديسمبر ٢٠٢٦). -->
     <plurals name="record_took">
@@ -681,14 +673,6 @@
         <item quantity="few">أنهيتها في %s\u00A0أيام</item>
         <item quantity="many">أنهيتها في %s\u00A0يومًا</item>
         <item quantity="other">أنهيتها في %s\u00A0يوم</item>
-    </plurals>
-    <plurals name="record_read_of">
-        <item quantity="zero">قرأت في %1$s منها</item>
-        <item quantity="one">قرأت في يوم واحد منها</item>
-        <item quantity="two">قرأت في يومين منها</item>
-        <item quantity="few">قرأت في %1$s منها</item>
-        <item quantity="many">قرأت في %1$s منها</item>
-        <item quantity="other">قرأت في %1$s منها</item>
     </plurals>
     <string name="completion_blessing">تقبّل الله منّا ومنكم</string>
     <string name="search_first">تُعرض أول %1$d آية</string>
