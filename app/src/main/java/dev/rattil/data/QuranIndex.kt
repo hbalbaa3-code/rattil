@@ -40,7 +40,17 @@ data class QuranIndex(
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
 
-        fun parse(text: String): QuranIndex = json.decodeFromString(serializer(), text)
+        /**
+         * English names spelt one way (polish, 13 Dec 2026, owner's choice: in the app, not a
+         * rattil-data release): the index's Al-Anbya, Al-Mujadila, Ash-Shuraa and Ad-Duhaa, beside
+         * Al-Fatihah, Al-Mumtahanah and the rest. The bundled file stays the release's byte for byte
+         * (CI compares them); only what is read is corrected.
+         */
+        internal val SPELLINGS = mapOf(21 to "Al-Anbiya", 42 to "Ash-Shura", 58 to "Al-Mujadilah", 93 to "Ad-Duha")
+
+        fun parse(text: String): QuranIndex = json.decodeFromString(serializer(), text).let { index ->
+            index.copy(surahs = index.surahs.map { s -> SPELLINGS[s.n]?.let { s.copy(en = it) } ?: s })
+        }
 
         fun load(assets: AssetManager): QuranIndex =
             assets.open("quran-index.json").use { parse(it.readBytes().decodeToString()) }

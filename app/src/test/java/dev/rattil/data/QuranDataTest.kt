@@ -19,6 +19,16 @@ class QuranDataTest {
     }
 
     @Test
+    fun surahNamesSpeltOneWay() {
+        assertEquals("Al-Anbiya", index.surah(21).en)
+        assertEquals("Ash-Shura", index.surah(42).en)
+        assertEquals("Al-Mujadilah", index.surah(58).en)
+        assertEquals("Ad-Duha", index.surah(93).en)
+        // The bundled file itself is the release's, unchanged (CI compares it byte for byte).
+        assertTrue(File("src/main/assets/quran-index.json").readText().contains("Al-Anbya"))
+    }
+
+    @Test
     fun knownPages() {
         assertEquals(2, index.surah(2).page)
         assertEquals(77, index.surah(4).page)
