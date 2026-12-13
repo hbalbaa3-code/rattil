@@ -582,7 +582,7 @@
     <string name="reader_controls_hint_short">اضغط وسط الصفحة لتظهر الأدوات</string>
     <string name="meaning_hint">اضغط مطوّلًا على أي آية لتقرأ معناها</string>
     <string name="credit_meaning_title">معنى الآية</string>
-    <string name="credit_meaning_body">المعنى الذي يظهر حين تضغط مطوّلًا على آية هو «التفسير الميسر» من مجمع الملك فهد لطباعة المصحف الشريف، يُعرض دون أي تغيير. والنص في هذه النسخة التجريبية هو ما ينشره مشروع ⁨Tanzil⁩ (⁨tanzil.net⁩) عن طبعة المجمع، إلى أن يصل ملف المجمع نفسه.</string>
+    <string name="credit_meaning_body">المعنى الذي يظهر حين تضغط مطوّلًا على آية هو «التفسير الميسر» الصادر عن مجمع الملك فهد لطباعة المصحف الشريف، يُعرض بإذن المجمع كما هو دون أي تغيير، وجميع حقوقه محفوظة له. والنص مأخوذ عن طبعة المجمع من مشروع ⁨Tanzil⁩ (⁨tanzil.net⁩).</string>
     <string name="credit_search_title">البحث</string>
     <string name="credit_search_body">يطابق البحثُ ما تكتبه على نصّ القرآن من مشروع ⁨Tanzil⁩ (الإملائي المجرّد، ⁨tanzil.net⁩)، دون أي تغيير فيه، برخصة ⁨CC BY 3.0⁩. وتُعرض الآيات التي يجدها من المصحف نفسه.</string>
     <string name="one_page_now">أو صفحة واحدة الآن</string>

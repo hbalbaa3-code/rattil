@@ -9,7 +9,7 @@ plugins {
 // build 76 of the private one, and Android installs only a higher versionCode over the last).
 val buildNumber = (project.findProperty("buildNumber") as String?)?.toIntOrNull() ?: 1
 val mushafData = providers.gradleProperty("rattil.mushafData").get().toInt()
-// The ayah meaning (al-Tafsir al-Muyassar), on hold for the King Fahd Complex's permission: one
+// The ayah meaning (al-Tafsir al-Muyassar, King Fahd Complex, used with its permission): one
 // switch in gradle.properties. Off, the build has no tafsir text, no "hold on an ayah" and no credit.
 val meaning = providers.gradleProperty("rattil.meaning").orNull == "true"
 val mushafSha256 = providers.gradleProperty("rattil.mushafSha256").get().trim().lowercase()

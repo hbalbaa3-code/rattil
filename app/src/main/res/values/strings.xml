@@ -494,7 +494,7 @@
     <string name="reader_controls_hint_short">Tap mid-page for the controls</string>
     <string name="meaning_hint">Hold on any ayah to read its meaning</string>
     <string name="credit_meaning_title">Ayah meaning</string>
-    <string name="credit_meaning_body">The meaning shown when you hold an ayah is al-Tafsir al-Muyassar of the King Fahd Glorious Quran Printing Complex, shown unchanged. For this test the text is the copy the Tanzil Project (tanzil.net) publishes from the Complex\'s edition, until the Complex\'s own file is in.</string>
+    <string name="credit_meaning_body">The meaning shown when you hold an ayah is al-Tafsir al-Muyassar of the King Fahd Glorious Quran Printing Complex, shown unchanged with the Complex\'s permission; all its rights are the Complex\'s. The text is the Complex\'s edition as published by the Tanzil Project (tanzil.net).</string>
     <string name="credit_search_title">Search</string>
     <string name="credit_search_body">Ayah search matches what you type against the Quran text of the Tanzil Project (Simple Clean, tanzil.net), used unchanged under its licence (CC BY 3.0). The ayat found are shown from the Mushaf itself.</string>
     <string name="one_page_now">Or one page now</string>

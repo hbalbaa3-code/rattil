@@ -8,13 +8,15 @@ first ayah on this page"; the sheet's actions move and close it.
 
 ## Status
 
-On hold for the Complex's permission (asked 11 Dec 2026). On for the closed test so testers can try
-it (owner, 11 Dec 2026). **If the Complex refuses, or has not answered by the release (1 Sha'ban
-1448, about 10 Jan 2027), turn it off.**
+Approved and staying (owner, 13 Dec 2026). The Complex's letter of 6 Dec 2026 lets Rattil use its
+electronic releases unmodified, under its usage policy, with its rights kept and credit given, and
+never for any income; its reply of 13 Dec 2026 to the tafsir request points back to that letter.
 
-The text here is a stand-in: the copy the Tanzil Project publishes from the Complex's edition
-(`ar.muyassar`, `surah|ayah|text`), kept unchanged. When the Complex sends its own file, put it in
-`assets/meaning/muyassar.txt` in the same form and update the credit strings
+The text is the copy the Tanzil Project publishes from the Complex's edition (`ar.muyassar`,
+`surah|ayah|text`, 6,236 ayat, SHA-256 184e6204…9c67), kept unchanged. On 13 Dec 2026 the
+Complex's own site (qurancomplex.gov.sa) listed its tafsir books and developer platform as coming
+soon, with no Muyassar file yet. When it publishes one, compare it with this text; if they differ,
+put the Complex's in `assets/meaning/muyassar.txt` in the same form and update the credit strings
 (`credit_meaning_body`, `meaning_credit`).
 
 ## Where it lives
