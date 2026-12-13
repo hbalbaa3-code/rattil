@@ -219,7 +219,7 @@ shot 2-intro-english
 
 # 2. Skip: a Khatma is made and saved; Home shows.
 tap "Skip"
-await "Continue reading" 30 || await "Start" 5 || true
+await "Keep reading" 30 || await "Start" 5 || true
 shot 3-home
 alive || fail "the app closed after the intro"
 
