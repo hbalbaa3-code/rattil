@@ -8,12 +8,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.filled.DateRange
 import dev.rattil.ui.DaySplit
+import dev.rattil.ui.UiLanguage
 import dev.rattil.ui.PrayerChips
 import dev.rattil.ui.ReadingModeChips
 import dev.rattil.model.sittingsAt
 import dev.rattil.model.Settings
 import dev.rattil.model.ReadingMode
-import androidx.core.os.LocaleListCompat
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.platform.LocalContext
@@ -167,6 +167,7 @@ fun IntroScreen(
     onReadNow: () -> Unit = {},
 ) {
     val p = LocalPalette.current
+    val langContext = LocalContext.current
     var frame by rememberSaveable { mutableStateOf(Frame.Language) }
     var name by rememberSaveable { mutableStateOf("") }
     var startPage by rememberSaveable { mutableIntStateOf(1) }
@@ -187,7 +188,7 @@ fun IntroScreen(
     LaunchedEffect(Unit) {
         val phone = android.content.res.Resources.getSystem().configuration.locales[0]?.language
         if (AppCompatDelegate.getApplicationLocales().isEmpty && phone != "ar" && phone != "en") {
-            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("ar"))
+            UiLanguage.choose(langContext, "ar")
         }
     }
     val status by mushaf.status.collectAsState()
@@ -687,6 +688,7 @@ private fun DayFrame(
  */
 @Composable
 private fun LanguageFrame(mushaf: MushafData) {
+    val context = LocalContext.current
     val p = LocalPalette.current
     // Written in once: a language switch restarts the screen, and the name is not written again.
     var written by rememberSaveable { mutableStateOf(p.eink) }
@@ -744,10 +746,10 @@ private fun LanguageFrame(mushaf: MushafData) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         LanguageChoice("العربية", selected = arabic, tag = "intro-lang-ar") {
-            if (!arabic) AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("ar"))
+            if (!arabic) UiLanguage.choose(context, "ar")
         }
         LanguageChoice("English", selected = !arabic, tag = "intro-lang-en") {
-            if (arabic) AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("en"))
+            if (arabic) UiLanguage.choose(context, "en")
         }
     }
 }

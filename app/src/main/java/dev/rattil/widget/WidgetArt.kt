@@ -31,6 +31,32 @@ import kotlin.math.sin
  * fonts itself: the five-sitting thread for today's card, and the small widget's sky.
  */
 object WidgetArt {
+    /**
+     * Today's progress as a picture (4 dp tall, [widthPx] wide), filled from the side the reader's
+     * language begins on: a widget's own bar fills from the phone's side, the wrong one when
+     * Rattil's language is not the phone's (owner, 14 Dec 2026).
+     */
+    fun bar(progress: Float, hero: Hero, widthPx: Int, density: Float, rtl: Boolean): Bitmap {
+        val h = kotlin.math.round(4 * density).toInt().coerceAtLeast(2)
+        val w = widthPx.coerceAtLeast(h)
+        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val r = h / 2f
+        val whole = RectF(0f, 0f, w.toFloat(), h.toFloat())
+        paint.color = hero.track.toArgb()
+        canvas.drawRoundRect(whole, r, r, paint)
+        val filled = w * progress.coerceIn(0f, 1f)
+        if (filled > 0f) {
+            canvas.save()
+            canvas.clipPath(android.graphics.Path().apply { addRoundRect(whole, r, r, android.graphics.Path.Direction.CW) })
+            paint.color = hero.gold.toArgb()
+            canvas.drawRect(if (rtl) RectF(w - filled, 0f, w.toFloat(), h.toFloat()) else RectF(0f, 0f, filled, h.toFloat()), paint)
+            canvas.restore()
+        }
+        return bitmap
+    }
+
     /** The day's five sittings: gold when read, a lit ring for now, hollow to come. */
     /** [labels]: one per sitting (the prayer's name or the time); [now]: the slot of this moment. */
     /**

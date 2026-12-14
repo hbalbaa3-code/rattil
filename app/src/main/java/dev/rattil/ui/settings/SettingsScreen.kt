@@ -75,12 +75,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.core.os.LocaleListCompat
 import dev.rattil.BuildConfig
 import dev.rattil.R
 import dev.rattil.model.Prayer
 import dev.rattil.model.Hadith
 import dev.rattil.ui.HadithView
+import dev.rattil.ui.UiLanguage
 import dev.rattil.data.MushafData
 import dev.rattil.model.Cities
 import dev.rattil.model.AppIcon
@@ -607,6 +607,7 @@ fun Look.label(): Int = when (this) {
 /** System / Arabic / English, through AppCompat's per-app language (it restarts the activity). */
 @Composable
 private fun LanguagePicker() {
+    val context = LocalContext.current
     var current by remember { mutableStateOf(AppCompatDelegate.getApplicationLocales().toLanguageTags()) }
     val options = listOf(
         "" to stringResource(R.string.lang_system),
@@ -619,7 +620,7 @@ private fun LanguagePicker() {
         onSelect = { i ->
             val tag = options[i].first
             current = tag
-            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
+            UiLanguage.choose(context, tag)
         },
     )
 }

@@ -3,6 +3,14 @@ package dev.rattil.widget
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,10 +49,32 @@ import dev.rattil.MainActivity
 
 /** Home-screen widgets: today's card (4×2) and the small sky (2×2). Both show what Home shows. */
 object Widgets {
+    /**
+     * Counts redraws asked for. A widget's session runs on for a while after it is drawn, and a
+     * redraw asked for meanwhile only recomposes it, without [GlanceAppWidget.provideGlance]
+     * loading the state again; the session watches this and loads it ([latest]).
+     */
+    private val asked = MutableStateFlow(0)
+
     /** Redraws every placed widget from the current state. Cheap when none are placed. */
     suspend fun refresh(context: Context) {
+        asked.update { it + 1 }
         TodayWidget().updateAll(context)
         RingWidget().updateAll(context)
+    }
+
+    /** Where a session begins: the redraws asked for so far. */
+    internal val askedSoFar: Int get() = asked.value
+
+    /** The model to draw: [first] (loaded when the session began, at [from]), or a newer one once a redraw is asked for. */
+    @Composable
+    internal fun latest(context: Context, first: WidgetModel, from: Int): WidgetModel {
+        val now by asked.collectAsState()
+        var model by remember { mutableStateOf(first) }
+        LaunchedEffect(now) {
+            if (now != from) runCatching { WidgetModel.load(context) }.onSuccess { model = it }
+        }
+        return model
     }
 
     /** Opens the reader at [page], or the app's home when null. */
@@ -66,15 +96,17 @@ class TodayWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val from = Widgets.askedSoFar
         val model = WidgetModel.load(context)
-        provideContent { TodayCard(context, model) }
+        provideContent { TodayCard(context, Widgets.latest(context, model, from)) }
     }
 }
 
 class RingWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val from = Widgets.askedSoFar
         val model = WidgetModel.load(context)
-        provideContent { RingCard(context, model) }
+        provideContent { RingCard(context, Widgets.latest(context, model, from)) }
     }
 }
 
@@ -102,6 +134,10 @@ private fun TodayCard(context: Context, m: WidgetModel) {
     val room = if (size.height.value > 0f) size.height.value else Float.MAX_VALUE
     val showThread = m.thread != null && core + threadDp <= room
     val showWords = m.words != null && core + (if (showThread) threadDp else 0f) + wordsDp <= room
+    // The launcher lays the card out in the phone's direction; Rattil's language may run the
+    // other way (Arabic in Rattil on a phone in English): its words then start from the other side.
+    val phoneRtl = android.content.res.Resources.getSystem().configuration.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL
+    val across = phoneRtl != m.rtl
     Column(
         GlanceModifier
             .fillMaxSize()
@@ -110,6 +146,7 @@ private fun TodayCard(context: Context, m: WidgetModel) {
             .padding(horizontal = 18.dp, vertical = PAD_V.dp)
             .clickable(Widgets.open(context, m.openPage)),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalAlignment = if (across) Alignment.End else Alignment.Start,
     ) {
         if (showThread) m.thread?.let {
             Image(ImageProvider(it), null, GlanceModifier.fillMaxWidth().height((it.height / res.displayMetrics.density).dp), contentScale = ContentScale.Fit)
@@ -131,12 +168,19 @@ private fun TodayCard(context: Context, m: WidgetModel) {
         }
         if (reading) {
             Spacer(GlanceModifier.height(8.dp))
-            LinearProgressIndicator(
-                m.progress,
-                GlanceModifier.fillMaxWidth().height(4.dp),
-                color = hero.gold.provider(),
-                backgroundColor = hero.track.provider(),
-            )
+            if (across) {
+                // A widget's own bar fills from the phone's side: drawn, from the language's own.
+                val widthDp = if (size.width.value > 0f) (size.width.value - 36f).coerceAtLeast(40f) else BAR_WIDTH_DP
+                val bar = WidgetArt.bar(m.progress, hero, (widthDp * res.displayMetrics.density).toInt(), res.displayMetrics.density, m.rtl)
+                Image(ImageProvider(bar), null, GlanceModifier.fillMaxWidth().height(4.dp), contentScale = ContentScale.FillBounds)
+            } else {
+                LinearProgressIndicator(
+                    m.progress,
+                    GlanceModifier.fillMaxWidth().height(4.dp),
+                    color = hero.gold.provider(),
+                    backgroundColor = hero.track.provider(),
+                )
+            }
             Spacer(GlanceModifier.height(4.dp))
             Text(m.detail, style = TextStyle(color = hero.muted.provider(), fontSize = TEXT_SP.sp), maxLines = 1)
         }
@@ -148,6 +192,9 @@ private const val TITLE_SP = 15f
 private const val TEXT_SP = 14f
 private const val PAD_V = 14f
 private const val WORDS_DP = 38f
+
+/** The drawn bar's width when the launcher has not said the card's size. */
+private const val BAR_WIDTH_DP = 264f
 
 /** A line's height for its text size, with room for Arabic's marks (generous: better left out than cut). */
 private const val LINE_HEIGHT = 1.45f

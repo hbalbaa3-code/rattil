@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalConfiguration
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -50,14 +51,48 @@ object UiLanguage {
 
     fun kept(context: Context): String? =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)?.takeIf { it.isNotBlank() }
+
+    /**
+     * Rattil's own language from now on ([tags] empty: the phone's), and the home-screen widgets
+     * redrawn in it at once (owner, 14 Dec 2026: they stayed in the language they were last drawn
+     * in until something else changed). The activity is recreated by the switch; the redraw runs
+     * in the app's own scope, a moment later, away from that.
+     */
+    fun choose(context: Context, tags: String) {
+        keep(context, tags)
+        androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags(tags))
+        val app = context.applicationContext as dev.rattil.RattilApp
+        app.container.scope.launch {
+            kotlinx.coroutines.delay(1_000)
+            runCatching { dev.rattil.widget.Widgets.refresh(app) }
+        }
+    }
 }
 
-/** A context in Rattil's own language and its digits, for notifications and widgets. */
+/**
+ * Rattil's own languages, read where they are kept rather than from this context's resources:
+ * on Android 13 and later the system's own record of the app's choice (else the phone's
+ * languages), which the application's resources may lag behind for as long as the process
+ * lives (owner, 14 Dec 2026: the widgets kept the phone's language); on 12 and older, what
+ * [UiLanguage] kept (null: the phone's, as these resources already are).
+ */
+private fun Context.uiLocales(): android.os.LocaleList? =
+    if (android.os.Build.VERSION.SDK_INT >= 33) {
+        runCatching {
+            val manager = getSystemService(android.app.LocaleManager::class.java)
+            manager?.applicationLocales?.takeIf { !it.isEmpty } ?: manager?.systemLocales?.takeIf { !it.isEmpty }
+        }.getOrNull()
+    } else {
+        UiLanguage.kept(this)?.let { android.os.LocaleList.forLanguageTags(it) }
+    }
+
+/**
+ * A context in Rattil's own language and its digits, for notifications and widgets. Never on
+ * the main thread while a language switch recreates the activity (it asks the system).
+ */
 fun Context.uiContext(): Context {
     val config = android.content.res.Configuration(resources.configuration)
-    if (android.os.Build.VERSION.SDK_INT < 33) {
-        UiLanguage.kept(this)?.let { config.setLocales(android.os.LocaleList.forLanguageTags(it)) }
-    }
+    uiLocales()?.let { config.setLocales(it) }
     return createConfigurationContext(config.withUiDigits())
 }
 

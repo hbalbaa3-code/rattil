@@ -359,6 +359,11 @@ class JourneyTest {
             )
             val english = words.filter { t -> t.any { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' } }
             check(english.isEmpty()) { "background text in Arabic has English or 0–9 in it: $english" }
+            // The widgets too, made from the application as their worker makes them, in Rattil's
+            // language whatever the phone's (owner, 14 Dec 2026).
+            val widget = runBlocking { WidgetModel.load(app) }
+            val latin = listOf(widget.title, widget.subtitle, widget.detail).filter { t -> t.any { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' } }
+            check(widget.rtl && latin.isEmpty()) { "the widget made in the background is not in Arabic (rtl ${widget.rtl}): $latin" }
         }
         // The reader's controls in every look, in Arabic: the same height as in English.
         val lookArabic = runBlocking { (compose.activity.application as RattilApp).container.store.state.first().settings.look }

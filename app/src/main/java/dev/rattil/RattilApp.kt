@@ -34,6 +34,8 @@ class RattilApp : Application() {
 
 /** The app's long-lived objects, created once. */
 class AppContainer(context: Context) {
+    /** Work that outlives a screen (the widgets redrawn after a language switch). */
+    val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
     val store = AppStore(context)
     val mushaf = MushafData(context)
     val index: QuranIndex by lazy { QuranIndex.load(context.assets) }

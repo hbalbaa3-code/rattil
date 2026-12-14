@@ -54,6 +54,8 @@ class WidgetModel(
     val skyFront: Bitmap,
     /** The page a tap opens; null opens the app's home. */
     val openPage: Int?,
+    /** Written right to left: Rattil's own language, whatever the phone's (owner, 14 Dec 2026). */
+    val rtl: Boolean = false,
 ) {
     enum class Kind { Start, Reading, Done }
 
@@ -86,7 +88,7 @@ class WidgetModel(
                 ?: return WidgetModel(
                     hero, Kind.Start, res.getString(R.string.start_title), res.getString(R.string.tagline),
                     "", "", 0f, null, null, back,
-                    front(res.getString(R.string.start_title), res.getString(R.string.tagline), null, 0f), null,
+                    front(res.getString(R.string.start_title), res.getString(R.string.tagline), null, 0f), null, rtl = arabic,
                 )
 
             val day = clock.date.toEpochDay()
@@ -103,7 +105,7 @@ class WidgetModel(
                 val line = res.getString(R.string.paused_short)
                 return WidgetModel(
                     hero, Kind.Start, title, line, "", "", 0f, null, null, back,
-                    front(title, line, null, 0f), khatma.nextPage,
+                    front(title, line, null, 0f), khatma.nextPage, rtl = arabic,
                 )
             }
 
@@ -119,7 +121,7 @@ class WidgetModel(
                 val line = if (until == 1) res.getString(R.string.waiting_tomorrow_short) else res.getQuantityString(R.plurals.waiting_in, until, until)
                 return WidgetModel(
                     hero, Kind.Start, title, line, "", "", 0f, null, null, back,
-                    front(title, line, null, 0f), khatma.nextPage,
+                    front(title, line, null, 0f), khatma.nextPage, rtl = arabic,
                 )
             }
 
@@ -139,7 +141,7 @@ class WidgetModel(
                 return WidgetModel(
                     hero, Kind.Done, res.getString(R.string.today_done), subtitle,
                     "", res.getString(R.string.widget_count, portion.goal, portion.goal), 1f,
-                    seal, thread, back, front(res.getString(R.string.today_done), subtitle, sittings, 1f), khatma.nextPage,
+                    seal, thread, back, front(res.getString(R.string.today_done), subtitle, sittings, 1f), khatma.nextPage, rtl = arabic,
                 )
             }
 
@@ -185,7 +187,7 @@ class WidgetModel(
                 hero, Kind.Reading, title, surah, detail,
                 res.getString(R.string.widget_count, read, goal),
                 read / goal.toFloat(), words, thread, back, small,
-                khatma.nextPage,
+                khatma.nextPage, rtl = arabic,
             )
         }
 

@@ -662,7 +662,16 @@ a release with `rattil.apk` exists for it.
   to the screens, so `MainActivity` keeps the choice (`UiLanguage`) and `Context.uiContext()` /
   `uiResources()` (reminders, the away reminder, widgets, the download's notification, `slotName`)
   use it. The journey posts the away reminder from the application in Arabic and fails on any
-  Latin letter (both the Android 15 and the Android 10 run).
+  Latin letter (both the Android 15 and the Android 10 run). On Android 13 and later
+  `uiContext()` reads the choice from the system (`LocaleManager.applicationLocales`, else its
+  `systemLocales`), not from the application's resources, which can lag behind a switch while
+  the process lives (owner, 14 Dec 2026: the widgets kept the phone's language). Every switch
+  goes through `UiLanguage.choose` (Settings, the intro), which also redraws the widgets a
+  moment later in the app's scope. A widget session still running when a redraw is asked
+  reloads its model (`Widgets.latest`, `asked`): `provideGlance` runs once per session. On a
+  phone whose direction differs from Rattil's language, today's card starts its words from the
+  language's side and draws its bar (`WidgetArt.bar`), as Glance's bar fills from the phone's.
+  The journey also loads the widget from the application in Arabic (`rtl`, no Latin).
 - The finish date is picked on Rattil's own calendar (`ui/plan/FinishCalendar.kt`, owner, 3 Dec
   2026: the Arabic better than the English): the week from Saturday in Arabic (the phone's first
   day in English), day names whole (`weekdays_short`), the Hijri date under each day and the
