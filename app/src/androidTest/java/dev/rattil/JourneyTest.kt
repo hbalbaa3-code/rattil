@@ -350,7 +350,11 @@ class JourneyTest {
                 settings = s.settings.withMode(dev.rattil.model.ReadingMode.Once),
             )
             dev.rattil.notify.SittingReminders.remind(reminderApp, due, later = true)
-            val english = notices.activeNotifications.firstOrNull { it.id == dev.rattil.notify.SittingReminders.NOTIFICATION }
+            // Posting reaches the list a moment later (Android 10 the slowest).
+            fun shown() = notices.activeNotifications.firstOrNull { it.id == dev.rattil.notify.SittingReminders.NOTIFICATION }
+            val posted = System.currentTimeMillis() + 10_000
+            while (shown() == null && System.currentTimeMillis() < posted) Thread.sleep(200)
+            val english = shown()
             check(english != null && english.notification.extras.getCharSequence(android.app.Notification.EXTRA_TITLE).toString().any { it in 'a'..'z' }) {
                 "no English reminder to switch from"
             }
@@ -376,6 +380,8 @@ class JourneyTest {
             while (words().any(::english) && System.currentTimeMillis() < until) Thread.sleep(250)
             val left = words().filter(::english)
             notices.cancel(dev.rattil.notify.SittingReminders.NOTIFICATION)
+            val gone = System.currentTimeMillis() + 5_000
+            while (notices.activeNotifications.any { it.id == dev.rattil.notify.SittingReminders.NOTIFICATION } && System.currentTimeMillis() < gone) Thread.sleep(200)
             check(left.isEmpty()) { "after switching to Arabic the reminder or its channel still has English or 0–9 in it: $left" }
         }
         shot("12-home-arabic")
