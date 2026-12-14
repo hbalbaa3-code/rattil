@@ -61,6 +61,9 @@ class HabitsTest {
         val longer = Gaps.extend(k, gap, today)
         assertEquals(day + 32, longer.targetDay)
         assertEquals(21, longer.portion(today).goal)
+        // The spread answer says the rise only: 23 pages a day against the 21 of the longer plan.
+        assertEquals(23, gap.spreadPace)
+        assertEquals(2, gap.spreadMore)
         assertTrue(!longer.portion(today).catchUp)
         assertNull(Gaps.question(longer, today))
     }

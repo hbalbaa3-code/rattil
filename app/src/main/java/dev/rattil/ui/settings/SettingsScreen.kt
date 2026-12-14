@@ -156,6 +156,10 @@ fun SettingsScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            // The first thing seen (owner, 14 Dec 2026): where the name comes from, «اقرأ، وارتق،
+            // ورتّل» (Abu Dawud 1464), with a rule under it like the sections'.
+            HadithView(Hadith.Ascend, p.ink, p.muted, Modifier.fillMaxWidth().padding(top = 16.dp).testTag("settings-hadith"))
+            HorizontalDivider(Modifier.padding(top = 16.dp), thickness = 1.dp, color = p.line)
             // Most used first (design audit P1): the day, then reading, the look, the app,
             // the backup, and about. Flat sections with a rule between them, not a stack of cards.
             Section(stringResource(R.string.settings_day)) {
@@ -312,8 +316,6 @@ fun SettingsScreen(
                     color = p.muted,
                     modifier = Modifier.padding(top = 8.dp),
                 )
-                // Where the name comes from: «اقرأ، وارتق، ورتّل» (Abu Dawud 1464).
-                HadithView(Hadith.Ascend, p.ink, p.muted, Modifier.fillMaxWidth().padding(vertical = 12.dp).testTag("about-hadith"))
                 // A word to the maker: the email app opens with the version written in. Nothing
                 // is sent unless the reader sends it.
                 val context = LocalContext.current

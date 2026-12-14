@@ -1030,12 +1030,18 @@ private fun GapNotice(gap: Gaps.Gap, onGap: (extend: Boolean) -> Unit) {
     }
     val body = if (gap.long) pluralStringResource(R.plurals.gap_long_body, gap.days, gap.days) else stringResource(R.string.gap_body)
     val extend = stringResource(R.string.gap_extend, formatDay(gap.extendTo)) to { onGap(true) }
-    val share = if (gap.spreadQuarters > 0) {
-        pluralStringResource(R.plurals.quarters_a_day, gap.spreadQuarters, gap.spreadQuarters)
-    } else {
-        pluralStringResource(R.plurals.pages_a_day, gap.spreadPace, gap.spreadPace)
+    // The rise in the day's reading, not the whole day (owner, 14 Dec 2026): «نوزّعها؟ يزيد مقدار
+    // القراءة ربعين يوميًا». When rounding leaves the day as it was, the day's share instead.
+    val spreadLabel = when {
+        gap.spreadMore > 0 && gap.spreadQuarters > 0 ->
+            stringResource(R.string.gap_spread_more, pluralStringResource(R.plurals.gap_more_quarters, gap.spreadMore, gap.spreadMore))
+        gap.spreadMore > 0 ->
+            stringResource(R.string.gap_spread_more, pluralStringResource(R.plurals.gap_more_pages, gap.spreadMore, gap.spreadMore))
+        gap.spreadQuarters > 0 ->
+            stringResource(R.string.gap_spread, pluralStringResource(R.plurals.quarters_a_day, gap.spreadQuarters, gap.spreadQuarters))
+        else -> stringResource(R.string.gap_spread, pluralStringResource(R.plurals.pages_a_day, gap.spreadPace, gap.spreadPace))
     }
-    val spread = stringResource(R.string.gap_spread, share) to { onGap(false) }
+    val spread = spreadLabel to { onGap(false) }
     // After a long absence, «أنا عند ظن عبدي بي» (al-Bukhari 7405); after a few days, the
     // religion is ease (al-Bukhari 39). Between the greeting and the question.
     Notice(

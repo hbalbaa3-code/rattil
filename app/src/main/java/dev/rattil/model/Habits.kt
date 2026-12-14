@@ -65,9 +65,19 @@ object Gaps {
 
     /**
      * [days] missed in a row up to yesterday; [extendTo] the end if they are added on;
-     * [spreadPace] pages a day if shared out, or [spreadQuarters] quarters when read in them.
+     * [spreadPace] pages a day if shared out, or [spreadQuarters] quarters when read in them;
+     * [spreadMore] how many more (pages, or quarters when read in them) that is each day than
+     * if the missed days were added on, which is the portion the reader had before missing
+     * them: the spread answer says only this rise (owner, 14 Dec 2026), never the whole day.
      */
-    data class Gap(val days: Int, val extendTo: Long, val spreadPace: Int, val long: Boolean, val spreadQuarters: Int = 0)
+    data class Gap(
+        val days: Int,
+        val extendTo: Long,
+        val spreadPace: Int,
+        val long: Boolean,
+        val spreadQuarters: Int = 0,
+        val spreadMore: Int = 0,
+    )
 
     /** Days in a row before [today] with nothing read, back to the plan's start. */
     fun missedDays(khatma: Khatma, today: Long): Int {
@@ -90,8 +100,17 @@ object Gaps {
         // Asked once for each run of missed days.
         val gapStart = today - missed
         if (khatma.gapAnswered != null && khatma.gapAnswered >= gapStart) return null
-        return Gap(missed, khatma.targetDay + missed, portion.goal, missed >= LONG_DAYS, portion.quarters)
+        val daysLeft = (khatma.targetDay - today + 1).toInt()
+        val start = portion.firstPage - 1
+        val more = if (portion.quarters > 0) {
+            portion.quarters - ceilDiv(Quarters.COUNT - Quarters.doneBy(start), daysLeft + missed)
+        } else {
+            portion.goal - ceilDiv(TOTAL_PAGES - start, daysLeft + missed)
+        }
+        return Gap(missed, khatma.targetDay + missed, portion.goal, missed >= LONG_DAYS, portion.quarters, more.coerceAtLeast(0))
     }
+
+    private fun ceilDiv(a: Int, b: Int): Int = if (a <= 0) 0 else (a + b - 1) / b.coerceAtLeast(1)
 
     /** Share the missed pages out: the plan as it is, the question answered. */
     fun spread(khatma: Khatma, today: Long): Khatma = khatma.copy(gapAnswered = today)

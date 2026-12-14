@@ -133,6 +133,8 @@ class QuartersTest {
         assertTrue(next.catchUp)
         val gap = Gaps.question(k, day + 1)!!
         assertEquals(9, gap.spreadQuarters)
+        assertEquals(1, gap.spreadMore) // 9 against the 8 a day had the missed day been added on
+        assertEquals(8, Gaps.extend(k, gap, day + 1).portion(day + 1).quarters)
     }
 
     @Test

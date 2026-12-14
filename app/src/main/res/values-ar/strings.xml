@@ -572,7 +572,7 @@
     <string name="credit_quarters_body">مواضع بدايات الأرباع من مكتبة ⁨quran-meta⁩ لمشروع ⁨Quran-Center⁩، برخصة ⁨MIT⁩، وقد قوبلت بعلامات الأرباع في المصحف نفسه.</string>
     <!-- معنى الآية (التفسير الميسر)، في النسخ التي فيها rattil.meaning فقط -->
     <string name="meaning_where">%1$s، الآية %2$d</string>
-    <string name="meaning_credit">التفسير الميسر، مجمع الملك فهد لطباعة المصحف الشريف</string>
+    <string name="meaning_credit">التفسير الميسر، مجمع الملك فهد لطباعة المصحف الشريف.</string>
     <string name="meaning_none">لم يصل تفسير هذه الآية بعد.</string>
     <string name="meaning_next">الآية التالية</string>
     <string name="meaning_previous">الآية السابقة</string>
@@ -630,6 +630,23 @@
     </plurals>
     <string name="gap_extend">نؤخّر الختم إلى %1$s</string>
     <string name="gap_spread">نوزّعها: %1$s</string>
+    <string name="gap_spread_more">نوزّعها؟ يزيد مقدار القراءة %1$s</string>
+    <plurals name="gap_more_quarters">
+        <item quantity="zero">%d\u00A0ربع يوميًا</item>
+        <item quantity="one">ربعًا واحدًا يوميًا</item>
+        <item quantity="two">ربعين يوميًا</item>
+        <item quantity="few">%d\u00A0أرباع يوميًا</item>
+        <item quantity="many">%d\u00A0ربعًا يوميًا</item>
+        <item quantity="other">%d\u00A0ربع يوميًا</item>
+    </plurals>
+    <plurals name="gap_more_pages">
+        <item quantity="zero">%d\u00A0صفحة يوميًا</item>
+        <item quantity="one">صفحةً واحدة يوميًا</item>
+        <item quantity="two">صفحتين يوميًا</item>
+        <item quantity="few">%d\u00A0صفحات يوميًا</item>
+        <item quantity="many">%d\u00A0صفحةً يوميًا</item>
+        <item quantity="other">%d\u00A0صفحة يوميًا</item>
+    </plurals>
     <string name="hint_move">تقرأ غالبًا نحو %1$s. أنجعل التذكير في هذا الوقت؟</string>
     <string name="hint_drop">جلسة %1$s تفوتك في أغلب الأيام. أنلغيها ونوزّع صفحاتها على بقية الجلسات؟</string>
     <string name="hint_yes">نعم</string>

@@ -84,7 +84,7 @@ enum class Hadith(
     /** «إِنَّ لِلَّهِ أَهْلِينَ مِنَ النَّاسِ» … — Ibn Majah 215, sahih (al-Albani). The sealed letter of a reader who wrote no intention. */
     People(Book.IbnMajah, 215, Narrator.Anas, dialogue = true, grade = Grade.Sahih),
 
-    /** يُقَالُ لِصَاحِبِ الْقُرْآنِ: اقْرَأْ، وَارْتَقِ، وَرَتِّلْ … — Abu Dawud 1464, hasan sahih (al-Albani). Settings, under the app's name. */
+    /** يُقَالُ لِصَاحِبِ الْقُرْآنِ: اقْرَأْ، وَارْتَقِ، وَرَتِّلْ … — Abu Dawud 1464, hasan sahih (al-Albani). Settings, at the top (owner, 14 Dec 2026). */
     Ascend(Book.AbuDawud, 1464, Narrator.AbdullahIbnAmr, grade = Grade.HasanSahih);
 
     enum class Book(val arabic: String, val english: String) {

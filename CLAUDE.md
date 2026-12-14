@@ -311,11 +311,13 @@ a release with `rattil.apk` exists for it.
   5033, 5020, 6464, 5031, Muslim 817, al-Tirmidhi 2910); a reader who is behind hears Muslim 747
   at the Fajr reminder and 4937 (the two rewards) at the others; the streak card 6464; the card
   after a single page 6491 (its good deeds only); the plan screen 5054, and under Ramadan 1970 in
-  its place; Home's missed-days notice 39, and after a long absence («مرحبًا بعودتك») 7405;
+  its place; Home's missed-days notice 39 (its spread answer says how much the day's reading
+  goes up, «نوزّعها؟ يزيد مقدار القراءة ربعين يوميًا», against the portion before the missed days,
+  `Gap.spreadMore`; owner, 14 Dec 2026), and after a long absence («مرحبًا بعودتك») 7405;
   Home's paused card 2996; under the opened sealed letter (never on the paper) 6689 (the intention
   hadith in full; al-Bukhari 1 leaves out «إلى الله ورسوله») when the reader wrote an intention,
-  else Ibn Majah 215; Settings' About, under the
-  name «رتّل», Abu Dawud 1464; the record of sealed Khatmas 5025. Held back, no place yet (owner
+  else Ibn Majah 215; the top of Settings, the first thing seen (owner, 14 Dec 2026; the source of
+  the name «رتّل»), Abu Dawud 1464; the record of sealed Khatmas 5025. Held back, no place yet (owner
   saw them): Abu Dawud 1398 (ten ayat at night) and Ibn Hibban 124 (the Quran as intercessor).
 - A hadith, once added, is never removed or swapped out (owner: "a Hadith is a Hadith"). New
   ones are shown to the owner in full, from the books, before they go in.
