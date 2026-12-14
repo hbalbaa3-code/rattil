@@ -27,6 +27,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.geometry.Offset
@@ -805,6 +806,15 @@ class TourTest {
             shot("reader-zoomed")
             compose.onNodeWithTag("reader-page-50").performTouchInput { doubleClick(center) }
             compose.waitForIdle()
+            // An ayah held: its meaning, in every language and text size (audit, 14 Dec 2026).
+            if (dev.rattil.BuildConfig.MEANING) {
+                compose.onNodeWithTag("reader-page-50").performTouchInput { longClick(center) }
+                waitFor { has("meaning-sheet") }
+                compose.waitForIdle()
+                shot("reader-meaning")
+                compose.onNodeWithTag("meaning-close").performClick()
+                waitFor { !has("meaning-sheet") }
+            }
             home()
         }
 

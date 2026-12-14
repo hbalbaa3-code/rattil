@@ -691,7 +691,7 @@
     <string name="feedback">أرسل ملاحظة</string>
     <string name="feedback_subject">رتّل %1$s: ملاحظة</string>
     <string name="whats_new_title">ما الجديد</string>
-    <string name="whats_new_body">صار بوسعك أن تختم القرآن أكثر من مرة في مدة تحددها، كأن تختمه مرتين هذا الشهر. افتح «تعديل الخطة»، واختر عدد الأيام، ثم عدد الختمات.</string>
+    <string name="whats_new_body">صار بوسعك أن تقرأ معنى أي آية وأنت في المصحف: اضغط عليها مطوّلًا، فيظهر لك معناها من «التفسير الميسّر».</string>
     <string name="plan_end_keep">إبقاء الختمة</string>
     <string name="reading_fig_days">أيام القراءة\nهذا الشهر</string>
     <string name="reading_fig_pages">صفحة

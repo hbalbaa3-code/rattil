@@ -575,7 +575,7 @@
     <string name="feedback_subject">رتّل %1$s: a note</string>
     <string name="feedback_email" translatable="false">h.balbaa3.dev@gmail.com</string>
     <string name="whats_new_title">What\'s new</string>
-    <string name="whats_new_body">You can now plan more than one Khatma by a date you choose, say two this month. Open Edit plan, set the days, then pick how many Khatmas.</string>
+    <string name="whats_new_body">While you read, you can now see what any ayah means: hold your finger on it to open its explanation from al-Tafsir al-Muyassar (in Arabic).</string>
     <string name="plan_end_keep">Keep it</string>
     <string name="reading_fig_days">Reading days\nthis month</string>
     <string name="reading_fig_pages">Pages on\na reading day</string>

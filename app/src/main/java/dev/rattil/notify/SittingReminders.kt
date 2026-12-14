@@ -231,7 +231,7 @@ object SittingReminders {
         // One the reader asked for again ("Later") is theirs, not a nag: it is not held back.
         if (!later && !Reminders.mayRemind(sent, behind)) return
         val hadith = Hadith.forReminder(today, now, behind)
-        val expanded = body + "\n\n" + res.getString(hadith.chain) + "\n" + hadith.quoted(res.getString(hadith.text)) + "\n" + res.getString(hadith.source)
+        val expanded = body + "\n\n" + res.getString(hadith.chain) + "\n" + hadith.quoted(res.getString(hadith.text), res.configuration.locales[0]?.language == "ar") + "\n" + res.getString(hadith.source)
 
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(

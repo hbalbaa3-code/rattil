@@ -92,8 +92,15 @@ val Hadith.source: Int
         Hadith.Ascend -> R.string.hadith_ascend_source
     }
 
-/** The words in quotation marks; a [Hadith.dialogue] carries its own around the Prophet's ﷺ words. */
-fun Hadith.quoted(text: String): String = if (dialogue) text else "«$text»"
+/**
+ * The words in quotation marks, each language's own: «…» in Arabic, “…” in English (audit,
+ * 14 Dec 2026). A [Hadith.dialogue] carries its own around the Prophet's ﷺ words.
+ */
+fun Hadith.quoted(text: String, arabic: Boolean): String = when {
+    dialogue -> text
+    arabic -> "«$text»"
+    else -> "\u201C$text\u201D"
+}
 
 /** A hadith as it is cited: its narrator, the words in quotation marks, then who reported it. */
 @Composable
@@ -103,7 +110,7 @@ fun HadithView(hadith: Hadith, ink: Color, muted: Color, modifier: Modifier = Mo
         Text(stringResource(hadith.chain), style = MaterialTheme.typography.bodySmall, color = muted, textAlign = TextAlign.Center)
         Spacer(Modifier.height(4.dp))
         Text(
-            hadith.quoted(stringResource(hadith.text)),
+            hadith.quoted(stringResource(hadith.text), isArabicUi()),
             style = MaterialTheme.typography.bodyLarge,
             color = ink,
             textAlign = TextAlign.Center,

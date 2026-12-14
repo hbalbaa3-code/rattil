@@ -108,16 +108,20 @@ internal fun FinishDateDialog(
     val firstDay = if (arabic) DayOfWeek.SATURDAY else WeekFields.of(locale).firstDayOfWeek
     val names = stringArrayResource(R.array.weekdays_short) // Monday first
 
+    // On a narrow screen (a big display size) the margins give their room to the seven days, so
+    // each day stays as wide a target as the screen allows.
+    val narrow = LocalConfiguration.current.screenWidthDp < 360
+    val margin = if (narrow) 6.dp else 16.dp
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
             Modifier
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = margin)
                 .widthIn(max = 400.dp)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(if (p.eink) 4.dp else 16.dp))
                 .background(p.background)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 16.dp)
+                .padding(horizontal = if (narrow) 4.dp else 16.dp, vertical = 16.dp)
                 .testTag("calendar"),
         ) {
             // The month, its Hijri span under it in Arabic, and the way to the months around it.

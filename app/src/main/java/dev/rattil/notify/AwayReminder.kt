@@ -82,7 +82,7 @@ object AwayReminder {
         val where = res.getString(R.string.page_n, page) + res.getString(R.string.list_separator) + surah
         val hadith = Away.hadith(stage)
         val expanded = res.getString(R.string.away_renew) + "\n" + where + "\n\n" +
-            res.getString(hadith.chain) + "\n" + hadith.quoted(res.getString(hadith.text)) + "\n" + res.getString(hadith.source)
+            res.getString(hadith.chain) + "\n" + hadith.quoted(res.getString(hadith.text), res.configuration.locales[0]?.language == "ar") + "\n" + res.getString(hadith.source)
 
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel(CHANNEL, res.getString(R.string.away_channel), NotificationManager.IMPORTANCE_DEFAULT))

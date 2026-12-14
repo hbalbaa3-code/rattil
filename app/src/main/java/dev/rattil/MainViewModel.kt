@@ -741,5 +741,5 @@ private const val HELD_QUIET_DAYS = 30
 private const val LARGE_PRINT_ANSWERED = "largePrintAnswered"
 
 /** Change with each release whose news should be told (and the whats_new strings with it). */
-private const val WHATS_NEW_ID = "r10"
+private const val WHATS_NEW_ID = "r11"
 

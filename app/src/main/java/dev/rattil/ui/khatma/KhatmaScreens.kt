@@ -86,6 +86,7 @@ import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import dev.rattil.ui.FitText
 import dev.rattil.R
@@ -308,6 +309,20 @@ private suspend fun Animatable<Float, *>.frames(count: Int, frameMs: Long = 170)
 private const val LETTER_RATIO = 1.3f
 
 /**
+ * At most this much taller than wide when the reader's text size needs more room and the letter
+ * still folds into its envelope (the record). Opened flat to read, it grows as far as its words need.
+ */
+private const val LETTER_TALLEST = 1.7f
+
+/**
+ * The sheet's height for [width]: its usual shape, or taller (to [tallest] times the width) when
+ * the words at the reader's own text size need it, so large text stays large rather than being set
+ * smaller to fit (audit, 14 Dec 2026). [need] is what the sheet last asked for, 0 until it has.
+ */
+private fun letterHeight(width: Dp, need: Dp, tallest: Float): Dp =
+    max(width * LETTER_RATIO, min(need, width * tallest))
+
+/**
  * The letter's journey, each move a 0..1 progress: it rises ([rise]), its colophon is written in
  * ([write]), its lower half folds up over the upper one ([fold]: the written side until upright,
  * then the blank back), it slides into an envelope ([tuck]), the flap closes over it ([close]) and
@@ -328,11 +343,16 @@ private fun SealingLetter(
     close: Float,
     press: Float,
     crack: Float = 0f,
+    grow: Boolean = false,
 ) {
     val p = LocalPalette.current
+    // The ceremony keeps the letter's shape (it has a whole screen to share); the record, which
+    // scrolls, lets it grow for large text.
+    var need by remember(record, number) { mutableStateOf(0.dp) }
+    val onNeed: ((Dp) -> Unit)? = if (grow) { d -> need = d } else null
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         val width = min(maxWidth * 0.84f, 380.dp)
-        val height = width * LETTER_RATIO
+        val height = if (grow) letterHeight(width, need, LETTER_TALLEST) else width * LETTER_RATIO
         val half = height / 2
         val angle = 180f * fold
         // Once folded, the letter is half as tall: it settles to stay centred.
@@ -375,7 +395,7 @@ private fun SealingLetter(
             ) {
                 // Upper half: always the written side, laid out at full size and cut at the fold.
                 Box(Modifier.size(width, half).clipToBounds()) {
-                    LetterSheet(record, number, mushaf, ready, Modifier.fullSheet(width, height), write)
+                    LetterSheet(record, number, mushaf, ready, Modifier.fullSheet(width, height), write, onNeed)
                 }
                 // Lower half: written side until upright, then the back of the paper.
                 Box(
@@ -390,7 +410,7 @@ private fun SealingLetter(
                         .clipToBounds(),
                 ) {
                     if (angle < 90f) {
-                        LetterSheet(record, number, mushaf, ready, Modifier.fullSheet(width, height).offset(y = -half), write)
+                        LetterSheet(record, number, mushaf, ready, Modifier.fullSheet(width, height).offset(y = -half), write, onNeed)
                         // The paper darkens a little as it turns away from the light.
                         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.18f * (angle / 90f))))
                     } else {
@@ -507,9 +527,11 @@ private fun Modifier.fullSheet(width: Dp, height: Dp): Modifier =
 /** The letter unfolded, as written: to read again. */
 @Composable
 private fun OpenLetter(record: CompletedKhatma, number: Int, mushaf: MushafData, ready: Boolean) {
+    // Flat on a page that scrolls, it is as tall as its words need at the reader's text size.
+    var need by remember(record, number) { mutableStateOf(0.dp) }
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         val width = min(maxWidth * 0.84f, 380.dp)
-        LetterSheet(record, number, mushaf, ready, Modifier.size(width, width * LETTER_RATIO))
+        LetterSheet(record, number, mushaf, ready, Modifier.size(width, letterHeight(width, need, Float.MAX_VALUE)), onNeed = { need = it })
     }
     LetterHadith(record, Modifier.padding(top = 20.dp))
     Spacer(Modifier.height(36.dp))
@@ -537,11 +559,20 @@ private fun LetterHadith(record: CompletedKhatma, modifier: Modifier = Modifier)
  * Hijri (the Gregorian dates are in the line above it). [colophon] writes it in from where the line begins (0..1).
  */
 @Composable
-private fun LetterSheet(record: CompletedKhatma, number: Int, mushaf: MushafData, ready: Boolean, modifier: Modifier, colophon: Float = 1f) {
+private fun LetterSheet(
+    record: CompletedKhatma,
+    number: Int,
+    mushaf: MushafData,
+    ready: Boolean,
+    modifier: Modifier,
+    colophon: Float = 1f,
+    onNeed: ((Dp) -> Unit)? = null,
+) {
     val p = LocalPalette.current
     val dayFormat = rememberDayFormat()
     val hijri = rememberHijriFormat()
     val digits = rememberNumberFormat()
+    val density = LocalDensity.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val ordinal = when {
         number < 2 -> null
@@ -559,9 +590,10 @@ private fun LetterSheet(record: CompletedKhatma, number: Int, mushaf: MushafData
             .padding(horizontal = 26.dp, vertical = 24.dp)
             .testTag("letter"),
     ) {
-        // Large text (up to 200 %) must still fit the paper, signature and all: the letter's own
-        // text is set a little smaller when it would not (the sheet keeps its size and its fold).
-        FitFontScale {
+        // Large text (up to 200 %) must still fit the paper, signature and all. Where the sheet may
+        // grow ([onNeed]), it is told the height its words need and grows to it; where it may not, or
+        // not that far, its own text is set a little smaller to fit (the sheet keeps its fold).
+        FitFontScale(onNatural = onNeed?.let { tell -> { px: Int -> tell(with(density) { px.toDp() } + 48.dp) } }) {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.weight(1f))
         Text(
@@ -647,9 +679,10 @@ private fun LetterSheet(record: CompletedKhatma, number: Int, mushaf: MushafData
 /**
  * Lays out [content] with the phone's font scale, or, if that would not fit the height given, with
  * the largest smaller one (to 0.8) that does. Measured once per size and scale, not every frame.
+ * [onNatural] hears the height [content] needs at the phone's own scale, so its box can grow to it.
  */
 @Composable
-private fun FitFontScale(content: @Composable () -> Unit) {
+private fun FitFontScale(onNatural: ((Int) -> Unit)? = null, content: @Composable () -> Unit) {
     val density = LocalDensity.current
     val found = remember { floatArrayOf(-1f, -1f, -1f) } // max height, phone scale, chosen scale
     SubcomposeLayout { c ->
@@ -663,6 +696,7 @@ private fun FitFontScale(content: @Composable () -> Unit) {
                 val natural = subcompose("probe$i") {
                     CompositionLocalProvider(LocalDensity provides Density(density.density, s)) { content() }
                 }.first().measure(c.copy(minHeight = 0, maxHeight = Constraints.Infinity)).height
+                if (i == 0) onNatural?.invoke(natural)
                 if (natural <= c.maxHeight) break
                 s = maxOf(0.8f, s - 0.1f)
                 i++
@@ -704,7 +738,7 @@ fun LetterScreen(completed: List<CompletedKhatma>, number: Int, icon: AppIcon, m
         TopBar(stringResource(R.string.completion_number, digits(number)), onBack)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(20.dp))
-            SealingLetter(record, number, icon, mushaf, ready, 1f, 1f, fold.value, tuck.value, close.value, 1f, crack.value)
+            SealingLetter(record, number, icon, mushaf, ready, 1f, 1f, fold.value, tuck.value, close.value, 1f, crack.value, grow = true)
             // Comes in as the letter finishes unfolding.
             LetterHadith(record, Modifier.padding(top = 20.dp).graphicsLayer { alpha = 1f - fold.value })
             Spacer(Modifier.height(36.dp))

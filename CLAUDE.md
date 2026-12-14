@@ -144,7 +144,8 @@ by `data/MushafDownloadDone` (DOWNLOAD_COMPLETE) or the next time the app opens.
   while the pin is unchanged, and no separate pack remains ("Mushaf pack" notice). The verdict is a
   code-only update's size on Play (178 after 177; Play Console, App bundle explorer: update size). The
   release check installs the bundle's universal APK offline and reads pages 1 to 3 ("Play install").
-  The store texts still say the Mushaf is downloaded until the verdict.
+  The store listing, PRIVACY.md and the Play Console answers say the Play copy carries the Mushaf
+  inside and downloads nothing; only the GitHub copy downloads it (corrected 14 Dec 2026).
 - The data is built and published by the separate **public** repo `hbalbaa3-code/rattil-data`
   (release `mushaf-vN`: `mushaf-vN.zip`, `mushaf-vN.json`, `quran-index.json`). Public because
   the phone downloads it without a login.
