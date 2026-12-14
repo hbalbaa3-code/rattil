@@ -41,7 +41,8 @@ object TextAudit {
                 layout.multiParagraph.didExceedMaxLines || lines.any { layout.isLineEllipsized(it) } ->
                     found += line(screen, "cut short", words, node.boundsInRoot)
                 // Taller than the box it was given: its bottom (or top) is not drawn.
-                layout.size.height > node.size.height + 2 -> found += line(screen, "clipped", words, node.boundsInRoot)
+                // The meaning card's words scroll in their box, so running past it is not clipping.
+                layout.size.height > node.size.height + 2 && !scrolls(node) -> found += line(screen, "clipped", words, node.boundsInRoot)
                 // Wider than its box (a fitted label at its smallest): its ends run over what is
                 // beside it. Text sized by Compose is never wider than its box, so only these.
                 layout.size.width > node.size.width + 2 -> found += line(screen, "too wide", words, node.boundsInRoot)
@@ -80,7 +81,7 @@ object TextAudit {
     /**
      * Words laid over others on purpose: Home's greeting over the tagline (one fades as the other
      * comes), a reader card over its veiled page, the reader's bar over the page's foot, and the
- * welcome from a reminder over the page number it fades.
+ * welcome from a reminder over the page number it fades, and the meaning card over the page's foot.
      * Compared only with their own layer.
      */
     private fun layered(n: SemanticsNode): String? {
@@ -89,11 +90,14 @@ object TextAudit {
             val tag = p.config.getOrNull(SemanticsProperties.TestTag)
             // The reader's bar lies over the foot of the page (its number is under the bar).
             // The reader's welcome lies over the page's foot while its number fades under it.
-            if (tag == "greeting" || tag == "closing-card" || tag == "reader-bar" || tag == "reader-greeting" || tag == "reader-hint" || tag == "meaning-hint") return tag
+            if (tag == "greeting" || tag == "closing-card" || tag == "reader-bar" || tag == "reader-greeting" || tag == "reader-hint" || tag == "meaning-hint" || tag == "meaning-sheet") return tag
             p = p.parent
         }
         return null
     }
+
+    // The meaning card's words scroll inside it on purpose: at large text they run past its box.
+    private fun scrolls(n: SemanticsNode) = n.config.getOrNull(SemanticsProperties.TestTag) == "meaning-text"
 
     private fun related(a: SemanticsNode, b: SemanticsNode): Boolean {
         fun SemanticsNode.above(other: SemanticsNode): Boolean {
