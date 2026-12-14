@@ -368,10 +368,15 @@ a release with `rattil.apk` exists for it.
   (`Hadith.forReminder`: the two-rewards one when the reader is behind).
 - App icon: a photographed wax seal with the name «وَرَتِّلِ» engraved (glyphs from page 574,
   never redrawn), in five waxes: Emerald (default), Oxblood (shown as Carnelian, «عقيق») and Sapphire (gold rubbed into
-  the letters), Gold, Pearl; each with a dark frame (default) or frameless (Settings → App
-  icon: the seals, then "Dark frame behind the seal"). Framed is an adaptive icon on the matte
-  black it was photographed on (`seal_plate_<name>`, `ic_seal_<name>_fg`; themed icons and
-  glyph launchers get the word alone, `ic_seal_mono`): the same on every launcher. Frameless
+  the letters), Gold, Pearl (no gold in their letters: the engraving darkened in the wax's own
+  tone for contrast, owner 14 Dec 2026; the sealed letter's seals keep the original pictures);
+  each on a background in its own colour (default) or frameless (Settings → App icon: the
+  seals, then "Background in the seal's colour"). Framed is an adaptive icon (owner's choice,
+  14 Dec 2026, after the matte black plate sank on dark wallpapers): background
+  `ic_seal_<name>_bg`, a velvet of the wax's own tone lit from the top left; foreground
+  `ic_seal_<name>_fg`, the seal at 83% of the visible square with a soft and a contact shadow
+  on transparent; themed icons and glyph launchers get the word alone, `ic_seal_mono`. The
+  same on every launcher. Frameless
   is a plain picture (`ic_seal_<name>_plain`, no adaptive XML): One UI on the owner's A56 and
   Console draw it straight on the wallpaper, One UI on an S26 Ultra puts it on a white plate,
   hence not the default (owner: "no other way"). A layer must never share its icon's name, or
@@ -381,7 +386,7 @@ a release with `rattil.apk` exists for it.
   `MainActivity.onStop` (some launchers close the task when its alias is disabled). The
   stored value `EmeraldPlain` (the "No frame" test of builds 29 to 32) reads as frameless
   emerald. Made in ComfyUI with FLUX.3 [klein] (credited in Licences); the store icon is
-  `store/icon-512.png` (Play needs a full square: the framed emerald).
+  `store/icon-512.png` (Play needs a full square: the emerald on its own colour).
 - The reader is the heart of the app: it should feel indulgent, calm and smooth, never like
   an app screen. Full screen; only the outer strips (22 %) turn pages, a tap in the middle
   shows the controls over the page (the page never moves: it pads only for the camera

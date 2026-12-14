@@ -44,5 +44,5 @@
 - [x] The test bot runs on Android 15 (API 35); CI checks 16 KB alignment and lists the
       merged manifest's permissions on every build ("Permissions" notice).
 - [x] Signing key and passwords in the Actions secrets only; the public repo has neither.
-- [x] The icon, 512 × 512 for the store: `store/icon-512.png` (the emerald seal on matte black).
+- [x] The icon, 512 × 512 for the store: `store/icon-512.png` (the emerald seal on its own colour, since 14 Dec 2026).
 - [ ] Your own page-turn recording, if you make one.

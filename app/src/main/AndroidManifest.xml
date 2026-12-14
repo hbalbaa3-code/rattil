@@ -31,11 +31,11 @@
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
 
-        <!-- The home-screen icon: one seal per colour, each with a dark frame (an adaptive icon on
-             the matte black it was photographed on, the same on every launcher) or frameless
+        <!-- The home-screen icon: one seal per colour, each on its own colour (an adaptive icon on
+             a velvet of the wax's own tone, the same on every launcher) or frameless
              (a plain picture, which some launchers draw straight on the wallpaper and others put
              on a white plate). Exactly one is enabled; Settings → App icon, ui/settings/AppIcons.kt.
-             Emerald with its frame unless the reader chose otherwise. -->
+             Emerald on its own colour unless the reader chose otherwise. -->
         <activity-alias
             android:name=".IconEmerald"
             android:enabled="true"

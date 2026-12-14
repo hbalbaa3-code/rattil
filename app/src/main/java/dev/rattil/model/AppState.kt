@@ -29,9 +29,9 @@ enum class Look {
 }
 
 /**
- * The home-screen icon: a wax seal with «وَرَتِّلِ» engraved, in one of five waxes, with a dark
- * frame or without. Framed is an adaptive icon on the matte black it was photographed on: the
- * same on every launcher. Frameless is a plain picture: some launchers draw it straight on the
+ * The home-screen icon: a wax seal with «وَرَتِّلِ» engraved, in one of five waxes, on a
+ * background in its own colour or without. Framed is an adaptive icon on a velvet of the wax's
+ * own tone: the same on every launcher. Frameless is a plain picture: some launchers draw it straight on the
  * wallpaper (One UI on the owner's A56, Console), others put it on a white plate (One UI on an
  * S26 Ultra). Each colour and frame is an activity-alias in the manifest; one is enabled.
  */
@@ -100,7 +100,7 @@ data class Settings(
     val introSeen: Boolean = false,
     /** The home-screen icon's colour; it changes when the reader leaves the app (see AppIcons). */
     val icon: AppIcon = AppIcon.Default,
-    /** The dark frame behind the seal (the same on every launcher); off for the seal alone. */
+    /** The background in the seal's own colour (the same on every launcher); off for the seal alone. */
     val iconFramed: Boolean = true,
     /** The reader's name, for the letter that seals each Khatma; kept only on the phone. */
     val readerName: String = "",

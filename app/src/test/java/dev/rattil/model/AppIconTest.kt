@@ -78,9 +78,8 @@ class AppIconTest {
         for (icon in AppIcon.choices) {
             val name = "ic_seal_${icon.name.lowercase()}"
             val xml = File(res, "mipmap-anydpi/$name.xml").readText()
-            assertTrue("$name background", "@color/seal_plate_${icon.name.lowercase()}" in xml)
             val layers = Regex("""@mipmap/(\w+)""").findAll(xml).map { it.groupValues[1] }.toList()
-            assertEquals("$name layers", listOf("${name}_fg", "ic_seal_mono"), layers)
+            assertEquals("$name layers", listOf("${name}_bg", "${name}_fg", "ic_seal_mono"), layers)
             for (layer in layers) for (density in densities) {
                 assertTrue("$layer in $density", File(res, "mipmap-$density/$layer.webp").exists())
             }
