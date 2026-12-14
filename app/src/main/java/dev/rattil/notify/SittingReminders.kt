@@ -67,7 +67,8 @@ object SittingReminders {
     private const val LATER = "sitting-later"
     private val LATER_DELAY: Duration = Duration.ofHours(1)
     private const val CHANNEL = "sittings"
-    private const val NOTIFICATION = 1
+    internal const val NOTIFICATION = 1
+    private const val KEY_HADITH = "dev.rattil.hadith"
     private const val KEY_AT = "at"
     private const val PREFS = "reminders"
     private const val KEY_LATER = "later"
@@ -192,7 +193,30 @@ object SittingReminders {
 
     /** The reminder itself, if reading is due right now. (The test bot's tour posts one.) */
     @VisibleForTesting
-    internal fun remind(context: Context, state: AppState, later: Boolean = false) {
+    internal fun remind(context: Context, state: AppState, later: Boolean = false) = post(context, state, later, again = null)
+
+    /**
+     * The reminder still showing, said again in Rattil's language now ([Notices]): the same
+     * hadith and time, without a sound, not counted as another reminder. Left as it is once its
+     * reading is no longer due.
+     */
+    internal fun sayAgain(context: Context, state: AppState, shown: android.service.notification.StatusBarNotification) =
+        post(context, state, later = false, again = shown)
+
+    /**
+     * The channel Android's settings list for the reminders, named in Rattil's language;
+     * [onlyIfMade]: renamed only if it was made before (a language switch, [Notices.relabel]).
+     */
+    internal fun channel(manager: NotificationManager, res: android.content.res.Resources, onlyIfMade: Boolean = false) {
+        if (onlyIfMade && manager.getNotificationChannel(CHANNEL) == null) return
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL, res.getString(R.string.reminder_channel), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = res.getString(R.string.reminder_channel_desc)
+            },
+        )
+    }
+
+    private fun post(context: Context, state: AppState, later: Boolean, again: android.service.notification.StatusBarNotification?) {
         val khatma = state.khatma ?: return
         val clock = dayClockAt(state.settings.city)
         val now = clock.times.prayerAt(clock.minute)
@@ -229,16 +253,13 @@ object SittingReminders {
         val today = clock.date.toEpochDay()
         val sent = if (prefs.getLong("day", -1) == today) prefs.getInt("sent", 0) else 0
         // One the reader asked for again ("Later") is theirs, not a nag: it is not held back.
-        if (!later && !Reminders.mayRemind(sent, behind)) return
-        val hadith = Hadith.forReminder(today, now, behind)
+        if (again == null && !later && !Reminders.mayRemind(sent, behind)) return
+        val hadith = again?.notification?.extras?.getString(KEY_HADITH)?.let { name -> Hadith.entries.firstOrNull { it.name == name } }
+            ?: Hadith.forReminder(today, now, behind)
         val expanded = body + "\n\n" + res.getString(hadith.chain) + "\n" + hadith.quoted(res.getString(hadith.text), res.configuration.locales[0]?.language == "ar") + "\n" + res.getString(hadith.source)
 
         val manager = context.getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, res.getString(R.string.reminder_channel), NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = res.getString(R.string.reminder_channel_desc)
-            },
-        )
+        channel(manager, res)
         val open = PendingIntent.getActivity(
             context,
             0,
@@ -267,10 +288,15 @@ object SittingReminders {
             )
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .addExtras(android.os.Bundle().apply {
+                putString(KEY_HADITH, hadith.name)
+                putString(Notices.KEY_LANGUAGE, Notices.languageOf(res))
+            })
+            .apply { if (again != null) setWhen(again.notification.`when`).setShowWhen(true).setOnlyAlertOnce(true).setSilent(true) }
             .build()
         if (allowed(context)) {
             manager.notify(NOTIFICATION, notification)
-            if (!later) prefs.edit().putLong("day", today).putInt("sent", sent + 1).apply()
+            if (again == null && !later) prefs.edit().putLong("day", today).putInt("sent", sent + 1).apply()
         }
     }
 

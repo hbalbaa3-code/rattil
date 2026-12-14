@@ -80,7 +80,7 @@ class WidgetModel(
             val phase = clock.times.skyAt(clock.minute)
             val sun = clock.times.sunAt(clock.minute)
             val amiri = runCatching { ResourcesCompat.getFont(context, R.font.amiri_bold) }.getOrNull()
-            val back = WidgetArt.skyBack(palette, phase, arabic, density)
+            val back = WidgetArt.skyBack(palette, phase, sun, density)
             fun front(title: String, line: String, sittings: List<Sitting>?, progress: Float, separator: String = "") =
                 WidgetArt.skyFront(palette, phase, sun, title, line, sittings, sittings?.slotNow(now, clock.minute), progress, amiri, arabic, density, sp, separator)
 

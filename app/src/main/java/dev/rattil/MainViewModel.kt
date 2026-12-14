@@ -293,6 +293,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** The app comes to the front: greet if it was left long enough ago and Home is what shows. */
     fun arrive(now: Long = System.currentTimeMillis()) {
         runCatching { dev.rattil.notify.AwayReminder.cancel(getApplication()) }
+        // A language chosen in the phone's settings comes in this way too: the notifications
+        // follow it (Notices), off the main thread, as it asks the system.
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) { runCatching { dev.rattil.notify.Notices.relabel(getApplication()) } }
         checkReminders()
         checkLargePrint()
         // A Ramadan plan set ahead whose day has come is written as it now stands (AppStore).

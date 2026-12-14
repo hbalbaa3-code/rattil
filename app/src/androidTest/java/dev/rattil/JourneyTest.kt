@@ -333,9 +333,51 @@ class JourneyTest {
         shot("11b-ayah-found")
         goHome(42)
 
-        // 10. Arabic.
+        // 10. Arabic. A reminder still showing from before the switch, written in English, is
+        // said again in Arabic, its channel renamed too (owner, 14 Dec 2026: "not only the widgets
+        // but the notifications too"). Posted from the application as the alarm posts it, on a day
+        // whose reading is due; "later" so it counts as no reminder of the day.
+        val reminderApp = compose.activity.applicationContext
+        val notices = reminderApp.getSystemService(android.app.NotificationManager::class.java)
+        run {
+            val s = runBlocking { (reminderApp as RattilApp).container.store.state.first() }
+            val day = today(s.settings.city)
+            val due = s.copy(
+                khatma = dev.rattil.model.Khatma(
+                    mode = dev.rattil.model.PlanMode.FinishBy, planStart = day, planStartDone = 40, targetDay = day + 29,
+                    pace = 0, pagesDone = 40, startedOn = day - 3,
+                ),
+                settings = s.settings.withMode(dev.rattil.model.ReadingMode.Once),
+            )
+            dev.rattil.notify.SittingReminders.remind(reminderApp, due, later = true)
+            val english = notices.activeNotifications.firstOrNull { it.id == dev.rattil.notify.SittingReminders.NOTIFICATION }
+            check(english != null && english.notification.extras.getCharSequence(android.app.Notification.EXTRA_TITLE).toString().any { it in 'a'..'z' }) {
+                "no English reminder to switch from"
+            }
+        }
         setLanguage("ar")
         waitFor { shown(R.string.edit_plan) }
+        run {
+            fun words(): List<String> {
+                val n = notices.activeNotifications.firstOrNull { it.id == dev.rattil.notify.SittingReminders.NOTIFICATION } ?: return listOf("(the reminder is gone)")
+                val e = n.notification.extras
+                val channel = notices.getNotificationChannel(n.notification.channelId)
+                return listOfNotNull(
+                    e.getCharSequence(android.app.Notification.EXTRA_TITLE),
+                    e.getCharSequence(android.app.Notification.EXTRA_TEXT),
+                    e.getCharSequence(android.app.Notification.EXTRA_BIG_TEXT),
+                    channel?.name,
+                    channel?.description,
+                ).map { it.toString() } + n.notification.actions.orEmpty().map { it.title.toString() }
+            }
+            fun english(t: String) = t.any { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' }
+            // Opening the app says it again (MainViewModel.arrive), off the main thread.
+            val until = System.currentTimeMillis() + 15_000
+            while (words().any(::english) && System.currentTimeMillis() < until) Thread.sleep(250)
+            val left = words().filter(::english)
+            notices.cancel(dev.rattil.notify.SittingReminders.NOTIFICATION)
+            check(left.isEmpty()) { "after switching to Arabic the reminder or its channel still has English or 0–9 in it: $left" }
+        }
         shot("12-home-arabic")
         // A phone set to 0–9 (the owner's Samsung, build 152) still shows Arabic digits in Arabic.
         setLanguage("ar-u-nu-latn")

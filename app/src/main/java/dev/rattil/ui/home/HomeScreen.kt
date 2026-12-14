@@ -290,9 +290,9 @@ fun HomeScreen(
     ) {
         // As tall as the status bar and the header, plus a little under the card's top edge.
         val skyHeight = with(density) { (headerHeight + WindowInsets.statusBars.getTop(this)).toDp() } + SkyOverlap
-        // The name is on the right in both languages (owner, 7 Dec 2026), so the sky keeps its
-        // Arabic side for the sun's arc too.
-        Sky(clock, p, rtl = true, modifier = Modifier.fillMaxWidth().height(skyHeight), name = { nameBox })
+        // The name is on the right in both languages (owner, 7 Dec 2026); the sun rises on the
+        // right, the east, in both too (owner, 14 Dec 2026).
+        Sky(clock, p, modifier = Modifier.fillMaxWidth().height(skyHeight), name = { nameBox })
         // On a tablet or an open foldable the sky spans the screen; the content keeps a
         // comfortable reading width in the middle.
         Column(

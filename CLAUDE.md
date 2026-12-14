@@ -572,7 +572,9 @@ a release with `rattil.apk` exists for it.
   Isha to Fajr). The coloured sky moves through the day without steps (`DayTimes.skyBlendAt`,
   `SkyBlend`, tested): dawn from Fajr to sunrise, day, warmer from 100 minutes before Maghrib,
   night until Isha, deeper over the night's second half; its light travels an arc (`sunAt`),
-  rising on the right, and the moon comes in as the dusk goes. Words on it turn light once night
+  rising on the right, the east, and setting on the left in both languages, never mirrored with the
+  layout (`arcAngle`; owner, 14 Dec 2026: "the sun must always rise from east"; the English
+  widget's rose on the left, its dawn glow stood in the west), and the moon comes in as the dusk goes. Words on it turn light once night
   is the larger part (`SkyBlend.dark`). The widget keeps the four looks (`skyColors`). E-Ink's sky
   is a drawn horizon with the sun or crescent on its arc (`DayTimes.sunAt`).
 - Widgets (`widget/`, Glance): today's card (4×2) and the small sky (2×2, `RingWidget` by its
@@ -678,6 +680,12 @@ a release with `rattil.apk` exists for it.
   phone whose direction differs from Rattil's language, today's card starts its words from the
   language's side and draws its bar (`WidgetArt.bar`), as Glance's bar fills from the phone's.
   The journey also loads the widget from the application in Arabic (`rtl`, no Latin).
+  Notifications follow too (owner, 14 Dec 2026: "not only the widgets but the notifications"):
+  each carries the language it was written in, and `notify/Notices.relabel` (after
+  `UiLanguage.choose`, and on every start for a switch made in the phone's settings) renames the
+  channels Android's settings list for Rattil (only those already made) and says again, silently,
+  with its time and hadith kept, any reminder still showing in another language. The journey posts
+  an English reminder, switches to Arabic and fails on any Latin left in it or its channel.
 - The finish date is picked on Rattil's own calendar (`ui/plan/FinishCalendar.kt`, owner, 3 Dec
   2026: the Arabic better than the English): the week from Saturday in Arabic (the phone's first
   day in English), day names whole (`weekdays_short`), the Hijri date under each day and the

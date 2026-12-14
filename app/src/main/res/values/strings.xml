@@ -526,14 +526,14 @@
     </plurals>
     <string name="gap_extend">Finish on %1$s</string>
     <string name="gap_spread">Spread them: %1$s</string>
-    <string name="gap_spread_more">Spread them: %1$s</string>
+    <string name="gap_spread_more">Spread them? Your daily reading goes up by %1$s</string>
     <plurals name="gap_more_quarters">
-        <item quantity="one">one more quarter a day</item>
-        <item quantity="other">%d\u00A0more quarters a day</item>
+        <item quantity="one">one quarter</item>
+        <item quantity="other">%d\u00A0quarters</item>
     </plurals>
     <plurals name="gap_more_pages">
-        <item quantity="one">one more page a day</item>
-        <item quantity="other">%d\u00A0more pages a day</item>
+        <item quantity="one">one page</item>
+        <item quantity="other">%d\u00A0pages</item>
     </plurals>
     <string name="hint_move">You usually read around %1$s. Should the reminder come then?</string>
     <string name="hint_drop">You rarely read the sitting after %1$s. Drop it and share its pages among the other sittings?</string>

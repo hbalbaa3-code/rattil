@@ -124,6 +124,15 @@ fun DayTimes.sunAt(minute: Int): Float {
     }.coerceIn(0f, 1f)
 }
 
+/**
+ * Where the sun (or the moon) at [position] stands on a drawn arc, as an angle: 0 at the arc's
+ * right end, the east, where it rises; PI at its left end, the west, where it sets. The same in
+ * every language, never mirrored with the layout (owner, 14 Dec 2026: "the sun must always rise
+ * from east"; it rose on the left in the English widget). East is on the right as on a map, and as
+ * Home has always drawn it.
+ */
+fun arcAngle(position: Float): Double = Math.PI * position.coerceIn(0f, 1f)
+
 /** Splits [pages] over [count] sittings as evenly as possible, the larger shares first. */
 fun splitIntoSittings(pages: Int, count: Int = 5): IntArray {
     val base = pages / count

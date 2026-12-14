@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.toArgb
 import dev.rattil.model.Prayer
 import dev.rattil.model.Sitting
 import dev.rattil.model.SkyPhase
+import dev.rattil.model.arcAngle
 import dev.rattil.ui.home.glowOf
 import dev.rattil.ui.home.skyColors
 import dev.rattil.ui.home.skyIsDark
@@ -134,9 +135,12 @@ object WidgetArt {
 
     /**
      * The small widget's back: the sky of the moment as Home draws it (its three colours and
-     * its glow), plain paper on E-Ink. Nothing on it can be cut when the launcher crops it.
+     * its glow, around the sun or the moon where [sun] puts it on the face's arc), plain paper on
+     * E-Ink. Nothing on it can be cut when the launcher crops it. The glow, like the sun, is in
+     * the east at dawn and the west at dusk in both languages ([arcAngle]; owner, 14 Dec 2026:
+     * the dawn's glow stood on the left, the dusk's on the right).
      */
-    fun skyBack(palette: Palette, phase: SkyPhase, rtl: Boolean, density: Float): Bitmap {
+    fun skyBack(palette: Palette, phase: SkyPhase, sun: Float, density: Float): Bitmap {
         val size = (SKY_DP * density).toInt()
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -152,8 +156,9 @@ object WidgetArt {
         )
         canvas.drawRect(0f, 0f, size.toFloat(), size.toFloat(), paint)
         val glow = glowOf(phase, palette.dark)
-        val x = size * if (rtl) glow.x else 1f - glow.x
-        val y = size * glow.y
+        val angle = arcAngle(sun)
+        val x = size * (ARC_X + ARC_R * cos(angle).toFloat())
+        val y = size * (ARC_HORIZON - ARC_R * sin(angle).toFloat())
         val r = size * glow.radius * 1.4f
         paint.shader = RadialGradient(x, y, r, glow.color.toArgb(), glow.color.copy(alpha = 0f).toArgb(), Shader.TileMode.CLAMP)
         canvas.drawCircle(x, y, r, paint)
@@ -189,16 +194,17 @@ object WidgetArt {
         val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
 
         // The arc of the day, a hairline horizon under it, and the sun where it is now.
-        val cx = s / 2f
-        val horizon = s * 0.40f
-        val radius = s * 0.26f
+        val cx = s * ARC_X
+        val horizon = s * ARC_HORIZON
+        val radius = s * ARC_R
         stroke.color = c.line
         stroke.strokeWidth = density
         canvas.drawLine(cx - radius * 1.3f, horizon, cx + radius * 1.3f, horizon, stroke)
         stroke.pathEffect = DashPathEffect(floatArrayOf(1.5f * density, 4.5f * density), 0f)
         canvas.drawArc(RectF(cx - radius, horizon - radius, cx + radius, horizon + radius), 180f, 180f, false, stroke)
         stroke.pathEffect = null
-        val angle = Math.PI * if (rtl) sun.toDouble() else 1.0 - sun
+        // Rising on the right, the east, and setting on the left in both languages ([arcAngle]).
+        val angle = arcAngle(sun)
         val bx = cx + radius * cos(angle).toFloat()
         val by = horizon - radius * sin(angle).toFloat()
         val r = 7.5f * density
@@ -320,6 +326,11 @@ object WidgetArt {
     }
 
     private const val SKY_DP = 160
+
+    // The small widget's arc of the day, in fractions of its square: its centre, horizon and radius.
+    private const val ARC_X = 0.5f
+    private const val ARC_HORIZON = 0.40f
+    private const val ARC_R = 0.26f
 
     /** Text sizes, in sp: they follow the phone's text size. */
     /**

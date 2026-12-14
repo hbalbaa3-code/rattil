@@ -20,6 +20,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import dev.rattil.model.sunAt
+import dev.rattil.model.arcAngle
 import dev.rattil.model.SkyPhase
 import dev.rattil.model.skyAt
 import dev.rattil.model.SkyBlend
@@ -39,9 +40,11 @@ import androidx.compose.runtime.setValue
  * after Fajr, day, warmer towards Maghrib, night after it, deeper before Fajr) without steps,
  * and melts into the page. On E-Ink, where there
  * is no colour, a drawn horizon with the sun (or the crescent) along its arc instead.
+ * The sun rises in the east, on the right, and sets on the left, in Arabic and English alike
+ * ([arcAngle]; owner, 14 Dec 2026): nothing here follows the layout's direction.
  */
 @Composable
-fun Sky(clock: DayClock, palette: Palette, rtl: Boolean, modifier: Modifier = Modifier, name: () -> Rect = { Rect.Zero }) {
+fun Sky(clock: DayClock, palette: Palette, modifier: Modifier = Modifier, name: () -> Rect = { Rect.Zero }) {
     val phase = clock.times.skyAt(clock.minute)
     // The sky's own place in the window, so the name's (also in the window) can be told in the
     // sky's terms. Both are read only while drawing: placing them never recomposes Home.
@@ -52,7 +55,7 @@ fun Sky(clock: DayClock, palette: Palette, rtl: Boolean, modifier: Modifier = Mo
     if (palette.eink) {
         val position = remember(clock.times, clock.minute) { clock.times.sunAt(clock.minute) }
         val top = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
-        Box(modifier.then(placed).drawBehind { drawInkSky(position, phase, palette, rtl, top, nameHere()) })
+        Box(modifier.then(placed).drawBehind { drawInkSky(position, phase, palette, top, nameHere()) })
         return
     }
     // The coloured sky moves through the day without steps: its colours melt from one look into
@@ -79,12 +82,12 @@ fun Sky(clock: DayClock, palette: Palette, rtl: Boolean, modifier: Modifier = Mo
             .drawBehind {
                 val night = blend.night
                 if (night < 1f) {
-                    // The day's light, rising on the right and setting on the left, as the line
-                    // is read in Arabic; its colour is the hour's (dawn, day or dusk).
+                    // The day's light, rising in the east on the right and setting on the left,
+                    // in both languages; its colour is the hour's (dawn, day or dusk).
                     val sun = blendedGlow(blend, palette.dark)
                     val x = 0.82f - 0.64f * position
                     val y = 0.62f - 0.46f * sin(Math.PI * position).toFloat()
-                    drawGlow(Glow(x, y, sun.radius, sun.color.copy(alpha = sun.color.alpha * (1f - night))), rtl)
+                    drawGlow(Glow(x, y, sun.radius, sun.color.copy(alpha = sun.color.alpha * (1f - night))))
                 }
                 if (night > 0f) {
                     // The moon in the open sky left of the name, level with its middle, so it is
@@ -92,7 +95,7 @@ fun Sky(clock: DayClock, palette: Palette, rtl: Boolean, modifier: Modifier = Mo
                     // in as the dusk goes and leaves as the dawn comes.
                     val moon = moonAt(inset, nameHere())
                     val glow = glowOf(SkyPhase.Night, palette.dark)
-                    drawGlow(Glow(glow.x, glow.y, glow.radius, glow.color.copy(alpha = glow.color.alpha * night)), rtl, moon)
+                    drawGlow(Glow(glow.x, glow.y, glow.radius, glow.color.copy(alpha = glow.color.alpha * night)), moon)
                     drawCrescent(moon, size.width * 0.028f, MOON.copy(alpha = 0.95f * night))
                 }
             },
@@ -173,9 +176,9 @@ internal fun glowOf(phase: SkyPhase, dark: Boolean): Glow = when (phase) {
 /**
  * The E-Ink sky, in ink only: a hairline horizon and a dotted arc between the name and the
  * settings button, with a solid sun by day, a half-risen sun at dawn and dusk, and a crescent
- * by night. It moves along the arc the way the line is read: right to left in Arabic.
+ * by night. It rises on the right, the east, and sets on the left, in both languages ([arcAngle]).
  */
-private fun DrawScope.drawInkSky(position: Float, phase: SkyPhase, palette: Palette, rtl: Boolean, top: Float, name: Rect?) {
+private fun DrawScope.drawInkSky(position: Float, phase: SkyPhase, palette: Palette, top: Float, name: Rect?) {
     // In the open sky left of the name, the horizon near the name's foot: the arc's top (the
     // horizon less its radius, less the sun's) stays within the name's height, below the Settings
     // button's row at every hour (owner, 8 Dec 2026: at noon it ran into the index button).
@@ -195,8 +198,8 @@ private fun DrawScope.drawInkSky(position: Float, phase: SkyPhase, palette: Pale
         size = Size(2 * radius, 2 * radius),
         style = Stroke(width = line, pathEffect = PathEffect.dashPathEffect(floatArrayOf(line * 1.5f, line * 5f))),
     )
-    // Angle 0 is the arc's right end, PI its left end.
-    val angle = Math.PI * if (rtl) position.toDouble() else 1.0 - position
+    // Angle 0 is the arc's right end (the east), PI its left end.
+    val angle = arcAngle(position)
     val body = Offset(cx + radius * cos(angle).toFloat(), horizon - radius * sin(angle).toFloat())
     val r = 10.dp.toPx()
     val ink = palette.ink
@@ -233,11 +236,9 @@ private fun DrawScope.drawCrescent(center: Offset, r: Float, color: Color) {
     drawPath(androidx.compose.ui.graphics.Path.combine(androidx.compose.ui.graphics.PathOperation.Difference, moon, bite), color)
 }
 
-// The glow sits across from the name (positions are fractions of the box, for Arabic;
-// mirrored for English).
-private fun DrawScope.drawGlow(glow: Glow, rtl: Boolean, at: Offset? = null) {
-    val x = if (rtl) glow.x else 1f - glow.x
-    val center = at ?: Offset(size.width * x, size.height * glow.y)
+// The glow at [at], or where [glow] says (fractions of the box), in both languages alike.
+private fun DrawScope.drawGlow(glow: Glow, at: Offset? = null) {
+    val center = at ?: Offset(size.width * glow.x, size.height * glow.y)
     val radius = size.width * glow.radius
     drawCircle(
         Brush.radialGradient(listOf(glow.color, glow.color.copy(alpha = 0f)), center, radius),

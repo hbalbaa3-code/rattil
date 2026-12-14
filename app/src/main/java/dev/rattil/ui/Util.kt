@@ -55,8 +55,9 @@ object UiLanguage {
     /**
      * Rattil's own language from now on ([tags] empty: the phone's), and the home-screen widgets
      * redrawn in it at once (owner, 14 Dec 2026: they stayed in the language they were last drawn
-     * in until something else changed). The activity is recreated by the switch; the redraw runs
-     * in the app's own scope, a moment later, away from that.
+     * in until something else changed), its notifications too: the channels Android's settings
+     * list renamed, any still showing said again ([dev.rattil.notify.Notices]). The activity is
+     * recreated by the switch; the redraw runs in the app's own scope, a moment later, away from that.
      */
     fun choose(context: Context, tags: String) {
         keep(context, tags)
@@ -65,6 +66,7 @@ object UiLanguage {
         app.container.scope.launch {
             kotlinx.coroutines.delay(1_000)
             runCatching { dev.rattil.widget.Widgets.refresh(app) }
+            runCatching { dev.rattil.notify.Notices.relabel(app) }
         }
     }
 }

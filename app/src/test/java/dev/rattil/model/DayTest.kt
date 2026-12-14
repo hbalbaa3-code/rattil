@@ -144,6 +144,21 @@ class DayTest {
     }
 
     @Test
+    fun theSunRisesOnTheRightTheEastAndSetsOnTheLeft() {
+        // Owner, 14 Dec 2026: "the sun must always rise from east", in every language. Angle 0
+        // is the arc's right end (cos > 0), PI its left; nothing takes the layout's direction.
+        assertTrue(kotlin.math.cos(arcAngle(day.sunAt(day.sunrise))) > 0.99)
+        assertTrue(kotlin.math.cos(arcAngle(day.sunAt(day.maghrib - 1))) < -0.99)
+        assertEquals(Math.PI / 2, arcAngle(day.sunAt((day.sunrise + day.maghrib) / 2)), 0.05)
+        // Morning on the right half, afternoon on the left; the moon too after Maghrib.
+        assertTrue(kotlin.math.cos(arcAngle(day.sunAt(day.sunrise + 90))) > 0)
+        assertTrue(kotlin.math.cos(arcAngle(day.sunAt(day.maghrib - 90))) < 0)
+        assertTrue(kotlin.math.cos(arcAngle(day.sunAt(day.maghrib + 60))) > 0)
+        assertEquals(0.0, arcAngle(-0.2f), 0.0)
+        assertEquals(Math.PI, arcAngle(1.3f), 0.0)
+    }
+
+    @Test
     fun sittingsAtSetTimes() {
         val portion = DayPortion(firstPage = 1, lastPage = 21, goal = 21, read = 0, finishDay = 0, overdue = false, catchUp = false)
         // Given out of order, kept in the order of the day.

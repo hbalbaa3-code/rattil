@@ -40,7 +40,7 @@ import java.time.ZoneId
 object AwayReminder {
     private const val WORK = "away-reminder"
     private const val CHANNEL = "away"
-    private const val NOTIFICATION = 3
+    internal const val NOTIFICATION = 3
     private const val KEY_STAGE = "stage"
 
     /** The reminder for [stage] days after [lastSeen] (millis), at the reader's usual time; or none. */
@@ -73,7 +73,21 @@ object AwayReminder {
         context.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION)
     }
 
-    private fun show(context: Context, state: AppState, stage: Int) {
+    /**
+     * The channel Android's settings list for this word, named in Rattil's language; [onlyIfMade]:
+     * renamed only if it was made before (a language switch, [Notices.relabel]).
+     */
+    internal fun channel(manager: NotificationManager, res: android.content.res.Resources, onlyIfMade: Boolean = false) {
+        if (onlyIfMade && manager.getNotificationChannel(CHANNEL) == null) return
+        manager.createNotificationChannel(NotificationChannel(CHANNEL, res.getString(R.string.away_channel), NotificationManager.IMPORTANCE_DEFAULT))
+    }
+
+    /** The word still showing, said again in Rattil's language now, without a sound ([Notices]). */
+    internal fun sayAgain(context: Context, state: AppState, shown: android.service.notification.StatusBarNotification) =
+        show(context, state, shown.notification.extras.getInt(KEY_STAGE, Away.STAGES.first()), shown.notification.`when`)
+
+    /** The word for [stage]; [again]: the time of the one showing, said again quietly in the app's language. */
+    private fun show(context: Context, state: AppState, stage: Int, again: Long? = null) {
         val khatma = state.khatma ?: return
         val res = context.uiResources()
         val page = khatma.nextPage
@@ -85,7 +99,7 @@ object AwayReminder {
             res.getString(hadith.chain) + "\n" + hadith.quoted(res.getString(hadith.text), res.configuration.locales[0]?.language == "ar") + "\n" + res.getString(hadith.source)
 
         val manager = context.getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel(CHANNEL, res.getString(R.string.away_channel), NotificationManager.IMPORTANCE_DEFAULT))
+        channel(manager, res)
         val open = PendingIntent.getActivity(
             context,
             NOTIFICATION,
@@ -105,6 +119,11 @@ object AwayReminder {
             .setContentIntent(open)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .addExtras(android.os.Bundle().apply {
+                putInt(KEY_STAGE, stage)
+                putString(Notices.KEY_LANGUAGE, Notices.languageOf(res))
+            })
+            .apply { if (again != null) setWhen(again).setShowWhen(true).setOnlyAlertOnce(true).setSilent(true) }
             .build()
         if (SittingReminders.allowed(context)) manager.notify(NOTIFICATION, notification)
     }
