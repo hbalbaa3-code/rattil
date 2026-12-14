@@ -169,7 +169,7 @@
     <string name="settings_language">اللغة</string>
     <string name="settings_icon">أيقونة التطبيق</string>
     <string name="settings_icon_hint">تتغيّر الأيقونة على شاشتك الرئيسية بعد خروجك من رتّل.</string>
-    <string name="settings_icon_frame">إطار داكن خلف الختم</string>
+    <string name="settings_icon_frame">خلفية بلون الختم</string>
     <string name="icon_emerald">زمرّد</string>
     <string name="icon_oxblood">عقيق</string>
     <string name="icon_sapphire">لازورد</string>

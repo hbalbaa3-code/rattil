@@ -55,7 +55,7 @@ fun AppIcon.label(): Int = when (this) {
     AppIcon.EmeraldPlain -> R.string.icon_emerald
 }
 
-/** The icon as the home screen shows it: on its dark frame, or the seal alone. */
+/** The icon as the home screen shows it: on its own colour, or the seal alone. */
 fun AppIcon.preview(framed: Boolean): Int = when (current) {
     AppIcon.Emerald, AppIcon.EmeraldPlain -> if (framed) R.drawable.icon_seal_emerald_framed else R.drawable.icon_seal_emerald
     AppIcon.Oxblood -> if (framed) R.drawable.icon_seal_oxblood_framed else R.drawable.icon_seal_oxblood

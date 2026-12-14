@@ -133,7 +133,7 @@
     <string name="settings_language">Language</string>
     <string name="settings_icon">App icon</string>
     <string name="settings_icon_hint">Your home screen shows the change once you leave رتّل.</string>
-    <string name="settings_icon_frame">Dark frame behind the seal</string>
+    <string name="settings_icon_frame">Background in the seal’s colour</string>
     <string name="icon_emerald">Emerald</string>
     <string name="icon_oxblood">Carnelian</string>
     <string name="icon_sapphire">Sapphire</string>

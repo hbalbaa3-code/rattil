@@ -60,7 +60,7 @@ The Mushaf data comes from the public repo
 - **The sealed letter**: finishing a Khatma brings a letter of blessing, by name if you give
   one, that folds and is sealed in your icon's wax; the record keeps every letter.
 - **App icon**: a wax seal with the name engraved, in five waxes (emerald, oxblood, sapphire,
-  gold, pearl), on its dark frame or frameless (straight on the wallpaper, where the
+  gold, pearl), on a background in its own colour or frameless (straight on the wallpaper, where the
   launcher allows it), chosen in Settings.
 - **Widgets**: today's card (4×2: the five sittings, where the next one begins in the Mushaf,
   progress) and the small sky (2×2). A tap opens the reader at your next page.
