@@ -65,8 +65,16 @@ object Reminders {
      */
     fun ringIsDue(at: Long, now: Long): Boolean = now >= at
 
-    /** Whether another reminder may go today, after [sentToday] of them. */
-    fun mayRemind(sentToday: Int, behind: Boolean): Boolean = !behind || sentToday < MAX_WHEN_BEHIND
+    /**
+     * Whether another reminder may go today. A reader who is behind hears at most
+     * [MAX_WHEN_BEHIND] a day, counting only those sent while behind ([sentBehind]): reminders
+     * that went on time earlier in the day never use them up (audit R206-01: two on time, then
+     * a reader who fell behind heard nothing more that day).
+     */
+    fun mayRemind(sentBehind: Int, behind: Boolean): Boolean = !behind || sentBehind < MAX_WHEN_BEHIND
+
+    /** Reminders sent today while behind, once one more has gone. */
+    fun sentBehindAfter(sentBehind: Int, behind: Boolean): Int = if (behind) sentBehind + 1 else sentBehind
 
     fun timeOf(t: DayTimes, prayer: Prayer): Int = when (prayer) {
         Prayer.Fajr -> t.fajr

@@ -80,8 +80,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.text.style.TextAlign
@@ -241,12 +239,16 @@ fun CompletionScreen(
             }
             return@Box
         }
-        // The letter in the space above the buttons, never under them.
+        // The letter in the space above the buttons, never under them: in the middle of it, or,
+        // when large text makes the letter taller than the space, scrolled (R206-03).
         Column(Modifier.fillMaxSize()) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+        val space = maxHeight
         Column(
             Modifier
-                .weight(1f)
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = space)
                 .padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
@@ -282,6 +284,7 @@ fun CompletionScreen(
                 }
             }
         }
+        }
         Column(
             Modifier
                 .fillMaxWidth()
@@ -310,18 +313,12 @@ private suspend fun Animatable<Float, *>.frames(count: Int, frameMs: Long = 170)
 private const val LETTER_RATIO = 1.3f
 
 /**
- * At most this much taller than wide when the reader's text size needs more room and the letter
- * still folds into its envelope (the record). Opened flat to read, it grows as far as its words need.
+ * The sheet's height for [width]: its usual shape, or taller when the words at the reader's own
+ * text size need it, as tall as they need: large text stays large, never set smaller to fit
+ * (audit, 14 Dec 2026; R206-03: at 200 % it was still drawn at 9.6 to 12.8 sp). [need] is what the
+ * sheet last asked for, 0 until it has.
  */
-private const val LETTER_TALLEST = 1.7f
-
-/**
- * The sheet's height for [width]: its usual shape, or taller (to [tallest] times the width) when
- * the words at the reader's own text size need it, so large text stays large rather than being set
- * smaller to fit (audit, 14 Dec 2026). [need] is what the sheet last asked for, 0 until it has.
- */
-private fun letterHeight(width: Dp, need: Dp, tallest: Float): Dp =
-    max(width * LETTER_RATIO, min(need, width * tallest))
+private fun letterHeight(width: Dp, need: Dp): Dp = max(width * LETTER_RATIO, need)
 
 /**
  * The letter's journey, each move a 0..1 progress: it rises ([rise]), its colophon is written in
@@ -344,16 +341,15 @@ private fun SealingLetter(
     close: Float,
     press: Float,
     crack: Float = 0f,
-    grow: Boolean = false,
 ) {
     val p = LocalPalette.current
-    // The ceremony keeps the letter's shape (it has a whole screen to share); the record, which
-    // scrolls, lets it grow for large text.
+    // Its usual shape, or as tall as its words need at the reader's text size (the screens it is
+    // on scroll): its words are never set smaller to fit (R206-03).
     var need by remember(record, number) { mutableStateOf(0.dp) }
-    val onNeed: ((Dp) -> Unit)? = if (grow) { d -> need = d } else null
+    val onNeed: (Dp) -> Unit = { d -> need = d }
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         val width = min(maxWidth * 0.84f, 380.dp)
-        val height = if (grow) letterHeight(width, need, LETTER_TALLEST) else width * LETTER_RATIO
+        val height = letterHeight(width, need)
         val half = height / 2
         val angle = 180f * fold
         // Once folded, the letter is half as tall: it settles to stay centred.
@@ -532,7 +528,7 @@ private fun OpenLetter(record: CompletedKhatma, number: Int, mushaf: MushafData,
     var need by remember(record, number) { mutableStateOf(0.dp) }
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         val width = min(maxWidth * 0.84f, 380.dp)
-        LetterSheet(record, number, mushaf, ready, Modifier.size(width, letterHeight(width, need, Float.MAX_VALUE)), onNeed = { need = it })
+        LetterSheet(record, number, mushaf, ready, Modifier.size(width, letterHeight(width, need)), onNeed = { need = it })
     }
     LetterHadith(record, Modifier.padding(top = 20.dp))
     Spacer(Modifier.height(36.dp))
@@ -591,10 +587,9 @@ private fun LetterSheet(
             .padding(horizontal = 26.dp, vertical = 24.dp)
             .testTag("letter"),
     ) {
-        // Large text (up to 200 %) must still fit the paper, signature and all. Where the sheet may
-        // grow ([onNeed]), it is told the height its words need and grows to it; where it may not, or
-        // not that far, its own text is set a little smaller to fit (the sheet keeps its fold).
-        FitFontScale(onNatural = onNeed?.let { tell -> { px: Int -> tell(with(density) { px.toDp() } + 48.dp) } }) {
+        // Large text (up to 200 %) must still fit the paper, signature and all: the sheet is told the
+        // height its words need and grows to it. Its words are never set smaller (R206-03).
+        NaturalHeight(onNatural = onNeed?.let { tell -> { px: Int -> tell(with(density) { px.toDp() } + 48.dp) } }) {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.weight(1f))
         Text(
@@ -678,36 +673,22 @@ private fun LetterSheet(
 }
 
 /**
- * Lays out [content] with the phone's font scale, or, if that would not fit the height given, with
- * the largest smaller one (to 0.8) that does. Measured once per size and scale, not every frame.
- * [onNatural] hears the height [content] needs at the phone's own scale, so its box can grow to it.
+ * Lays out [content] at the phone's own text size, and tells [onNatural] the height it needs at
+ * that size, so its box can grow to it. Never a smaller size to fit (R206-03). Measured once per
+ * width and text size, not every frame.
  */
 @Composable
-private fun FitFontScale(onNatural: ((Int) -> Unit)? = null, content: @Composable () -> Unit) {
+private fun NaturalHeight(onNatural: ((Int) -> Unit)? = null, content: @Composable () -> Unit) {
     val density = LocalDensity.current
-    val found = remember { floatArrayOf(-1f, -1f, -1f) } // max height, phone scale, chosen scale
+    val told = remember { floatArrayOf(-1f, -1f) } // width, phone scale
     SubcomposeLayout { c ->
-        val phone = density.fontScale
-        val scale = if (found[0] == c.maxHeight.toFloat() && found[1] == phone) {
-            found[2]
-        } else {
-            var s = phone
-            var i = 0
-            while (s > 0.8f) {
-                val natural = subcompose("probe$i") {
-                    CompositionLocalProvider(LocalDensity provides Density(density.density, s)) { content() }
-                }.first().measure(c.copy(minHeight = 0, maxHeight = Constraints.Infinity)).height
-                if (i == 0) onNatural?.invoke(natural)
-                if (natural <= c.maxHeight) break
-                s = maxOf(0.8f, s - 0.1f)
-                i++
-            }
-            found[0] = c.maxHeight.toFloat(); found[1] = phone; found[2] = s
-            s
+        if (onNatural != null && (told[0] != c.maxWidth.toFloat() || told[1] != density.fontScale)) {
+            val natural = subcompose("probe") { content() }.first()
+                .measure(c.copy(minHeight = 0, maxHeight = Constraints.Infinity)).height
+            onNatural(natural)
+            told[0] = c.maxWidth.toFloat(); told[1] = density.fontScale
         }
-        val placeable = subcompose("sheet") {
-            CompositionLocalProvider(LocalDensity provides Density(density.density, scale)) { content() }
-        }.first().measure(c)
+        val placeable = subcompose("sheet") { content() }.first().measure(c)
         layout(placeable.width, placeable.height) { placeable.place(0, 0) }
     }
 }
@@ -739,7 +720,7 @@ fun LetterScreen(completed: List<CompletedKhatma>, number: Int, icon: AppIcon, m
         TopBar(stringResource(R.string.completion_number, digits(number)), onBack)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(20.dp))
-            SealingLetter(record, number, icon, mushaf, ready, 1f, 1f, fold.value, tuck.value, close.value, 1f, crack.value, grow = true)
+            SealingLetter(record, number, icon, mushaf, ready, 1f, 1f, fold.value, tuck.value, close.value, 1f, crack.value)
             // Comes in as the letter finishes unfolding.
             LetterHadith(record, Modifier.padding(top = 20.dp).graphicsLayer { alpha = 1f - fold.value })
             Spacer(Modifier.height(36.dp))

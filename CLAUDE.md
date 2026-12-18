@@ -558,6 +558,12 @@ a release with `rattil.apk` exists for it.
   `MainViewModel`: change both with each release worth telling; never after a fresh install).
   About has «أرسل ملاحظة» (the email app, with the version; `feedback_email`). Settings says when
   Android has notifications switched off for Rattil, with a way to its settings.
+- Build 207: after the first sealed Khatma, Home offers once, quietly, to pass Rattil on (`Invite`
+  in AppState: Due → «لاحقًا» PutOff → due again after the next seal → Done; share or rate ends it),
+  with the hadith «من دلّ على خير» (Muslim 1893). Settings keeps it as «لمن تحبّ» above About. Rate
+  opens the Play listing and shows only on the Play copy (`mushaf.bundled`); no In-App Review, no stars.
+- The reading day ends at Fajr, not midnight (`ReadingDay`; earlier if the reader set a time before
+  Fajr): screens, widgets, reminders and the Ramadan settle all read `DayClock.day`/`dayMinute`.
 - CI also checks 16 KB alignment and lists the merged permissions ("Permissions" notice; a
   warning for any beyond INTERNET, POST_NOTIFICATIONS and WorkManager's own). WorkManager's
   FOREGROUND_SERVICE and its SystemForegroundService are removed in the manifest: Rattil never

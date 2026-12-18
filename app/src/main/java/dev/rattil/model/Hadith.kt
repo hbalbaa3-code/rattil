@@ -19,6 +19,11 @@ enum class Hadith(
     val number: Int,
     val narrator: Narrator,
     val dialogue: Boolean = false,
+    /**
+     * His ﷺ words at the end of a story the companion tells: the chain reads «قال: قال رسول الله
+     * صلى الله عليه وسلم:», as a [dialogue]'s does, and only his words are given, in quotation marks.
+     */
+    val excerpt: Boolean = false,
     /** Hadith qudsi: the Prophet ﷺ narrating from his Lord, «فيما يروي عن ربه عز وجل». */
     val qudsi: Boolean = false,
     /** For a hadith outside the two Sahihs: how al-Albani graded it, cited after the number. */
@@ -85,7 +90,14 @@ enum class Hadith(
     People(Book.IbnMajah, 215, Narrator.Anas, dialogue = true, grade = Grade.Sahih),
 
     /** يُقَالُ لِصَاحِبِ الْقُرْآنِ: اقْرَأْ، وَارْتَقِ، وَرَتِّلْ … — Abu Dawud 1464, hasan sahih (al-Albani). Settings, at the top (owner, 14 Dec 2026). */
-    Ascend(Book.AbuDawud, 1464, Narrator.AbdullahIbnAmr, grade = Grade.HasanSahih);
+    Ascend(Book.AbuDawud, 1464, Narrator.AbdullahIbnAmr, grade = Grade.HasanSahih),
+
+    /**
+     * مَنْ دَلَّ عَلَى خَيْرٍ فَلَهُ مِثْلُ أَجْرِ فَاعِلِهِ — Muslim 1893, the Prophet's ﷺ words that close
+     * the story of the man who asked for a mount. The invitation to send Rattil to someone (owner,
+     * 18 Dec 2026: Muslim's, al-Bukhari not having it), on Home and in Settings.
+     */
+    Guide(Book.Muslim, 1893, Narrator.AbuMasud, excerpt = true);
 
     enum class Book(val arabic: String, val english: String) {
         Bukhari("البخاري", "al-Bukhari"),
@@ -117,6 +129,7 @@ enum class Hadith(
         IbnAbbas("عبد الله بن عباس", "Abdullah ibn Abbas", "رضي الله عنهما"),
         IbnMasud("عبد الله بن مسعود", "Abdullah ibn Mas'ud", "رضي الله عنه"),
         Anas("أنس بن مالك", "Anas ibn Malik", "رضي الله عنه"),
+        AbuMasud("أبي مسعود الأنصاري", "Abu Mas’ud al-Ansari", "رضي الله عنه"),
     }
 
     companion object {

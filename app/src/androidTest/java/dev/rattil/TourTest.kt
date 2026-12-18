@@ -621,6 +621,17 @@ class TourTest {
             shot("home-large-print")
             compose.runOnUiThread { vm.largePrint = false }
 
+            // After the first sealed Khatma: a quiet word on passing Rattil on, once, and "Later" puts it off.
+            set { it.copy(invite = dev.rattil.model.Invite.Due) }
+            home()
+            waitFor { has("invite-notice") }
+            compose.onNodeWithTag("invite-notice").performScrollTo()
+            shot("home-invite")
+            compose.onNodeWithTag("notice-later").performScrollTo().performClick()
+            waitFor { !has("invite-notice") }
+            check(runBlocking { app.container.store.state.first() }.invite == dev.rattil.model.Invite.PutOff) { "$prefix: «Later» did not put the invitation off" }
+            set { it.copy(invite = null) }
+
             // Read on paper: one tap, and the day can be taken back.
             home()
             compose.onNodeWithTag("paper").performScrollTo()
@@ -1014,6 +1025,9 @@ class TourTest {
                 compose.onNodeWithText(text(id)).performScrollTo()
                 shot("settings-${i + 2}")
             }
+            // For someone you love: the hadith, then share (and rate, on the Play copy).
+            compose.onNodeWithTag("invite-hadith").performScrollTo()
+            shot("settings-invite")
             compose.onNodeWithText(text(R.string.settings_city)).performScrollTo().performClick()
             shot("settings-city-dialog")
             compose.onNodeWithText(text(R.string.cancel)).performClick()

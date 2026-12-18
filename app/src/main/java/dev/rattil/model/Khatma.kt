@@ -335,6 +335,23 @@ fun Khatma.markRead(page: Int, day: Long): Khatma =
     if (page != pagesDone + 1 || page > TOTAL_PAGES || (day < planStart && !pausedOn(day))) this else record(page, day)
 
 /**
+ * Turned on past the last page to seal the Khatma: every page from [passed] (the first page of
+ * the page or open spread the reader turned on from) to the end is counted, however quickly that
+ * last turn was made (audit R206-06: page 603 flicked past left the seal out of reach). Nothing
+ * is counted unless every page before [passed] is read.
+ */
+fun Khatma.readToEnd(passed: Int, day: Long): Khatma {
+    if (pagesDone + 1 < passed) return this
+    var khatma = this
+    while (khatma.pagesDone < TOTAL_PAGES) {
+        val next = khatma.markRead(khatma.pagesDone + 1, day)
+        if (next.pagesDone == khatma.pagesDone) break
+        khatma = next
+    }
+    return khatma
+}
+
+/**
  * Today's portion read from a paper Mushaf, in one tap: the place moves to the portion's end.
  * Never onto the last page itself: the Khatma is sealed in the reader, on its last turn.
  */

@@ -341,7 +341,7 @@ class JourneyTest {
         val notices = reminderApp.getSystemService(android.app.NotificationManager::class.java)
         run {
             val s = runBlocking { (reminderApp as RattilApp).container.store.state.first() }
-            val day = today(s.settings.city)
+            val day = today(s.settings)
             val due = s.copy(
                 khatma = dev.rattil.model.Khatma(
                     mode = dev.rattil.model.PlanMode.FinishBy, planStart = day, planStartDone = 40, targetDay = day + 29,

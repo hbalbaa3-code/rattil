@@ -80,6 +80,7 @@ import dev.rattil.R
 import dev.rattil.model.Prayer
 import dev.rattil.model.Hadith
 import dev.rattil.ui.HadithView
+import dev.rattil.ui.InviteActions
 import dev.rattil.ui.UiLanguage
 import dev.rattil.data.MushafData
 import dev.rattil.model.Cities
@@ -291,6 +292,17 @@ fun SettingsScreen(
             }
 
             BackupPanel(onExport, onImport, lastBackup)
+
+            // For someone you love (owner, 18 Dec 2026): send Rattil to them, under Muslim 1893,
+            // and on a Play install write a few words there. Always here; Home asks only after a seal.
+            Section(stringResource(R.string.invite_settings_title)) {
+                val context = LocalContext.current
+                HadithView(Hadith.Guide, p.ink, p.muted, Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag("invite-hadith"))
+                val message = stringResource(R.string.invite_message)
+                val shareTitle = stringResource(R.string.invite_settings_share)
+                ActionRow(shareTitle) { InviteActions.share(context, message, shareTitle) }
+                if (mushafBundled) ActionRow(stringResource(R.string.invite_settings_rate)) { InviteActions.rate(context) }
+            }
 
             Section(stringResource(R.string.about_title), last = true) {
                 // A Play install has the Mushaf inside: nothing to say about downloading it.

@@ -55,7 +55,7 @@ class HadithTest {
         for (h in Hadith.entries) {
             val k = "hadith_${h.key}"
             val chain = when {
-                h.dialogue -> "عن ${h.narrator.arabic} ${h.narrator.honour} قال: قال رسول الله صلى الله عليه وسلم:"
+                h.dialogue || h.excerpt -> "عن ${h.narrator.arabic} ${h.narrator.honour} قال: قال رسول الله صلى الله عليه وسلم:"
                 // A hadith qudsi: the Prophet ﷺ narrating from his Lord.
                 h.qudsi -> "عن ${h.narrator.arabic} ${h.narrator.honour}، عن النبي صلى الله عليه وسلم فيما يروي عن ربه عز وجل قال:"
                 else -> "عن ${h.narrator.arabic} ${h.narrator.honour}، عن النبي صلى الله عليه وسلم قال:"
@@ -99,6 +99,7 @@ class HadithTest {
         Hadith.Letters to "من قرأ حرفا من كتاب الله فله به حسنة، والحسنة بعشر أمثالها، لا أقول الم حرف، ولكن ألف حرف ولام حرف وميم حرف",
         Hadith.People to "«إن لله أهلين من الناس» قالوا: يا رسول الله، من هم؟ قال: «هم أهل القرآن، أهل الله وخاصته»",
         Hadith.Ascend to "يقال لصاحب القرآن: اقرأ، وارتق، ورتل كما كنت ترتل في الدنيا، فإن منزلك عند آخر آية تقرؤها",
+        Hadith.Guide to "فقال رسول الله صلى الله عليه وسلم: «من دل على خير فله مثل أجر فاعله»",
     )
 
     /** Letters only: no vowels or marks, no punctuation, one spelling of the hamza's seat. */

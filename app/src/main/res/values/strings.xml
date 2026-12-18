@@ -97,9 +97,9 @@
         <item quantity="one">%d\u00A0page</item>
         <item quantity="other">%d\u00A0pages</item>
     </plurals>
-    <plurals name="verses">
-        <item quantity="one">%d\u00A0verse</item>
-        <item quantity="other">%d\u00A0verses</item>
+    <plurals name="ayat_count">
+        <item quantity="one">%d\u00A0ayah</item>
+        <item quantity="other">%d\u00A0ayat</item>
     </plurals>
 
     <!-- Plan -->
@@ -365,6 +365,9 @@
     <string name="hadith_ascend">It will be said to the companion of the Quran: Read, and rise, and recite with care as you used to recite in the world, for your place is at the last ayah you read.</string>
     <string name="hadith_ascend_chain">Abdullah ibn Amr (may Allah be pleased with him and his father) reported that the Prophet ﷺ said:</string>
     <string name="hadith_ascend_source">Reported by Abu Dawud (1464), graded hasan sahih by al-Albani</string>
+    <string name="hadith_guide">Whoever points the way to something good has a reward like that of the one who does it.</string>
+    <string name="hadith_guide_chain">Abu Mas’ud al-Ansari (may Allah be pleased with him) reported that the Prophet ﷺ said:</string>
+    <string name="hadith_guide_source">Reported by Muslim (1893)</string>
 
     <!-- The letter that seals a completed Khatma. -->
     <string name="letter_blessing_named">May Allah bless you, %1$s. Allah has favoured you with completing His Noble Book.</string>
@@ -653,4 +656,15 @@
     <string name="large_print_title">Larger words</string>
     <string name="large_print_body">Turn your phone sideways as you read: one large page fills the width, and you scroll down through it, with no pinching.</string>
     <string name="home_break">A break for a few days</string>
+    <!-- The invitation after a sealed Khatma, and in Settings (model/Invite.kt), written in English. -->
+    <string name="invite_title">For someone you love</string>
+    <string name="invite_body">Someone close to you may be meaning to read the whole Quran. You could send them رتّل, and a few words on Google Play help others find it too.</string>
+    <string name="invite_body_github">Someone close to you may be meaning to read the whole Quran. You could send them رتّل.</string>
+    <string name="invite_share">Send رتّل to someone</string>
+    <string name="invite_rate">Write a few words on Google Play</string>
+    <string name="invite_later">Not now</string>
+    <string name="invite_settings_title">For someone you love</string>
+    <string name="invite_settings_share">Send رتّل to someone you love</string>
+    <string name="invite_settings_rate">Write about رتّل on Google Play</string>
+    <string name="invite_message">Assalamu alaikum, I\'ve been reading my daily portion of the Quran with Rattil. It spreads a Khatma over your day and after your prayers, in the Madinah Mushaf, free and with no ads. I thought you\'d like it too: https://play.google.com/store/apps/details?id=dev.rattil.app</string>
 </resources>

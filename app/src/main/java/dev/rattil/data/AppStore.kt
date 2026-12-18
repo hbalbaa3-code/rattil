@@ -8,11 +8,8 @@ import androidx.datastore.core.Serializer
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.dataStoreFile
 import dev.rattil.model.AppState
-import dev.rattil.model.Cities
 import dev.rattil.model.Ramadan
 import kotlinx.coroutines.flow.map
-import java.time.Instant
-import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -94,7 +91,7 @@ class AppStore(context: Context) {
     }
 
     private fun settled(s: AppState): AppState =
-        if (s.ramadanAhead == null) s else Ramadan.settle(s, Cities.dayOf(s.settings.city, Instant.now(), ZoneId.systemDefault()))
+        if (s.ramadanAhead == null) s else Ramadan.settle(s, dev.rattil.ui.today(s.settings))
 
     /** The unreadable file, kept for later (the last three). */
     private fun keepAside() {

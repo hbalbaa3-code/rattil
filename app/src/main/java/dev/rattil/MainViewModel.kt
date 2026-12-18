@@ -38,6 +38,8 @@ import dev.rattil.model.Settings
 import dev.rattil.model.TOTAL_PAGES
 import dev.rattil.model.Khatma
 import dev.rattil.model.markRead
+import dev.rattil.model.readToEnd
+import dev.rattil.model.Invite
 import dev.rattil.model.readOnPaper
 import dev.rattil.model.resume
 import dev.rattil.model.pauseFor
@@ -516,10 +518,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun endKhatma() = update { it.copy(khatma = null) }
 
-    fun completeKhatma() = update(::sealKhatma)
+    fun completeKhatma() = update { sealKhatma(it, TOTAL_PAGES) }
 
-    private fun sealKhatma(s: AppState): AppState {
-        val khatma = s.khatma?.markRead(TOTAL_PAGES, today())
+    /** Seals the Khatma, the pages from [passed] on counted with its last turn (Khatma.readToEnd). */
+    private fun sealKhatma(s: AppState, passed: Int): AppState {
+        val khatma = s.khatma?.readToEnd(passed, today())
         return if (khatma == null || khatma.pagesDone < TOTAL_PAGES) {
             s
         } else {
@@ -535,7 +538,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 intention = khatma.intention,
             )
             // In a series (Ramadan's or the reader's own span) the next Khatma begins tomorrow, with the same intention.
-            s.begin(khatma, Ramadan.next(khatma, today())?.copy(intention = khatma.intention)).copy(completed = s.completed + sealed)
+            // Home invites the reader, quietly, to send Rattil to someone they love (model/Invite.kt).
+            s.begin(khatma, Ramadan.next(khatma, today())?.copy(intention = khatma.intention))
+                .copy(completed = s.completed + sealed, invite = Invite.sealed(s.invite))
         }
     }
 
@@ -585,6 +590,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setImamShift(nights: Int) = updateSettings { it.copy(imamShift = nights.coerceIn(-1, 1)) }
 
+    /** Home's invitation after a sealed Khatma put off with "Not now" (model/Invite.kt). */
+    fun inviteLater() = update { s -> s.copy(invite = Invite.putOff(s.invite)) }
+
+    /** Home's invitation answered with either of its buttons: never shown again. */
+    fun inviteAnswered() = update { s -> s.copy(invite = Invite.answered(s.invite)) }
+
     /** The year's letter offered on Home was opened ([open]) or put off: it is not offered again. */
     fun yearLetterSeen(year: Int, open: Boolean) {
         update { s -> s.copy(yearLetterSeen = maxOf(s.yearLetterSeen, year)) }
@@ -632,10 +643,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** The Khatma's last page is read: its ceremony, in place of the reader. */
-    /** Seals the Khatma, and only once it is saved shows its letter (never an empty one). */
-    fun finishKhatma() {
+    /**
+     * Seals the Khatma, and only once it is saved shows its letter (never an empty one). [passed]:
+     * the first page of the page or spread the last turn was made from (Khatma.readToEnd).
+     */
+    fun finishKhatma(passed: Int = TOTAL_PAGES) {
         viewModelScope.launch {
-            container.store.update(::sealKhatma)
+            container.store.update { sealKhatma(it, passed) }
             refreshWidgets()
             replace(Screen.Completed)
         }
@@ -658,7 +672,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Today on the chosen city's clock, the same day the screens and reminders count (audit B-01). */
-    private fun today(): Long = dev.rattil.ui.today(state.value?.settings?.city)
+    private fun today(): Long = dev.rattil.ui.today(state.value?.settings)
 
     private fun updateSettings(change: (Settings) -> Settings) = update { it.copy(settings = change(it.settings)) }
 

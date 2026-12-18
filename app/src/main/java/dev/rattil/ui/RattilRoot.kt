@@ -55,8 +55,9 @@ fun RattilRoot(vm: MainViewModel) {
     val mushafStatus by vm.mushaf.status.collectAsStateWithLifecycle()
     val recovery by vm.recovery.collectAsStateWithLifecycle()
     val state = loaded ?: return
-    val clock = rememberDayClock(state.settings.city)
-    val day = clock.date.toEpochDay()
+    val clock = rememberDayClock(state.settings)
+    // The reading day: until Fajr, still the day before (model/ReadingDay.kt).
+    val day = clock.day
 
     val opening = remember { Opening() }
 
@@ -122,6 +123,8 @@ fun RattilRoot(vm: MainViewModel) {
                             onResume = vm::resumePlan,
                             onPause = vm::pausePlan,
                             onYearLetter = vm::yearLetterSeen,
+                            playInstall = vm.mushaf.bundled,
+                            onInvite = { answered -> if (answered) vm.inviteAnswered() else vm.inviteLater() },
                             whatsNew = vm.whatsNew,
                             onWhatsNewSeen = vm::whatsNewShown,
                             remindersHeld = vm.remindersHeld,

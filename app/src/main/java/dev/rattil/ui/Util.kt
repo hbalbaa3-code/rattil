@@ -152,9 +152,11 @@ fun UiDigits(content: @Composable () -> Unit) {
     )
 }
 
-/** Today on the chosen city's clock ([cityId]; the phone's when none), as the prayer times are. */
-fun today(cityId: String? = null): Long =
-    dev.rattil.model.Cities.dayOf(cityId, java.time.Instant.now(), java.time.ZoneId.systemDefault())
+/**
+ * Today's reading day on the chosen city's clock (the phone's when none), as the prayer times
+ * are: until Fajr, still the day before (model/ReadingDay.kt, audit R206-02).
+ */
+fun today(settings: dev.rattil.model.Settings? = null): Long = dayClockAt(settings?.city, settings = settings).day
 
 /** Formats epoch days in the UI language, with its digits ("الخميس ١٧ ديسمبر"). */
 @Composable

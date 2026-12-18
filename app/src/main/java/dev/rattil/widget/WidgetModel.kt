@@ -73,7 +73,7 @@ class WidgetModel(
             val metrics = res.displayMetrics
             val sp = { v: Float -> android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, v, metrics) }
             val arabic = res.configuration.locales[0]?.language == "ar"
-            val clock = dayClockAt(state.settings.city)
+            val clock = dayClockAt(state.settings.city, settings = state.settings)
             val now = clock.times.prayerAt(clock.minute)
             val palette = paletteOf(state.settings.look.at(now))
             val hero = palette.hero
@@ -82,7 +82,7 @@ class WidgetModel(
             val amiri = runCatching { ResourcesCompat.getFont(context, R.font.amiri_bold) }.getOrNull()
             val back = WidgetArt.skyBack(palette, phase, sun, density)
             fun front(title: String, line: String, sittings: List<Sitting>?, progress: Float, separator: String = "") =
-                WidgetArt.skyFront(palette, phase, sun, title, line, sittings, sittings?.slotNow(now, clock.minute), progress, amiri, arabic, density, sp, separator)
+                WidgetArt.skyFront(palette, phase, sun, title, line, sittings, sittings?.slotNow(now, clock.dayMinute), progress, amiri, arabic, density, sp, separator)
 
             val khatma = state.khatma
                 ?: return WidgetModel(
@@ -91,12 +91,13 @@ class WidgetModel(
                     front(res.getString(R.string.start_title), res.getString(R.string.tagline), null, 0f), null, rtl = arabic,
                 )
 
-            val day = clock.date.toEpochDay()
+            // The reading day: until Fajr, still the day before (model/ReadingDay.kt).
+            val day = clock.day
             val portion = khatma.portion(day)
             val sittings = state.settings.sittingsOf(portion)
             val ready = container.mushaf.status.value == MushafData.Status.Ready
             val thread = sittings?.let { list ->
-                WidgetArt.thread(list, list.slotNow(now, clock.minute), list.map { slotName(context, it.slot) }, hero, density, sp, WIDTH_DP, rtl = arabic)
+                WidgetArt.thread(list, list.slotNow(now, clock.dayMinute), list.map { slotName(context, it.slot) }, hero, density, sp, WIDTH_DP, rtl = arabic)
             }
 
             if (khatma.pausedOn(day)) {
@@ -145,7 +146,7 @@ class WidgetModel(
                 )
             }
 
-            val share = sittings?.nextShare(now, clock.minute)
+            val share = sittings?.nextShare(now, clock.dayMinute)
             val read = share?.sitting?.read ?: portion.read
             val goal = share?.sitting?.pages ?: portion.goal
             val first = share?.sitting?.firstPage ?: portion.firstPage

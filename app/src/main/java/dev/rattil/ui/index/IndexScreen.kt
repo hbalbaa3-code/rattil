@@ -110,7 +110,7 @@ fun IndexScreen(index: QuranIndex, currentPage: Int, onOpen: (page: Int) -> Unit
                         // In Arabic no Latin name (design rules §6), only the count; in English the
                         // Arabic name too, isolated (FSI…PDI) so it does not pull the count across.
                         subtitle = (if (arabic) "" else "\u2068" + surah.ar + "\u2069" + stringResource(R.string.list_separator)) +
-                            pluralStringResource(R.plurals.verses, surah.ayat, surah.ayat),
+                            pluralStringResource(R.plurals.ayat_count, surah.ayat, surah.ayat),
                         page = surah.page,
                         current = surah.n == currentSurah,
                         onClick = { onOpen(surah.page) },

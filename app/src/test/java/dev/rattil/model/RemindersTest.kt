@@ -86,6 +86,18 @@ class RemindersTest {
     }
 
     @Test
+    fun remindersSentOnTimeNeverSilenceAReaderWhoFallsBehind() {
+        // Five sittings: the first two go on time, then the reader falls behind (audit R206-01).
+        val behindAt = listOf(false, false, true, true, true)
+        var sentBehind = 0
+        val went = behindAt.map { behind ->
+            Reminders.mayRemind(sentBehind, behind).also { if (it) sentBehind = Reminders.sentBehindAfter(sentBehind, behind) }
+        }
+        // Two more while behind, then the day's limit for a reader who is behind.
+        assertEquals(listOf(true, true, true, true, false), went)
+    }
+
+    @Test
     fun atSetTimes() {
         val t = DayTimes(fajr = 290, sunrise = 380, dhuhr = 700, asr = 940, maghrib = 1102, isha = 1180)
         val clock = listOf(21 * 60, 7 * 60)

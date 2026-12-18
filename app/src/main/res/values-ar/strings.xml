@@ -129,7 +129,7 @@
         <item quantity="many">%d\u00A0صفحة</item>
         <item quantity="other">%d\u00A0صفحة</item>
     </plurals>
-    <plurals name="verses">
+    <plurals name="ayat_count">
         <item quantity="zero">%d\u00A0آية</item>
         <item quantity="one">آية واحدة</item>
         <item quantity="two">آيتان</item>
@@ -421,6 +421,9 @@
     <string name="hadith_ascend">يُقَالُ لِصَاحِبِ الْقُرْآنِ: اقْرَأْ، وَارْتَقِ، وَرَتِّلْ كَمَا كُنْتَ تُرَتِّلُ فِي الدُّنْيَا، فَإِنَّ مَنْزِلَكَ عِنْدَ آخِرِ آيَةٍ تَقْرَؤُهَا</string>
     <string name="hadith_ascend_chain">عن عبد الله بن عمرو رضي الله عنهما، عن النبي صلى الله عليه وسلم قال:</string>
     <string name="hadith_ascend_source">رواه أبو داود (١٤٦٤)، وقال الألباني: حسن صحيح</string>
+    <string name="hadith_guide">مَنْ دَلَّ عَلَى خَيْرٍ فَلَهُ مِثْلُ أَجْرِ فَاعِلِهِ</string>
+    <string name="hadith_guide_chain">عن أبي مسعود الأنصاري رضي الله عنه قال: قال رسول الله صلى الله عليه وسلم:</string>
+    <string name="hadith_guide_source">رواه مسلم (١٨٩٣)</string>
 
     <!-- الرسالة التي تُختم بها الختمة. -->
     <string name="letter_blessing_named">بارك الله فيكم يا %1$s، لقد منّ الله عليكم بختم كتابه الكريم</string>
@@ -795,4 +798,15 @@
     <string name="large_print_title">كلمات أكبر</string>
     <string name="large_print_body">اقرأ وهاتفك في الوضع الأفقي: تملأ الصفحةُ عرض الشاشة بخطٍّ أكبر، وتمرّرها نزولًا دون أن تكبّرها بإصبعين.</string>
     <string name="home_break">استراحة لبضعة أيام</string>
+    <!-- The invitation after a sealed Khatma, and in Settings (model/Invite.kt), written in Arabic. -->
+    <string name="invite_title">ختمةٌ لمن تحبّ</string>
+    <string name="invite_body">لعلّ في أهلك وأحبابك من ينوي أن يختم القرآن، فأرسل له «رتّل». وكلمةٌ منك عنه في Google Play تدلّ عليه غيرك.</string>
+    <string name="invite_body_github">لعلّ في أهلك وأحبابك من ينوي أن يختم القرآن، فأرسل له «رتّل».</string>
+    <string name="invite_share">أرسله لمن تحبّ</string>
+    <string name="invite_rate">اكتب كلمة في Google Play</string>
+    <string name="invite_later">ليس الآن</string>
+    <string name="invite_settings_title">لمن تحبّ</string>
+    <string name="invite_settings_share">أرسل «رتّل» لمن تحبّ</string>
+    <string name="invite_settings_rate">اكتب عن «رتّل» في Google Play</string>
+    <string name="invite_message">السلام عليكم، أقرأ وِردي من القرآن مع «رتّل»، يقسم الختمة على يومي وبعد الصلوات، في مصحف المدينة، مجانًا وبلا إعلانات. أحببت أن يكون عندك أيضًا: https://play.google.com/store/apps/details?id=dev.rattil.app</string>
 </resources>

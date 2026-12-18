@@ -218,14 +218,15 @@ object SittingReminders {
 
     private fun post(context: Context, state: AppState, later: Boolean, again: android.service.notification.StatusBarNotification?) {
         val khatma = state.khatma ?: return
-        val clock = dayClockAt(state.settings.city)
+        // The reading day, which ends at Fajr (model/ReadingDay.kt): a reminder in the night is the night's.
+        val clock = dayClockAt(state.settings.city, settings = state.settings)
         val now = clock.times.prayerAt(clock.minute)
-        val portion = khatma.portion(clock.date.toEpochDay())
+        val portion = khatma.portion(clock.day)
         val sittings = state.settings.sittingsOf(portion)
-        if (!Reminders.due(portion, sittings, now, clock.minute)) return
+        if (!Reminders.due(portion, sittings, now, clock.dayMinute)) return
 
         val res = context.uiResources()
-        val share = sittings?.nextShare(now, clock.minute)
+        val share = sittings?.nextShare(now, clock.dayMinute)
         val title = if (share != null) {
             val left = share.sitting.pages - share.sitting.read
             res.getString(
@@ -250,10 +251,14 @@ object SittingReminders {
         val behind = portion.catchUp || portion.overdue || (share != null && share.behind)
         // Behind, at most two a day: one more would be a nag.
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val today = clock.date.toEpochDay()
-        val sent = if (prefs.getLong("day", -1) == today) prefs.getInt("sent", 0) else 0
+        val today = clock.day
+        val sameDay = prefs.getLong("day", -1) == today
+        val sent = if (sameDay) prefs.getInt("sent", 0) else 0
+        // Only those sent while behind count towards the day's limit for a reader who is behind
+        // (audit R206-01): two that went on time never silence the rest of the day.
+        val sentBehind = if (sameDay) prefs.getInt("sentBehind", 0) else 0
         // One the reader asked for again ("Later") is theirs, not a nag: it is not held back.
-        if (again == null && !later && !Reminders.mayRemind(sent, behind)) return
+        if (again == null && !later && !Reminders.mayRemind(sentBehind, behind)) return
         val hadith = again?.notification?.extras?.getString(KEY_HADITH)?.let { name -> Hadith.entries.firstOrNull { it.name == name } }
             ?: Hadith.forReminder(today, now, behind)
         val expanded = body + "\n\n" + res.getString(hadith.chain) + "\n" + hadith.quoted(res.getString(hadith.text), res.configuration.locales[0]?.language == "ar") + "\n" + res.getString(hadith.source)
@@ -296,7 +301,10 @@ object SittingReminders {
             .build()
         if (allowed(context)) {
             manager.notify(NOTIFICATION, notification)
-            if (again == null && !later) prefs.edit().putLong("day", today).putInt("sent", sent + 1).apply()
+            if (again == null && !later) {
+                prefs.edit().putLong("day", today).putInt("sent", sent + 1)
+                    .putInt("sentBehind", Reminders.sentBehindAfter(sentBehind, behind)).apply()
+            }
         }
     }
 

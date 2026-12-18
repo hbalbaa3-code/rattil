@@ -96,6 +96,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalContext
+import dev.rattil.ui.InviteActions
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -221,9 +223,13 @@ fun HomeScreen(
     onPause: (days: Int) -> Unit = {},
     /** The year's letter offered in Muharram: opened (true) or put off till the record (false). */
     onYearLetter: (year: Int, open: Boolean) -> Unit = { _, _ -> },
+    /** A Play install (the Mushaf came inside it): the invitation also offers writing on Google Play. */
+    playInstall: Boolean = false,
+    /** The invitation after a sealed Khatma: answered with a button (true) or put off with "Not now". */
+    onInvite: (answered: Boolean) -> Unit = {},
 ) {
     val p = LocalPalette.current
-    val clock = currentDayClock(state.settings.city)
+    val clock = currentDayClock(state.settings)
 
     // Coming back after a while: the greeting is written into the sky, the card rises under
     // it, then the greeting gives way to the tagline and the verse. A tap ends it at once;
@@ -399,6 +405,29 @@ fun HomeScreen(
                         stringResource(R.string.large_print_body),
                         listOf(stringResource(R.string.recovery_ok) to onLargePrintSeen),
                         Modifier.testTag("large-print"),
+                    )
+                }
+
+                // After a sealed Khatma, at most twice in all (model/Invite.kt): the reader may send
+                // Rattil to someone they love, under Muslim 1893, and on a Play install write a few
+                // words there. One card at a time: any other notice first.
+                val inviting = state.invite?.showing == true && recovery == null && !askCity && !whatsNew &&
+                    yearDue == null && !remindersHeld && !largePrint
+                if (inviting) {
+                    val context = LocalContext.current
+                    val message = stringResource(R.string.invite_message)
+                    val shareTitle = stringResource(R.string.invite_share)
+                    val answers = buildList<Pair<String, () -> Unit>> {
+                        add(shareTitle to { InviteActions.share(context, message, shareTitle); onInvite(true) })
+                        if (playInstall) add(stringResource(R.string.invite_rate) to { InviteActions.rate(context); onInvite(true) })
+                    }
+                    Notice(
+                        stringResource(R.string.invite_title),
+                        stringResource(if (playInstall) R.string.invite_body else R.string.invite_body_github),
+                        answers,
+                        Modifier.testTag("invite-notice"),
+                        hadith = Hadith.Guide,
+                        later = stringResource(R.string.invite_later) to { onInvite(false) },
                     )
                 }
 
@@ -839,7 +868,7 @@ private fun ReadingContent(
     onBreak: (() -> Unit)?,
 ) {
     val p = LocalPalette.current
-    val share = sittings?.nextShare(now, LocalDayClock.current?.minute ?: 0)
+    val share = sittings?.nextShare(now, LocalDayClock.current?.dayMinute ?: 0)
     val next = share?.sitting
     val first = next?.firstPage ?: portion.firstPage
     val last = next?.lastPage ?: portion.lastPage
@@ -1079,6 +1108,8 @@ private fun Notice(
     answers: List<Pair<String, () -> Unit>>,
     modifier: Modifier = Modifier,
     hadith: Hadith? = null,
+    /** A quiet way to put it off ("Not now"), under the buttons: a text button, muted. */
+    later: Pair<String, () -> Unit>? = null,
 ) {
     val p = LocalPalette.current
     val shape = RoundedCornerShape(if (p.eink) 4.dp else 20.dp)
@@ -1105,6 +1136,14 @@ private fun Notice(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             answers.forEachIndexed { i, (label, onClick) ->
                 SecondaryButton(label, onClick, Modifier.fillMaxWidth(), color = if (i == 0) p.accent else p.muted)
+            }
+            if (later != null) {
+                TextButton(
+                    onClick = later.second,
+                    modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp).testTag("notice-later"),
+                ) {
+                    Text(later.first, style = MaterialTheme.typography.bodyMedium, color = p.muted, textAlign = TextAlign.Center)
+                }
             }
         }
     }
@@ -1165,7 +1204,7 @@ private fun ImamCard(juz: Int, index: QuranIndex, lastPage: Int, ready: Boolean,
 /** A mark for each sitting (prayer or set time): gold when it is read, a lit ring for now. */
 @Composable
 private fun SittingsThread(sittings: List<Sitting>, now: Prayer, h: Hero) {
-    val slotNow = sittings.slotNow(now, LocalDayClock.current?.minute ?: 0)
+    val slotNow = sittings.slotNow(now, LocalDayClock.current?.dayMinute ?: 0)
     val eink = LocalPalette.current.eink
     val spoken = pluralStringResource(R.plurals.a11y_sittings, sittings.size, sittings.count { it.done }, sittings.size)
     val names = sittings.map { slotName(it.slot) }

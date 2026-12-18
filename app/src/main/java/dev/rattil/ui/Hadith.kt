@@ -40,6 +40,7 @@ val Hadith.text: Int
         Hadith.Letters -> R.string.hadith_letters
         Hadith.People -> R.string.hadith_people
         Hadith.Ascend -> R.string.hadith_ascend
+        Hadith.Guide -> R.string.hadith_guide
     }
 
 /** «عن عائشة رضي الله عنها، عن النبي صلى الله عليه وسلم قال:» — the companion who narrated it. */
@@ -65,6 +66,7 @@ val Hadith.chain: Int
         Hadith.Letters -> R.string.hadith_letters_chain
         Hadith.People -> R.string.hadith_people_chain
         Hadith.Ascend -> R.string.hadith_ascend_chain
+        Hadith.Guide -> R.string.hadith_guide_chain
     }
 
 /** «رواه مسلم (٧٩٨)» — the collection and the hadith's number. */
@@ -90,6 +92,7 @@ val Hadith.source: Int
         Hadith.Letters -> R.string.hadith_letters_source
         Hadith.People -> R.string.hadith_people_source
         Hadith.Ascend -> R.string.hadith_ascend_source
+        Hadith.Guide -> R.string.hadith_guide_source
     }
 
 /**

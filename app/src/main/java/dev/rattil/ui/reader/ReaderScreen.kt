@@ -313,7 +313,7 @@ fun ReaderScreen(
     day: Long,
     turns: Flow<Int>,
     onPageSettled: (from: Int, to: Int, leaves: Int) -> Unit,
-    onCompleteKhatma: () -> Unit,
+    onCompleteKhatma: (passed: Int) -> Unit,
     onLook: (Look) -> Unit,
     onDim: (Float) -> Unit,
     onIndex: () -> Unit,
@@ -325,7 +325,7 @@ fun ReaderScreen(
     /** At the foot of the last readable page while the rest comes down (its progress). */
     restNote: String? = null,
 ) {
-    val clock = currentDayClock(settings.city)
+    val clock = currentDayClock(settings)
     // Which ayat each page holds, for TalkBack (read off the main thread, once).
     val ayahIndex by produceState<AyahIndex?>(null, ayat) {
         value = ayat?.let { load -> withContext(Dispatchers.Default) { runCatching { load() }.getOrNull() } }
@@ -387,7 +387,7 @@ private fun Reader(
     now: Prayer,
     turns: Flow<Int>,
     onPageSettled: (from: Int, to: Int, leaves: Int) -> Unit,
-    onCompleteKhatma: () -> Unit,
+    onCompleteKhatma: (passed: Int) -> Unit,
     onLook: (Look) -> Unit,
     onDim: (Float) -> Unit,
     onIndex: () -> Unit,
@@ -427,7 +427,7 @@ private fun ReaderBody(
     now: Prayer,
     turns: Flow<Int>,
     onPageSettled: (from: Int, to: Int, leaves: Int) -> Unit,
-    onCompleteKhatma: () -> Unit,
+    onCompleteKhatma: (passed: Int) -> Unit,
     onLook: (Look) -> Unit,
     onDim: (Float) -> Unit,
     onIndex: () -> Unit,
@@ -453,9 +453,14 @@ private fun ReaderBody(
     // The last card shown, kept while it slides away after `closing` is cleared.
     var lastClosing by remember { mutableStateOf<Closing?>(null) }
 
+    // The first page of the page (or open spread) the reader turned on from onto the last one:
+    // that turn counts however quick it was (audit R206-06: 603 flicked past, no seal).
+    var arrivedFrom by remember { mutableStateOf<Int?>(null) }
     // The last page with all the others read: turning past it brings the seal card. Nothing is
     // ever laid over the page's words to ask for it (build 38 had a button over An-Nas).
-    val sealable = khatma != null && khatma.pagesDone == TOTAL_PAGES - 1 && rest.readable == TOTAL_PAGES
+    val passed = arrivedFrom ?: TOTAL_PAGES
+    val sealable = khatma != null && khatma.pagesDone < TOTAL_PAGES && khatma.pagesDone + 1 >= passed &&
+        rest.readable == TOTAL_PAGES
     val sealNow by rememberUpdatedState(sealable)
 
     // The Khatma's end has its own entrance, not a card (design pass, 11 Dec 2026): turned past
@@ -467,6 +472,7 @@ private fun ReaderBody(
     val endLight = remember { Animatable(0f) }
     val endWords = remember { Animatable(1f) }
     val complete by rememberUpdatedState(onCompleteKhatma)
+    val sealFrom by rememberUpdatedState(passed)
     fun seal() {
         if (ending) return
         controls = false
@@ -482,7 +488,7 @@ private fun ReaderBody(
             delay(1_100) // a breath on the last line
             endWords.animateTo(0f, tween(600, easing = FastOutSlowInEasing))
         }
-        complete()
+        complete(sealFrom)
     }
 
     fun go(delta: Int) {
@@ -596,6 +602,7 @@ private fun ReaderBody(
                 val to = firstOf(current)
                 // A turn past an open spread reads both its pages (the view model counts them).
                 settled(from, to, leaves)
+                arrivedFrom = if (current == pager.pageCount - 1 && current == previous + 1) from else null
                 previous = current
                 place.intValue = to
                 zoom.reset()
@@ -649,7 +656,7 @@ private fun ReaderBody(
     val page = firstOf(pager.settledPage)
     val portion = khatma?.portion(day)
     val sittings = settings.sittingsOf(portion)
-    val share = sittings?.nextShare(now, LocalDayClock.current?.minute ?: 0)
+    val share = sittings?.nextShare(now, LocalDayClock.current?.dayMinute ?: 0)
     val endPage = when {
         portion == null || portion.done || portion.waiting -> null
         share != null -> share.sitting.lastPage

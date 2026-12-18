@@ -169,4 +169,22 @@ class KhatmaTest {
         // Today only, on the last page.
         assertEquals(100L, Plans.finishBy(100L, 129L, 604).targetDay)
     }
+
+    @Test
+    fun aQuickLastTurnStillLetsTheKhatmaBeSealed() {
+        // Page 603 flicked past onto 604: it never counted, and the seal stayed out of reach (R206-06).
+        val k = Plans.finishBy(day0, day0 + 29).readPages(TOTAL_PAGES - 2, day0)
+        assertEquals(TOTAL_PAGES, k.readToEnd(TOTAL_PAGES - 1, day0).pagesDone)
+        // Every page read but the last: only the last is left to count.
+        assertEquals(TOTAL_PAGES, k.readPages(1, day0).readToEnd(TOTAL_PAGES, day0).pagesDone)
+        // An open spread (601-602 to 603-604): all four from the spread turned on from.
+        val spread = Plans.finishBy(day0, day0 + 29).readPages(TOTAL_PAGES - 4, day0)
+        assertEquals(TOTAL_PAGES, spread.readToEnd(TOTAL_PAGES - 3, day0).pagesDone)
+    }
+
+    @Test
+    fun turningPastTheEndCountsNothingWithPagesUnreadBeforeIt() {
+        val k = Plans.finishBy(day0, day0 + 29).readPages(TOTAL_PAGES - 3, day0)
+        assertSame(k, k.readToEnd(TOTAL_PAGES - 1, day0))
+    }
 }

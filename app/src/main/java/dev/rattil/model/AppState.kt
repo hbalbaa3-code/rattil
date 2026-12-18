@@ -184,6 +184,8 @@ data class AppState(
     val yearLetterSeen: Int = 0,
     /** A Ramadan plan set ahead while a Khatma is under way (Ramadan.settle); null: none. */
     val ramadanAhead: RamadanAhead? = null,
+    /** The invitation to send Rattil to someone and write about it (model/Invite.kt); null: no Khatma sealed since it came. */
+    val invite: Invite? = null,
     /** The shape this state was written in (StateRepair.VERSION); files from before versions are 1. */
     val version: Int = 1,
 )
