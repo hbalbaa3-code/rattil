@@ -33,7 +33,7 @@
     <string name="year_letter_title">The year %1$s AH</string>
     <string name="year_letter_named">%1$s, this was your year with the Book of Allah.</string>
     <string name="year_letter_unnamed">This was your year with the Book of Allah.</string>
-    <string name="year_letter_month">You read on the most days in %1$s.</string>
+    <string name="year_letter_month">%1$s was your month with the most reading days.</string>
     <string name="year_letter_row">Letter of the year %1$s AH</string>
     <string name="imam_title">Tonight with the imam</string>
     <string name="imam_juz">Juz\' %1$s</string>
@@ -468,8 +468,14 @@
         <item quantity="one">A quarter a day</item>
         <item quantity="other">%d\u00A0quarters a day</item>
     </plurals>
-    <string name="record_khatmas">Khatmas</string>
-    <string name="record_days">Days read</string>
+    <plurals name="record_khatmas">
+        <item quantity="one">Khatma</item>
+        <item quantity="other">Khatmas</item>
+    </plurals>
+    <plurals name="record_days">
+        <item quantity="one">Day read</item>
+        <item quantity="other">Days read</item>
+    </plurals>
     <string name="record_streak">Longest streak</string>
     <string name="search_quran">Search the Quran</string>
     <string name="search_hint">Words of an ayah</string>
@@ -551,7 +557,10 @@
     <string name="paper_read">I read today\'s portion in a paper Mushaf</string>
     <string name="paper_undo">Undo</string>
     <string name="reading_title">Your reading</string>
-    <string name="record_pages">Pages</string>
+    <plurals name="record_pages">
+        <item quantity="one">Page</item>
+        <item quantity="other">Pages</item>
+    </plurals>
     <string name="list_separator">"\u00A0· "</string>
     <string name="reading_mostly_after">You mostly read after %1$s</string>
     <string name="backup_last">Last copy saved: %1$s</string>

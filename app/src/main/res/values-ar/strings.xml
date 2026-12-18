@@ -552,8 +552,22 @@
         <item quantity="many">%d\u00A0ربعًا يوميًا</item>
         <item quantity="other">%d\u00A0ربع يوميًا</item>
     </plurals>
-    <string name="record_khatmas">الختمات</string>
-    <string name="record_days">أيام القراءة</string>
+    <plurals name="record_khatmas">
+        <item quantity="zero">ختمة</item>
+        <item quantity="one">ختمة</item>
+        <item quantity="two">ختمتان</item>
+        <item quantity="few">ختمات</item>
+        <item quantity="many">ختمة</item>
+        <item quantity="other">ختمة</item>
+    </plurals>
+    <plurals name="record_days">
+        <item quantity="zero">يوم قراءة</item>
+        <item quantity="one">يوم قراءة</item>
+        <item quantity="two">يوما قراءة</item>
+        <item quantity="few">أيام قراءة</item>
+        <item quantity="many">يوم قراءة</item>
+        <item quantity="other">يوم قراءة</item>
+    </plurals>
     <string name="record_streak">أطول مواظبة</string>
     <string name="search_quran">البحث في القرآن</string>
     <string name="search_hint">كلمات من آية</string>
@@ -663,7 +677,14 @@
     <string name="paper_read">قرأتُ وِردي في مصحف ورقي</string>
     <string name="paper_undo">تراجع</string>
     <string name="reading_title">قراءتك</string>
-    <string name="record_pages">الصفحات</string>
+    <plurals name="record_pages">
+        <item quantity="zero">صفحة</item>
+        <item quantity="one">صفحة</item>
+        <item quantity="two">صفحتان</item>
+        <item quantity="few">صفحات</item>
+        <item quantity="many">صفحة</item>
+        <item quantity="other">صفحة</item>
+    </plurals>
     <string name="list_separator">"، "</string>
     <string name="reading_mostly_after">تقرأ غالبًا بعد %1$s</string>
     <string name="backup_last">آخر نسخة: %1$s</string>

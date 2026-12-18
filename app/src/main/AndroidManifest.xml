@@ -4,6 +4,9 @@
 
     <!-- Only to download the Mushaf data, whole once and then only what changed (see data/MushafData.kt). Nothing else goes online. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Whether the phone is on mobile data before the intro starts the Mushaf's download (the
+         GitHub copy only). WorkManager declared it already; named here as Rattil uses it too. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Only for the sitting reminders, asked for when they are turned on (off by default). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- WorkManager adds this, and its service, for work that runs in the foreground. Rattil never does

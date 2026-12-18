@@ -113,10 +113,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Back a screen; from the reader to Home, the session's line (see [endReading]). */
     fun back() {
         if (screens.size <= 1) return
-        if (current is Screen.Reader) countLastPage()
+        // The page counted on the way out is saved a moment later (update), so the session's
+        // line takes its count from here, not from the stored state (audit of build 205).
+        val counted = if (current is Screen.Reader) countLastPage() else null
         val leaving = screens.removeAt(screens.lastIndex)
         if (leaving is Screen.Reader && widgetsBehind) refreshWidgets()
-        if (leaving is Screen.Reader && current == Screen.Home) endReading()
+        if (leaving is Screen.Reader && current == Screen.Home) endReading(doneAtLeast = counted)
     }
 
     /** The top screen taken away on the way to another (no line for it). */
@@ -153,21 +155,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * Leaving the reader without turning: the page on screen counts as read if the reader
      * stayed on it long enough (Pace.lastPageRead), as one does who stops at the star and goes
      * Home. The Khatma's last page is never counted so: it is sealed on its turn.
+     * Returns the Khatma's pages done with them counted, or null when none were.
      */
-    private fun countLastPage(now: Long = System.currentTimeMillis()) {
-        val since = settledAt ?: return
+    private fun countLastPage(now: Long = System.currentTimeMillis()): Int? {
+        val since = settledAt ?: return null
         settledAt = null
-        val s = state.value ?: return
-        val khatma = s.khatma ?: return
+        val s = state.value ?: return null
+        val khatma = s.khatma ?: return null
         val page = s.lastPage
-        if (page != khatma.nextPage || page >= TOTAL_PAGES) return
+        if (page != khatma.nextPage || page >= TOTAL_PAGES) return null
         val count = Pace.pagesStayed((now - since) / 1000f, s.secondsPerPage, leaves).coerceAtMost(TOTAL_PAGES - page)
-        if (count <= 0) return
+        if (count <= 0) return null
+        var counted = khatma
+        for (p in page until page + count) counted = counted.markRead(p, today())
         update { st ->
             var k = st.khatma ?: return@update st
             for (p in page until page + count) k = k.markRead(p, today())
             st.copy(khatma = k)
         }
+        return counted.pagesDone
     }
 
     private fun startReading() {
@@ -175,12 +181,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         lastReadAt = null
     }
 
-    /** Back on Home from the reader: a line for what was read, if anything was. */
-    private fun endReading(now: Long = System.currentTimeMillis()) {
+    /**
+     * Back on Home from the reader: a line for what was read, if anything was. [doneAtLeast]:
+     * the pages done once the page counted on the way out is saved, which the stored state
+     * may not show yet.
+     */
+    private fun endReading(now: Long = System.currentTimeMillis(), doneAtLeast: Int? = null) {
         val (from, since) = readingFrom ?: return
         readingFrom = null
         lastReadAt = null
-        val pages = (state.value?.khatma?.pagesDone ?: from) - from
+        val pages = maxOf(state.value?.khatma?.pagesDone ?: from, doneAtLeast ?: 0) - from
         if (pages > 0) {
             val minutes = ((now - since) / 60_000L).toInt()
             arrival = dev.rattil.ui.home.Arrival(now, null, dev.rattil.ui.home.ReadingNote(pages, minutes))
@@ -370,6 +380,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun downloadMushaf() = mushaf.download()
+
+    /** The intro's own start of the download: not over mobile data ([MushafData.download]). */
+    fun downloadMushafOnWifi() = mushaf.download(automatic = true)
 
     // ---- Page turns from the volume keys (see MainActivity).
 

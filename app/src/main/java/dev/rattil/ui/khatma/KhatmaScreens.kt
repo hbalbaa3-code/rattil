@@ -1,5 +1,6 @@
 package dev.rattil.ui.khatma
 
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -876,10 +877,10 @@ fun YearLetterScreen(year: YearLetters.Year?, hijriYear: Int, name: String, onBa
                     HorizontalDivider(Modifier.width(64.dp), color = p.line)
                     Spacer(Modifier.height(24.dp))
                     val figures = listOfNotNull(
-                        year.khatmas.takeIf { it > 0 }?.let { it to R.string.record_khatmas },
-                        year.daysRead to R.string.record_days,
+                        year.khatmas.takeIf { it > 0 }?.let { it to R.plurals.record_khatmas },
+                        year.daysRead to R.plurals.record_days,
                         year.longestRun to R.string.record_streak,
-                        year.pages to R.string.record_pages,
+                        year.pages to R.plurals.record_pages,
                     )
                     // Two to a row: every word under a figure has room, at any text size.
                     Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -888,7 +889,7 @@ fun YearLetterScreen(year: YearLetters.Year?, hijriYear: Int, name: String, onBa
                                 row.forEach { (n, label) ->
                                     Column(Modifier.weight(1f).padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                         FitText(digits(n), MaterialTheme.typography.headlineMedium.copy(fontFamily = Naskh), p.ink)
-                                        Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = p.muted, textAlign = TextAlign.Center)
+                                        Text(figureWord(label, n), style = MaterialTheme.typography.labelMedium, color = p.muted, textAlign = TextAlign.Center)
                                     }
                                 }
                                 if (row.size == 1) Spacer(Modifier.weight(1f))
@@ -1004,15 +1005,24 @@ private fun android.view.View.tick() {
     )
 }
 
+/**
+ * The word under a figure: a count's own form where the word is counted («١ ختمة», "1 Khatma",
+ * never "1 Khatmas"; audit of build 205), else the plain label (the longest streak).
+ */
+@Composable
+private fun figureWord(label: Int, n: Int): String =
+    if (LocalContext.current.resources.getResourceTypeName(label) == "plurals") pluralStringResource(label, n)
+    else stringResource(label)
+
 /** The record at a glance: a few numbers in Amiri, each with a word under it. No charts. */
 @Composable
 private fun RecordPanel(r: ReadingRecord) {
     val p = LocalPalette.current
     val digits = rememberNumberFormat()
     val figures = listOfNotNull(
-        r.khatmas to R.string.record_khatmas,
-        r.pages to R.string.record_pages,
-        r.daysRead?.let { it to R.string.record_days },
+        r.khatmas to R.plurals.record_khatmas,
+        r.pages to R.plurals.record_pages,
+        r.daysRead?.let { it to R.plurals.record_days },
         r.longestStreak?.let { it to R.string.record_streak },
     )
     // Four in a row at the usual size; at large text two rows of two, so every word under a
@@ -1031,7 +1041,7 @@ private fun RecordPanel(r: ReadingRecord) {
                     Column(Modifier.weight(1f).padding(horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         FitText(digits(n), MaterialTheme.typography.headlineMedium.copy(fontFamily = Naskh), p.ink)
                         Text(
-                            stringResource(label),
+                            figureWord(label, n),
                             style = MaterialTheme.typography.labelMedium,
                             color = p.muted,
                             textAlign = TextAlign.Center,

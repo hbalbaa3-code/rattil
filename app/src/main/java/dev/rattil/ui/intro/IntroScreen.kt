@@ -152,7 +152,8 @@ private enum class Finish { Month, Date, Pages, Ramadan }
  * they would like to finish and after which prayers they read (today's portion shared out as
  * they choose), and is shown the letter that waits at the end, written to them and sealed.
  * «ابدأ» makes the Khatma ([onFinish] with the answers); «تخطَّ» on any frame makes the plain one
- * (null: a month from the first page). The Mushaf download starts at the first frame. E-Ink:
+ * (null: a month from the first page). The Mushaf download starts at the first frame, unless the
+ * phone is on mobile data (then Home offers it, MushafData.download). E-Ink:
  * still frames.
  */
 @Composable

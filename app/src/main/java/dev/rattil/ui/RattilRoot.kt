@@ -93,7 +93,7 @@ fun RattilRoot(vm: MainViewModel) {
                             icon = state.settings.icon,
                             day = day,
                             hijriShift = state.settings.hijriShift,
-                            onDownload = vm::downloadMushaf,
+                            onDownload = vm::downloadMushafOnWifi,
                             onFinish = vm::finishIntro,
                             onReadNow = vm::readFirst,
                         )

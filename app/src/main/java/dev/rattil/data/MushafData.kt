@@ -3,6 +3,8 @@ package dev.rattil.data
 import android.app.DownloadManager
 import android.content.Context
 import androidx.annotation.VisibleForTesting
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.graphics.Typeface
 import android.util.LruCache
@@ -115,10 +117,20 @@ class MushafData(private val context: Context) {
         state.value = status
     }
 
-    /** Starts the download, or follows the one already running, unless the Mushaf is in. */
+    /**
+     * Starts the download, or follows the one already running, unless the Mushaf is in.
+     * [automatic]: started by the app itself (the intro), not by the reader's tap. Then, on mobile
+     * data (a metered network), about 110 MB is not taken unasked (audit of build 205): nothing
+     * starts, and Home's panel offers the download with its size and "Wi-Fi is best". A download
+     * already under way is always followed. Only the GitHub copy downloads; Play's carries it.
+     */
     @Synchronized
-    fun download() {
+    fun download(automatic: Boolean = false) {
         if (bundled || job?.isActive == true || state.value == Status.Ready) return
+        if (automatic && prefs.getLong(KEY_ID, -1) < 0 && onMobileData()) {
+            state.value = Status.Missing
+            return
+        }
         state.value = Status.Downloading(0, 0)
         job = scope.launch {
             var tries = 0
@@ -147,6 +159,14 @@ class MushafData(private val context: Context) {
                 break
             }
         }
+    }
+
+    /** The phone is on a metered network now (mobile data, a hotspot); no network is not one. */
+    private fun onMobileData(): Boolean {
+        val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return false
+        val network = connectivity.activeNetwork ?: return false
+        val caps = connectivity.getNetworkCapabilities(network) ?: return false
+        return !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
     }
 
     /** The release is not the data this build was made for (its manifest refused). */
