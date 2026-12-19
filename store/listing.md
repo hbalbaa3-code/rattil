@@ -8,10 +8,10 @@ Play Console → Grow → Store presence → **Main store listing**.
 
 ## العربية (الافتراضية)
 
-**اسم التطبيق** (١٨)
+**اسم التطبيق** (٢٠)
 
 ```
-رتّل — ختمة القرآن
+رتّل — ختمة على مُكث
 ```
 
 **الوصف المختصر** (٥٧)
@@ -63,7 +63,7 @@ A calm Quran Khatma on the Madinah Mushaf, read at the times you choose.
 **Full description**
 
 ```
-رتّل (Rattil) helps you complete a Khatma, one full reading of the Quran, at your own pace. It is made to be calm: no ads, no subscriptions, no donations, no tracking, nothing between you and the page.
+Rattil helps you complete a Khatma, one full reading of the Quran, at your own pace. It is made to be calm: no ads, no subscriptions, no donations, no tracking, nothing between you and the page.
 
 Your reading, through the day: Rattil splits today's portion into sittings after the prayers you choose, from your city's prayer times (worked out on your phone, no location permission), or you read it once a day, or at times you set. A small star in the page's margin shows where your sitting ends. When your portion is half a juz' or more, you can read it in quarters, so each sitting ends at the quarter-hizb mark printed in the Mushaf.
 
@@ -110,4 +110,4 @@ Rattil is an independent app, not affiliated with the King Fahd Glorious Quran P
 
 ترتيب اللقطات (اختيار حسين، ١١ ديسمبر ٢٠٢٦): الرئيسية بسمائها وبطاقة اليوم ← الصفحة الأولى (الفاتحة) ← أرباعًا أم صفحات (جلسة تنتهي عند علامة الربع) ← الخطة بختمتين (ختمة، ختمتان، ٣ ختمات، عدد آخر) ← المظاهر (البنّي والليلي والحبر الإلكتروني) ← الرسالة المختومة ← الأيام الفائتة (نوزّعها أم نؤخّر الختم) ← كلمات أكبر في الوضع الأفقي (اللقطتان ٧ و٨، ١٣ ديسمبر ٢٠٢٦، من لقطات البوت على البناء ١٩٨؛ وأُعيدت اللقطة ٧ في ١٤ ديسمبر ٢٠٢٦ من لقطات البوت على البناء ٢٠١، بزرّ «نوزّعها؟ يزيد مقدار القراءة …»).
 
-اللقطات الحالية من جولة بوت الاختبار على كود البناء ١٩٠، ولقطة الخطة (الرابعة) على كود البناء ١٩٤ بخياراتها الجديدة: ختمة وختمتان وثلاث و«عدد آخر» (١١ ديسمبر ٢٠٢٦)، مركَّبة بـ `tools/store_screenshots.py` من ملف `ui-shots.zip` المفكوك في `/tmp/shots/` (أو المجلد في `SHOTS`). الصورة الدعائية فيها اسم المتجر الجديد: «رتّل» وتحته «ختمة القرآن»، و"Rattil" وتحته "Quran Khatma".
+اللقطات الحالية من جولة بوت الاختبار على كود البناء ١٩٠، ولقطة الخطة (الرابعة) على كود البناء ١٩٤ بخياراتها الجديدة: ختمة وختمتان وثلاث و«عدد آخر» (١١ ديسمبر ٢٠٢٦)، مركَّبة بـ `tools/store_screenshots.py` من ملف `ui-shots.zip` المفكوك في `/tmp/shots/` (أو المجلد في `SHOTS`). الصورة الدعائية فيها الاسم وتحته شعار التطبيق (اختيار حسين، ١٩ ديسمبر ٢٠٢٦): «رتّل» وتحته «ختمة على مُكث»، و"Rattil" وتحته "Khatma at your own pace". الاسم في كل نص عربي «رتّل»، وفي كل نص إنجليزي "Rattil".

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">رتّل</string>
+    <string name="app_name">Rattil</string>
     <string name="tagline">Khatma, at your own pace</string>
     <string name="back">Back</string>
     <string name="settings">Settings</string>
@@ -9,7 +9,7 @@
 
     <!-- Home -->
     <string name="start_title">Begin a Khatma</string>
-    <string name="start_body">Pick a finish date or a daily portion. رتّل keeps your place and adjusts the plan when you miss a day.</string>
+    <string name="start_body">Pick a finish date or a daily portion. Rattil keeps your place and adjusts the plan when you miss a day.</string>
     <string name="start_button">Start a Khatma</string>
     <string name="khatma_done_title">Khatma complete</string>
     <string name="khatma_done_body">May Allah accept it from you.</string>
@@ -132,7 +132,7 @@
     <string name="look_eink">E-Ink</string>
     <string name="settings_language">Language</string>
     <string name="settings_icon">App icon</string>
-    <string name="settings_icon_hint">Your home screen shows the change once you leave رتّل.</string>
+    <string name="settings_icon_hint">Your home screen shows the change once you leave Rattil.</string>
     <string name="settings_icon_frame">Background in the seal’s colour</string>
     <string name="icon_emerald">Emerald</string>
     <string name="icon_oxblood">Carnelian</string>
@@ -157,7 +157,7 @@
     <string name="download_connecting">Connecting…</string>
     <string name="download_installing">Preparing the pages…</string>
     <string name="mushaf_updating">Updating the Mushaf pages: %1$d of %2$d MB</string>
-    <string name="download_keep_open">You can leave رتّل. The download carries on.</string>
+    <string name="download_keep_open">You can leave Rattil. The download carries on.</string>
     <string name="download_failed_network">The download stopped. Check the connection and try again.</string>
     <string name="download_failed_storage">Not enough free space. About 300 MB is needed.</string>
     <string name="download_failed_corrupt">The download arrived damaged. Try again for a fresh copy.</string>
@@ -257,7 +257,7 @@
     <string name="intro_free">No account, no ads, and nothing is sent to us.</string>
     <string name="intro_mushaf_coming">The Mushaf is downloading: %1$s%%</string>
     <string name="settings_reminders">Sitting reminders</string>
-    <string name="settings_reminders_refused">Notifications are not allowed for رتّل. Allow them in the phone\'s settings, then turn this on.</string>
+    <string name="settings_reminders_refused">Notifications are not allowed for Rattil. Allow them in the phone\'s settings, then turn this on.</string>
     <string name="reminder_today">Today\'s portion · %1$s left</string>
     <string name="reminder_later">Later</string>
     <string name="reminder_channel">Sitting reminders</string>
@@ -269,8 +269,8 @@
     <string name="backup_saved">Saved.</string>
     <string name="backup_failed">Could not save the file.</string>
     <string name="backup_restored">Restored.</string>
-    <string name="backup_bad">This file is not a رتّل backup.</string>
-    <string name="backup_newer">This backup was made by a newer رتّل. Update the app, then restore it.</string>
+    <string name="backup_bad">This file is not a Rattil backup.</string>
+    <string name="backup_newer">This backup was made by a newer Rattil. Update the app, then restore it.</string>
     <string name="backup_confirm_title">Restore this backup?</string>
     <string name="backup_confirm_body">It replaces your current Khatma and settings.</string>
     <string name="backup_confirm">Restore</string>
@@ -579,12 +579,12 @@
     </plurals>
     <string name="completion_blessing">May Allah accept it from us and from you</string>
     <string name="search_first">showing the first %1$d</string>
-    <string name="settings_reminders_blocked">Notifications are off for رتّل in the phone\'s settings, so reminders can\'t arrive.</string>
+    <string name="settings_reminders_blocked">Notifications are off for Rattil in the phone\'s settings, so reminders can\'t arrive.</string>
     <string name="settings_reminders_blocked_open">Open notification settings</string>
     <string name="a11y_ayat">ayat %1$d to %2$d</string>
     <string name="a11y_ayat_across">%1$s %2$d to %3$s %4$d</string>
     <string name="feedback">Send a note</string>
-    <string name="feedback_subject">رتّل %1$s: a note</string>
+    <string name="feedback_subject">Rattil %1$s: a note</string>
     <string name="feedback_email" translatable="false">h.balbaa3.dev@gmail.com</string>
     <string name="whats_new_title">What\'s new</string>
     <string name="whats_new_body">While you read, you can now see what any ayah means: hold your finger on it to open its explanation from al-Tafsir al-Muyassar (in Arabic).</string>
@@ -648,7 +648,7 @@
     <string name="finish_passed">Past the finish date</string>
     <string name="place_label">Where you stopped</string>
     <string name="reminders_held_title">Your reminders came late</string>
-    <string name="reminders_held_body">Your phone held back reminders from رتّل more than once this week. To reduce delays, open the app\'s settings, then Battery, and choose Unrestricted.</string>
+    <string name="reminders_held_body">Your phone held back reminders from Rattil more than once this week. To reduce delays, open the app\'s settings, then Battery, and choose Unrestricted.</string>
     <string name="plan_ramadan_ahead_hint">Your Khatma goes on as it is. Ramadan\'s plan begins on its first day, and if your Khatma isn\'t sealed by then, it becomes Ramadan\'s first.</string>
     <string name="ramadan_ahead_set">Ramadan\'s plan is saved and begins on %1$s.</string>
     <string name="ramadan_ahead_cancel">Cancel Ramadan\'s plan</string>
@@ -658,14 +658,14 @@
     <string name="home_break">A break for a few days</string>
     <!-- The invitation after a sealed Khatma, and in Settings (model/Invite.kt), written in English. -->
     <string name="invite_title">For someone you love</string>
-    <string name="invite_body">Someone close to you may be meaning to read the whole Quran. You could send them رتّل, and a few words on Google Play help others find it too.</string>
-    <string name="invite_body_github">Someone close to you may be meaning to read the whole Quran. You could send them رتّل.</string>
-    <string name="invite_share">Send رتّل to someone</string>
+    <string name="invite_body">Someone close to you may be meaning to read the whole Quran. You could send them Rattil, and a few words on Google Play help others find it too.</string>
+    <string name="invite_body_github">Someone close to you may be meaning to read the whole Quran. You could send them Rattil.</string>
+    <string name="invite_share">Send Rattil to someone</string>
     <string name="invite_rate">Write a few words on Google Play</string>
     <string name="invite_later">Not now</string>
     <string name="invite_settings_title">For someone you love</string>
-    <string name="invite_settings_share">Send رتّل to someone you love</string>
-    <string name="invite_settings_rate">Write about رتّل on Google Play</string>
+    <string name="invite_settings_share">Send Rattil to someone you love</string>
+    <string name="invite_settings_rate">Write about Rattil on Google Play</string>
     <!-- Settings' first page (owner, 19 Dec 2026): the pages' names and what each is set to now. -->
     <string name="settings_page_look">Look</string>
     <string name="settings_page_you">Your name and language</string>
