@@ -352,8 +352,14 @@ class JourneyTest {
         // whose reading is due; "later" so it counts as no reminder of the day.
         val reminderApp = compose.activity.applicationContext
         val notices = reminderApp.getSystemService(android.app.NotificationManager::class.java)
+        val reminderStore = (reminderApp as RattilApp).container.store
+        // Said again from the saved state, which must have a reading due for it: once a day, as the
+        // posted one, so the hour of the run does not matter (sittings after the prayers have
+        // nothing due between a read Fajr sitting and Dhuhr: run of 19 Dec 2026 at 07:39 Cairo).
+        val settingsBefore = runBlocking { reminderStore.state.first() }.settings
+        runBlocking { reminderStore.update { it.copy(settings = it.settings.withMode(dev.rattil.model.ReadingMode.Once)) } }
         run {
-            val s = runBlocking { (reminderApp as RattilApp).container.store.state.first() }
+            val s = runBlocking { reminderStore.state.first() }
             val day = today(s.settings)
             val due = s.copy(
                 khatma = dev.rattil.model.Khatma(
@@ -397,6 +403,8 @@ class JourneyTest {
             while (notices.activeNotifications.any { it.id == dev.rattil.notify.SittingReminders.NOTIFICATION } && System.currentTimeMillis() < gone) Thread.sleep(200)
             check(left.isEmpty()) { "after switching to Arabic the reminder or its channel still has English or 0–9 in it: $left" }
         }
+        runBlocking { reminderStore.update { it.copy(settings = settingsBefore) } }
+        compose.waitForIdle()
         shot("12-home-arabic")
         // A phone set to 0–9 (the owner's Samsung, build 152) still shows Arabic digits in Arabic.
         setLanguage("ar-u-nu-latn")
