@@ -724,9 +724,12 @@ class JourneyTest {
     }
 
     private fun chooseLook(look: Look) {
+        // Settings, then its Look page (owner, 19 Dec 2026), the look, and back to Home.
         compose.onNodeWithContentDescription(text(R.string.settings)).performClick()
-        compose.onNodeWithText(text(look.label())).performClick()
-        compose.onNodeWithContentDescription(text(R.string.back)).performClick()
+        settingsPage("look")
+        compose.onNodeWithText(text(look.label())).performScrollTo().performClick()
+        back()
+        back()
     }
 
     /** Every text and description on screen, unmerged. */
