@@ -135,7 +135,11 @@ fun RattilRoot(vm: MainViewModel) {
                             recovery = recovery,
                             onRecovery = { restore ->
                                 vm.recoveryShown()
-                                if (restore) vm.open(Screen.Settings)
+                                if (restore) {
+                                    // Straight to the backup page, over the first page, so back leads home through it.
+                                    vm.open(Screen.Settings)
+                                    vm.open(Screen.SettingsPage(dev.rattil.ui.settings.SettingsPart.Backup))
+                                }
                             },
                         )
 
@@ -221,7 +225,9 @@ fun RattilRoot(vm: MainViewModel) {
                             onBack = vm::back,
                         )
 
-                        Screen.Settings -> SettingsScreen(
+                        Screen.Settings, is Screen.SettingsPage -> SettingsScreen(
+                            part = (screen as? Screen.SettingsPage)?.part,
+                            onPart = { vm.open(Screen.SettingsPage(it)) },
                             settings = state.settings,
                             mushafStatus = mushafStatus,
                             mushafBundled = vm.mushaf.bundled,

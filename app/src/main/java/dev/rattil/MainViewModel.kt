@@ -82,6 +82,8 @@ sealed interface Screen {
     data object Search : Screen
     data object Plan : Screen
     data object Settings : Screen
+    /** One of the pages behind Settings' first page (owner, 19 Dec 2026). */
+    data class SettingsPage(val part: dev.rattil.ui.settings.SettingsPart) : Screen
     data object Completed : Screen
     data object History : Screen
 

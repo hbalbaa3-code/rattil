@@ -539,15 +539,15 @@ class TourTest {
             set { it.copy(khatma = fresh(), settings = it.settings.copy(sittingPrayers = listOf(dev.rattil.model.Prayer.Fajr, dev.rattil.model.Prayer.Isha))) }
             home()
             shot("home-two-sittings")
-            open(Screen.Settings)
-            waitFor { shown(R.string.settings_look) }
+            open(Screen.SettingsPage(dev.rattil.ui.settings.SettingsPart.Day))
+            waitFor { has("settings-page-day") }
             compose.onNodeWithText(text(R.string.settings_sittings_after)).performScrollTo()
             compose.onRoot().performTouchInput { swipeUp() }
             shot("settings-two-sittings")
             back()
             set { it.copy(settings = it.settings.copy(sittingPrayers = dev.rattil.model.Prayer.entries, sittings = false, reminders = true, reminderMinute = 21 * 60)) }
-            open(Screen.Settings)
-            waitFor { shown(R.string.settings_look) }
+            open(Screen.SettingsPage(dev.rattil.ui.settings.SettingsPart.Day))
+            waitFor { has("settings-page-day") }
             compose.onNodeWithText(text(R.string.settings_reminder_time)).performScrollTo()
             compose.onRoot().performTouchInput { swipeUp() }
             shot("settings-reminder-time")
@@ -556,8 +556,8 @@ class TourTest {
             set { it.copy(settings = it.settings.withMode(dev.rattil.model.ReadingMode.Times).copy(sittingTimes = listOf(7 * 60, 14 * 60, 21 * 60), reminders = false, reminderMinute = null)) }
             home()
             shot("home-times")
-            open(Screen.Settings)
-            waitFor { shown(R.string.settings_look) }
+            open(Screen.SettingsPage(dev.rattil.ui.settings.SettingsPart.Day))
+            waitFor { has("settings-page-day") }
             compose.onNodeWithTag("time-add").performScrollTo()
             shot("settings-times")
             back()
@@ -1004,8 +1004,8 @@ class TourTest {
                 waitFor { has("imam-card") }
                 compose.onNodeWithTag("imam-card").performScrollTo()
                 shot("home-imam")
-                open(Screen.Settings)
-                waitFor { shown(R.string.settings_look) }
+                open(Screen.SettingsPage(dev.rattil.ui.settings.SettingsPart.Reading))
+                waitFor { has("settings-page-reading") }
                 compose.onNodeWithTag("settings-imam-shift").performScrollTo()
                 shot("settings-imam")
                 back()
@@ -1015,25 +1015,39 @@ class TourTest {
             }
         }
 
-        // Settings, panel by panel, its city list, reminders on, and the credits.
+        // Settings: the first page, then each page behind it, its city list, reminders on, and the credits.
         step("section 11", "settings") {
             set { it.copy(khatma = fresh(), settings = it.settings.copy(reminders = false)) }
             open(Screen.Settings)
-            waitFor { shown(R.string.settings_look) }
+            waitFor { has("settings-first") }
             shot("settings-1")
-            for ((i, id) in listOf(R.string.settings_icon_frame, R.string.settings_page_sound, R.string.settings_city, R.string.settings_reminders, R.string.backup_import, R.string.about_title).withIndex()) {
-                compose.onNodeWithText(text(id)).performScrollTo()
+            for ((i, part) in dev.rattil.ui.settings.SettingsPart.entries.withIndex()) {
+                compose.onNodeWithTag("settings-row-${part.name.lowercase()}").performScrollTo().performClick()
+                waitFor { has("settings-page-${part.name.lowercase()}") }
                 shot("settings-${i + 2}")
+                back()
+                waitFor { has("settings-first") }
             }
-            // For someone you love: the hadith, then share (and rate, on the Play copy).
+            // The share, a row of its own at the foot of the first page.
+            compose.onNodeWithTag("settings-share").performScrollTo()
+            shot("settings-share")
+            // For someone you love: the hadith at the end of About (and rate, on the Play copy).
+            open(Screen.SettingsPage(dev.rattil.ui.settings.SettingsPart.About))
+            waitFor { has("settings-page-about") }
             compose.onNodeWithTag("invite-hadith").performScrollTo()
             shot("settings-invite")
+            back()
+            open(Screen.SettingsPage(dev.rattil.ui.settings.SettingsPart.Day))
+            waitFor { has("settings-page-day") }
             compose.onNodeWithText(text(R.string.settings_city)).performScrollTo().performClick()
             shot("settings-city-dialog")
             compose.onNodeWithText(text(R.string.cancel)).performClick()
             set { it.copy(settings = it.settings.copy(reminders = true)) }
             compose.onNodeWithText(text(R.string.settings_reminders)).performScrollTo()
             shot("settings-reminders-on")
+            back()
+            open(Screen.SettingsPage(dev.rattil.ui.settings.SettingsPart.About))
+            waitFor { has("settings-page-about") }
             compose.onNodeWithText(text(R.string.licences_title)).performScrollTo().performClick()
             waitFor { has("licences") }
             shot("licences-1")
@@ -1041,6 +1055,7 @@ class TourTest {
             shot("licences-2")
             compose.onNodeWithTag("licences").performTouchInput { swipeUp() }
             shot("licences-3")
+            back()
             back()
             back()
         }

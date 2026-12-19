@@ -666,5 +666,19 @@
     <string name="invite_settings_title">For someone you love</string>
     <string name="invite_settings_share">Send رتّل to someone you love</string>
     <string name="invite_settings_rate">Write about رتّل on Google Play</string>
+    <!-- Settings' first page (owner, 19 Dec 2026): the pages' names and what each is set to now. -->
+    <string name="settings_page_look">Look</string>
+    <string name="settings_page_you">Your name and language</string>
+    <string name="settings_look_summary">%1$s · %2$s seal</string>
+    <string name="settings_backup_summary">Kept in your Google account</string>
+    <string name="settings_day_all_prayers">After all five prayers</string>
+    <string name="settings_day_after">After %1$s</string>
+    <string name="settings_summary_two">%1$s · %2$s</string>
+    <string name="list_join">%1$s, %2$s</string>
+    <string name="list_join_last">%1$s and %2$s</string>
+    <string name="settings_reading_keys_sound">Volume keys turn the pages, with a sound</string>
+    <string name="settings_reading_keys">Volume keys turn the pages</string>
+    <string name="settings_reading_sound">Page-turn sound on</string>
+    <string name="settings_reading_plain">Swipe to turn the pages</string>
     <string name="invite_message">Assalamu alaikum, I\'ve been reading my daily portion of the Quran with Rattil. It spreads a Khatma over your day and after your prayers, in the Madinah Mushaf, free and with no ads. I thought you\'d like it too: https://play.google.com/store/apps/details?id=dev.rattil.app</string>
 </resources>

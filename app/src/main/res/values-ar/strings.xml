@@ -808,5 +808,19 @@
     <string name="invite_settings_title">لمن تحبّ</string>
     <string name="invite_settings_share">أرسل «رتّل» لمن تحبّ</string>
     <string name="invite_settings_rate">اكتب عن «رتّل» في Google Play</string>
+    <!-- الصفحة الأولى من الإعدادات (١٩ ديسمبر ٢٠٢٦): أسماء الصفحات وما ضُبط فيها الآن. -->
+    <string name="settings_page_look">المظهر</string>
+    <string name="settings_page_you">اسمك واللغة</string>
+    <string name="settings_look_summary">%1$s · ختم %2$s</string>
+    <string name="settings_backup_summary">محفوظة في حسابك على جوجل</string>
+    <string name="settings_day_all_prayers">بعد الصلوات الخمس</string>
+    <string name="settings_day_after">بعد %1$s</string>
+    <string name="settings_summary_two">%1$s · %2$s</string>
+    <string name="list_join">%1$s و%2$s</string>
+    <string name="list_join_last">%1$s و%2$s</string>
+    <string name="settings_reading_keys_sound">التقليب بأزرار الصوت، مع صوت التقليب</string>
+    <string name="settings_reading_keys">التقليب بأزرار الصوت</string>
+    <string name="settings_reading_sound">صوت تقليب الصفحات مفعّل</string>
+    <string name="settings_reading_plain">التقليب بالسحب</string>
     <string name="invite_message">السلام عليكم، أقرأ وِردي من القرآن مع «رتّل»، يقسم الختمة على يومي وبعد الصلوات، في مصحف المدينة، مجانًا وبلا إعلانات. أحببت أن يكون عندك أيضًا: https://play.google.com/store/apps/details?id=dev.rattil.app</string>
 </resources>

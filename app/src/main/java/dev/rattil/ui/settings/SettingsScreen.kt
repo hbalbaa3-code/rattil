@@ -105,6 +105,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.Spacer
@@ -116,6 +117,9 @@ import java.time.LocalDate
 
 @Composable
 fun SettingsScreen(
+    /** Which page: null is the first page, with a row for each of the others. */
+    part: SettingsPart? = null,
+    onPart: (SettingsPart) -> Unit = {},
     settings: Settings,
     mushafStatus: MushafData.Status,
     /** The Mushaf came inside the app (a Play install's pack), not downloaded. */
@@ -148,204 +152,387 @@ fun SettingsScreen(
     val focus = LocalFocusManager.current
     DisposableEffect(Unit) { onDispose { keyboard?.hide() } }
     Column(Modifier.fillMaxSize()) {
-        TopBar(stringResource(R.string.settings), onBack)
+        // One short first page, each row opening a calm page of its own (owner, 19 Dec 2026: the
+        // single long page "looks too busy and defies the whole cohesiveness of the app"). Every
+        // control and note is the one the long page had, in the same order; nothing added or removed.
+        TopBar(stringResource(part?.title() ?: R.string.settings), onBack)
         Column(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .testTag(part?.let { "settings-page-${it.name.lowercase()}" } ?: "settings-first"),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            // The first thing seen (owner, 14 Dec 2026): where the name comes from, «اقرأ، وارتق،
-            // ورتّل» (Abu Dawud 1464), with a rule under it like the sections'.
-            HadithView(Hadith.Ascend, p.ink, p.muted, Modifier.fillMaxWidth().padding(top = 16.dp).testTag("settings-hadith"))
-            HorizontalDivider(Modifier.padding(top = 16.dp), thickness = 1.dp, color = p.line)
-            // Most used first (design audit P1): the day, then reading, the look, the app,
-            // the backup, and about. Flat sections with a rule between them, not a stack of cards.
-            Section(stringResource(R.string.settings_day)) {
-                // How the day's portion is read: after the prayers, once a day, or at set times.
-                Text(stringResource(R.string.reading_mode_question), style = MaterialTheme.typography.bodyLarge, color = p.ink)
-                Spacer(Modifier.height(8.dp))
-                ReadingModeChips(settings.mode, onReadingMode)
-                Spacer(Modifier.height(12.dp))
-                if (settings.mode == ReadingMode.Times) {
-                    DaySplit(portion = null, sittings = null, times = settings.clockTimes, onTimes = onSittingTimes)
+            when (part) {
+                null -> FirstPage(settings, lastBackup, onPart)
+                SettingsPart.Day -> {
                     Spacer(Modifier.height(8.dp))
+                    // How the day's portion is read: after the prayers, once a day, or at set times.
+                    Column {
+                        Text(stringResource(R.string.reading_mode_question), style = MaterialTheme.typography.bodyLarge, color = p.ink)
+                        Spacer(Modifier.height(8.dp))
+                        ReadingModeChips(settings.mode, onReadingMode)
+                        Spacer(Modifier.height(12.dp))
+                        if (settings.mode == ReadingMode.Times) {
+                            DaySplit(portion = null, sittings = null, times = settings.clockTimes, onTimes = onSittingTimes)
+                            Spacer(Modifier.height(8.dp))
+                        }
+                        if (settings.mode == ReadingMode.Prayers) {
+                            // Which prayers: one to five, in the order of the day.
+                            Text(stringResource(R.string.settings_sittings_after), style = MaterialTheme.typography.bodyLarge, color = p.ink)
+                            Spacer(Modifier.height(8.dp))
+                            // Each name at its own width, whole: a row that runs out of room wraps.
+                            // The chosen chips say how many sittings; no count under them (polish, 13 Dec 2026).
+                            PrayerChips(settings.sittingsAfter, onSittingPrayer)
+                            Spacer(Modifier.height(8.dp))
+                        }
+                        HorizontalDivider(Modifier.padding(top = 8.dp, bottom = 8.dp), thickness = 1.dp, color = p.line)
+                        CityRow(settings.city, onCity)
+                        RemindersRow(settings.reminders, onReminders)
+                        if (settings.reminders && settings.mode == ReadingMode.Once) ReminderTimeRow(settings.reminderMinute, onReminderMinute)
+                    }
                 }
-                if (settings.mode == ReadingMode.Prayers) {
-                    // Which prayers: one to five, in the order of the day.
-                    Text(stringResource(R.string.settings_sittings_after), style = MaterialTheme.typography.bodyLarge, color = p.ink)
-                    Spacer(Modifier.height(8.dp))
-                    // Each name at its own width, whole: a row that runs out of room wraps.
-                    // The chosen chips say how many sittings; no count under them (polish, 13 Dec 2026).
-                    PrayerChips(settings.sittingsAfter, onSittingPrayer)
-                    Spacer(Modifier.height(8.dp))
-                }
-                CityRow(settings.city, onCity)
-                RemindersRow(settings.reminders, onReminders)
-                if (settings.reminders && settings.mode == ReadingMode.Once) ReminderTimeRow(settings.reminderMinute, onReminderMinute)
-            }
-
-            Section(stringResource(R.string.settings_reading)) {
-                // Ramadan with the imam (owner, 7 Dec 2026): offered only in the month, as Ramadan is.
-                if (imamSeason) {
-                    ToggleRow(stringResource(R.string.settings_imam), settings.imam, onImam)
-                    Text(
-                        stringResource(R.string.settings_imam_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = p.muted,
-                        modifier = Modifier.padding(bottom = 8.dp),
-                    )
-                    if (settings.imam) {
+                SettingsPart.Reading -> Column {
+                    // Ramadan with the imam (owner, 7 Dec 2026): offered only in the month, as Ramadan is.
+                    if (imamSeason) {
+                        ToggleRow(stringResource(R.string.settings_imam), settings.imam, onImam)
                         Text(
-                            stringResource(R.string.settings_imam_masjid),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = p.ink,
+                            stringResource(R.string.settings_imam_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = p.muted,
                             modifier = Modifier.padding(bottom = 8.dp),
                         )
-                        Segmented(
-                            listOf(stringResource(R.string.imam_behind), stringResource(R.string.imam_on_time), stringResource(R.string.imam_ahead)),
-                            settings.imamShift.coerceIn(-1, 1) + 1,
-                            { onImamShift(it - 1) },
-                            Modifier.padding(bottom = 8.dp).testTag("settings-imam-shift"),
+                        if (settings.imam) {
+                            Text(
+                                stringResource(R.string.settings_imam_masjid),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = p.ink,
+                                modifier = Modifier.padding(bottom = 8.dp),
+                            )
+                            Segmented(
+                                listOf(stringResource(R.string.imam_behind), stringResource(R.string.imam_on_time), stringResource(R.string.imam_ahead)),
+                                settings.imamShift.coerceIn(-1, 1) + 1,
+                                { onImamShift(it - 1) },
+                                Modifier.padding(bottom = 8.dp).testTag("settings-imam-shift"),
+                            )
+                        }
+                    }
+                    ToggleRow(stringResource(R.string.settings_volume_keys), settings.volumeKeys, onVolumeKeys)
+                    ToggleRow(stringResource(R.string.settings_page_sound), settings.pageSound, onPageSound)
+                }
+                SettingsPart.Look -> {
+                    Section(stringResource(R.string.settings_look)) {
+                        ChoiceRows(Look.choices) { look, modifier ->
+                            LookSwatch(look, selected = look == settings.look, onClick = { onLook(look) }, modifier = modifier)
+                        }
+                        if (settings.look == Look.Auto) {
+                            Text(
+                                stringResource(R.string.look_auto_hint),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = p.muted,
+                                modifier = Modifier.padding(top = 12.dp),
+                            )
+                        }
+                        // How to dim the page belongs with the page's look (design audit, 7 Dec 2026). No dimmer on E-Ink.
+                        if (!p.eink) {
+                            Text(
+                                stringResource(R.string.settings_dim_hint),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = p.muted,
+                                modifier = Modifier.padding(top = 12.dp),
+                            )
+                        }
+                    }
+                    Section(stringResource(R.string.settings_icon), last = true) {
+                        ChoiceRows(AppIcon.choices) { icon, modifier ->
+                            IconChoice(icon, framed = settings.iconFramedNow, selected = icon == settings.icon.current, onClick = { onIcon(icon) }, modifier = modifier)
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        ToggleRow(stringResource(R.string.settings_icon_frame), settings.iconFramedNow, onIconFramed)
+                        Text(
+                            stringResource(R.string.settings_icon_hint),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = p.muted,
+                            modifier = Modifier.padding(top = 4.dp),
                         )
                     }
                 }
-                ToggleRow(stringResource(R.string.settings_volume_keys), settings.volumeKeys, onVolumeKeys)
-                ToggleRow(stringResource(R.string.settings_page_sound), settings.pageSound, onPageSound)
-            }
-
-            Section(stringResource(R.string.settings_look)) {
-                ChoiceRows(Look.choices) { look, modifier ->
-                    LookSwatch(look, selected = look == settings.look, onClick = { onLook(look) }, modifier = modifier)
-                }
-                if (settings.look == Look.Auto) {
-                    Text(
-                        stringResource(R.string.look_auto_hint),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = p.muted,
-                        modifier = Modifier.padding(top = 12.dp),
-                    )
-                }
-                // How to dim the page belongs with the page's look, not under the page sound,
-                // where it read as that switch's note (design audit, 7 Dec 2026). No dimmer on E-Ink.
-                if (!p.eink) {
-                    Text(
-                        stringResource(R.string.settings_dim_hint),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = p.muted,
-                        modifier = Modifier.padding(top = 12.dp),
-                    )
-                }
-            }
-
-            Section(stringResource(R.string.settings_icon)) {
-                ChoiceRows(AppIcon.choices) { icon, modifier ->
-                    IconChoice(icon, framed = settings.iconFramedNow, selected = icon == settings.icon.current, onClick = { onIcon(icon) }, modifier = modifier)
-                }
-                Spacer(Modifier.height(8.dp))
-                ToggleRow(stringResource(R.string.settings_icon_frame), settings.iconFramedNow, onIconFramed)
-                Text(
-                    stringResource(R.string.settings_icon_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = p.muted,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            }
-
-            Section(stringResource(R.string.settings_name)) {
-                var name by rememberSaveable { mutableStateOf(settings.readerName) }
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = {
-                        name = it.take(40)
-                        onReaderName(name)
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = {
-                        keyboard?.hide()
-                        focus.clearFocus()
-                    }),
-                    placeholder = { Text(stringResource(R.string.settings_name_placeholder), color = p.muted) },
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = p.ink,
-                        unfocusedTextColor = p.ink,
-                        focusedBorderColor = p.accent,
-                        unfocusedBorderColor = p.line,
-                        cursorColor = p.accent,
-                    ),
-                    modifier = Modifier.fillMaxWidth().testTag("reader-name"),
-                )
-                Text(
-                    stringResource(R.string.settings_name_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = p.muted,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
-
-            Section(stringResource(R.string.settings_language)) {
-                LanguagePicker()
-            }
-
-            BackupPanel(onExport, onImport, lastBackup)
-
-            // For someone you love (owner, 18 Dec 2026): send Rattil to them, under Muslim 1893,
-            // and on a Play install write a few words there. Always here; Home asks only after a seal.
-            Section(stringResource(R.string.invite_settings_title)) {
-                val context = LocalContext.current
-                HadithView(Hadith.Guide, p.ink, p.muted, Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag("invite-hadith"))
-                val message = stringResource(R.string.invite_message)
-                val shareTitle = stringResource(R.string.invite_settings_share)
-                ActionRow(shareTitle) { InviteActions.share(context, message, shareTitle) }
-                if (mushafBundled) ActionRow(stringResource(R.string.invite_settings_rate)) { InviteActions.rate(context) }
-            }
-
-            Section(stringResource(R.string.about_title), last = true) {
-                // A Play install has the Mushaf inside: nothing to say about downloading it.
-                Text(
-                    stringResource(if (mushafBundled) R.string.about_body_inside else R.string.about_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = p.muted,
-                )
-                if (!mushafBundled) {
-                    Text(
-                        stringResource(if (mushafStatus == MushafData.Status.Ready) R.string.mushaf_ready else R.string.download_body),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = p.muted,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                }
-                // The name, then the version, in the UI's own digits: «رتّل ٠.١.١٦٣» in Arabic, the
-                // name isolated so English reads it first (design audit, 7 Dec 2026).
-                val version = if (dev.rattil.ui.isArabicUi()) BuildConfig.VERSION_NAME.map { if (it in '0'..'9') '\u0660' + (it - '0') else it }.joinToString("") else BuildConfig.VERSION_NAME
-                Text(
-                    "\u2068${stringResource(R.string.app_name)}\u2069 $version",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = p.muted,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-                // A word to the maker: the email app opens with the version written in. Nothing
-                // is sent unless the reader sends it.
-                val context = LocalContext.current
-                val subject = stringResource(R.string.feedback_subject, BuildConfig.VERSION_NAME)
-                ActionRow(stringResource(R.string.feedback)) {
-                    val about = "${BuildConfig.VERSION_NAME} · Android ${Build.VERSION.RELEASE} · ${Build.MANUFACTURER} ${Build.MODEL}"
-                    runCatching {
-                        context.startActivity(
-                            Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
-                                .putExtra(Intent.EXTRA_EMAIL, arrayOf(context.getString(R.string.feedback_email)))
-                                .putExtra(Intent.EXTRA_SUBJECT, subject)
-                                .putExtra(Intent.EXTRA_TEXT, "\n\n— $about"),
+                SettingsPart.You -> {
+                    Section(stringResource(R.string.settings_name)) {
+                        var name by rememberSaveable { mutableStateOf(settings.readerName) }
+                        OutlinedTextField(
+                            value = name,
+                            onValueChange = {
+                                name = it.take(40)
+                                onReaderName(name)
+                            },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = {
+                                keyboard?.hide()
+                                focus.clearFocus()
+                            }),
+                            placeholder = { Text(stringResource(R.string.settings_name_placeholder), color = p.muted) },
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = p.ink,
+                                unfocusedTextColor = p.ink,
+                                focusedBorderColor = p.accent,
+                                unfocusedBorderColor = p.line,
+                                cursorColor = p.accent,
+                            ),
+                            modifier = Modifier.fillMaxWidth().testTag("reader-name"),
+                        )
+                        Text(
+                            stringResource(R.string.settings_name_hint),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = p.muted,
+                            modifier = Modifier.padding(top = 8.dp),
                         )
                     }
+                    Section(stringResource(R.string.settings_language), last = true) {
+                        LanguagePicker()
+                    }
                 }
-                ActionRow(stringResource(R.string.licences_title), onLicences)
+                SettingsPart.Backup -> BackupPanel(onExport, onImport, lastBackup)
+                SettingsPart.About -> {
+                    Column(Modifier.padding(top = 8.dp)) {
+                        // A Play install has the Mushaf inside: nothing to say about downloading it.
+                        Text(
+                            stringResource(if (mushafBundled) R.string.about_body_inside else R.string.about_body),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = p.muted,
+                        )
+                        if (!mushafBundled) {
+                            Text(
+                                stringResource(if (mushafStatus == MushafData.Status.Ready) R.string.mushaf_ready else R.string.download_body),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = p.muted,
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
+                        }
+                        Text(
+                            versionLine(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = p.muted,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                        // A word to the maker: the email app opens with the version written in. Nothing
+                        // is sent unless the reader sends it.
+                        val context = LocalContext.current
+                        val subject = stringResource(R.string.feedback_subject, BuildConfig.VERSION_NAME)
+                        ActionRow(stringResource(R.string.feedback)) {
+                            val about = "${BuildConfig.VERSION_NAME} · Android ${Build.VERSION.RELEASE} · ${Build.MANUFACTURER} ${Build.MODEL}"
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
+                                        .putExtra(Intent.EXTRA_EMAIL, arrayOf(context.getString(R.string.feedback_email)))
+                                        .putExtra(Intent.EXTRA_SUBJECT, subject)
+                                        .putExtra(Intent.EXTRA_TEXT, "\n\n— $about"),
+                                )
+                            }
+                        }
+                        ActionRow(stringResource(R.string.licences_title), onLicences)
+                        HorizontalDivider(Modifier.padding(top = 24.dp), thickness = 1.dp, color = p.line)
+                    }
+                    // For someone you love (owner, 18 Dec 2026), under Muslim 1893. The share itself is
+                    // a row on the first page (owner, 19 Dec 2026: a share button you can see); here the
+                    // hadith, and on a Play install a few words there.
+                    Section(stringResource(R.string.invite_settings_title), last = true) {
+                        val context = LocalContext.current
+                        HadithView(Hadith.Guide, p.ink, p.muted, Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag("invite-hadith"))
+                        if (mushafBundled) ActionRow(stringResource(R.string.invite_settings_rate)) { InviteActions.rate(context) }
+                    }
+                }
             }
         }
+    }
+}
+
+/** The pages behind the first page's rows. */
+enum class SettingsPart { Day, Reading, Look, You, Backup, About }
+
+private fun SettingsPart.title(): Int = when (this) {
+    SettingsPart.Day -> R.string.settings_day
+    SettingsPart.Reading -> R.string.settings_reading
+    SettingsPart.Look -> R.string.settings_page_look
+    SettingsPart.You -> R.string.settings_page_you
+    SettingsPart.Backup -> R.string.settings_backup
+    SettingsPart.About -> R.string.about_title
+}
+
+/** «رتّل ١.٠.٢٠٧» in Arabic, the name isolated so English reads it first (design audit, 7 Dec 2026). */
+@Composable
+private fun versionLine(): String {
+    val version = if (dev.rattil.ui.isArabicUi()) BuildConfig.VERSION_NAME.map { if (it in '0'..'9') '\u0660' + (it - '0') else it }.joinToString("") else BuildConfig.VERSION_NAME
+    return "\u2068${stringResource(R.string.app_name)}\u2069 $version"
+}
+
+/**
+ * The first page: the hadith the name comes from, then one row for each page with what it is set
+ * to now, and the share. Two groups: what is yours to set, then the app.
+ */
+@Composable
+private fun FirstPage(settings: Settings, lastBackup: Long?, onPart: (SettingsPart) -> Unit) {
+    val p = LocalPalette.current
+    // The first thing seen (owner, 14 Dec 2026): where the name comes from, «اقرأ، وارتق،
+    // ورتّل» (Abu Dawud 1464), at full length, with a rule under it.
+    HadithView(Hadith.Ascend, p.ink, p.muted, Modifier.fillMaxWidth().padding(top = 16.dp).testTag("settings-hadith"))
+    HorizontalDivider(Modifier.padding(top = 16.dp), thickness = 1.dp, color = p.line)
+    Column {
+        PageRow(stringResource(R.string.settings_day), daySummary(settings), "settings-row-day") { onPart(SettingsPart.Day) }
+        PageRow(stringResource(R.string.settings_reading), readingSummary(settings), "settings-row-reading") { onPart(SettingsPart.Reading) }
+        PageRow(
+            stringResource(R.string.settings_page_look),
+            stringResource(R.string.settings_look_summary, stringResource(settings.look.label()), stringResource(settings.icon.current.label())),
+            "settings-row-look",
+            trailing = { LookThumbs(settings) },
+        ) { onPart(SettingsPart.Look) }
+        PageRow(stringResource(R.string.settings_page_you), youSummary(settings), "settings-row-you") { onPart(SettingsPart.You) }
+        PageRow(
+            stringResource(R.string.settings_backup),
+            lastBackup?.let { stamp ->
+                val dayFormat = rememberDayFormat()
+                stringResource(R.string.backup_last, dayFormat(java.time.Instant.ofEpochMilli(stamp).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()))
+            } ?: stringResource(R.string.settings_backup_summary),
+            "settings-row-backup",
+        ) { onPart(SettingsPart.Backup) }
+        HorizontalDivider(Modifier.padding(vertical = 8.dp), thickness = 1.dp, color = p.line)
+        val context = LocalContext.current
+        val message = stringResource(R.string.invite_message)
+        val shareTitle = stringResource(R.string.invite_settings_share)
+        ShareRow(shareTitle) { InviteActions.share(context, message, shareTitle) }
+        PageRow(stringResource(R.string.about_title), versionLine(), "settings-row-about") { onPart(SettingsPart.About) }
+    }
+}
+
+/** «بعد الظهر والعصر والمغرب والعشاء · القاهرة»: how the day is read, and where. */
+@Composable
+private fun daySummary(settings: Settings): String {
+    val arabic = LocalConfiguration.current.locales[0]?.language == "ar"
+    val zone = remember { ZoneId.systemDefault().id }
+    val city = Cities.resolve(settings.city, zone).let { if (arabic) it.ar else it.en }
+    val how = when (settings.mode) {
+        ReadingMode.Prayers -> {
+            val chosen = settings.sittingsAfter
+            if (chosen.size == Prayer.entries.size) {
+                stringResource(R.string.settings_day_all_prayers)
+            } else {
+                stringResource(R.string.settings_day_after, listed(chosen.map { stringResource(it.nameRes()) }))
+            }
+        }
+        ReadingMode.Once -> stringResource(R.string.mode_once)
+        ReadingMode.Times -> stringResource(R.string.mode_times)
+    }
+    return stringResource(R.string.settings_summary_two, how, city)
+}
+
+/** Names joined as each language joins them: «الظهر والعصر», "Dhuhr, Asr and Isha". */
+@Composable
+private fun listed(names: List<String>): String {
+    if (names.size <= 1) return names.firstOrNull().orEmpty()
+    var joined = names.first()
+    for (i in 1 until names.size - 1) joined = stringResource(R.string.list_join, joined, names[i])
+    return stringResource(R.string.list_join_last, joined, names.last())
+}
+
+@Composable
+private fun readingSummary(settings: Settings): String = stringResource(
+    when {
+        settings.volumeKeys && settings.pageSound -> R.string.settings_reading_keys_sound
+        settings.volumeKeys -> R.string.settings_reading_keys
+        settings.pageSound -> R.string.settings_reading_sound
+        else -> R.string.settings_reading_plain
+    },
+)
+
+/** «حسين · العربية»: the name for the letter, if any, and the app's language. */
+@Composable
+private fun youSummary(settings: Settings): String {
+    val tag = remember { AppCompatDelegate.getApplicationLocales().toLanguageTags().substringBefore('-') }
+    val language = stringResource(
+        when (tag) {
+            "ar" -> R.string.lang_ar
+            "en" -> R.string.lang_en
+            else -> R.string.lang_system
+        },
+    )
+    val name = settings.readerName.trim()
+    return if (name.isEmpty()) language else stringResource(R.string.settings_summary_two, name, language)
+}
+
+/** A row that opens a page: its name, what it is set to now, and a chevron. */
+@Composable
+private fun PageRow(title: String, summary: String?, tag: String, trailing: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 72.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 10.dp)
+            .testTag(tag),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = p.ink)
+            if (summary != null) {
+                Spacer(Modifier.height(2.dp))
+                Text(summary, style = MaterialTheme.typography.bodyMedium, color = p.muted)
+            }
+        }
+        if (trailing != null) {
+            Spacer(Modifier.size(12.dp))
+            trailing()
+            Spacer(Modifier.size(4.dp))
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = p.muted)
+    }
+}
+
+/** The share, said in words (owner, 19 Dec 2026: a share button you can see): one tap opens the phone's share sheet. */
+@Composable
+private fun ShareRow(title: String, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 72.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 10.dp)
+            .testTag("settings-share"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, style = MaterialTheme.typography.bodyLarge, color = p.ink, modifier = Modifier.weight(1f))
+        Spacer(Modifier.size(12.dp))
+        Icon(Icons.Filled.Share, contentDescription = null, tint = p.accent, modifier = Modifier.size(22.dp))
+    }
+}
+
+/** The page's look and the seal, small, beside the Look row: what it is set to, at a glance. */
+@Composable
+private fun LookThumbs(settings: Settings) {
+    val p = LocalPalette.current
+    val swatch = paletteOf(settings.look)
+    val shape = RoundedCornerShape(if (p.eink) 2.dp else 6.dp)
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier
+                .size(28.dp)
+                .clip(shape)
+                .background(swatch.background)
+                .then(if (settings.look == Look.Auto) Modifier.drawBehind { drawAutoHalf() } else Modifier)
+                .border(1.dp, p.line, shape),
+        )
+        Image(
+            painterResource(settings.icon.preview(settings.iconFramedNow)),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            colorFilter = if (p.eink) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) else null,
+            modifier = Modifier.size(28.dp).clip(shape),
+        )
     }
 }
 
@@ -431,7 +618,8 @@ private fun BackupPanel(
     }
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> pending = uri }
 
-    Section(stringResource(R.string.settings_backup)) {
+    // Its own page now (owner, 19 Dec 2026): the page's title names it, so no heading here.
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
         Text(stringResource(R.string.settings_backup_hint), style = MaterialTheme.typography.bodyMedium, color = p.muted)
         if (lastBackup != null) {
             val dayFormat = rememberDayFormat()

@@ -281,25 +281,38 @@ class JourneyTest {
 
         // Settings: the app icon (a seal in five waxes; chosen here, applied on leaving),
         // then further down reminders, backup, and the licences and credits.
+        // Settings is a short first page now, each row opening its own page (owner, 19 Dec 2026).
         compose.onNodeWithContentDescription(text(R.string.settings)).performClick()
+        waitFor { has("settings-first") }
+        shot("09b-settings-first")
         // The reader's name, for the letter that seals a Khatma.
+        settingsPage("you")
         compose.onNodeWithTag("reader-name").performScrollTo().performTextInput("عبد الله")
         shot("09i-settings-name")
         // Done on the keyboard puts it away (it used to follow the reader into the Mushaf).
         compose.onNodeWithTag("reader-name").performImeAction()
+        back()
+        // The first page says what each page is set to: the name is on it now.
+        waitFor { compose.onAllNodesWithText("عبد الله", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        settingsPage("look")
         compose.onNodeWithTag("icon-sapphire").performScrollTo().performClick()
         shot("09g-settings-icon")
-        compose.onNodeWithText(text(R.string.settings_icon_frame)).performClick()
+        compose.onNodeWithText(text(R.string.settings_icon_frame)).performScrollTo().performClick()
         shot("09h-settings-icon-frameless")
         compose.onNodeWithText(text(R.string.settings_icon_frame)).performClick()
-        compose.onNodeWithTag("icon-emerald").performClick()
+        compose.onNodeWithTag("icon-emerald").performScrollTo().performClick()
+        back()
+        settingsPage("backup")
         compose.onNodeWithText(text(R.string.backup_export)).performScrollTo()
         shot("09c-settings-backup")
+        back()
+        settingsPage("about")
         compose.onNodeWithText(text(R.string.licences_title)).performScrollTo().performClick()
         waitFor { has("licences") }
         shot("09d-licences")
-        compose.onNodeWithContentDescription(text(R.string.back)).performClick()
-        compose.onNodeWithContentDescription(text(R.string.back)).performClick()
+        back()
+        back()
+        back()
 
         // 9. Index, from inside the Mushaf (the controls' index button): An-Nisa, then one page
         // back to the surah frame at the foot of page 76.
@@ -439,21 +452,26 @@ class JourneyTest {
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()
         // The settings in Arabic, panel by panel, so their wording is read on the screen too.
         compose.onNodeWithContentDescription(text(R.string.settings)).performClick()
-        waitFor { shown(R.string.settings_look) }
+        waitFor { has("settings-first") }
         shot("13c-settings-ar-1")
+        settingsPage("look")
         compose.onNodeWithText(text(R.string.settings_icon_frame)).performScrollTo()
         shot("13d-settings-ar-2")
-        compose.onNodeWithText(text(R.string.reading_mode_question)).performScrollTo()
+        back()
+        settingsPage("day")
         shot("13e-settings-ar-3")
-        compose.onNodeWithText(text(R.string.backup_export)).performScrollTo()
+        back()
+        settingsPage("backup")
         shot("13f-settings-ar-4")
-        compose.onNodeWithText(text(R.string.about_title)).performScrollTo()
+        back()
+        settingsPage("about")
         shot("13g-settings-ar-5")
         compose.onNodeWithText(text(R.string.licences_title)).performScrollTo().performClick()
         waitFor { has("licences") }
         shot("13h-licences-ar")
-        compose.onNodeWithContentDescription(text(R.string.back)).performClick()
-        compose.onNodeWithContentDescription(text(R.string.back)).performClick()
+        back()
+        back()
+        back()
 
         // 10a. Milestones (pages jumped to): a third day in a row with the portion read, then a
         // finished juz'. Each closes with its own card.
@@ -558,11 +576,13 @@ class JourneyTest {
         shot("$name-2-plan")
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()
         compose.onNodeWithContentDescription(text(R.string.settings)).performClick()
-        waitFor { shown(R.string.settings_look) }
+        waitFor { has("settings-first") }
         shot("$name-3-settings")
+        settingsPage("day")
         compose.onNodeWithText(text(R.string.settings_reminders)).performScrollTo()
         shot("$name-4-settings-reminders")
-        compose.onNodeWithContentDescription(text(R.string.back)).performClick()
+        back()
+        back()
         compose.runOnUiThread { vm.openReader(50) }
         waitForPage(50)
         tapMiddle(50)
@@ -636,6 +656,20 @@ class JourneyTest {
     private fun digits(n: Int): String = java.text.NumberFormat.getIntegerInstance(compose.activity.resources.configuration.locales[0]).apply { isGroupingUsed = false }.format(n)
 
     private fun has(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+
+    /** From Settings' first page, one of the pages behind it ("day", "reading", "look", "you", "backup", "about"). */
+    private fun settingsPage(name: String) {
+        waitFor { has("settings-first") }
+        compose.onNodeWithTag("settings-row-$name").performScrollTo().performClick()
+        waitFor { has("settings-page-$name") && !has("settings-first") }
+    }
+
+    /** The top bar's back arrow, once the screen before it has gone. */
+    private fun back() {
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription(text(R.string.back)).performClick()
+        compose.waitForIdle()
+    }
 
     private fun shown(id: Int) = compose.onAllNodesWithText(text(id)).fetchSemanticsNodes().isNotEmpty()
 
