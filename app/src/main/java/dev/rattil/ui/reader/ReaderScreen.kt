@@ -177,6 +177,7 @@ import dev.rattil.data.LoadedPage
 import dev.rattil.data.MushafData
 import dev.rattil.data.QuranIndex
 import dev.rattil.model.AyahSpan
+import dev.rattil.model.Ahead
 import dev.rattil.model.Khatma
 import dev.rattil.model.Look
 import dev.rattil.model.count
@@ -286,6 +287,20 @@ private sealed interface Closing {
 
     data class Streak(override val page: Int, val days: Int, val more: Boolean = false) : Closing {
         override val ticks get() = 3
+    }
+
+    /**
+     * Past the day's portion, another stretch the size of the reader's sittings is read (Ahead):
+     * [extra] past the day, in pages or ([quarters]) quarters. Stop, one more, or no more stops.
+     * [back] as for a sitting read in quarters.
+     */
+    data class Extra(
+        override val page: Int,
+        val extra: Int,
+        val quarters: Boolean,
+        val back: Pair<Int, Pair<Int, Int>>? = null,
+    ) : Closing {
+        override val ticks get() = 1
     }
 
     /** Opened for "one page now", and that page is read. */
@@ -789,6 +804,12 @@ private fun ReaderBody(
     var seenSittings by remember { mutableIntStateOf(doneSittings) }
     var seenDay by remember { mutableStateOf(dayDone) }
     var seenKhatma by remember { mutableStateOf(khatma) }
+    // Past the day's portion (owner, 20 Dec 2026): a card at the end of each stretch the size of
+    // the reader's sittings, until they choose to read on with no more stops (this visit only).
+    val stretch = portion?.let { Ahead.stretch(it, sittings) } ?: 1
+    val stretches = khatma?.let { Ahead.extra(it, day) / stretch } ?: 0
+    var seenStretches by remember { mutableIntStateOf(stretches) }
+    var noStops by rememberSaveable { mutableStateOf(false) }
     // A sitting just done, said in the margin of the page it was done on, until that page is left.
     var marginMoment by remember { mutableStateOf<Closing.Sitting?>(null) }
     LaunchedEffect(pager.settledPage) {
@@ -798,7 +819,7 @@ private fun ReaderBody(
     val onePage = LocalOnePage.current
     val openedAt = remember { khatma?.pagesDone }
     var onePageSaid by remember { mutableStateOf(!onePage) }
-    LaunchedEffect(doneSittings, dayDone, khatma?.pagesDone) {
+    LaunchedEffect(doneSittings, dayDone, khatma?.pagesDone, stretches) {
         val milestone = if (khatma != null && seenKhatma != null) Milestones.reached(seenKhatma!!, khatma, day, index.juz) else null
         val firstPage = !onePageSaid && khatma != null && openedAt != null && khatma.pagesDone > openedAt
         val finished = when {
@@ -811,12 +832,20 @@ private fun ReaderBody(
                     backTo(sittings.getOrNull(doneSittings - 1)?.lastPage),
                     pages = sittings.getOrNull(doneSittings - 1)?.pages ?: 0,
                 )
+            stretches > seenStretches && !noStops && khatma != null ->
+                Closing.Extra(
+                    page,
+                    Ahead.extra(khatma, day),
+                    portion?.quarters?.let { it > 0 } == true,
+                    backTo(Ahead.stretchEnd(khatma, day, stretches, stretch)),
+                )
             firstPage -> Closing.OnePage(page)
             else -> null
         }
         if (firstPage || (finished != null && khatma != null && openedAt != null && khatma.pagesDone > openedAt)) onePageSaid = true
         seenSittings = doneSittings
         seenDay = dayDone
+        seenStretches = stretches
         seenKhatma = khatma
         if (finished != null) {
             // Moments have a scale (design pass, 11 Dec 2026): a sitting done is a word in the
@@ -1110,13 +1139,14 @@ private fun ReaderBody(
                     onContinue = {
                         closing = null
                         // Read in quarters: back to where the next quarter begins, its ayah lit.
-                        val back = (shown as? Closing.Sitting)?.back ?: (shown as? Closing.Day)?.back
+                        val back = (shown as? Closing.Sitting)?.back ?: (shown as? Closing.Day)?.back ?: (shown as? Closing.Extra)?.back
                         if (back != null) {
                             scope.launch { pager.animateScrollToPage(((back.first - 1) / leaves).coerceIn(0, count - 1), animationSpec = Settle) }
                             onMark(ayahs?.of(back.second.first, back.second.second))
                         }
                     },
                     onHome = onBack,
+                    onNoStops = { noStops = true },
                 )
             }
         }
@@ -1597,7 +1627,7 @@ private object ReaderWindows {
 
 /** A sitting (or the whole day) just finished: a quiet card over the page, gone on the next turn. */
 @Composable
-private fun ClosingCard(closing: Closing, mushaf: MushafData, onContinue: () -> Unit, onHome: () -> Unit) {
+private fun ClosingCard(closing: Closing, mushaf: MushafData, onContinue: () -> Unit, onHome: () -> Unit, onNoStops: () -> Unit = {}) {
     val p = LocalPalette.current
     val h = p.hero
     // TalkBack hears the card come, by its title, as it does a dialog (accessibility review,
@@ -1608,6 +1638,7 @@ private fun ClosingCard(closing: Closing, mushaf: MushafData, onContinue: () -> 
         is Closing.Streak -> pluralStringResource(R.plurals.moment_streak, closing.days, closing.days)
         is Closing.OnePage -> stringResource(R.string.one_page_title)
         is Closing.Sitting -> stringResource(R.string.moment_sitting_done, closing.done, closing.of)
+        is Closing.Extra -> stringResource(R.string.ahead_card_title)
     }
     Column(
         Modifier
@@ -1666,6 +1697,17 @@ private fun ClosingCard(closing: Closing, mushaf: MushafData, onContinue: () -> 
                 Spacer(Modifier.height(10.dp))
                 Text(stringResource(R.string.one_page_body), style = MaterialTheme.typography.bodyMedium, color = h.muted, textAlign = TextAlign.Center)
             }
+            is Closing.Extra -> {
+                Text(stringResource(R.string.ahead_card_title), style = MaterialTheme.typography.titleLarge, color = h.ink, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    pluralStringResource(if (closing.quarters) R.plurals.ahead_card_quarters else R.plurals.ahead_card_pages, closing.extra, closing.extra),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = h.muted,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.testTag("ahead-card-extra"),
+                )
+            }
             is Closing.Sitting -> {
                 Text(
                     stringResource(R.string.moment_sitting_done, closing.done, closing.of),
@@ -1693,17 +1735,39 @@ private fun ClosingCard(closing: Closing, mushaf: MushafData, onContinue: () -> 
             // with pages still to read) reading on, otherwise Home (design pass, 11 Dec 2026: the
             // filled button used to change sides between cards).
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                val readOn = (closing as? Closing.Juz)?.more == true || (closing as? Closing.Streak)?.more == true
+                // Past the day (Ahead): one more sitting is the main choice, stopping the quiet one.
+                val extra = closing is Closing.Extra
+                val readOn = extra || (closing as? Closing.Juz)?.more == true || (closing as? Closing.Streak)?.more == true
                 val shape = RoundedCornerShape(if (p.eink) 4.dp else 14.dp)
                 val filled = ButtonDefaults.buttonColors(containerColor = h.gold, contentColor = h.card)
-                val quiet = if (readOn) R.string.home else R.string.moment_continue
-                val main = if (readOn) R.string.moment_continue else R.string.home
-                TextButton(onClick = if (readOn) onHome else onContinue, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                    Text(stringResource(quiet), color = h.muted, style = MaterialTheme.typography.titleSmall)
+                val quiet = when {
+                    extra -> R.string.ahead_stop
+                    readOn -> R.string.home
+                    else -> R.string.moment_continue
                 }
-                Button(onClick = if (readOn) onContinue else onHome, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = shape, colors = filled) {
-                    Text(stringResource(main), style = MaterialTheme.typography.titleSmall)
+                val main = when {
+                    extra -> R.string.ahead_more
+                    readOn -> R.string.moment_continue
+                    else -> R.string.home
                 }
+                TextButton(onClick = if (readOn) onHome else onContinue, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("closing-quiet")) {
+                    Text(stringResource(quiet), color = h.muted, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+                }
+                Button(onClick = if (readOn) onContinue else onHome, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("closing-main"), shape = shape, colors = filled) {
+                    Text(stringResource(main), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+                }
+            }
+        }
+        if (closing is Closing.Extra) {
+            // Read on with no more cards until the reader leaves it (this visit).
+            TextButton(
+                onClick = {
+                    onNoStops()
+                    onContinue()
+                },
+                modifier = Modifier.heightIn(min = 48.dp).testTag("ahead-no-stops"),
+            ) {
+                Text(stringResource(R.string.ahead_no_stops), color = h.muted, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
             }
         }
     }

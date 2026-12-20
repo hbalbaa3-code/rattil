@@ -239,6 +239,54 @@
     <string name="margin_sitting_done">تمّت الجلسة %1$d من %2$d</string>
     <string name="moment_next">التالية: جلسة %1$s، %2$s</string>
     <string name="moment_continue">تابع القراءة</string>
+    <!-- القراءة بعد تمام وِرد اليوم (Ahead، 20 ديسمبر 2026). -->
+    <string name="ahead_card_title">تمّت جلسة زائدة</string>
+    <plurals name="ahead_card_pages">
+        <item quantity="zero">قرأت %d\u00A0صفحة فوق وِرد اليوم</item>
+        <item quantity="one">قرأت صفحة واحدة فوق وِرد اليوم</item>
+        <item quantity="two">قرأت صفحتين فوق وِرد اليوم</item>
+        <item quantity="few">قرأت %d\u00A0صفحات فوق وِرد اليوم</item>
+        <item quantity="many">قرأت %d\u00A0صفحة فوق وِرد اليوم</item>
+        <item quantity="other">قرأت %d\u00A0صفحة فوق وِرد اليوم</item>
+    </plurals>
+    <plurals name="ahead_card_quarters">
+        <item quantity="zero">قرأت %d\u00A0ربع فوق وِرد اليوم</item>
+        <item quantity="one">قرأت ربعًا واحدًا فوق وِرد اليوم</item>
+        <item quantity="two">قرأت ربعين فوق وِرد اليوم</item>
+        <item quantity="few">قرأت %d\u00A0أرباع فوق وِرد اليوم</item>
+        <item quantity="many">قرأت %d\u00A0ربعًا فوق وِرد اليوم</item>
+        <item quantity="other">قرأت %d\u00A0ربع فوق وِرد اليوم</item>
+    </plurals>
+    <string name="ahead_stop">أكتفي هنا</string>
+    <string name="ahead_more">جلسة أخرى</string>
+    <string name="ahead_no_stops">أواصل دون توقّف</string>
+    <plurals name="ahead_title_pages">
+        <item quantity="zero">قرأت %d\u00A0صفحة فوق وِردك</item>
+        <item quantity="one">قرأت صفحة واحدة فوق وِردك</item>
+        <item quantity="two">قرأت صفحتين فوق وِردك</item>
+        <item quantity="few">قرأت %d\u00A0صفحات فوق وِردك</item>
+        <item quantity="many">قرأت %d\u00A0صفحة فوق وِردك</item>
+        <item quantity="other">قرأت %d\u00A0صفحة فوق وِردك</item>
+    </plurals>
+    <plurals name="ahead_title_quarters">
+        <item quantity="zero">قرأت %d\u00A0ربع فوق وِردك</item>
+        <item quantity="one">قرأت ربعًا واحدًا فوق وِردك</item>
+        <item quantity="two">قرأت ربعين فوق وِردك</item>
+        <item quantity="few">قرأت %d\u00A0أرباع فوق وِردك</item>
+        <item quantity="many">قرأت %d\u00A0ربعًا فوق وِردك</item>
+        <item quantity="other">قرأت %d\u00A0ربع فوق وِردك</item>
+    </plurals>
+    <string name="ahead_body">أنُبقي موعد الختم ونخفّف وِردك، أم نُبقي وِردك ونختم قبل الموعد؟</string>
+    <string name="ahead_lighter">نخفّف الوِرد: %1$s</string>
+    <string name="ahead_sooner">نختم في %1$s، %2$s</string>
+    <plurals name="ahead_days_sooner">
+        <item quantity="zero">قبل موعدك بـ%d\u00A0يوم</item>
+        <item quantity="one">قبل موعدك بيوم</item>
+        <item quantity="two">قبل موعدك بيومين</item>
+        <item quantity="few">قبل موعدك بـ%d\u00A0أيام</item>
+        <item quantity="many">قبل موعدك بـ%d\u00A0يومًا</item>
+        <item quantity="other">قبل موعدك بـ%d\u00A0يوم</item>
+    </plurals>
     <string name="reader_look">المظهر: %1$s</string>
     <string name="download_notification">تنزيل المصحف</string>
     <string name="completion_title">تمّت الختمة</string>
@@ -715,7 +763,7 @@
     <string name="feedback">أرسل ملاحظة</string>
     <string name="feedback_subject">رتّل %1$s: ملاحظة</string>
     <string name="whats_new_title">ما الجديد</string>
-    <string name="whats_new_body">صار بوسعك أن تقرأ معنى أي آية وأنت في المصحف: اضغط عليها مطوّلًا، فيظهر لك معناها من «التفسير الميسّر».</string>
+    <string name="whats_new_body">صار رتّل يقف معك بعد كل جلسة تقرؤها فوق وِردك، فتختار: تكتفي أم تواصل. وإذا انتهيت سألك: أنُبقي موعد الختم ونخفّف الوِرد، أم نُبقي وِردك ونختم قبل الموعد؟</string>
     <string name="plan_end_keep">إبقاء الختمة</string>
     <string name="reading_fig_days">أيام القراءة\nهذا الشهر</string>
     <string name="reading_fig_pages">صفحة

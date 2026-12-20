@@ -51,6 +51,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import dev.rattil.model.pausedOn
+import dev.rattil.model.portion
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -749,6 +750,21 @@ class TourTest {
             compose.onNodeWithTag("hint-notice").performScrollTo()
             shot("home-hint")
             set { it.copy(readingTimes = emptyMap(), secondsPerPage = null) }
+            // Read past the day's portion (Ahead, owner 20 Dec 2026): 40 pages past a day of 19
+            // with the finish 29 days off. Keep the date (18 a day), or the 19 and two days sooner.
+            val readingDay = dev.rattil.ui.today(runBlocking { store().state.first() }.settings)
+            val ahead = readOn(dev.rattil.model.Plans.finishBy(readingDay, readingDay + 29, 41), 59, readingDay)
+            set { it.copy(khatma = ahead) }
+            home()
+            waitFor { has("ahead-notice") }
+            compose.onNodeWithTag("ahead-notice").performScrollTo()
+            shot("home-ahead")
+            compose.onAllNodes(hasClickAction() and hasAnyAncestor(hasTestTag("ahead-notice")))[1].performClick()
+            waitFor { !has("ahead-notice") }
+            val sooner = runBlocking { store().state.first() }.khatma!!
+            check(sooner.targetDay == readingDay + 27) { "$prefix: finishing sooner left the finish ${sooner.targetDay - readingDay} days off" }
+            check(sooner.portion(readingDay).goal == 19 && sooner.portion(readingDay).done) { "$prefix: finishing sooner changed today's portion" }
+            shot("home-ahead-answered")
         }
 
         // Search: empty, words, a reference, nothing found; an ayah opened and lit on its page;
@@ -836,6 +852,26 @@ class TourTest {
             card("card-day", fresh().copy(mode = PlanMode.DailyPortion, pace = 1, planStartDone = 44, pagesDone = 44), sittings = false)
             card("card-juz", fresh().copy(mode = PlanMode.DailyPortion, pace = 30, planStartDone = 20, pagesDone = 20), sittings = false)
             card("card-streak", fresh().copy(mode = PlanMode.DailyPortion, pace = 1, planStartDone = 44, pagesDone = 44, daysDone = setOf(today - 1, today - 2)), sittings = false)
+            // Past the day's portion (Ahead, owner 20 Dec 2026): a card at the end of each stretch the
+            // size of the reader's sittings (here the day, one page); "no more stops" reads on
+            // without them until the reader leaves.
+            val readingDay = dev.rattil.ui.today(runBlocking { store().state.first() }.settings)
+            val pastDay = fresh().copy(
+                mode = PlanMode.DailyPortion, pace = 1, planStart = readingDay, planStartDone = 44, pagesDone = 45,
+                dayMark = DayMark(readingDay, 44), daysDone = setOf(readingDay),
+            )
+            card("card-extra", pastDay, sittings = false)
+            set { it.copy(khatma = pastDay, settings = it.settings.copy(sittings = false)) }
+            reader(46)
+            turn(46)
+            waitFor(20_000) { has("closing-card") && has("ahead-no-stops") }
+            compose.onNodeWithTag("ahead-no-stops").performClick()
+            waitFor(10_000) { !has("closing-card") && has("mushaf-page-47") }
+            turn(47)
+            compose.mainClock.advanceTimeBy(2_000)
+            check(!has("closing-card")) { "$prefix: a card came after no more stops" }
+            check(runBlocking { store().state.first() }.khatma?.pagesDone == 47) { "$prefix: reading on with no more stops was not counted" }
+            home()
             // Read in quarters: the Fajr sitting holds quarters 17 and 18 and ends partway down
             // page 46, at the sign of the 19th. Its end marked there; reading on goes back to
             // that sign, the 19th quarter's first ayah lit.

@@ -329,6 +329,23 @@ a release with `rattil.apk` exists for it.
   that includes the tafsir if the Complex's permission and its text are not in hand by then.
   A fix is something a tester or the bot found broken, or a check that fails; a new screen,
   setting or flow is not a fix.
+  The owner made one exception himself on 20 Dec 2026: reading past the day's portion (below).
+- Reading past the day's portion (owner, 20 Dec 2026; `model/Ahead.kt`, tested in `AheadTest`; build
+  210). Inside the day nothing changes (a sitting done is its margin word). Once the day's portion is
+  done, the reader brings a card (`Closing.Extra`, «تمّت جلسة زائدة») at the end of each further
+  stretch the size of the reader's own sittings (`Ahead.stretch`: the first sitting's share in pages
+  or quarters, or the whole portion when the day is read at once): «أكتفي هنا» (Home), «جلسة أخرى»
+  (asked again at the next stretch's end) or «أواصل دون توقّف» (no more cards until the reader is
+  left). Back on Home, when what was read past the day saves at least one whole day, one notice
+  (`AheadNotice`, after missed days, before suggestions): keep the finish date with lighter days, or
+  keep the daily portion and finish sooner, the plan's own way first. A finish-by plan already keeps
+  its date and a daily pace already ends sooner, so one answer only notes it (`Khatma.aheadAnswered`)
+  and the other makes the plan anew from today while today keeps the portion it was read against
+  (`Khatma.kept`, `KeptDay`; `portion` returns it for that day, any `replan` drops it). Asked again
+  for pages read after an answer; unanswered, it lapses with the reading day and the plan goes on as
+  it is. Not for a series (Ramadan or a span), a plan past its date, a break, a plan not begun, a
+  sealed Khatma, or in quarters where the new plan would fall under half a juz' a day. Saved format
+  `state-b210.json`.
 - Milestones (`model/Milestones.kt`, tested): little goals keep a reader going. In the reader,
   one quiet card per step, the largest if several land together: a sitting, the day's portion
   (its ayah), each juz' (54:17; a juz' that ends partway down a page is done when that page is

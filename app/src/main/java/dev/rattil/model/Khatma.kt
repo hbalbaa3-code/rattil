@@ -63,6 +63,13 @@ data class Khatma(
      * 7 Dec 2026). Written into its letter when it is sealed; never sent anywhere. "" if none.
      */
     val intention: String = "",
+    /**
+     * Today's portion as it stood when the reader, having read past it, changed the plan (Ahead):
+     * the new plan counts from tomorrow, today keeps what it was read against. Null: none.
+     */
+    val kept: KeptDay? = null,
+    /** How far the reader had read when they last answered what to do with pages read past the day (Ahead). */
+    val aheadAnswered: DayMark? = null,
 )
 
 /**
@@ -244,8 +251,40 @@ val Khatma.basePace: Int
 fun Khatma.doneAtStartOf(day: Long): Int =
     dayMark?.takeIf { it.day == day }?.doneAtStart ?: pagesDone
 
-/** The portion for [day], worked out from where the reader stood when that day began. */
+/**
+ * The portion for [day], worked out from where the reader stood when that day began. On the day
+ * the plan was changed after reading past the portion (Ahead), the day keeps the portion it was
+ * read against ([Khatma.kept]), and its finish date is the new plan's.
+ */
 fun Khatma.portion(day: Long): DayPortion {
+    val p = planned(day)
+    val k = kept
+    if (k == null || k.day != day || p.waiting) return p
+    val start = p.firstPage - 1
+    if (start >= TOTAL_PAGES) return p
+    val count: Int
+    val last: Int
+    if (k.quarters > 0) {
+        val done = Quarters.doneBy(start)
+        count = min(k.quarters, Quarters.COUNT - done)
+        last = Quarters.endPage(done + count).coerceIn(start + 1, TOTAL_PAGES)
+    } else {
+        count = 0
+        last = (start + k.goal.coerceAtLeast(1)).coerceAtMost(TOTAL_PAGES)
+    }
+    return p.copy(
+        lastPage = last,
+        goal = last - start,
+        // Read past it (as it was when the plan changed): the new plan's finish, from tomorrow.
+        finishDay = if (pagesDone >= last) planned(day + 1).finishDay else p.finishDay,
+        catchUp = false,
+        quarters = count,
+        firstQuarter = if (count > 0) Quarters.doneBy(start) + 1 else p.firstQuarter,
+    )
+}
+
+/** The portion for [day] as the plan alone has it, without a day kept from an earlier plan. */
+private fun Khatma.planned(day: Long): DayPortion {
     val start = doneAtStartOf(day)
     if (day < planStart) {
         return DayPortion(start + 1, start, 0, 0, targetDay, overdue = false, catchUp = false, waiting = true)
@@ -372,6 +411,8 @@ fun Khatma.replan(mode: PlanMode, targetDay: Long, pace: Int, day: Long): Khatma
     planStartDone = doneAtStartOf(day),
     targetDay = max(targetDay, day),
     pace = pace.coerceAtLeast(1),
+    // A plan made anew counts from today as any other: no day is kept from the one before.
+    kept = null,
 )
 
 private fun Khatma.record(done: Int, day: Long): Khatma {

@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import dev.rattil.model.Ahead
 import dev.rattil.model.Gaps
 import dev.rattil.model.Habits
 import dev.rattil.model.LargePrint
@@ -216,6 +217,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val k = s.khatma ?: return@update s
         val gap = Gaps.question(k, day) ?: return@update s
         s.copy(khatma = if (extend) Gaps.extend(k, gap, day) else Gaps.spread(k, day))
+    }
+
+    /** Read past the day's portion: finish sooner ([sooner]) or keep the finish date, lighter days (Ahead). */
+    fun answerAhead(sooner: Boolean) = update { s ->
+        val day = today()
+        val k = s.khatma ?: return@update s
+        val offer = Ahead.question(k, day) ?: return@update s
+        s.copy(khatma = if (sooner) Ahead.finishSooner(k, offer, day) else Ahead.keepDate(k, offer, day))
     }
 
     /** A suggestion from when the reader reads: taken or not, then quiet for a while. */
@@ -773,5 +782,5 @@ private const val HELD_QUIET_DAYS = 30
 private const val LARGE_PRINT_ANSWERED = "largePrintAnswered"
 
 /** Change with each release whose news should be told (and the whats_new strings with it). */
-private const val WHATS_NEW_ID = "r11"
+private const val WHATS_NEW_ID = "r12"
 

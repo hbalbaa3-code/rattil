@@ -111,6 +111,7 @@ import dev.rattil.model.Ordinals
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.layout.Layout
 import dev.rattil.model.Habits
+import dev.rattil.model.Ahead
 import dev.rattil.model.Gaps
 import dev.rattil.model.Hadith
 import dev.rattil.ui.HadithView
@@ -203,6 +204,8 @@ fun HomeScreen(
     onWelcomed: () -> Unit = {},
     onOnePage: (page: Int) -> Unit = {},
     onGap: (extend: Boolean) -> Unit = {},
+    /** Read past the day's portion: finish sooner (true) or keep the finish date (Ahead). */
+    onAhead: (sooner: Boolean) -> Unit = {},
     onHint: (Habits.Hint, take: Boolean) -> Unit = { _, _ -> },
     recovery: AppStore.Recovery? = null,
     onRecovery: (restore: Boolean) -> Unit = {},
@@ -474,11 +477,14 @@ fun HomeScreen(
                         asking = gap != null,
                         onBreak = if (khatma.breakOffered(day)) { { askBreak = true } } else null,
                     )
-                    // One question at most, quietly, under the card: missed days first.
-                    val hint = if (gap == null) Habits.hint(state.settings, clock.times, state.readingTimes, day, state.hintAnswered) else null
+                    // One question at most, quietly, under the card: missed days first, then what to
+                    // do with pages read past the day (Ahead), then a suggestion from when they read.
+                    val ahead = if (gap == null) Ahead.question(khatma, day) else null
+                    val hint = if (gap == null && ahead == null) Habits.hint(state.settings, clock.times, state.readingTimes, day, state.hintAnswered) else null
                     when {
                         recovery != null || askCity -> {}
                         gap != null -> GapNotice(gap, onGap)
+                        ahead != null -> AheadNotice(ahead, onAhead)
                         hint != null -> HintNotice(hint, onHint)
                     }
                     KhatmaSection(khatma, index, day, onPlan, ramadanFrom)
@@ -1079,6 +1085,30 @@ private fun GapNotice(gap: Gaps.Gap, onGap: (extend: Boolean) -> Unit) {
         if (gap.long) listOf(extend, spread) else listOf(spread, extend),
         Modifier.testTag("gap-notice"),
         hadith = if (gap.long) Hadith.Near else Hadith.Ease,
+    )
+}
+
+/**
+ * Read past the day's portion (owner, 20 Dec 2026): keep the finish date and lighten the days
+ * ahead, or keep the daily portion and finish sooner. The plan's own way first: a finish date
+ * kept for a finish-by plan, finishing sooner for a daily pace. No hadith: one to a moment.
+ */
+@Composable
+private fun AheadNotice(offer: Ahead.Offer, onAhead: (sooner: Boolean) -> Unit) {
+    val formatDay = rememberDayFormat()
+    val title = pluralStringResource(if (offer.quarters) R.plurals.ahead_title_quarters else R.plurals.ahead_title_pages, offer.extra, offer.extra)
+    val aDay = pluralStringResource(if (offer.quarters) R.plurals.quarters_a_day else R.plurals.pages_a_day, offer.lighter, offer.lighter)
+    val lighter = stringResource(R.string.ahead_lighter, aDay) to { onAhead(false) }
+    val sooner = stringResource(
+        R.string.ahead_sooner,
+        formatDay(offer.sooner),
+        pluralStringResource(R.plurals.ahead_days_sooner, offer.days, offer.days),
+    ) to { onAhead(true) }
+    Notice(
+        title,
+        stringResource(R.string.ahead_body),
+        if (offer.dateFirst) listOf(lighter, sooner) else listOf(sooner, lighter),
+        Modifier.testTag("ahead-notice"),
     )
 }
 

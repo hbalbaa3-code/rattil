@@ -116,6 +116,7 @@ fun RattilRoot(vm: MainViewModel) {
                             onWelcomed = vm::welcomed,
                             onOnePage = { vm.openReader(it, onePage = true) },
                             onGap = vm::answerGap,
+                            onAhead = vm::answerAhead,
                             onHint = vm::answerHint,
                             onCity = vm::setCity,
                             onKeepCity = vm::keepCity,

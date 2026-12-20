@@ -29,6 +29,8 @@ object StateRepair {
             if (k.planStartDone !in 0..TOTAL_PAGES) add("planStartDone ${k.planStartDone}")
             if (k.targetDay < k.planStart) add("targetDay before planStart")
             k.dayMark?.let { if (it.doneAtStart !in 0..TOTAL_PAGES) add("dayMark ${it.doneAtStart}") }
+            k.kept?.let { if (it.goal !in 0..TOTAL_PAGES || it.quarters !in 0..Quarters.COUNT) add("kept ${it.goal}/${it.quarters}") }
+            k.aheadAnswered?.let { if (it.doneAtStart !in 0..TOTAL_PAGES) add("aheadAnswered ${it.doneAtStart}") }
             if (k.log.values.any { it !in 0..TOTAL_PAGES }) add("log")
             k.series?.let { if (it.total !in 1..MAX_SERIES || it.number !in 1..it.total) add("series ${it.number}/${it.total}") }
         }
@@ -79,6 +81,8 @@ object StateRepair {
             planStartDone = k.planStartDone.coerceIn(0, done),
             targetDay = maxOf(k.targetDay, k.planStart),
             dayMark = k.dayMark?.let { it.copy(doneAtStart = it.doneAtStart.coerceIn(0, TOTAL_PAGES)) },
+            kept = k.kept?.let { it.copy(goal = it.goal.coerceIn(0, TOTAL_PAGES), quarters = it.quarters.coerceIn(0, Quarters.COUNT)) },
+            aheadAnswered = k.aheadAnswered?.let { it.copy(doneAtStart = it.doneAtStart.coerceIn(0, TOTAL_PAGES)) },
             intention = k.intention.take(MAX_INTENTION),
             log = k.log.filterValues { it > 0 }.mapValues { (_, v) -> v.coerceAtMost(TOTAL_PAGES) },
             series = k.series?.let { s ->

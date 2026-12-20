@@ -205,6 +205,34 @@
     <string name="margin_sitting_done">Sitting %1$d of %2$d done</string>
     <string name="moment_next">Next: %1$s sitting · %2$s</string>
     <string name="moment_continue">Keep reading</string>
+    <!-- Reading past the day's portion (Ahead, owner 20 Dec 2026). -->
+    <string name="ahead_card_title">An extra sitting, done</string>
+    <plurals name="ahead_card_pages">
+        <item quantity="one">One page beyond today\'s portion</item>
+        <item quantity="other">%d\u00A0pages beyond today\'s portion</item>
+    </plurals>
+    <plurals name="ahead_card_quarters">
+        <item quantity="one">One quarter beyond today\'s portion</item>
+        <item quantity="other">%d\u00A0quarters beyond today\'s portion</item>
+    </plurals>
+    <string name="ahead_stop">Stop here</string>
+    <string name="ahead_more">One more sitting</string>
+    <string name="ahead_no_stops">Keep reading, no more stops</string>
+    <plurals name="ahead_title_pages">
+        <item quantity="one">One page ahead of your plan</item>
+        <item quantity="other">%d\u00A0pages ahead of your plan</item>
+    </plurals>
+    <plurals name="ahead_title_quarters">
+        <item quantity="one">One quarter ahead of your plan</item>
+        <item quantity="other">%d\u00A0quarters ahead of your plan</item>
+    </plurals>
+    <string name="ahead_body">Keep your finish date and lighten the days ahead, or keep your daily portion and finish sooner?</string>
+    <string name="ahead_lighter">Lighter days: %1$s</string>
+    <string name="ahead_sooner">Finish on %1$s, %2$s</string>
+    <plurals name="ahead_days_sooner">
+        <item quantity="one">a day sooner</item>
+        <item quantity="other">%d\u00A0days sooner</item>
+    </plurals>
     <string name="reader_look">Look: %1$s</string>
     <string name="download_notification">Downloading the Mushaf</string>
     <string name="completion_title">Your Khatma is complete</string>
@@ -587,7 +615,7 @@
     <string name="feedback_subject">Rattil %1$s: a note</string>
     <string name="feedback_email" translatable="false">h.balbaa3.dev@gmail.com</string>
     <string name="whats_new_title">What\'s new</string>
-    <string name="whats_new_body">While you read, you can now see what any ayah means: hold your finger on it to open its explanation from al-Tafsir al-Muyassar (in Arabic).</string>
+    <string name="whats_new_body">Reading past your day\'s portion? Rattil now checks in after every extra sitting, and when you stop it asks: keep your finish date with lighter days ahead, or keep your daily portion and finish sooner.</string>
     <string name="plan_end_keep">Keep it</string>
     <string name="reading_fig_days">Reading days\nthis month</string>
     <string name="reading_fig_pages">Pages on\na reading day</string>
