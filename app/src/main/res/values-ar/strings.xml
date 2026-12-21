@@ -376,7 +376,7 @@
     <string name="credit_amiri_title">خط أميري</string>
     <string name="credit_amiri_body">خط العناوين والأرقام، من تصميم فريق مشروع أميري، برخصة ⁨SIL Open Font License 1.1⁩.</string>
     <string name="credit_icon_title">أيقونة التطبيق</string>
-    <string name="credit_icon_body">صُنعت أختام الشمع بنموذج ⁨FLUX.3 [klein]⁩ من ⁨Black Forest Labs⁩، برخصة ⁨FLUX Kommunity⁩. والكلمة المنقوشة عليها اسم التطبيق، بخط المصحف نفسه من الصفحة ٥٧٤.</string>
+    <string name="credit_icon_body">رُسمت أختام الشمع رسمًا ثلاثيّ الأبعاد ببرنامج ⁨Blender⁩. والكلمة البارزة عليها اسم التطبيق، بخط المصحف نفسه من الصفحة ٥٧٤.</string>
     <string name="credit_libraries_title">البرمجيات</string>
     <string name="credit_libraries_body">⁨Kotlin⁩ و⁨Jetpack Compose⁩ ومكتبات ⁨AndroidX⁩: ⁨Glance⁩ و⁨WorkManager⁩ و⁨DataStore⁩، و⁨kotlinx.serialization⁩، كلها برخصة ⁨Apache 2.0⁩. ومواقيت الصلاة، التي يُقسَّم بها الوِرد وتتلوّن بها السماء، تُحسب داخل التطبيق دون إنترنت.</string>
     <plurals name="a11y_sittings">

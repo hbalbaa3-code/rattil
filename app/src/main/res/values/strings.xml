@@ -312,7 +312,7 @@
     <string name="credit_amiri_title">Amiri</string>
     <string name="credit_amiri_body">The typeface of the headings and numbers, by the Amiri Project Authors, under the SIL Open Font License 1.1.</string>
     <string name="credit_icon_title">The app icon</string>
-    <string name="credit_icon_body">The wax seals were made with FLUX.3 [klein] by Black Forest Labs (FLUX Kommunity License). The word engraved in them is the app’s name, drawn from the Mushaf’s own font for page 574.</string>
+    <string name="credit_icon_body">The wax seals were rendered in 3D with Blender. The word stamped into them is the app’s name, taken from the Mushaf’s own font for page 574.</string>
     <string name="credit_libraries_title">Software</string>
     <string name="credit_libraries_body">Kotlin, Jetpack Compose, AndroidX (Glance, WorkManager, DataStore) and kotlinx.serialization, under the Apache License 2.0. Prayer times, which share out the portion and colour the sky, are worked out on the phone, with no internet.</string>
     <plurals name="a11y_sittings">

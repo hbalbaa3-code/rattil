@@ -389,7 +389,7 @@ a release with `rattil.apk` exists for it.
   traced and smoothed so the 512 px source's wobble is gone), in five waxes: Emerald (default),
   Oxblood (shown as Carnelian, «عقيق») and Sapphire (gold on the raised letters), Gold, Pearl (no
   gold on their letters: darkened in the wax's own tone for contrast, owner 14 Dec 2026; the
-  sealed letter's seals keep the original pictures);
+  sealed letter's seals are the same Blender seal since build 212, owner: the new seal everywhere);
   each on a background in its own colour (default) or frameless (Settings → App icon: the
   seals, then "Background in the seal's colour"). Framed is an adaptive icon (owner's choice,
   14 Dec 2026, after the matte black plate sank on dark wallpapers): background
@@ -405,7 +405,8 @@ a release with `rattil.apk` exists for it.
   manifest); `Settings.iconAlias` picks one and `AppIcons.apply` switches them in
   `MainActivity.onStop` (some launchers close the task when its alias is disabled). The
   stored value `EmeraldPlain` (the "No frame" test of builds 29 to 32) reads as frameless
-  emerald. The letter's seals were made in ComfyUI with FLUX.3 [klein] (credited in Licences); the store icon is
+  emerald. The letter's seals (`seal_letter_<name>`, 512 px) are the frameless previews `icon_seal_<name>`
+  enlarged; Licences credits Blender. The feature graphics carry the same seal; the store icon is
   `store/icon-512.png` (Play needs a full square: the emerald on its own colour).
 - The reader is the heart of the app: it should feel indulgent, calm and smooth, never like
   an app screen. Full screen; only the outer strips (22 %) turn pages, a tap in the middle
