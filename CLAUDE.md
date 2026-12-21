@@ -686,6 +686,13 @@ a release with `rattil.apk` exists for it.
   left (design pass, 11 Dec 2026; `home-search`, `home-index`, `home-settings`): the sky is the name,
   the moon and the verse, not a search bar (builds 175–182 had one wide field under the verse).
   A welcome after time away starts at the top of Home, the name whole.
+  Under the status bar (owner, 21 Dec 2026): while the sky is behind the clock and the icons, Home
+  lays the sky itself there (`drawSkyBehindBar`: its colours and the day's light where they stand,
+  no moon; it comes in over the first 24 dp, its foot melts over 6 dp below the bar), so the name,
+  the verse and the moon pass under it, never under the icons; 12 dp before the first card's top
+  reaches the bar (`pageUnderBar`) it turns to the page's colour in one step, and the icons turn
+  light to dark at that same point. Never a grey band, never light icons on the page. E-Ink: the
+  paper from the first pixel of scroll. The tour's `home-gap` shots catch both sides.
   The moon (and the E-Ink arc) sits in the open sky left of the name, level with its middle, placed
   from where the name is actually drawn (`Sky(name = …)`, `moonAt`), so nothing above the name (the
   status bar coming back after the reader, the welcome) can move it onto a button; the arc's top

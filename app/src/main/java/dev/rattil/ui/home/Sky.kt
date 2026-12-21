@@ -68,13 +68,7 @@ fun Sky(clock: DayClock, palette: Palette, modifier: Modifier = Modifier, name: 
     // The sky keeps its colour behind the name and the verse, then melts into the page
     // behind the card.
     // A short melt (design pass, 6 Dec 2026): a long one left a grey haze beside the card.
-    val gradient = Brush.verticalGradient(
-        0f to top,
-        0.55f to middle,
-        0.84f to low,
-        0.96f to palette.background,
-        1f to palette.background,
-    )
+    val gradient = skyGradient(top, middle, low, palette.background)
     Box(
         modifier
             .then(placed)
@@ -85,9 +79,7 @@ fun Sky(clock: DayClock, palette: Palette, modifier: Modifier = Modifier, name: 
                     // The day's light, rising in the east on the right and setting on the left,
                     // in both languages; its colour is the hour's (dawn, day or dusk).
                     val sun = blendedGlow(blend, palette.dark)
-                    val x = 0.82f - 0.64f * position
-                    val y = 0.62f - 0.46f * sin(Math.PI * position).toFloat()
-                    drawGlow(Glow(x, y, sun.radius, sun.color.copy(alpha = sun.color.alpha * (1f - night))))
+                    drawGlow(Glow(sunX(position), sunY(position), sun.radius, sun.color.copy(alpha = sun.color.alpha * (1f - night))))
                 }
                 if (night > 0f) {
                     // The moon in the open sky left of the name, level with its middle, so it is
@@ -100,6 +92,42 @@ fun Sky(clock: DayClock, palette: Palette, modifier: Modifier = Modifier, name: 
                 }
             },
     )
+}
+
+// The sky's colours down its height, melting into the page behind the card.
+private fun skyGradient(top: Color, middle: Color, low: Color, page: Color, startY: Float = 0f, endY: Float = Float.POSITIVE_INFINITY) =
+    Brush.verticalGradient(
+        0f to top,
+        0.55f to middle,
+        0.84f to low,
+        0.96f to page,
+        1f to page,
+        startY = startY,
+        endY = endY,
+    )
+
+// Where the day's light is, in fractions of the sky's box: rising on the right, setting on the left.
+private fun sunX(position: Float) = 0.82f - 0.64f * position
+private fun sunY(position: Float) = 0.62f - 0.46f * sin(Math.PI * position).toFloat()
+
+/**
+ * The coloured sky as it stands behind the status bar with Home scrolled [shift] px up: its
+ * colours and the day's light, exactly where [Sky] draws them in a sky [skyHeight] px tall, but
+ * not the moon. Home lays it under the clock and the icons while the sky is behind them, so
+ * nothing written or drawn on the sky (the name, the verse, the moon) passes under them (owner,
+ * 21 Dec 2026). [position] is the day's [sunAt].
+ */
+internal fun DrawScope.drawSkyBehindBar(blend: SkyBlend, position: Float, palette: Palette, skyHeight: Float, shift: Float) {
+    val (top, middle, low) = blendedSky(blend, palette.dark)
+    drawRect(skyGradient(top, middle, low, palette.background, startY = -shift, endY = skyHeight - shift))
+    val night = blend.night
+    if (night < 1f) {
+        val sun = blendedGlow(blend, palette.dark)
+        val color = sun.color.copy(alpha = sun.color.alpha * (1f - night))
+        val center = Offset(size.width * sunX(position), skyHeight * sunY(position) - shift)
+        val radius = size.width * sun.radius
+        drawCircle(Brush.radialGradient(listOf(color, color.copy(alpha = 0f)), center, radius), radius, center)
+    }
 }
 
 /** The sky's three colours at [blend]: each look's melted into the next, the night deepened. */
