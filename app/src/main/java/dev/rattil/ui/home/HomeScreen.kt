@@ -281,9 +281,13 @@ fun HomeScreen(
     // never half under the status bar from where Home was last scrolled (bot, welcome frames).
     LaunchedEffect(arrival?.id) { if (arrival != null && arrival.reading == null) scroll.scrollTo(0) }
     // Over a dark sky the clock and battery are drawn light, until the sky scrolls away from
-    // under them (owner's A56, 1 Dec 2026: dark icons on the night sky).
+    // under them (owner's A56, 1 Dec 2026: dark icons on the night sky). They turn at the middle
+    // of the strip's fade below, so they always stand out from what is behind them: sky or page
+    // (owner, 21 Dec 2026: the strip came in after 24 dp while the icons stayed light until the
+    // whole header had gone, so light icons sat on a cream band over the night sky).
     val statusIcons = dev.rattil.ui.theme.LocalLightStatusIcons.current
-    val skyUnderBar by remember { derivedStateOf { scroll.value < headerHeight } }
+    val fadePx = with(density) { BarFade.toPx() }
+    val skyUnderBar by remember { derivedStateOf { barCover(scroll.value, headerHeight, fadePx) < 0.5f } }
     val lightIcons = p.dark || (skyIsDark(sky, p) && skyUnderBar)
     DisposableEffect(lightIcons) {
         statusIcons.value = lightIcons
@@ -536,15 +540,17 @@ fun HomeScreen(
         }
     }
     // Once the sky has scrolled away, the page's own colour under the clock and the icons, so
-    // nothing runs into them (E-Ink: all or nothing, never grey).
+    // nothing runs into them. It comes in over the last 24 dp before the first card's top
+    // reaches the bar, while the sky is still all that is behind the bar (`barCover`); E-Ink:
+    // all or nothing, never grey, at the point where the icons turn.
     Box(
         Modifier
             .align(Alignment.TopCenter)
             .fillMaxWidth()
             .windowInsetsTopHeight(WindowInsets.statusBars)
             .graphicsLayer {
-                val t = (scroll.value / 24.dp.toPx()).coerceIn(0f, 1f)
-                alpha = if (p.eink) (if (t > 0f) 1f else 0f) else t
+                val t = barCover(scroll.value, headerHeight, BarFade.toPx())
+                alpha = if (p.eink) (if (t >= 0.5f) 1f else 0f) else t
             }
             .background(p.background),
     )
@@ -552,6 +558,24 @@ fun HomeScreen(
 }
 
 private const val WelcomeMillis = 3600
+
+/** How far the page-coloured strip under the status bar fades in. */
+private val BarFade = 24.dp
+
+/**
+ * How much of the page-coloured strip under the status bar shows, 0 to 1, at [scroll] px with a
+ * header [header] px tall. The cards start right under the header, so the first one's top
+ * reaches the bar's bottom at scroll = header: until then only the sky is behind the bar. The
+ * strip fades in over the [fade] px before that point, and the icons turn light to dark at its
+ * middle (0.5), so they always stand out from what is behind them.
+ */
+internal fun barCover(scroll: Int, header: Int, fade: Float): Float {
+    if (header <= 0) return 0f
+    val end = header.toFloat()
+    val start = (end - fade).coerceAtLeast(0f)
+    if (end <= start) return if (scroll >= end) 1f else 0f
+    return ((scroll - start) / (end - start)).coerceIn(0f, 1f)
+}
 private const val WelcomeEinkMillis = 3000L
 
 /** How far [t] is through the stretch from [from] to [to], 0 to 1. */
