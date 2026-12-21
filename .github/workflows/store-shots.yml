@@ -86,14 +86,10 @@ jobs:
           set -uo pipefail
           adb shell wm size; adb shell wm density
           if [ -n "$SIZE" ]; then adb shell wm size "$SIZE"; adb shell wm size; fi
-          # Demo mode: Wi-Fi at full, no mobile data, full battery, one clock, no notifications.
-          adb shell settings put global sysui_demo_allowed 1
-          adb shell am broadcast -a com.android.systemui.demo -e command enter
-          adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0938
-          adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false
-          adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4
-          adb shell am broadcast -a com.android.systemui.demo -e command network -e mobile hide
-          adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
+          # A real Wi-Fi connection and no mobile data, so every screen's status bar shows Wi-Fi, not 3G.
+          adb shell svc data disable; adb shell svc wifi enable
+          for i in $(seq 1 30); do adb shell dumpsys connectivity | grep -q 'WIFI.*CONNECTED' && break; sleep 2; done
+          adb shell dumpsys connectivity | grep -m1 -o 'WIFI[^,]*CONNECTED' || echo 'wifi not connected'
           adb shell settings put system user_rotation 0 || true
           if [ "$REC" = "1" ]; then
             mkdir -p ui-shots/rec
