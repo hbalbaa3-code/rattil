@@ -320,6 +320,11 @@ a release with `rattil.apk` exists for it.
   else Ibn Majah 215; the top of Settings, the first thing seen (owner, 14 Dec 2026; the source of
   the name «رتّل»), Abu Dawud 1464; the record of sealed Khatmas 5025. Held back, no place yet (owner
   saw them): Abu Dawud 1398 (ten ayat at night) and Ibn Hibban 124 (the Quran as intercessor).
+- Hadith English (owner, 21 Dec 2026, after the review "Rattil: hadith English review"): Rattil's own
+  faithful rendering of each hadith, checked line by line against Muhammad Muhsin Khan (al-Bukhari),
+  Abdul Hamid Siddiqui (Muslim) and sunnah.com's English of the Sunan; no published translation is
+  quoted verbatim (none found under an open licence). Credited in Licences (`credit_hadith_*`). A
+  change to a hadith's English is checked against those translations again before it goes in.
 - A hadith, once added, is never removed or swapped out (owner: "a Hadith is a Hadith"). New
   ones are shown to the owner in full, from the books, before they go in.
 - Ask first: whenever the owner suggests or discusses a change, lay out what will be done and

@@ -342,19 +342,19 @@
     <string name="hadith_two_rewards">The one who reads the Quran and knows it by heart is with the noble, righteous scribes; and the one who reads it, keeping at it though it is hard for him, has two rewards.</string>
     <string name="hadith_two_rewards_chain">Aisha (may Allah be pleased with her) reported that the Prophet ﷺ said:</string>
     <string name="hadith_two_rewards_source">Reported by al-Bukhari (4937)</string>
-    <string name="hadith_consistency">Keep to what is right and stay close to it, and know that no one\'s deeds will take him into Paradise, and that the deeds Allah loves most are those kept up the longest, even if they are small.</string>
+    <string name="hadith_consistency">Keep to what is right and stay close to it, and know that none of you will be taken into Paradise by his deeds, and that the deeds Allah loves most are those done most constantly, even if they are small.</string>
     <string name="hadith_consistency_chain">Aisha (may Allah be pleased with her) reported that the Prophet ﷺ said:</string>
     <string name="hadith_consistency_source">Reported by al-Bukhari (6464)</string>
     <string name="hadith_missed">Whoever sleeps through his portion, or part of it, and reads it between the Fajr prayer and the Dhuhr prayer, it is written for him as though he had read it in the night.</string>
     <string name="hadith_missed_chain">Umar ibn al-Khattab (may Allah be pleased with him) reported that the Prophet ﷺ said:</string>
     <string name="hadith_missed_source">Reported by Muslim (747)</string>
-    <string name="hadith_pace">“Read the Quran in a month.” I said: I have the strength for more; until he said: “Then read it in seven, and do not read it faster than that.”</string>
+    <string name="hadith_pace">“Read the Quran in a month.” I said: I have the strength for more. And so it went until he said: “Then read it in seven, and do not read it faster than that.”</string>
     <string name="hadith_pace_chain">Abdullah ibn Amr (may Allah be pleased with him and his father) said: The Messenger of Allah ﷺ said:</string>
     <string name="hadith_pace_source">Reported by al-Bukhari (5054)</string>
     <string name="hadith_keep">Keep returning to the Quran, for by the One in whose hand my soul is, it slips away faster than camels from their tethers.</string>
     <string name="hadith_keep_chain">Abu Musa al-Ash\'ari (may Allah be pleased with him) reported that the Prophet ﷺ said:</string>
     <string name="hadith_keep_source">Reported by al-Bukhari (5033)</string>
-    <string name="hadith_tethered">The companion of the Quran is like the owner of tethered camels: if he keeps watch over them he holds them, and if he lets them loose they are gone.</string>
+    <string name="hadith_tethered">The companion of the Quran is like the owner of tethered camels: if he keeps them tied he holds on to them, and if he lets them loose they are gone.</string>
     <string name="hadith_tethered_chain">Abdullah ibn Umar (may Allah be pleased with him and his father) reported that the Prophet ﷺ said:</string>
     <string name="hadith_tethered_source">Reported by al-Bukhari (5031)</string>
     <string name="hadith_citron">The one who reads the Quran is like a citron: its taste is good and its scent is good; and the one who does not read the Quran is like a date: its taste is good, and it has no scent…</string>
@@ -372,7 +372,7 @@
     <string name="hadith_bearable">Take on of deeds only as much as you can bear, for Allah does not grow weary until you grow weary.</string>
     <string name="hadith_bearable_chain">Aisha (may Allah be pleased with her) reported that the Prophet ﷺ said:</string>
     <string name="hadith_bearable_source">Reported by al-Bukhari (1970)</string>
-    <string name="hadith_ease">The religion is ease, and no one makes the religion hard on himself but it overcomes him. So keep to what is right and stay close to it, take good news, and seek help in the morning, the evening and a little of the night.</string>
+    <string name="hadith_ease">The religion is ease, and no one makes the religion hard on himself but it overcomes him. So keep to what is right and stay close to it, rejoice, and seek help in the morning, the evening and a little of the night.</string>
     <string name="hadith_ease_chain">Abu Hurayra (may Allah be pleased with him) reported that the Prophet ﷺ said:</string>
     <string name="hadith_ease_source">Reported by al-Bukhari (39)</string>
     <string name="hadith_excused">When the servant falls ill or travels, there is written for him the like of what he used to do when he was at home and in health.</string>
@@ -394,7 +394,7 @@
     <string name="hadith_ascend_chain">Abdullah ibn Amr (may Allah be pleased with him and his father) reported that the Prophet ﷺ said:</string>
     <string name="hadith_ascend_source">Reported by Abu Dawud (1464), graded hasan sahih by al-Albani</string>
     <string name="hadith_guide">Whoever points the way to something good has a reward like that of the one who does it.</string>
-    <string name="hadith_guide_chain">Abu Mas’ud al-Ansari (may Allah be pleased with him) reported that the Prophet ﷺ said:</string>
+    <string name="hadith_guide_chain">Abu Mas\'ud al-Ansari (may Allah be pleased with him) said: The Messenger of Allah ﷺ said:</string>
     <string name="hadith_guide_source">Reported by Muslim (1893)</string>
 
     <!-- The letter that seals a completed Khatma. -->
@@ -519,6 +519,8 @@
     </plurals>
     <string name="credit_quarters_title">Quarters</string>
     <string name="credit_quarters_body">Where each quarter of a hizb begins, from quran-meta by Quran-Center, under the MIT licence, matched to the Mushaf\'s own quarter signs.</string>
+    <string name="credit_hadith_title">Hadith</string>
+    <string name="credit_hadith_body">Each hadith is taken from the collection it is cited from, with its number: Sahih al-Bukhari, Sahih Muslim, or the Sunan of al-Tirmidhi, Abu Dawud and Ibn Majah, those outside the two Sahihs with al-Albani\'s grading. The English wording is Rattil\'s own, checked line by line against the published translations of Muhammad Muhsin Khan (al-Bukhari) and Abdul Hamid Siddiqui (Muslim), and against sunnah.com\'s English of the Sunan.</string>
     <!-- The ayah meaning (al-Tafsir al-Muyassar), only in builds with rattil.meaning on -->
     <string name="meaning_where">%1$s, ayah %2$d</string>
     <string name="meaning_credit">Al-Tafsir al-Muyassar (in Arabic) · King Fahd Glorious Quran Printing Complex</string>

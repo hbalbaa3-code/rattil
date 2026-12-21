@@ -129,7 +129,7 @@ enum class Hadith(
         IbnAbbas("عبد الله بن عباس", "Abdullah ibn Abbas", "رضي الله عنهما"),
         IbnMasud("عبد الله بن مسعود", "Abdullah ibn Mas'ud", "رضي الله عنه"),
         Anas("أنس بن مالك", "Anas ibn Malik", "رضي الله عنه"),
-        AbuMasud("أبي مسعود الأنصاري", "Abu Mas’ud al-Ansari", "رضي الله عنه"),
+        AbuMasud("أبي مسعود الأنصاري", "Abu Mas'ud al-Ansari", "رضي الله عنه"),
     }
 
     companion object {
