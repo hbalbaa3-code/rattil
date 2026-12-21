@@ -20,6 +20,11 @@
       `play-console-answers.md` (and `data-safety.md`).
 - [ ] Store listing in Arabic (default) and English: see `listing.md`; graphics are ready:
       `feature-graphic-ar.png`, `feature-graphic-en.png`, `screenshots/ar|en/01-08.png`.
+- [ ] Hadith English in the store (owner, 21 Dec 2026): from build 214 on, five hadith read
+      differently in English (al-Bukhari 6464, 5054, 5031, 39; Muslim 1893's chain). The English
+      screenshots and the Play video must show the new wording; `screenshots/en/07.png` shows
+      al-Bukhari 39's old line ("take good news"). Not yet: wait until the owner has seen the new
+      store design, then remake them with it.
 - [ ] Testers: `testers-plan.md` (aim for 20 sign-ups; 12+ must stay opted in 14 days).
 
 ## Rights
