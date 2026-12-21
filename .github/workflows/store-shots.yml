@@ -90,6 +90,11 @@ jobs:
           adb shell svc data disable; adb shell svc wifi enable
           for i in $(seq 1 30); do adb shell dumpsys connectivity | grep -q 'WIFI.*CONNECTED' && break; sleep 2; done
           adb shell dumpsys connectivity | grep -m1 -o 'WIFI[^,]*CONNECTED' || echo 'wifi not connected'
+          # Evening in Cairo, today: Home shows today's reading (just after midnight a new plan begins tomorrow).
+          adb root >/dev/null; sleep 3; adb wait-for-device
+          adb shell settings put global auto_time 0; adb shell settings put global auto_time_zone 0
+          adb shell date "$(TZ=Africa/Cairo date +%m%d)2130$(TZ=Africa/Cairo date +%Y).00" || echo 'clock not set'
+          adb shell date
           adb shell settings put system user_rotation 0 || true
           if [ "$REC" = "1" ]; then
             mkdir -p ui-shots/rec
