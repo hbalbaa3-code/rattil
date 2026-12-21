@@ -1,0 +1,141 @@
+name: Status strip shots
+
+# Temporary check for the status-bar strip fix: the tour on the phone and the 7-inch tablet,
+# both languages; the shots go to the pre-release status-strip-shots. Never merged to main.
+on:
+  push:
+    branches: [status-strip-shots]
+
+permissions:
+  contents: write
+
+jobs:
+  apks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          cache-read-only: true
+      - name: Signing key
+        env:
+          KEYSTORE: ${{ secrets.RATTIL_KEYSTORE }}
+          KEY_PASSWORD: ${{ secrets.RATTIL_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/rattil.jks"
+          echo "RATTIL_KEYSTORE_FILE=$RUNNER_TEMP/rattil.jks" >> "$GITHUB_ENV"
+          echo "RATTIL_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+      - name: Build the app and the bot
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+          mkdir -p apks
+          cp app/build/outputs/apk/debug/app-debug.apk apks/
+          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk apks/
+          rm -f "$RUNNER_TEMP/rattil.jks"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: bot-apks
+          path: apks/
+          retention-days: 1
+
+  capture:
+    needs: apks
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: phone-en,  profile: pixel_6,        pass: en, size: "",          anim: true, rec: "" }
+          - { part: phone-ar,  profile: pixel_6,        pass: ar, size: "",          anim: true, rec: "" }
+          - { part: tab7-en,   profile: "Nexus 7 2013", pass: en, size: "",          anim: true, rec: "" }
+          - { part: tab7-ar,   profile: "Nexus 7 2013", pass: ar, size: "",          anim: true, rec: "" }
+    name: capture (${{ matrix.part }})
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/share/swift /opt/ghc /usr/local/.ghcup \
+            /usr/local/share/boost /usr/local/share/powershell /usr/local/share/chromium \
+            /opt/hostedtoolcache/CodeQL /opt/hostedtoolcache/go /opt/hostedtoolcache/PyPy \
+            /usr/local/lib/android/sdk/ndk /usr/local/lib/node_modules /opt/microsoft /opt/google
+          sudo docker image prune --all --force > /dev/null 2>&1 || true
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: bot-apks
+          path: apks
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Write the capture script
+        run: |
+          cat > capture.sh <<'SH'
+          set -uo pipefail
+          adb shell wm size; adb shell wm density
+          if [ -n "$SIZE" ]; then adb shell wm size "$SIZE"; adb shell wm size; fi
+          adb shell settings put system user_rotation 0 || true
+          if [ "$REC" = "1" ]; then
+            mkdir -p ui-shots/rec
+            ( i=0; while true; do adb shell screenrecord --bit-rate 16000000 "/sdcard/rec-$(printf %02d $i).mp4" || break; i=$((i+1)); done ) &
+            RECPID=$!
+          fi
+          MODE=tour PASS=$PASS bash ci/ui-test.sh; code=$?
+          if [ "$REC" = "1" ]; then
+            kill $RECPID 2>/dev/null; adb shell pkill -INT screenrecord || true; sleep 4
+            adb shell ls /sdcard/ | grep rec- | while read f; do adb pull "/sdcard/$(echo $f | tr -d '\r')" ui-shots/rec/; done
+          fi
+          adb shell wm size > ui-shots/screen.txt; adb shell wm density >> ui-shots/screen.txt
+          exit 0
+          SH
+      - name: Run the tour
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        env:
+          SIZE: ${{ matrix.size }}
+          PASS: ${{ matrix.pass }}
+          REC: ${{ matrix.rec }}
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          cores: 4
+          ram-size: 4096M
+          disk-size: 4096M
+          emulator-boot-timeout: 600
+          emulator-options: -timezone Africa/Cairo -no-snapshot -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: ${{ matrix.anim }}
+          script: bash capture.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: capture-${{ matrix.part }}
+          path: ui-shots/
+          retention-days: 14
+
+  publish:
+    needs: capture
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: capture-*
+          path: shots
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd shots
+          for d in capture-*; do (cd "$d" && zip -qr "../${d#capture-}.zip" .); done
+          ls -la
+          gh release delete status-strip-shots -y --cleanup-tag -R "${{ github.repository }}" || true
+          gh release create status-strip-shots *.zip --prerelease --target "$GITHUB_SHA" \
+            --title "Status strip check" --notes "Temporary: tour shots for the status-bar strip fix." -R "${{ github.repository }}"
