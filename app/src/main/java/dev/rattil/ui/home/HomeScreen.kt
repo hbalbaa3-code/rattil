@@ -17,6 +17,12 @@ import androidx.compose.animation.core.tween
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import androidx.compose.ui.graphics.graphicsLayer
+import dev.rattil.model.sunAt
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -281,13 +287,15 @@ fun HomeScreen(
     // never half under the status bar from where Home was last scrolled (bot, welcome frames).
     LaunchedEffect(arrival?.id) { if (arrival != null && arrival.reading == null) scroll.scrollTo(0) }
     // Over a dark sky the clock and battery are drawn light, until the sky scrolls away from
-    // under them (owner's A56, 1 Dec 2026: dark icons on the night sky). They turn at the middle
-    // of the strip's fade below, so they always stand out from what is behind them: sky or page
-    // (owner, 21 Dec 2026: the strip came in after 24 dp while the icons stayed light until the
-    // whole header had gone, so light icons sat on a cream band over the night sky).
+    // under them (owner's A56, 1 Dec 2026: dark icons on the night sky). They turn where the
+    // strip under them turns from sky to page (`pageUnderBar`), so they always stand out from
+    // what is behind them (owner, 21 Dec 2026: the strip came in after 24 dp while the icons
+    // stayed light until the whole header had gone, so light icons sat on a cream band over the
+    // night sky).
     val statusIcons = dev.rattil.ui.theme.LocalLightStatusIcons.current
-    val fadePx = with(density) { BarFade.toPx() }
-    val skyUnderBar by remember { derivedStateOf { barCover(scroll.value, headerHeight, fadePx) < 0.5f } }
+    val leadPx = with(density) { BarLead.toPx() }
+    val skyUnderBar by remember { derivedStateOf { !pageUnderBar(scroll.value, headerHeight, leadPx) } }
+    val sunPosition = remember(clock.times, clock.minute) { clock.times.sunAt(clock.minute) }
     val lightIcons = p.dark || (skyIsDark(sky, p) && skyUnderBar)
     DisposableEffect(lightIcons) {
         statusIcons.value = lightIcons
@@ -539,43 +547,60 @@ fun HomeScreen(
             )
         }
     }
-    // Once the sky has scrolled away, the page's own colour under the clock and the icons, so
-    // nothing runs into them. It comes in over the last 24 dp before the first card's top
-    // reaches the bar, while the sky is still all that is behind the bar (`barCover`); E-Ink:
-    // all or nothing, never grey, at the point where the icons turn.
+    // Under the clock and the icons, so nothing runs into them: while the sky is behind them,
+    // the sky itself (its colours and light as they stand there, no moon; it comes in over the
+    // first 24 dp, sky over sky), its foot softened over a few dp below the bar so it cuts no
+    // line through the moon's glow; then, as the first card comes near, the page's own colour,
+    // in one step, never a grey band (owner, 21 Dec 2026). E-Ink: the paper, all or nothing.
+    val barTop = WindowInsets.statusBars.getTop(density)
     Box(
         Modifier
             .align(Alignment.TopCenter)
             .fillMaxWidth()
-            .windowInsetsTopHeight(WindowInsets.statusBars)
-            .graphicsLayer {
-                val t = barCover(scroll.value, headerHeight, BarFade.toPx())
-                alpha = if (p.eink) (if (t >= 0.5f) 1f else 0f) else t
-            }
-            .background(p.background),
+            .height(with(density) { barTop.toDp() } + BarEdge)
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawBehind {
+                val s = scroll.value
+                val bar = size.height - BarEdge.toPx()
+                if (pageUnderBar(s, headerHeight, BarLead.toPx()) || (p.eink && s > 0)) {
+                    drawRect(p.background, size = Size(size.width, bar))
+                    return@drawBehind
+                }
+                if (p.eink) return@drawBehind
+                val comeIn = (s / BarFade.toPx()).coerceIn(0f, 1f)
+                if (comeIn <= 0f) return@drawBehind
+                val skyPx = headerHeight + barTop + SkyOverlap.toPx()
+                drawSkyBehindBar(sky, sunPosition, p, skyPx, s.toFloat())
+                val solid = Color.Black.copy(alpha = comeIn)
+                drawRect(
+                    Brush.verticalGradient(0f to solid, bar / size.height to solid, 1f to Color.Transparent),
+                    blendMode = BlendMode.DstIn,
+                )
+            },
     )
     }
 }
 
 private const val WelcomeMillis = 3600
 
-/** How far the page-coloured strip under the status bar fades in. */
+/** How far the sky under the status bar comes in at the top of Home. */
 private val BarFade = 24.dp
 
+/** How far below the status bar the sky under it melts away. */
+private val BarEdge = 6.dp
+
+/** How near the first card's top comes to the status bar before the page's colour is under it. */
+private val BarLead = 12.dp
+
 /**
- * How much of the page-coloured strip under the status bar shows, 0 to 1, at [scroll] px with a
- * header [header] px tall. The cards start right under the header, so the first one's top
- * reaches the bar's bottom at scroll = header: until then only the sky is behind the bar. The
- * strip fades in over the [fade] px before that point, and the icons turn light to dark at its
- * middle (0.5), so they always stand out from what is behind them.
+ * Whether the page's colour (and dark icons on a light look) is under the status bar, at
+ * [scroll] px with a header [header] px tall. The cards start right under the header, so the
+ * first one's top reaches the bar's bottom at scroll = header: until it is within [lead] px of
+ * it, only the sky is behind the bar. [lead] is more than the sky strip's soft foot ([BarEdge]),
+ * so the card never shows through it.
  */
-internal fun barCover(scroll: Int, header: Int, fade: Float): Float {
-    if (header <= 0) return 0f
-    val end = header.toFloat()
-    val start = (end - fade).coerceAtLeast(0f)
-    if (end <= start) return if (scroll >= end) 1f else 0f
-    return ((scroll - start) / (end - start)).coerceIn(0f, 1f)
-}
+internal fun pageUnderBar(scroll: Int, header: Int, lead: Float): Boolean =
+    header > 0 && scroll > 0 && scroll >= header - lead
 private const val WelcomeEinkMillis = 3000L
 
 /** How far [t] is through the stretch from [from] to [to], 0 to 1. */
