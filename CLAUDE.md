@@ -405,8 +405,11 @@ a release with `rattil.apk` exists for it.
   manifest); `Settings.iconAlias` picks one and `AppIcons.apply` switches them in
   `MainActivity.onStop` (some launchers close the task when its alias is disabled). The
   stored value `EmeraldPlain` (the "No frame" test of builds 29 to 32) reads as frameless
-  emerald. The letter's seals (`seal_letter_<name>`, 512 px) are the frameless previews `icon_seal_<name>`
-  enlarged; Licences credits Blender. The feature graphics carry the same seal; the store icon is
+  emerald. The letter's seals (`seal_letter_<name>`, 512 px, edge to edge) come straight down
+  from each wax's 4096 px Blender render (owner, 21 Dec 2026: build 212's were the 288 px
+  previews enlarged, and looked soft). Never enlarge a smaller picture into them; and keep them
+  512, not larger: the letter draws the seal at 32 % of its width (about 250-440 px on phones),
+  sampled without mipmaps, so a much larger file would shimmer. Licences credits Blender. The feature graphics carry the same seal; the store icon is
   `store/icon-512.png` (Play needs a full square: the emerald on its own colour).
 - The reader is the heart of the app: it should feel indulgent, calm and smooth, never like
   an app screen. Full screen; only the outer strips (22 %) turn pages, a tap in the middle
