@@ -55,14 +55,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { part: tab7-en,   profile: "Nexus 7 2013", pass: en, size: "",          anim: true,  rec: "" }
-          - { part: tab7-ar,   profile: "Nexus 7 2013", pass: ar, size: "",          anim: true,  rec: "" }
-          - { part: tab10-en,  profile: pixel_tablet,   pass: en, size: "",          anim: true,  rec: "" }
-          - { part: tab10-ar,  profile: pixel_tablet,   pass: ar, size: "",          anim: true,  rec: "" }
-          - { part: tab10p-en, profile: pixel_tablet,   pass: en, size: "1600x2560", anim: true,  rec: "" }
-          - { part: tab10p-ar, profile: pixel_tablet,   pass: ar, size: "1600x2560", anim: true,  rec: "" }
-          - { part: video-en,  profile: pixel_6,        pass: en, size: "",          anim: false, rec: "1" }
-          - { part: video-ar,  profile: pixel_6,        pass: ar, size: "",          anim: false, rec: "1" }
+          - { part: phone-ar-a, profile: pixel_6,        pass: ar, size: "", anim: true, rec: "" }
+          - { part: phone-ar-b, profile: pixel_6,        pass: ar, size: "", anim: true, rec: "" }
+          - { part: tab7-en-a,  profile: "Nexus 7 2013", pass: en, size: "", anim: true, rec: "" }
+          - { part: tab7-en-b,  profile: "Nexus 7 2013", pass: en, size: "", anim: true, rec: "" }
+          - { part: tab7-ar-a,  profile: "Nexus 7 2013", pass: ar, size: "", anim: true, rec: "" }
+          - { part: tab7-ar-b,  profile: "Nexus 7 2013", pass: ar, size: "", anim: true, rec: "" }
     name: capture (${{ matrix.part }})
     steps:
       - name: Free disk space
