@@ -383,10 +383,13 @@ a release with `rattil.apk` exists for it.
   date too (`model/Hijri.kt`, Umm al-Qura from java.time, tested). The record shows sealed
   letters that open again (`Screen.Letter`). Reminders carry a hadith in their expanded text
   (`Hadith.forReminder`: the two-rewards one when the reader is behind).
-- App icon: a photographed wax seal with the name «وَرَتِّلِ» engraved (glyphs from page 574,
-  never redrawn), in five waxes: Emerald (default), Oxblood (shown as Carnelian, «عقيق») and Sapphire (gold rubbed into
-  the letters), Gold, Pearl (no gold in their letters: the engraving darkened in the wax's own
-  tone for contrast, owner 14 Dec 2026; the sealed letter's seals keep the original pictures);
+- App icon: a wax seal rendered in Blender (Cycles, one soft key light from the top left; owner chose
+  it on 21 Dec 2026 over the FLUX pictures) with the name «وَرَتِّلِ» stamped into it in relief (glyphs
+  from page 574, never redrawn: the stamp and its gold follow the original glyph's own outline,
+  traced and smoothed so the 512 px source's wobble is gone), in five waxes: Emerald (default),
+  Oxblood (shown as Carnelian, «عقيق») and Sapphire (gold on the raised letters), Gold, Pearl (no
+  gold on their letters: darkened in the wax's own tone for contrast, owner 14 Dec 2026; the
+  sealed letter's seals keep the original pictures);
   each on a background in its own colour (default) or frameless (Settings → App icon: the
   seals, then "Background in the seal's colour"). Framed is an adaptive icon (owner's choice,
   14 Dec 2026, after the matte black plate sank on dark wallpapers): background
@@ -402,7 +405,7 @@ a release with `rattil.apk` exists for it.
   manifest); `Settings.iconAlias` picks one and `AppIcons.apply` switches them in
   `MainActivity.onStop` (some launchers close the task when its alias is disabled). The
   stored value `EmeraldPlain` (the "No frame" test of builds 29 to 32) reads as frameless
-  emerald. Made in ComfyUI with FLUX.3 [klein] (credited in Licences); the store icon is
+  emerald. The letter's seals were made in ComfyUI with FLUX.3 [klein] (credited in Licences); the store icon is
   `store/icon-512.png` (Play needs a full square: the emerald on its own colour).
 - The reader is the heart of the app: it should feel indulgent, calm and smooth, never like
   an app screen. Full screen; only the outer strips (22 %) turn pages, a tap in the middle
