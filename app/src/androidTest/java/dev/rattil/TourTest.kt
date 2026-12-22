@@ -1054,25 +1054,29 @@ class TourTest {
         // Settings: the first page, then each page behind it, its city list, reminders on, and the credits.
         step("section 11", "settings") {
             set { it.copy(khatma = fresh(), settings = it.settings.copy(reminders = false)) }
-            open(Screen.Settings)
-            waitFor { has("settings-first") }
-            shot("settings-1")
-            for ((i, part) in dev.rattil.ui.settings.SettingsPart.entries.withIndex()) {
-                compose.onNodeWithTag("settings-row-${part.name.lowercase()}").performScrollTo().performClick()
-                waitFor { has("settings-page-${part.name.lowercase()}") }
-                shot("settings-${i + 2}")
-                back()
+            // Settings as on a Play install, so the Google Play row is in the shots.
+            dev.rattil.ui.InviteActions.testPlayCopy = true
+            try {
+                open(Screen.Settings)
                 waitFor { has("settings-first") }
+                shot("settings-1")
+                for ((i, part) in dev.rattil.ui.settings.SettingsPart.entries.withIndex()) {
+                    compose.onNodeWithTag("settings-row-${part.name.lowercase()}").performScrollTo().performClick()
+                    waitFor { has("settings-page-${part.name.lowercase()}") }
+                    shot("settings-${i + 2}")
+                    back()
+                    waitFor { has("settings-first") }
+                }
+                // For someone you love, at the foot of the first page: the share, Google Play, and the
+                // hadith under them (owner, 22 Dec 2026).
+                compose.onNodeWithTag("settings-share").performScrollTo()
+                check(has("settings-rate")) { "$prefix: no Google Play row under the share on a Play install" }
+                shot("settings-share")
+                compose.onNodeWithTag("invite-hadith").performScrollTo()
+                shot("settings-invite")
+            } finally {
+                dev.rattil.ui.InviteActions.testPlayCopy = null
             }
-            // The share, a row of its own at the foot of the first page.
-            compose.onNodeWithTag("settings-share").performScrollTo()
-            shot("settings-share")
-            // For someone you love: the hadith at the end of About (and rate, on the Play copy).
-            open(Screen.SettingsPage(dev.rattil.ui.settings.SettingsPart.About))
-            waitFor { has("settings-page-about") }
-            compose.onNodeWithTag("invite-hadith").performScrollTo()
-            shot("settings-invite")
-            back()
             open(Screen.SettingsPage(dev.rattil.ui.settings.SettingsPart.Day))
             waitFor { has("settings-page-day") }
             compose.onNodeWithText(text(R.string.settings_city)).performScrollTo().performClick()

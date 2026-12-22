@@ -10,6 +10,10 @@ import android.net.Uri
  * sent from Rattil itself, and it never learns whether the reader sent anything or wrote a word.
  */
 object InviteActions {
+    /** The bot's tour only: draw Settings as on a Play install (the debug build is the GitHub copy). */
+    @Volatile
+    var testPlayCopy: Boolean? = null
+
     private const val PACKAGE = "dev.rattil.app"
 
     /** The phone's share sheet with [message], written in the app's own language. */

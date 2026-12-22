@@ -104,7 +104,9 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.Icons
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
@@ -166,7 +168,7 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             when (part) {
-                null -> FirstPage(settings, lastBackup, onPart)
+                null -> FirstPage(settings, lastBackup, InviteActions.testPlayCopy ?: mushafBundled, onPart)
                 SettingsPart.Day -> {
                     Spacer(Modifier.height(8.dp))
                     // How the day's portion is read: after the prayers, once a day, or at set times.
@@ -335,16 +337,9 @@ fun SettingsScreen(
                             }
                         }
                         ActionRow(stringResource(R.string.licences_title), onLicences)
-                        HorizontalDivider(Modifier.padding(top = 24.dp), thickness = 1.dp, color = p.line)
                     }
-                    // For someone you love (owner, 18 Dec 2026), under Muslim 1893. The share itself is
-                    // a row on the first page (owner, 19 Dec 2026: a share button you can see); here the
-                    // hadith, and on a Play install a few words there.
-                    Section(stringResource(R.string.invite_settings_title), last = true) {
-                        val context = LocalContext.current
-                        HadithView(Hadith.Guide, p.ink, p.muted, Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag("invite-hadith"))
-                        if (mushafBundled) ActionRow(stringResource(R.string.invite_settings_rate)) { InviteActions.rate(context) }
-                    }
+                    // The hadith for sharing and the Google Play row are on the first page, with the
+                    // share (owner, 22 Dec 2026: they had been left here, away from it).
                 }
             }
         }
@@ -372,10 +367,11 @@ private fun versionLine(): String {
 
 /**
  * The first page: the hadith the name comes from, then one row for each page with what it is set
- * to now, and the share. Two groups: what is yours to set, then the app.
+ * to now. Then for someone you love: the share, a few words on Google Play (the Play copy only),
+ * and the hadith they are for; last, About.
  */
 @Composable
-private fun FirstPage(settings: Settings, lastBackup: Long?, onPart: (SettingsPart) -> Unit) {
+private fun FirstPage(settings: Settings, lastBackup: Long?, playCopy: Boolean, onPart: (SettingsPart) -> Unit) {
     val p = LocalPalette.current
     // The first thing seen (owner, 14 Dec 2026): where the name comes from, «اقرأ، وارتق،
     // ورتّل» (Abu Dawud 1464), at full length, with a rule under it.
@@ -403,7 +399,16 @@ private fun FirstPage(settings: Settings, lastBackup: Long?, onPart: (SettingsPa
         val context = LocalContext.current
         val message = stringResource(R.string.invite_message)
         val shareTitle = stringResource(R.string.invite_settings_share)
-        ShareRow(shareTitle) { InviteActions.share(context, message, shareTitle) }
+        IconRow(shareTitle, Icons.Filled.Share, "settings-share") { InviteActions.share(context, message, shareTitle) }
+        // Google Play, easy to find (owner, 22 Dec 2026), right under the share; only where Play
+        // installed Rattil. Never stars, never Play's in-app review sheet (InviteActions.rate).
+        if (playCopy) {
+            IconRow(stringResource(R.string.invite_settings_rate), Icons.Filled.Edit, "settings-rate") { InviteActions.rate(context) }
+        }
+        // For someone you love, Muslim 1893 (owner, 18 Dec 2026), under the share it is for (owner,
+        // 22 Dec 2026: it had ended up on About, beside the rate row).
+        HadithView(Hadith.Guide, p.ink, p.muted, Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("invite-hadith"))
+        HorizontalDivider(Modifier.padding(vertical = 8.dp), thickness = 1.dp, color = p.line)
         PageRow(stringResource(R.string.about_title), versionLine(), "settings-row-about") { onPart(SettingsPart.About) }
     }
 }
@@ -492,9 +497,12 @@ private fun PageRow(title: String, summary: String?, tag: String, trailing: (@Co
     }
 }
 
-/** The share, said in words (owner, 19 Dec 2026: a share button you can see): one tap opens the phone's share sheet. */
+/**
+ * A row that does something at once, said in words with its icon at the end: the share (owner,
+ * 19 Dec 2026: a share button you can see; one tap opens the phone's share sheet) and Google Play.
+ */
 @Composable
-private fun ShareRow(title: String, onClick: () -> Unit) {
+private fun IconRow(title: String, icon: ImageVector, tag: String, onClick: () -> Unit) {
     val p = LocalPalette.current
     Row(
         Modifier
@@ -502,12 +510,12 @@ private fun ShareRow(title: String, onClick: () -> Unit) {
             .heightIn(min = 72.dp)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(vertical = 10.dp)
-            .testTag("settings-share"),
+            .testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, style = MaterialTheme.typography.bodyLarge, color = p.ink, modifier = Modifier.weight(1f))
         Spacer(Modifier.size(12.dp))
-        Icon(Icons.Filled.Share, contentDescription = null, tint = p.accent, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = null, tint = p.accent, modifier = Modifier.size(22.dp))
     }
 }
 
