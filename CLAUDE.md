@@ -192,7 +192,8 @@ a release with `rattil.apk` exists for it.
 - Personality: «على مُكث», steady through the day. Home has a sky that follows the light
   (`ui/home/Sky.kt`), one strong green card for today, and quiet rows. The app's name is the
   word «وَرَتِّلِ» drawn from the Mushaf (page 574), and a handful of Quran lines are chosen by the
-  moment (`ui/QuranLines.kt`). Quran text in the UI is ALWAYS glyphs from the Mushaf data
+  moment (`ui/QuranLines.kt`; `momentAt` on the prayer times, not the sky: the Fajr line from
+  Fajr until sunrise only, though the sky's dawn glows an hour past it; owner, 22 Dec 2026). Quran text in the UI is ALWAYS glyphs from the Mushaf data
   (word locations noted in QuranLines), never typed Arabic. Keep the lines few.
 - The day: prayer times (`model/PrayerTimes.kt`, Egyptian angles, pure and tested; from 48° on,
   the seventh-of-the-night rule for Fajr and Isha) for a city (`model/Cities.kt`, about 120,

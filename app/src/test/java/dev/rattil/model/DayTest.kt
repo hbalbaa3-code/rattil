@@ -97,6 +97,38 @@ class DayTest {
     }
 
     @Test
+    fun fajrLineEndsAtSunrise() {
+        // Owner, 22 Dec 2026: the Fajr line still showed after shurooq. The sky keeps dawn's glow
+        // for an hour after sunrise; the line does not.
+        assertEquals(Moment.Night, day.momentAt(day.fajr - 1))
+        assertEquals(Moment.Fajr, day.momentAt(day.fajr))
+        assertEquals(Moment.Fajr, day.momentAt(day.sunrise - 1))
+        assertEquals(Moment.Day, day.momentAt(day.sunrise))
+        assertEquals(Moment.Day, day.momentAt(day.sunrise + 1))
+        assertEquals(Moment.Day, day.momentAt(day.sunrise + 59))
+        assertEquals(SkyPhase.Dawn, day.skyAt(day.sunrise + 30)) // the sky still glows
+        // The other lines keep their hours: dusk from 40 minutes before Maghrib until Isha.
+        assertEquals(Moment.Day, day.momentAt(day.maghrib - 41))
+        assertEquals(Moment.Dusk, day.momentAt(day.maghrib - 40))
+        assertEquals(Moment.Dusk, day.momentAt(day.isha - 1))
+        assertEquals(Moment.Night, day.momentAt(day.isha))
+    }
+
+    @Test
+    fun fajrLineInCairoToday() {
+        // Cairo, 22 December 2026 (the morning it was reported), Alexandria a minute or two off.
+        val t = PrayerTimes.forDay(LocalDate.of(2026, 12, 22).toEpochDay(), 30.0444, 31.2357, 2.0)
+        assertEquals(Moment.Fajr, t.momentAt(t.sunrise - 1))
+        assertEquals(Moment.Day, t.momentAt(t.sunrise))
+        assertEquals(Moment.Day, t.momentAt(t.sunrise + 45))
+        // Every minute of the day: the Fajr line only between Fajr and sunrise.
+        for (minute in 0 until 24 * 60) {
+            val fajrTime = minute >= t.fajr && minute < t.sunrise
+            assertEquals("minute $minute", fajrTime, t.momentAt(minute) == Moment.Fajr)
+        }
+    }
+
+    @Test
     fun splittingPortions() {
         assertArrayEquals(intArrayOf(5, 4, 4, 4, 4), splitIntoSittings(21))
         assertArrayEquals(intArrayOf(4, 4, 4, 4, 4), splitIntoSittings(20))

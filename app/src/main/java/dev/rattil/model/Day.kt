@@ -57,11 +57,18 @@ fun DayTimes.skyAt(minute: Int): SkyPhase = when {
     else -> SkyPhase.Dusk
 }
 
-fun DayTimes.momentAt(minute: Int): Moment = when (skyAt(minute)) {
-    SkyPhase.Dawn -> Moment.Fajr
-    SkyPhase.Day -> Moment.Day
-    SkyPhase.Dusk -> Moment.Dusk
-    SkyPhase.Night -> Moment.Night
+/**
+ * The moment Home's Quran line is chosen for, on the prayer times themselves and not on the sky:
+ * the sky keeps dawn's glow for an hour after sunrise, but the Fajr line (Al-Isra 17:78) is for
+ * Fajr's own time, which ends at sunrise (owner, 22 Dec 2026: it still showed after shurooq).
+ * From sunrise the day's line; the dusk line from [DUSK_LEAD] before Maghrib until Isha, and the
+ * night's from Isha until Fajr, as the sky.
+ */
+fun DayTimes.momentAt(minute: Int): Moment = when {
+    minute < fajr || minute >= isha -> Moment.Night
+    minute < sunrise -> Moment.Fajr
+    minute < maghrib - DUSK_LEAD -> Moment.Day
+    else -> Moment.Dusk
 }
 
 /**
