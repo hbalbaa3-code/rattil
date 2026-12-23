@@ -4,6 +4,13 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.style.ResolvedTextDirection
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.pinch
@@ -428,6 +435,34 @@ class TourTest {
                 set(state)
                 val away = if (name.startsWith("welcome-back-long")) 12 else if (name.startsWith("welcome-back")) 4 else 0
                 welcome(listOf(2_400L to name), awayDays = away)
+            }
+            set { it.copy(khatma = fresh(), settings = it.settings.copy(readerName = if (lang == "ar") "عبد الله" else "Abdullah")) }
+        }
+
+        // The greeting stays on the right in both languages but reads in the app's own direction
+        // (owner, build 216: in English "pages · the Isha sitting is next 7"). Back from a sitting
+        // of seven pages, then after a while away with an Arabic name, in either language.
+        step("greeting-order", "home") {
+            val name = "عبد الله"
+            set { it.copy(khatma = fresh().copy(mode = PlanMode.DailyPortion, pace = 35, planStartDone = 44, pagesDone = 44), settings = it.settings.copy(sittings = true, readerName = name)) }
+            reader(45)
+            for (page in 45..51) {
+                turn(page)
+                if (page == 51 || has("closing-card")) break
+                waitFor(20_000) { has("mushaf-page-${page + 1}") }
+            }
+            greetingOrder({ compose.runOnUiThread { vm.back() } }, "greeting-order-reading") { line ->
+                // The line under «تقبّل الله»: what was read comes first, "7 pages" in English
+                // («٧ صفحات» in Arabic), its figure and its word.
+                if (line == text(R.string.after_reading)) return@greetingOrder null
+                val two = Regex("\\p{Nd}+|\\p{L}+").findAll(line).take(2).map { it.value }.toList()
+                if (two.size == 2) two[0] to two[1] else null
+            }
+            home()
+            val now = System.currentTimeMillis()
+            compose.activity.getSharedPreferences("session", android.content.Context.MODE_PRIVATE).edit().putLong("lastSeen", now - 5 * 60 * 60 * 1000L).commit()
+            greetingOrder({ compose.runOnUiThread { vm.arrive(now) } }, "greeting-order-name") { line ->
+                text(R.string.welcome_hello).takeIf { line.contains(it) && line.contains(name) }?.let { it to name }
             }
             set { it.copy(khatma = fresh(), settings = it.settings.copy(readerName = if (lang == "ar") "عبد الله" else "Abdullah")) }
         }
@@ -992,6 +1027,39 @@ class TourTest {
             back()
         }
 
+        // The reader's own words in the other language read in their own direction (owner, build
+        // 216): typed into the intention, and on the letter, where an Arabic intention's full stop
+        // stays at its end in the English app (and an English one's in the Arabic app).
+        step("direction-intention", "plan") {
+            val other = if (lang == "ar") "To finish it before Ramadan." else "أن أختمه قبل رمضان."
+            set { it.copy(khatma = fresh()) }
+            open(Screen.Plan)
+            waitFor { shown(R.string.plan_where) }
+            compose.onNodeWithTag("plan-intention-field").performScrollTo().performTextInput(other)
+            compose.waitForIdle()
+            shot("direction-intention-field")
+            val field = compose.onNodeWithTag("plan-intention-field").fetchSemanticsNode()
+            val typed = layoutOf(field)?.getParagraphDirection(0)
+            val want = if (lang == "ar") ResolvedTextDirection.Ltr else ResolvedTextDirection.Rtl
+            check(typed == want) { "$prefix: «$other» typed into the intention lies $typed, $want expected" }
+            back()
+        }
+        step("direction-letter", "record") {
+            val other = if (lang == "ar") "To finish it before Ramadan." else "أن أختمه قبل رمضان."
+            set { it.copy(completed = listOf(CompletedKhatma(today - 40, today - 1, it.settings.readerName, AppIcon.Gold, intention = other))) }
+            open(Screen.Letter(1))
+            waitFor(20_000) { has("letter-intention") }
+            compose.waitForIdle()
+            shot("direction-letter")
+            val node = compose.onNodeWithTag("letter-intention", useUnmergedTree = true).fetchSemanticsNode()
+            val line = node.config[SemanticsProperties.Text].joinToString("") { it.text }
+            // Its first word, then its full stop: left to right for English, right to left for Arabic.
+            val first = Regex("\\p{L}+").find(line)?.value ?: error("$prefix: no words in «$line»")
+            readsInOrder(node, line, first, ".", ltr = lang == "ar", what = "the intention on the letter")
+            back()
+            set { it.copy(completed = emptyList()) }
+        }
+
         // The year's letter: offered once in Muharram, read on its paper, kept on the record.
         step("year letter", "record") {
             val year = java.time.chrono.HijrahDate.from(java.time.LocalDate.ofEpochDay(today)).get(java.time.temporal.ChronoField.YEAR)
@@ -1095,6 +1163,12 @@ class TourTest {
             shot("licences-2")
             compose.onNodeWithTag("licences").performTouchInput { swipeUp() }
             shot("licences-3")
+            // A licence's own text, quoted in English, reads left to right in the Arabic app too
+            // (TextAudit's direction check looks at it; owner, build 216).
+            compose.onAllNodesWithText(text(R.string.licence_show))[0].performScrollTo().performClick()
+            waitFor { has("licence-text") }
+            compose.onNodeWithTag("licence-text").performScrollTo()
+            shot("licence-text")
             back()
             back()
             back()
@@ -1193,6 +1267,53 @@ class TourTest {
             compose.runOnUiThread { vm.welcomed() }
             compose.waitForIdle()
         }
+    }
+
+    /**
+     * Home's greeting as [arrive] brings it, held still a moment in and photographed as [name]: in
+     * the line where [words] finds two words, the first is drawn left of the second in English and
+     * right of it in Arabic, though the greeting sits on the right in both (owner, build 216).
+     */
+    private fun greetingOrder(arrive: () -> Unit, name: String, words: (String) -> Pair<String, String>?) {
+        compose.mainClock.autoAdvance = false
+        try {
+            arrive()
+            compose.mainClock.advanceTimeBy(1_400)
+            val lines = compose.onAllNodes(
+                hasAnyAncestor(hasTestTag("greeting")) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Text),
+                useUnmergedTree = true,
+            ).fetchSemanticsNodes().map { n -> n to n.config[SemanticsProperties.Text].joinToString("") { it.text } }
+            val (node, line, pair) = lines.firstNotNullOfOrNull { (n, l) -> words(l)?.let { Triple(n, l, it) } }
+                ?: error("$prefix: no greeting line for $name in ${lines.map { it.second }}")
+            shot(name)
+            readsInOrder(node, line, pair.first, pair.second, ltr = lang == "en", what = "Home's greeting")
+        } finally {
+            compose.mainClock.autoAdvance = true
+            compose.runOnUiThread { vm.welcomed() }
+            compose.waitForIdle()
+        }
+    }
+
+    /**
+     * In [line] as [node] draws it, [first] comes before [second] in reading order: left of it when
+     * [ltr], right of it otherwise; broken over two lines at large text, on the earlier line.
+     */
+    private fun readsInOrder(node: SemanticsNode, line: String, first: String, second: String, ltr: Boolean, what: String) {
+        val layout = layoutOf(node) ?: error("$prefix: $what is not laid out")
+        val a = line.indexOf(first)
+        val b = line.indexOf(second, a + first.length)
+        check(a >= 0 && b >= 0) { "$prefix: «$first» then «$second» not found in «$line»" }
+        val (lineA, lineB) = layout.getLineForOffset(a) to layout.getLineForOffset(b)
+        val (left, right) = layout.getBoundingBox(a).left to layout.getBoundingBox(b).left
+        check(if (lineA != lineB) lineA < lineB else if (ltr) left < right else left > right) {
+            "$prefix: $what «$line» drawn out of order: «$first» at $left (line $lineA), «$second» at $right (line $lineB), ${if (ltr) "left to right" else "right to left"} expected"
+        }
+    }
+
+    private fun layoutOf(node: SemanticsNode): TextLayoutResult? {
+        val results = mutableListOf<TextLayoutResult>()
+        runCatching { node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results) }
+        return results.firstOrNull()
     }
 
     // ---- Moving about.
