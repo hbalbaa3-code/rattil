@@ -2,6 +2,8 @@
 
 package dev.rattil.ui.plan
 
+import androidx.compose.material3.LocalTextStyle
+import dev.rattil.ui.ReaderTyping
 import dev.rattil.model.isNow
 import androidx.compose.foundation.background
 import androidx.compose.ui.semantics.Role
@@ -665,6 +667,8 @@ private fun IntentionField(value: String, onChange: (String) -> Unit) {
         OutlinedTextField(
             value = value,
             onValueChange = { onChange(it.take(dev.rattil.model.StateRepair.MAX_INTENTION)) },
+            // Written in either language, the intention reads in its own direction.
+            textStyle = LocalTextStyle.current.copy(textDirection = ReaderTyping),
             minLines = 2,
             maxLines = 3,
             shape = RoundedCornerShape(if (p.eink) 4.dp else 12.dp),

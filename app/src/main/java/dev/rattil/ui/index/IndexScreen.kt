@@ -1,5 +1,7 @@
 package dev.rattil.ui.index
 
+import androidx.compose.material3.LocalTextStyle
+import dev.rattil.ui.ReaderTyping
 import androidx.compose.foundation.background
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.border
@@ -72,6 +74,7 @@ fun IndexScreen(index: QuranIndex, currentPage: Int, onOpen: (page: Int) -> Unit
                 value = query,
                 onValueChange = { query = it },
                 singleLine = true,
+                textStyle = LocalTextStyle.current.copy(textDirection = ReaderTyping),
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                 placeholder = { Text(stringResource(R.string.search_surah)) },
                 shape = RoundedCornerShape(12.dp),

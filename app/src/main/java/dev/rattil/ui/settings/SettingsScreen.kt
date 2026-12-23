@@ -1,5 +1,8 @@
 package dev.rattil.ui.settings
 
+import androidx.compose.material3.LocalTextStyle
+import dev.rattil.ui.ReaderTyping
+import dev.rattil.ui.isolated
 import dev.rattil.ui.FitText
 import dev.rattil.ui.DaySplit
 import dev.rattil.ui.PrayerChips
@@ -271,6 +274,8 @@ fun SettingsScreen(
                                 onReaderName(name)
                             },
                             singleLine = true,
+                            // A name written in either language reads in its own direction.
+                            textStyle = LocalTextStyle.current.copy(textDirection = ReaderTyping),
                             shape = RoundedCornerShape(12.dp),
                             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
                             keyboardActions = KeyboardActions(onDone = {
@@ -465,7 +470,7 @@ private fun youSummary(settings: Settings): String {
         },
     )
     val name = settings.readerName.trim()
-    return if (name.isEmpty()) language else stringResource(R.string.settings_summary_two, name, language)
+    return if (name.isEmpty()) language else stringResource(R.string.settings_summary_two, name.isolated(), language)
 }
 
 /** A row that opens a page: its name, what it is set to now, and a chevron. */

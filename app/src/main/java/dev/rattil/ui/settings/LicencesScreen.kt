@@ -1,5 +1,6 @@
 package dev.rattil.ui.settings
 
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -92,7 +93,9 @@ private fun CreditItem(credit: Credit) {
                 val text = remember(credit.licenceFile) {
                     runCatching { context.assets.open(credit.licenceFile).bufferedReader().readText() }.getOrDefault("")
                 }
-                Text(text, style = MaterialTheme.typography.bodySmall, color = p.ink, modifier = Modifier.padding(top = 8.dp))
+                // Quoted as written (in English): in its own direction in the Arabic app too, its
+                // brackets, full stops and numbers where they belong (owner, build 216).
+                Text(text, style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Content), color = p.ink, modifier = Modifier.padding(top = 8.dp).testTag("licence-text"))
             }
         }
     }

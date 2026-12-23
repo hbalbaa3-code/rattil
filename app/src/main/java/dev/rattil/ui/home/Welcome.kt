@@ -1,5 +1,6 @@
 package dev.rattil.ui.home
 
+import dev.rattil.ui.isolated
 import dev.rattil.ui.slotName
 import dev.rattil.ui.LocalDayClock
 import androidx.compose.runtime.Composable
@@ -56,7 +57,7 @@ fun welcomeWords(state: AppState, day: Long, lastDay: Long?): Pair<String, Strin
     val digits = rememberNumberFormat()
     val formatDay = rememberDayFormat()
     val name = state.settings.readerName.trim()
-    val hello = if (name.isNotEmpty()) stringResource(R.string.welcome_hello_named, name) else stringResource(R.string.welcome_hello)
+    val hello = if (name.isNotEmpty()) stringResource(R.string.welcome_hello_named, name.isolated()) else stringResource(R.string.welcome_hello)
     val khatma = state.khatma
     val portion = khatma?.portion(day)
     val sittings = state.settings.sittingsOf(portion)

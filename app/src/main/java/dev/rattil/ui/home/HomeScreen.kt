@@ -1,5 +1,6 @@
 package dev.rattil.ui.home
 
+import dev.rattil.ui.wordsDirection
 import dev.rattil.ui.FitText
 import dev.rattil.ui.SharedFit
 import androidx.compose.runtime.CompositionLocalProvider
@@ -102,6 +103,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.platform.LocalContext
 import dev.rattil.ui.InviteActions
 import androidx.compose.ui.unit.LayoutDirection
@@ -631,6 +633,10 @@ private fun Header(
     val ink = if (onSky) Color(0xFFF2EDE1) else p.ink
     val soft = ink.copy(alpha = 0.72f)
     val appName = stringResource(R.string.app_name)
+    // The words keep the app's own direction inside the block below, though they sit on the
+    // right: English is read left to right ("7 pages · …", not "pages · … 7"; owner, build 216).
+    // Read before the block forces right to left (ui/Direction.kt).
+    val words = wordsDirection(LocalLayoutDirection.current)
     // «وَرَتِّلِ» is a word of an ayah, written right to left: it stays on the right in English
     // too, the tagline and greeting under it (owner, 7 Dec 2026). The verse below is centred.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -678,15 +684,15 @@ private fun Header(
                     .graphicsLayer { alpha = restingAlpha() }
                     .then(if (greeting != null && !greetingLeaving) Modifier.clearAndSetSemantics {} else Modifier),
             ) {
-                Text(stringResource(R.string.tagline), style = MaterialTheme.typography.bodyLarge, color = soft, textAlign = TextAlign.Right, modifier = Modifier.fillMaxWidth())
-                RestingVerse(mushaf, line, ink)
+                Text(stringResource(R.string.tagline), style = MaterialTheme.typography.bodyLarge.copy(textDirection = words), color = soft, textAlign = TextAlign.Right, modifier = Modifier.fillMaxWidth())
+                RestingVerse(mushaf, line, ink, words)
             }
             if (greeting != null) {
                 // Laid over the tagline and verse on purpose (one fades as the other comes).
                 Column(Modifier.fillMaxWidth().noRoomIf(greetingLeaving).padding(end = 12.dp).testTag("greeting")) {
                     Text(
                         greeting.first,
-                        style = MaterialTheme.typography.headlineSmall.copy(fontFamily = Naskh),
+                        style = MaterialTheme.typography.headlineSmall.copy(fontFamily = Naskh, textDirection = words),
                         color = ink,
                         textAlign = TextAlign.Right,
                         modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = greetingAlpha() },
@@ -695,7 +701,7 @@ private fun Header(
                         Spacer(Modifier.height(6.dp))
                         Text(
                             greeting.second!!,
-                            style = MaterialTheme.typography.bodyLarge,
+                            style = MaterialTheme.typography.bodyLarge.copy(textDirection = words),
                             color = soft,
                             textAlign = TextAlign.Right,
                             modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = greetingLineAlpha() },
@@ -708,8 +714,9 @@ private fun Header(
     }
 }
 
+/** The line of the Quran for this moment, and its reference read in the app's [words] direction. */
 @Composable
-private fun RestingVerse(mushaf: MushafData, line: QuranLine?, ink: Color) {
+private fun RestingVerse(mushaf: MushafData, line: QuranLine?, ink: Color, words: TextDirection) {
     if (line != null) {
         run {
             Spacer(Modifier.height(16.dp))
@@ -725,7 +732,8 @@ private fun RestingVerse(mushaf: MushafData, line: QuranLine?, ink: Color) {
             Text(
                 stringResource(R.string.quran_ref, quranSurah(line), line.ayah),
                 // A reference is read: 14 sp, and strong enough on the light sky (about 5.9:1).
-                style = MaterialTheme.typography.bodySmall,
+                // English «Al-Muzzammil 4», not «4 Al-Muzzammil».
+                style = MaterialTheme.typography.bodySmall.copy(textDirection = words),
                 color = ink.copy(alpha = 0.7f),
                 textAlign = TextAlign.Center,
                 modifier = Modifier

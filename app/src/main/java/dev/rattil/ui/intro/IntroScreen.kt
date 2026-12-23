@@ -2,6 +2,7 @@
 
 package dev.rattil.ui.intro
 
+import dev.rattil.ui.ReaderTyping
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.border
@@ -504,7 +505,7 @@ private fun NameFrame(name: String, onName: (String) -> Unit, onDone: () -> Unit
         value = name,
         onValueChange = onName,
         singleLine = true,
-        textStyle = TextStyle(fontFamily = Naskh, fontSize = 30.sp, color = p.ink, textAlign = TextAlign.Center),
+        textStyle = TextStyle(fontFamily = Naskh, fontSize = 30.sp, color = p.ink, textAlign = TextAlign.Center, textDirection = ReaderTyping),
         cursorBrush = SolidColor(p.accent),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
         keyboardActions = KeyboardActions(onNext = {

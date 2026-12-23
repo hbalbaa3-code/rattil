@@ -1,5 +1,6 @@
 package dev.rattil.ui.khatma
 
+import dev.rattil.ui.isolated
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.LayoutDirection
@@ -593,7 +594,7 @@ private fun LetterSheet(
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.weight(1f))
         Text(
-            if (record.name.isNotBlank()) stringResource(R.string.letter_blessing_named, record.name) else stringResource(R.string.letter_blessing),
+            if (record.name.isNotBlank()) stringResource(R.string.letter_blessing_named, record.name.isolated()) else stringResource(R.string.letter_blessing),
             // The English blessing is twice as long as the Arabic: a size down, so the sheet holds it.
             style = if (isArabicUi()) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
             color = p.ink,
@@ -608,7 +609,7 @@ private fun LetterSheet(
             Spacer(Modifier.height(16.dp))
             Text(stringResource(R.string.letter_intention), style = MaterialTheme.typography.bodySmall, color = p.muted, textAlign = TextAlign.Center)
             Text(
-                stringResource(R.string.letter_intention_quote, record.intention),
+                stringResource(R.string.letter_intention_quote, record.intention.isolated()),
                 style = MaterialTheme.typography.titleMedium.copy(fontFamily = Naskh),
                 color = if (p.eink) p.ink else p.accent,
                 textAlign = TextAlign.Center,
@@ -848,7 +849,7 @@ fun YearLetterScreen(year: YearLetters.Year?, hijriYear: Int, name: String, onBa
                 )
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    if (name.isNotBlank()) stringResource(R.string.year_letter_named, name) else stringResource(R.string.year_letter_unnamed),
+                    if (name.isNotBlank()) stringResource(R.string.year_letter_named, name.isolated()) else stringResource(R.string.year_letter_unnamed),
                     style = MaterialTheme.typography.titleMedium.copy(fontFamily = Naskh),
                     color = p.ink,
                     textAlign = TextAlign.Center,

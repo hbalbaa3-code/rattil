@@ -750,6 +750,18 @@ a release with `rattil.apk` exists for it.
   «حين يكون الهاتف على جنبه»): the Arabic as an Arabic writer would put it («في الوضع الأفقي»).
   Before every push, read every new or changed Arabic string as Arabic, aloud in the head, and
   rewrite anything that reads like a translation.
+- Words and their direction (owner, build 216: in English, Home's greeting read "pages · the Isha
+  sitting is next 7"; `ui/Direction.kt`). Compose lays a Text out in the direction of the layout
+  around it, not of its words. Inside a block forced right to left (Home's name, tagline and
+  greeting; the Mushaf's page frame and its foot) or left to right (the closing card's buttons), the
+  app's own words take `wordsDirection(app)`, read before the block forces its own; never Content
+  for the app's sentences. The reader's own words set in a sentence (name, intention) go in an
+  isolate (`isolated()`), only where shown; fields they type in follow what is typed
+  (`ReaderTyping`); quoted licence texts follow their own words; the tafsir is always right to left.
+  TextAudit fails any line whose words are all one script and could show it (a figure or a mark)
+  laid out in the other direction ("reads right to left"), on every screen of the tour and journey;
+  the tour's direction steps check the greeting's order, the letter's intention and the intention
+  field in the other language.
 - Joining parts of a line: `R.string.list_separator` («، » in Arabic, " · " in English), never a
   typed «·»: beside Arabic-Indic digits it reads as a zero («٤٥ ·» looks like ٤٥٠).
   «وِرد» always with its kasra. A choice question in Arabic is «أ… أم …؟».

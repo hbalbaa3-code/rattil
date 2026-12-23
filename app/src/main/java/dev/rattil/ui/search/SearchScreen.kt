@@ -1,5 +1,6 @@
 package dev.rattil.ui.search
 
+import dev.rattil.ui.ReaderTyping
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.text.TextPaint
@@ -116,7 +117,8 @@ fun SearchScreen(
             value = query,
             onValueChange = { query = it },
             singleLine = true,
-            textStyle = MaterialTheme.typography.bodyLarge.copy(color = p.ink),
+            // Arabic words searched from the English app (or English from the Arabic) read in their own direction.
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = p.ink, textDirection = ReaderTyping),
             cursorBrush = SolidColor(p.accent),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),

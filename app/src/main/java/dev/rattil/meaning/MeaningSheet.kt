@@ -1,5 +1,6 @@
 package dev.rattil.meaning
 
+import dev.rattil.ui.wordsDirection
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -163,16 +164,20 @@ fun MeaningSheet(
                     Icon(Icons.Filled.Close, contentDescription = closeLabel, tint = p.muted, modifier = Modifier.size(22.dp))
                 }
             }
-            // The tafsir itself, as the Complex wrote it: Arabic, right to left, in Naskh.
+            // The tafsir itself, as the Complex wrote it: Arabic, right to left, in Naskh. Where an
+            // ayah's is missing, the app's own line says so in the app's direction (in English its
+            // full stop at the end; ui/Direction.kt).
+            val tafsir = text.of(at.surah, at.ayah)
+            val words = wordsDirection(LocalLayoutDirection.current)
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 Text(
-                    text.of(at.surah, at.ayah) ?: stringResource(R.string.meaning_none),
+                    tafsir ?: stringResource(R.string.meaning_none),
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontFamily = Naskh,
                         fontWeight = FontWeight.Normal,
                         fontSize = 20.sp,
                         lineHeight = 36.sp,
-                        textDirection = TextDirection.Rtl,
+                        textDirection = if (tafsir != null) TextDirection.Rtl else words,
                     ),
                     color = p.ink,
                     textAlign = TextAlign.Start,

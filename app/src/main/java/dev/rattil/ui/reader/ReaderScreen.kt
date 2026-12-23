@@ -1,5 +1,7 @@
 package dev.rattil.ui.reader
 
+import dev.rattil.ui.isolated
+import dev.rattil.ui.wordsDirection
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.TextLayoutResult
@@ -908,6 +910,9 @@ private fun ReaderBody(
     val previousLabel = stringResource(R.string.a11y_previous_page)
     val controlsLabel = stringResource(R.string.a11y_controls)
     val meaningLabel = stringResource(R.string.a11y_meaning)
+    // The page frame is laid out right to left in both languages, as the Mushaf is; the words at
+    // its foot still read in the app's own direction (ui/Direction.kt; owner, build 216).
+    val words = wordsDirection(LocalLayoutDirection.current)
     Box(
         Modifier
             .fillMaxSize()
@@ -997,6 +1002,7 @@ private fun ReaderBody(
                             step = if (stepFrom != null && endPage != null && number in stepFrom..endPage) Step(stepFill, stepSaid) else null,
                             quartersDone = quartersDone,
                             greeting = greetSaid?.takeIf { number == startPage }?.let { FootWord(it, when { controlsHint -> "reader-hint"; meaningHint -> "meaning-hint"; else -> "reader-greeting" }) { greetAlpha.value } },
+                            words = words,
                         )
                     }
                     if (scrolling) {
@@ -1272,6 +1278,8 @@ private fun PageFrame(
     quartersDone: Int? = null,
     /** The word of welcome (or the one-time hint) and how far it has come in, in place of the foot for a while. */
     greeting: FootWord? = null,
+    /** The direction the words at the foot are read in: the app's, though the frame is right to left. */
+    words: TextDirection = TextDirection.Rtl,
 ) {
     val p = LocalPalette.current
     val mark = LocalMark.current?.takeIf { m -> m.spans.any { it.page == number } }
@@ -1376,7 +1384,7 @@ private fun PageFrame(
                 Text(MushafText.digits(number), style = Furniture, color = p.muted, modifier = Modifier.padding(horizontal = 8.dp))
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                     if (moment != null) {
-                        MarginMoment(moment)
+                        MarginMoment(moment, words)
                     } else if (endsHere == null && step != null) {
                         StepStar(step)
                     } else if (endsHere != null) {
@@ -1387,7 +1395,7 @@ private fun PageFrame(
                         ) {
                             Text(
                                 endsHere,
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MaterialTheme.typography.bodySmall.copy(textDirection = words),
                                 color = p.accent,
                                 textAlign = TextAlign.End,
                                 modifier = Modifier.weight(1f, fill = false),
@@ -1401,6 +1409,7 @@ private fun PageFrame(
             if (greeting != null) {
                 GreetingText(
                     greeting.lines,
+                    words,
                     modifier = Modifier
                         .matchParentSize()
                         .wrapContentHeight()
@@ -1451,7 +1460,7 @@ private fun greetingLine(greet: Greeting, name: String, share: NextShare?, porti
     // shows the first that fits on one line at a size that can be read.
     val who = name.trim().takeIf { it.isNotEmpty() }
     if (greet == Greeting.Away) {
-        return listOfNotNull(who?.let { stringResource(R.string.greet_away_name, it) }, stringResource(R.string.greet_away))
+        return listOfNotNull(who?.let { stringResource(R.string.greet_away_name, it.isolated()) }, stringResource(R.string.greet_away))
     }
     if (portion == null || portion.done || portion.waiting) return null
     val count = share?.sitting?.count ?: portion.count
@@ -1464,7 +1473,7 @@ private fun greetingLine(greet: Greeting, name: String, share: NextShare?, porti
         count.read == 0 -> stringResource(R.string.greet_portion, amount)
         else -> stringResource(R.string.greet_portion_left, amount)
     }
-    return listOfNotNull(who?.let { stringResource(R.string.greet_name, it, what) }, stringResource(R.string.greet_plain, what), what)
+    return listOfNotNull(who?.let { stringResource(R.string.greet_name, it.isolated(), what) }, stringResource(R.string.greet_plain, what), what)
 }
 
 /**
@@ -1474,11 +1483,12 @@ private fun greetingLine(greet: Greeting, name: String, share: NextShare?, porti
  * whole width, so a line that fits is never broken by its own measuring.
  */
 @Composable
-private fun GreetingText(lines: List<String>, modifier: Modifier = Modifier) {
+private fun GreetingText(lines: List<String>, words: TextDirection, modifier: Modifier = Modifier) {
     val p = LocalPalette.current
     val measurer = rememberTextMeasurer()
-    // Its own direction (the page frame is right to left): an English line keeps its full stop at the end.
-    val style = MaterialTheme.typography.bodySmall.copy(color = p.accent, textAlign = TextAlign.Center, textDirection = TextDirection.Content)
+    // The app's direction (the page frame is right to left): an English line keeps its full stop at
+    // the end. Not Content, which would follow a name written in the other language.
+    val style = MaterialTheme.typography.bodySmall.copy(color = p.accent, textAlign = TextAlign.Center, textDirection = words)
     val drawn = remember { GreetingDrawn() }
     val policy = remember(lines, style) {
         MeasurePolicy { _, constraints ->
@@ -1537,13 +1547,13 @@ private class GreetingDrawn {
  * one line under the page's words, and nothing over them. Read aloud once by TalkBack.
  */
 @Composable
-private fun MarginMoment(moment: Closing.Sitting) {
+private fun MarginMoment(moment: Closing.Sitting, words: TextDirection) {
     val p = LocalPalette.current
     // From where the share's star stood on this page (all but its last page read) to full.
     val from = if (moment.pages > 0) (moment.pages - 1f) / moment.pages else 0f
     val fill = remember { Animatable(if (p.eink) 1f else from) }
     LaunchedEffect(Unit) { if (!p.eink) fill.animateTo(1f, tween(500, easing = FastOutSlowInEasing)) }
-    val words = stringResource(R.string.margin_sitting_done, moment.done, moment.of)
+    val said = stringResource(R.string.margin_sitting_done, moment.done, moment.of)
     Row(
         Modifier
             .testTag("margin-moment")
@@ -1554,8 +1564,8 @@ private fun MarginMoment(moment: Closing.Sitting) {
         // One line, stepping its size down rather than wrapping: the foot keeps its height, so the
         // page above never moves when the word comes.
         FitText(
-            words,
-            style = MaterialTheme.typography.bodySmall,
+            said,
+            style = MaterialTheme.typography.bodySmall.copy(textDirection = words),
             color = p.accent,
             textAlign = TextAlign.End,
             min = 10.sp,
@@ -1729,6 +1739,8 @@ private fun ClosingCard(closing: Closing, mushaf: MushafData, onContinue: () -> 
             }
         }
         Spacer(Modifier.height(14.dp))
+        // The buttons keep their places in both languages; their words read in the app's direction.
+        val words = wordsDirection(LocalLayoutDirection.current)
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             // The main choice is always the filled button on the physical right, within the thumb's
             // reach, and the other a quiet one on the left: mid-portion (a juz' or a streak reached
@@ -1751,10 +1763,10 @@ private fun ClosingCard(closing: Closing, mushaf: MushafData, onContinue: () -> 
                     else -> R.string.home
                 }
                 TextButton(onClick = if (readOn) onHome else onContinue, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("closing-quiet")) {
-                    Text(stringResource(quiet), color = h.muted, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+                    Text(stringResource(quiet), color = h.muted, style = MaterialTheme.typography.titleSmall.copy(textDirection = words), textAlign = TextAlign.Center)
                 }
                 Button(onClick = if (readOn) onContinue else onHome, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("closing-main"), shape = shape, colors = filled) {
-                    Text(stringResource(main), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+                    Text(stringResource(main), style = MaterialTheme.typography.titleSmall.copy(textDirection = words), textAlign = TextAlign.Center)
                 }
             }
         }
