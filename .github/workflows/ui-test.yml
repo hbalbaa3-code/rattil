@@ -201,6 +201,8 @@ jobs:
               proof) cp -r "$d"/. ui-shots/ ;;
               tour-*)
                 p=${part#tour-}
+                # Each part's stopped steps, all kept (a plain copy left only the last part's).
+                [ -f "$d/tour/errors.txt" ] && cat "$d/tour/errors.txt" >> ui-shots/tour-errors.txt
                 [ -d "$d/tour" ] && cp -r "$d/tour"/. ui-shots/tour/
                 [ -f "$d/tour.log" ] && cp "$d/tour.log" "ui-shots/tour-$p.log"
                 [ -f "$d/logcat.txt" ] && cp "$d/logcat.txt" "ui-shots/logcat-tour-$p.txt"
@@ -210,6 +212,7 @@ jobs:
               [ -f "$d/$f" ] && [ "$part" != journey ] && cat "$d/$f" >> "ui-shots/$f"
             done
           done
+          [ -f ui-shots/tour-errors.txt ] && mv ui-shots/tour-errors.txt ui-shots/tour/errors.txt
           rm -f ui-shots/booted.txt ui-shots/oldest/booted.txt
           # One line per finding, however many parts saw it.
           for f in strict.txt text.txt small.txt a11y.txt checks.txt; do [ -f "ui-shots/$f" ] && sort -u -o "ui-shots/$f" "ui-shots/$f"; done
@@ -226,7 +229,7 @@ jobs:
             p=${log#tour-}; p=${p%.log}
             echo "::notice title=Tour ($p)::$(verdict "$log"), $(ls tour/$p-*.jpg 2>/dev/null | wc -l) screens"
           done
-          [ -s tour/errors.txt ] && echo "::error title=Tour::stopped parts: $(tr '\n' ';' < tour/errors.txt | head -c 700)"
+          [ -s tour/errors.txt ] && echo "::error title=Tour::stopped parts: $(tr '\n' ';' < tour/errors.txt | head -c 2000)"
           [ -f frames.txt ] && echo "::notice title=Page turns::$(cat frames.txt)"
           [ -f settle.txt ] && echo "::notice title=Language switches::a closed screen was freed: $(tr '\n' ';' < settle.txt | head -c 900)"
           if [ -s strict.txt ]; then echo "::error title=Strict mode::$(wc -l < strict.txt) from Rattil's own code: $(head -12 strict.txt | tr '\t\n' ' ;' | head -c 900) (full list in strict.txt)"; else echo "::notice title=Strict mode::no writes or network on the main thread, nothing left open"; fi

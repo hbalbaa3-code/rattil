@@ -1036,10 +1036,9 @@ class TourTest {
             open(Screen.Plan)
             waitFor { shown(R.string.plan_where) }
             compose.onNodeWithTag("plan-intention-field").performScrollTo().performTextInput(other)
-            compose.waitForIdle()
+            waitFor { layoutOf(compose.onNodeWithTag("plan-intention-field").fetchSemanticsNode())?.layoutInput?.text?.text == other }
             shot("direction-intention-field")
-            val field = compose.onNodeWithTag("plan-intention-field").fetchSemanticsNode()
-            val typed = layoutOf(field)?.getParagraphDirection(0)
+            val typed = layoutOf(compose.onNodeWithTag("plan-intention-field").fetchSemanticsNode())?.getParagraphDirection(0)
             val want = if (lang == "ar") ResolvedTextDirection.Ltr else ResolvedTextDirection.Rtl
             check(typed == want) { "$prefix: «$other» typed into the intention lies $typed, $want expected" }
             back()
@@ -1048,7 +1047,7 @@ class TourTest {
             val other = if (lang == "ar") "To finish it before Ramadan." else "أن أختمه قبل رمضان."
             set { it.copy(completed = listOf(CompletedKhatma(today - 40, today - 1, it.settings.readerName, AppIcon.Gold, intention = other))) }
             open(Screen.Letter(1))
-            waitFor(20_000) { has("letter-intention") }
+            waitFor(20_000) { compose.onAllNodesWithTag("letter-intention", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
             compose.waitForIdle()
             shot("direction-letter")
             val node = compose.onNodeWithTag("letter-intention", useUnmergedTree = true).fetchSemanticsNode()
@@ -1166,8 +1165,9 @@ class TourTest {
             // A licence's own text, quoted in English, reads left to right in the Arabic app too
             // (TextAudit's direction check looks at it; owner, build 216).
             compose.onAllNodesWithText(text(R.string.licence_show))[0].performScrollTo().performClick()
-            waitFor { has("licence-text") }
-            compose.onNodeWithTag("licence-text").performScrollTo()
+            // The credit is one tappable block, so its text's tag is in the unmerged tree only.
+            waitFor { compose.onAllNodesWithTag("licence-text", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithTag("licence-text", useUnmergedTree = true).performScrollTo()
             shot("licence-text")
             back()
             back()
