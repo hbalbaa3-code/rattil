@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.style.ResolvedTextDirection
 import java.io.File
 
@@ -52,7 +53,7 @@ object TextAudit {
                 // beside it. Text sized by Compose is never wider than its box, so only these.
                 layout.size.width > node.size.width + 2 -> found += line(screen, "too wide", words, node.boundsInRoot)
             }
-            misread(words, layout.getParagraphDirection(0) == ResolvedTextDirection.Rtl)?.let { found += line(screen, it, words, node.boundsInRoot) }
+            misread(words, (drawn(node) ?: layout).getParagraphDirection(0) == ResolvedTextDirection.Rtl)?.let { found += line(screen, it, words, node.boundsInRoot) }
         }
         for (i in texts.indices) {
             for (j in i + 1 until texts.size) {
@@ -106,7 +107,31 @@ object TextAudit {
         }
     }
 
-    private fun layoutOf(node: SemanticsNode): TextLayoutResult? {
+    /**
+     * The words of [node] laid out as they are drawn. A Text's layout as TalkBack and tests get it
+     * is laid out again without the layout's direction (a Text with no direction of its own came
+     * back left to right while drawn right to left: the build 216 greeting passed), so it is laid
+     * out here once more from the same input, in the direction it was drawn in.
+     */
+    fun drawn(node: SemanticsNode): TextLayoutResult? {
+        val input = layoutOf(node)?.layoutInput ?: return null
+        return runCatching {
+            TextMeasurer(input.fontFamilyResolver, input.density, input.layoutDirection, 1).measure(
+                text = input.text,
+                style = input.style,
+                overflow = input.overflow,
+                softWrap = input.softWrap,
+                maxLines = input.maxLines,
+                placeholders = input.placeholders,
+                constraints = input.constraints,
+                layoutDirection = input.layoutDirection,
+                density = input.density,
+                fontFamilyResolver = input.fontFamilyResolver,
+            )
+        }.getOrNull()
+    }
+
+    fun layoutOf(node: SemanticsNode): TextLayoutResult? {
         val results = mutableListOf<TextLayoutResult>()
         runCatching { node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results) }
         return results.firstOrNull()

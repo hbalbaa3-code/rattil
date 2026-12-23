@@ -1038,7 +1038,7 @@ class TourTest {
             compose.onNodeWithTag("plan-intention-field").performScrollTo().performTextInput(other)
             waitFor { layoutOf(compose.onNodeWithTag("plan-intention-field").fetchSemanticsNode())?.layoutInput?.text?.text == other }
             shot("direction-intention-field")
-            val typed = layoutOf(compose.onNodeWithTag("plan-intention-field").fetchSemanticsNode())?.getParagraphDirection(0)
+            val typed = TextAudit.drawn(compose.onNodeWithTag("plan-intention-field").fetchSemanticsNode())?.getParagraphDirection(0)
             val want = if (lang == "ar") ResolvedTextDirection.Ltr else ResolvedTextDirection.Rtl
             check(typed == want) { "$prefix: «$other» typed into the intention lies $typed, $want expected" }
             back()
@@ -1299,7 +1299,7 @@ class TourTest {
      * [ltr], right of it otherwise; broken over two lines at large text, on the earlier line.
      */
     private fun readsInOrder(node: SemanticsNode, line: String, first: String, second: String, ltr: Boolean, what: String) {
-        val layout = layoutOf(node) ?: error("$prefix: $what is not laid out")
+        val layout = TextAudit.drawn(node) ?: error("$prefix: $what is not laid out")
         val a = line.indexOf(first)
         val b = line.indexOf(second, a + first.length)
         check(a >= 0 && b >= 0) { "$prefix: «$first» then «$second» not found in «$line»" }
