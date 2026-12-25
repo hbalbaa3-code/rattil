@@ -10,7 +10,7 @@
     <!-- Home -->
     <string name="start_title">Begin a Khatma</string>
     <string name="start_body">Pick a finish date or a daily portion. Rattil keeps your place and adjusts the plan when you miss a day.</string>
-    <string name="start_button">Start a Khatma</string>
+    <string name="start_button">Begin a Khatma</string>
     <string name="khatma_done_title">Khatma complete</string>
     <string name="khatma_done_body">May Allah accept it from you.</string>
     <string name="today_title">Today\'s portion</string>
@@ -23,8 +23,8 @@
     <string name="first_body">We\'ll set out a portion for each day, and you carry on from where you are.</string>
     <string name="first_plan">Yes, plan it for me</string>
     <string name="first_read">Read now, plan later</string>
-    <string name="reader_rest_coming">The rest of the Mushaf is on its way: %1$s%%</string>
-    <string name="reader_rest_later">The rest of the Mushaf appears once its download finishes</string>
+    <string name="reader_rest_coming">The rest is on its way: %1$s%%</string>
+    <string name="reader_rest_later">The rest comes once downloaded</string>
     <string name="year_letter_notice_title">Your year\'s letter</string>
     <string name="year_letter_notice_body">The year %1$s AH has ended, and we\'ve written you a letter about your year with the Quran.</string>
     <string name="year_letter_open">Open the letter</string>
@@ -125,7 +125,7 @@
     <string name="juz_n">Juz\' %1$d</string>
 
     <!-- Settings -->
-    <string name="settings_look">Reading look</string>
+    <string name="settings_look">Look</string>
     <string name="look_paper">Paper</string>
     <string name="look_sepia">Sepia</string>
     <string name="look_night">Night</string>
@@ -145,8 +145,8 @@
     <string name="settings_reading">Reading</string>
     <string name="settings_volume_keys">Turn pages with the volume keys</string>
     <string name="about_title">About</string>
-    <string name="about_body">Madinah Mushaf in the King Fahd Glorious Quran Printing Complex fonts (QPC V2). Page layout from Quran.com, through the mushaf-layout dataset. No ads, no tracking; works offline once the Mushaf is downloaded.</string>
-    <string name="about_body_inside">Madinah Mushaf in the King Fahd Glorious Quran Printing Complex fonts (QPC V2). Page layout from Quran.com, through the mushaf-layout dataset. No ads, no tracking.</string>
+    <string name="about_body">Rattil reads from the Madinah Mushaf, in the fonts of the King Fahd Glorious Quran Printing Complex (QPC V2), its pages laid out as on Quran.com. No ads and nothing tracked. Once the Mushaf is downloaded, it needs no internet.</string>
+    <string name="about_body_inside">Rattil reads from the Madinah Mushaf, in the fonts of the King Fahd Glorious Quran Printing Complex (QPC V2), its pages laid out as on Quran.com. No ads, nothing tracked, and no internet needed.</string>
 
 
     <!-- Mushaf download -->
@@ -179,7 +179,6 @@
     <string name="settings_city_auto">%1$s (from the phone\'s time zone)</string>
 
     <!-- Reader -->
-    <string name="reader_today">%1$d of %2$d today</string>
     <string name="reader_today_short">%1$d of %2$d</string>
     <string name="reader_today_min">%1$d/%2$d</string>
     <string name="reader_page_error">This page could not be loaded.</string>
@@ -287,7 +286,7 @@
     <string name="settings_reminders">Sitting reminders</string>
     <string name="settings_reminders_refused">Notifications are not allowed for Rattil. Allow them in the phone\'s settings, then turn this on.</string>
     <string name="reminder_today">Today\'s portion · %1$s left</string>
-    <string name="reminder_later">Later</string>
+    <string name="reminder_later">In an hour</string>
     <string name="reminder_channel">Sitting reminders</string>
     <string name="reminder_channel_desc">A quiet note when a sitting is still unread.</string>
     <string name="settings_backup">Backup</string>
@@ -401,7 +400,7 @@
     <string name="letter_blessing">May Allah bless you. Allah has favoured you with completing His Noble Book.</string>
     <string name="letter_number">This is your %1$s Khatma.</string>
     <string name="letter_number_n">This is your Khatma number %1$s.</string>
-    <string name="letter_verse_ref">Sad 38:29</string>
+    <string name="letter_verse_ref">Sad 29</string>
     <string name="letter_seal">The seal of the Khatma</string>
     <string name="letter_colophon">Completed, praise be to Allah</string>
     <string name="letter_read">Read the letter</string>
@@ -422,7 +421,7 @@
     <string name="plan_choose_surah">Choose a surah</string>
     <string name="plan_starts_at">Starting at juz\' %1$s · %2$s · page %3$s</string>
     <!-- The last page: turning past it completes the Khatma. -->
-    <string name="seal_turn">Turn the page to complete the Khatma</string>
+    <string name="seal_turn">Turn to complete the Khatma</string>
     <string name="settings_reminders_battery">Battery saving may delay or stop the reminders. To reduce delays, open the app\'s settings, then Battery, and choose Unrestricted.</string>
     <string name="settings_reminders_battery_open">Open the app\'s settings</string>
     <string name="widget_sitting">%1$s sitting</string>
@@ -620,7 +619,7 @@
     <string name="plan_end_keep">Keep it</string>
     <string name="reading_fig_days">Reading days\nthis month</string>
     <string name="pause_title">Take a break</string>
-    <string name="pause_hint">Travel, illness, the monthly ʿudhr or any time away: reminders rest, and the finish date moves later by the length of the break.</string>
+    <string name="pause_hint">Travel, illness, the monthly ʿudhr (a woman\'s monthly break from prayer) or any time away: reminders rest, and the finish date moves later by the length of the break.</string>
     <string name="paused_until">Paused until %1$s</string>
     <string name="paused_body">What you read meanwhile still counts.</string>
     <string name="pause_resume">Resume now</string>
@@ -641,9 +640,9 @@
     <string name="split_quarters">In quarters</string>
     <string name="split_pages">In pages</string>
     <string name="sitting_ends_quarter">The sitting ends with the quarter</string>
-    <string name="portion_ends_quarter">Today\'s portion ends with the quarter</string>
-    <string name="sitting_ends_surah">The sitting ends where Surah %1$s begins</string>
-    <string name="portion_ends_surah">Today\'s portion ends where Surah %1$s begins</string>
+    <string name="portion_ends_quarter">Portion ends with the quarter</string>
+    <string name="sitting_ends_surah">Sitting ends before %1$s</string>
+    <string name="portion_ends_surah">Portion ends before %1$s</string>
     <!-- The reminders, asked for in the setup (owner, 3 Dec 2026). -->
     <string name="intro_remind_title">Shall we remind you?</string>
     <string name="intro_remind_body">A gentle nudge for your daily portion, and a hand to bring you back if you drift.</string>
@@ -706,7 +705,7 @@
     <string name="settings_reading_keys">Volume keys turn the pages</string>
     <string name="settings_reading_sound">Page-turn sound on</string>
     <string name="settings_reading_plain">Swipe to turn the pages</string>
-    <string name="invite_message">Assalamu alaikum, I\'ve been reading my daily portion of the Quran with Rattil. It spreads a Khatma over your day and after your prayers, in the Madinah Mushaf, free and with no ads. I thought you\'d like it too: https://play.google.com/store/apps/details?id=dev.rattil.app</string>
+    <string name="invite_message">Assalamu alaikum, I\'ve been reading my daily portion of the Quran with Rattil. It shares a Khatma out across your days, a sitting after each prayer you choose, in the Madinah Mushaf. It\'s free and has no ads. I thought you\'d like it too: https://play.google.com/store/apps/details?id=dev.rattil.app</string>
     <string name="restore_saved_on">This copy was saved on %1$s.</string>
     <string name="restore_saved_unknown">The day this copy was saved isn\'t known.</string>
     <string name="restore_replaces">Restoring it puts what the copy holds in place of everything on this phone:</string>
@@ -757,4 +756,24 @@
     <string name="search_clear">Clear</string>
     <string name="search_needs_arabic">The Quran is searched in its own Arabic words. Type the words of an ayah in Arabic letters.</string>
     <string name="index_none">No surah by that name.</string>
+    <string name="a11y_ayah">ayah %1$d</string>
+    <string name="split_quarters_hint">A quarter is a quarter of a hizb, marked in the Mushaf\'s margin. There are 240 of them, and each sitting ends where one ends.</string>
+    <plurals name="reader_count_pages">
+        <item quantity="one">%1$d of %2$d page</item>
+        <item quantity="other">%1$d of %2$d pages</item>
+    </plurals>
+    <plurals name="reader_count_quarters">
+        <item quantity="one">%1$d of %2$d quarter</item>
+        <item quantity="other">%1$d of %2$d quarters</item>
+    </plurals>
+    <string name="page_out_of_range">The Mushaf has %1$s pages.</string>
+    <string name="plan_leave_title">Leave without saving?</string>
+    <string name="plan_leave_body">The changes you made to this plan won\'t be kept.</string>
+    <string name="plan_leave_keep">Keep editing</string>
+    <string name="plan_leave_go">Leave</string>
+    <string name="city_search_hint">Search for a city</string>
+    <string name="city_none">No city by that name in the list.</string>
+    <string name="widget_paused_goes_on">Reading goes on from page %1$s</string>
+    <string name="completion_next_tomorrow">Khatma %1$s of %2$s begins tomorrow, in sha Allah.</string>
+    <string name="completion_next_today">Khatma %1$s of %2$s begins today, in sha Allah.</string>
 </resources>

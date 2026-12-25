@@ -264,6 +264,8 @@ fun RattilRoot(vm: MainViewModel) {
                             ready = mushafStatus == MushafData.Status.Ready,
                             onNext = vm::planNext,
                             onHome = vm::home,
+                            next = state.khatma?.takeIf { it.series != null && it.pagesDone == 0 && !it.isComplete },
+                            day = day,
                         )
 
                         Screen.History -> HistoryScreen(

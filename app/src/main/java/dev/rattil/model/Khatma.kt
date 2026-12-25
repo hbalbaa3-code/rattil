@@ -82,6 +82,22 @@ val Khatma.baseQuarters: Int
         PlanMode.FinishBy -> ceilDiv(Quarters.COUNT - Quarters.doneBy(planStartDone), (targetDay - planStart + 1).toInt().coerceAtLeast(1))
     }
 
+/**
+ * The plan's first day as its pace is counted: the day a Khatma was begun, unless nothing was
+ * read on it, when the plan counts from the next (tester 218 #76: begun at 11 pm, it was told
+ * the next day that a day had been missed). Not for a series, whose days are its month's.
+ */
+fun Khatma.firstPlanDay(today: Long): Long =
+    if (today > planStart && series == null && startedOn == planStart && targetDay > planStart && (log[planStart] ?: 0) <= 0) planStart + 1 else planStart
+
+/** Pages a day, or quarters when read in them, the plan asks from [firstPlanDay]: what catching up is measured against. */
+private fun Khatma.usualOn(day: Long, inQuarters: Boolean): Int {
+    val first = firstPlanDay(day)
+    if (first == planStart) return if (inQuarters) baseQuarters.coerceAtLeast(1) else basePace
+    val days = (targetDay - first + 1).toInt().coerceAtLeast(1)
+    return if (inQuarters) ceilDiv(Quarters.COUNT - Quarters.doneBy(planStartDone), days) else Plans.paceFor(first, targetDay, planStartDone)
+}
+
 /** Whether the plan comes to half a juz' a day or more, so it may be read in quarters. */
 val Khatma.quartersPossible: Boolean get() = baseQuarters >= Quarters.MIN_A_DAY
 
@@ -329,7 +345,7 @@ private fun Khatma.planned(day: Long): DayPortion {
         read = read,
         finishDay = finishDay,
         overdue = overdue,
-        catchUp = mode == PlanMode.FinishBy && !overdue && goal > basePace,
+        catchUp = mode == PlanMode.FinishBy && !overdue && goal > usualOn(day, inQuarters = false),
     )
 }
 
@@ -367,7 +383,7 @@ private fun Khatma.quarterPortion(day: Long, start: Int, read: Int): DayPortion 
         read = read,
         finishDay = finishDay,
         overdue = overdue,
-        catchUp = mode == PlanMode.FinishBy && !overdue && count > base,
+        catchUp = mode == PlanMode.FinishBy && !overdue && count > usualOn(day, inQuarters = true),
         quarters = count,
         firstQuarter = done + 1,
     )

@@ -1,6 +1,7 @@
 package dev.rattil.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -38,6 +39,21 @@ class HabitsTest {
     }
 
     // ---- Missed days
+
+    @Test
+    fun aKhatmaLeftUnreadTheDayItBeganMissesNothing() {
+        // Begun late at night and opened the next day (tester 218 #76): no day missed, no catching up.
+        val k = Plans.finishBy(day, day + 29)
+        assertEquals(0, Gaps.missedDays(k, day + 1))
+        assertNull(Gaps.question(k, day + 1))
+        assertFalse(k.portion(day + 1).catchUp)
+        // Read the next day, it stays so.
+        val read = k.read(5, day + 1)
+        assertFalse(read.portion(day + 1).catchUp)
+        assertEquals(0, Gaps.missedDays(read, day + 2))
+        // A day after that, unread, is missed as usual.
+        assertEquals(1, Gaps.missedDays(k, day + 2))
+    }
 
     @Test
     fun missedDaysAskOnceWhatToDo() {

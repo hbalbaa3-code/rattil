@@ -14,6 +14,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.pinch
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasClickAction
@@ -344,6 +345,12 @@ class TourTest {
             shot("plan-new-surah-chosen")
             compose.onNodeWithText(text(R.string.plan_by_page)).performClick()
             shot("plan-new-page")
+            // A page past the last is said, not quietly taken as another (tester 218 #56).
+            compose.onNodeWithTag("plan-page-field").performTextReplacement("700")
+            waitFor { has("plan-page-range") }
+            shot("plan-new-page-range")
+            compose.onNodeWithTag("plan-page-field").performTextReplacement("2")
+            compose.waitForIdle()
             // Rattil's own calendar: this month, the next, a day chosen, then kept.
             compose.onNodeWithText(text(R.string.plan_pick_date)).performScrollTo().performClick()
             waitFor { has("calendar") }
@@ -374,6 +381,12 @@ class TourTest {
             shot("plan-new-bottom")
             compose.onNodeWithTag("plan-hadith").performScrollTo()
             shot("plan-hadith")
+            // Changes not saved: the way out asks first (tester 218 #48).
+            compose.onNodeWithTag("top-back").performClick()
+            waitFor { has("plan-leave-keep") }
+            shot("plan-leave-dialog")
+            compose.onNodeWithTag("plan-leave-keep").performClick()
+            compose.waitForIdle()
             back()
         }
 

@@ -113,12 +113,19 @@ class WidgetModel(
             }
 
             if (khatma.pausedOn(day)) {
-                // A break the reader asked for: nothing asked of today.
+                // A break the reader asked for: nothing asked of today. It says until when, and
+                // where reading goes on, with the Khatma's bar (tester 218 #53: nearly empty).
                 val title = res.getString(R.string.khatma_title)
-                val line = res.getString(R.string.paused_short)
+                val locale = res.configuration.locales[0]
+                val until = java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", locale)
+                    .withDecimalStyle(java.time.format.DecimalStyle.of(locale))
+                    .format(java.time.LocalDate.ofEpochDay(khatma.pause!!.until))
+                val line = res.getString(R.string.paused_until, until)
+                val goesOn = res.getString(R.string.widget_paused_goes_on, digits(khatma.nextPage))
+                val progress = (khatma.pagesDone.toFloat() / dev.rattil.model.TOTAL_PAGES).coerceIn(0f, 1f)
                 return WidgetModel(
-                    hero, Kind.Start, title, line, "", "", 0f, null, null, back,
-                    front(title, line, null, 0f), khatma.nextPage, rtl = arabic,
+                    hero, Kind.Start, title, line, goesOn, "", progress, null, null, back,
+                    front(title, line, null, progress), khatma.nextPage, rtl = arabic,
                 )
             }
 

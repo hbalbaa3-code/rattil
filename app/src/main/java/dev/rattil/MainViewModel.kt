@@ -517,7 +517,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (read == k) return
         paperUndo = day to k
         paperAfter = read
-        update { s -> s.copy(khatma = s.khatma?.readOnPaper(day)) }
+        // Read on paper, the place moves on: Home's «Where you stopped» row follows it (tester 218 #74).
+        update { s -> s.begin(s.khatma, s.khatma?.readOnPaper(day)) }
     }
 
     fun undoPaper() {

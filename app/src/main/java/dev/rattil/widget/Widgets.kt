@@ -127,7 +127,8 @@ private fun TodayCard(context: Context, m: WidgetModel) {
     val res = context.resources
     val scale = res.configuration.fontScale.coerceAtLeast(1f)
     fun line(sp: Float) = sp * scale * LINE_HEIGHT
-    val reading = m.kind == WidgetModel.Kind.Reading
+    // The bar and the line under it: a sitting's count, or during a break where reading goes on.
+    val reading = m.kind == WidgetModel.Kind.Reading || m.detail.isNotEmpty()
     val threadDp = m.thread?.let { it.height / res.displayMetrics.density + 6f } ?: 0f
     val wordsDp = if (m.words != null) 4f + WORDS_DP else 0f
     val top = 2 * PAD_V + line(TITLE_SP) + line(TEXT_SP)
@@ -230,7 +231,7 @@ private const val LINE_HEIGHT = 1.45f
 private fun RingCard(context: Context, m: WidgetModel) {
     // Pictures only, so TalkBack is told in words what the face shows (accessibility review,
     // 11 Dec 2026: on the home screen it said nothing).
-    val spoken = listOfNotNull(m.title, m.subtitle, m.detail.takeIf { m.kind == WidgetModel.Kind.Reading })
+    val spoken = listOfNotNull(m.title, m.subtitle, m.detail.takeIf { it.isNotEmpty() })
         .filter { it.isNotBlank() }
         .joinToString(". ")
     Box(

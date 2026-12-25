@@ -15,6 +15,12 @@ object Ordinals {
     /** «الأولى» … «الثلاثون», or null past thirty. */
     fun arabicFeminine(n: Int): String? = arabic(n, feminine = true)
 
+    /**
+     * The masculine word after a preposition, «في الجزء الثلاثين»: the tens in the genitive (tester,
+     * build 218: TalkBack said «في الجزء الثلاثون»).
+     */
+    fun arabicMasculineGenitive(n: Int): String? = arabicMasculine(n)?.replace("العشرون", "العشرين")?.replace("الثلاثون", "الثلاثين")
+
     private fun arabic(n: Int, feminine: Boolean): String? {
         val units = if (feminine) unitsF else unitsM
         return when (n) {

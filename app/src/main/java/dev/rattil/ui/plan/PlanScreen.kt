@@ -2,6 +2,7 @@
 
 package dev.rattil.ui.plan
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.material3.LocalTextStyle
 import dev.rattil.ui.ReaderTyping
 import dev.rattil.model.isNow
@@ -92,6 +93,7 @@ import dev.rattil.model.pausedOn
 import dev.rattil.ui.OptionChip
 import dev.rattil.ui.ChipGrid
 import dev.rattil.ui.intro.yearWithMonth
+import dev.rattil.ui.intro.wholeDate
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -179,6 +181,14 @@ fun PlanScreen(
     var quarters by rememberSaveable { mutableStateOf(ramadanAhead?.takeIf { goesOn }?.quarters ?: khatma?.quarters ?: true) }
     var intention by rememberSaveable { mutableStateOf(khatma?.intention ?: "") }
 
+    // Leaving with changes not saved asks first, by the top bar's arrow and by the phone's Back
+    // alike (tester 218 #48); untouched, it leaves at once.
+    val asWritten = listOf(mode.name, ramadan, total, count, otherCount, target, pace, startPage, quarters, intention.trim()).joinToString("|")
+    val opened = rememberSaveable { asWritten }
+    var confirmLeave by remember { mutableStateOf(false) }
+    val leave: () -> Unit = { if (asWritten != opened) confirmLeave = true else onBack() }
+    BackHandler(enabled = asWritten != opened) { confirmLeave = true }
+
     val done = if (khatma != null && startPage == khatma.nextPage) khatma.doneAtStartOf(day) else startPage - 1
     // The plan as it would be saved, to know whether it comes to half a juz' a day or more.
     val days = (target - day + 1).toInt()
@@ -203,7 +213,7 @@ fun PlanScreen(
 
     // The keyboard takes room from the page, so the intention being written stays above it (tester, build 218).
     Column(Modifier.fillMaxSize().imePadding()) {
-        TopBar(stringResource(R.string.plan_title), onBack)
+        TopBar(stringResource(R.string.plan_title), leave)
         Column(
             Modifier
                 .fillMaxSize()
@@ -226,7 +236,7 @@ fun PlanScreen(
                     PlanAnswer(
                         pluralStringResource(R.plurals.pages_a_day, perDay, perDay),
                         if (series == null) {
-                            stringResource(R.string.finish_on, formatDay(preview.targetDay).yearWithMonth())
+                            stringResource(R.string.finish_on, formatDay(preview.targetDay).wholeDate())
                         } else {
                             val digits = rememberNumberFormat()
                             stringResource(
@@ -249,7 +259,7 @@ fun PlanScreen(
                     val finish = preview.copy(quarters = quarters).portion(day).finishDay
                     val days = (finish - day + 1).toInt()
                     PlanAnswer(
-                        stringResource(R.string.finish_on, formatDay(finish).yearWithMonth()),
+                        stringResource(R.string.finish_on, formatDay(finish).wholeDate()),
                         pluralStringResource(R.plurals.days, days, days),
                         quarterLine,
                     )
@@ -440,6 +450,27 @@ fun PlanScreen(
             share = { t -> Plans.finishBy(day, t, done + 1).copy(quarters = quarters).dailyShare() },
         )
     }
+    if (confirmLeave) {
+        AlertDialog(
+            onDismissRequest = { confirmLeave = false },
+            title = { Text(stringResource(R.string.plan_leave_title)) },
+            text = { Text(stringResource(R.string.plan_leave_body)) },
+            confirmButton = {
+                Button(
+                    onClick = { confirmLeave = false },
+                    shape = RoundedCornerShape(if (p.eink) 4.dp else 14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = p.accent, contentColor = p.background),
+                    modifier = Modifier.testTag("plan-leave-keep"),
+                ) { Text(stringResource(R.string.plan_leave_keep)) }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    confirmLeave = false
+                    onBack()
+                }, modifier = Modifier.testTag("plan-leave-go")) { Text(stringResource(R.string.plan_leave_go), color = p.muted) }
+            },
+        )
+    }
     if (confirmEnd) {
         AlertDialog(
             onDismissRequest = { confirmEnd = false },
@@ -531,9 +562,10 @@ internal fun WherePanel(index: QuranIndex, startPage: Int, editing: Boolean, tit
             })
         }
         when (where) {
+            // Centred, the last row too (tester 218 #65: off-centre in the introduction).
             Where.Juz -> FlowRow(
-                Modifier.padding(top = 16.dp).testTag("plan-juz"),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                Modifier.fillMaxWidth().padding(top = 16.dp).testTag("plan-juz"),
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 index.juz.forEachIndexed { i, first ->
@@ -620,6 +652,10 @@ private fun PageField(value: Int, onChange: (Int) -> Unit, modifier: Modifier = 
     val p = LocalPalette.current
     val arabic = isArabicUi()
     var text by remember(value) { mutableStateOf(value.toString()) }
+    // A page past the last one isn't taken quietly as the one before it (tester 218 #56): the field
+    // says how many pages there are, and the plan keeps the last page that was valid.
+    val outside = text.toIntOrNull()?.let { it !in 1..TOTAL_PAGES } ?: false
+    val digitsOf = rememberNumberFormat()
     OutlinedTextField(
         value = text,
         onValueChange = { input ->
@@ -628,6 +664,10 @@ private fun PageField(value: Int, onChange: (Int) -> Unit, modifier: Modifier = 
             digits.toIntOrNull()?.takeIf { it in 1..TOTAL_PAGES }?.let(onChange)
         },
         label = label?.let { name -> @Composable { Text(name) } },
+        isError = outside,
+        supportingText = if (outside) {
+            { Text(stringResource(R.string.page_out_of_range, digitsOf(TOTAL_PAGES)), modifier = Modifier.testTag("plan-page-range")) }
+        } else null,
         singleLine = true,
         shape = RoundedCornerShape(if (p.eink) 4.dp else 12.dp),
         visualTransformation = if (arabic) ArabicDigits else VisualTransformation.None,

@@ -1535,7 +1535,7 @@ private fun juzTitle(juz: Int, digits: (Int) -> String): String {
 private fun beadsDescription(juz: Int, fractions: FloatArray, digits: (Int) -> String): String {
     val arabic = isArabicUi()
     val read = fractions.count { it >= 1f }
-    val which = (if (arabic) Ordinals.arabicMasculine(juz) else Ordinals.englishWord(juz)) ?: digits(juz)
+    val which = (if (arabic) Ordinals.arabicMasculineGenitive(juz) else Ordinals.englishWord(juz)) ?: digits(juz)
     return if (read == 0) stringResource(R.string.juz_beads_first, which, digits(fractions.size))
     else pluralStringResource(R.plurals.juz_beads, read, digits(read), which, digits(fractions.size))
 }
@@ -1643,8 +1643,9 @@ private fun PlaceRow(index: QuranIndex, page: Int, onClick: () -> Unit) {
                 Text(stringResource(R.string.place_label), style = MaterialTheme.typography.titleSmall, color = p.muted)
                 Text(surahName(index, page), style = MaterialTheme.typography.headlineSmall, color = p.ink)
                 Text(
+                    // The juz' named as the Khatma's title above names it (tester, build 218: «الجزء ٢» beside «الجزء الثاني»).
                     stringResource(R.string.page_n, page) + stringResource(R.string.list_separator) +
-                        stringResource(R.string.juz_n, juzOf(index.juz, page)),
+                        juzTitle(juzOf(index.juz, page), rememberNumberFormat()),
                     style = MaterialTheme.typography.bodyMedium,
                     color = p.muted,
                 )

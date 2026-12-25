@@ -83,7 +83,7 @@ object Gaps {
     fun missedDays(khatma: Khatma, today: Long): Int {
         var d = today - 1
         var n = 0
-        while (d >= khatma.planStart && (khatma.log[d] ?: 0) <= 0) {
+        while (d >= khatma.firstPlanDay(today) && (khatma.log[d] ?: 0) <= 0) {
             n++
             d--
         }

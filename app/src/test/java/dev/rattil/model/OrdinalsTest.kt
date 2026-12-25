@@ -51,4 +51,12 @@ class OrdinalsTest {
         assertEquals("thirtieth", Ordinals.englishWord(30))
         assertEquals(null, Ordinals.englishWord(31))
     }
+
+    @Test
+    fun afterAPrepositionTheTensAreGenitive() {
+        assertEquals("الثلاثين", Ordinals.arabicMasculineGenitive(30))
+        assertEquals("العشرين", Ordinals.arabicMasculineGenitive(20))
+        assertEquals("الخامس والعشرين", Ordinals.arabicMasculineGenitive(25))
+        assertEquals("الخامس", Ordinals.arabicMasculineGenitive(5))
+    }
 }

@@ -1,5 +1,6 @@
 package dev.rattil.ui.settings
 
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -94,8 +95,10 @@ private fun CreditItem(credit: Credit) {
                     runCatching { context.assets.open(credit.licenceFile).bufferedReader().readText() }.getOrDefault("")
                 }
                 // Quoted as written (in English): in its own direction in the Arabic app too, its
-                // brackets, full stops and numbers where they belong (owner, build 216).
-                Text(text, style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Content), color = p.ink, modifier = Modifier.padding(top = 8.dp).testTag("licence-text"))
+                // brackets, full stops and numbers where they belong (owner, build 216). Left to
+                // right throughout: its rules and numbered lines, which have no letter to go by,
+                // went to the right in the Arabic app (tester 218 #64).
+                Text(text, style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr, textAlign = TextAlign.Left), color = p.ink, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("licence-text"))
             }
         }
     }

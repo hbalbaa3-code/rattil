@@ -27,8 +27,8 @@
     <string name="first_body">نرتّب لك وِرد كل يوم، وتكمل من حيث أنت.</string>
     <string name="first_plan">نعم، رتّبها لي</string>
     <string name="first_read">أقرأ الآن، وأرتّبها لاحقًا</string>
-    <string name="reader_rest_coming">جارٍ تنزيل بقية المصحف: %1$s٪</string>
-    <string name="reader_rest_later">تظهر بقية الصفحات حين يكتمل تنزيل المصحف</string>
+    <string name="reader_rest_coming">جارٍ تنزيل البقية: %1$s٪</string>
+    <string name="reader_rest_later">تظهر البقية بعد التنزيل</string>
     <string name="year_letter_notice_title">رسالة عامكم</string>
     <string name="year_letter_notice_body">انقضى عام %1$s هـ، وكتبنا لكم رسالة عن عامكم مع القرآن.</string>
     <string name="year_letter_open">افتح الرسالة</string>
@@ -196,7 +196,7 @@
     <string name="download_failed_storage">لا توجد مساحة كافية. يلزم نحو ٣٠٠ ميغابايت.</string>
     <string name="download_failed_corrupt">وصل الملف تالفًا. حاول مجددًا لتنزيل نسخة جديدة.</string>
     <string name="download_retry">حاول مجددًا</string>
-    <string name="mushaf_ready">مُنزَّلة وجاهزة للقراءة دون إنترنت</string>
+    <string name="mushaf_ready">اكتمل التنزيل، وصار جاهزًا للقراءة دون إنترنت</string>
     <string name="home">الرئيسية</string>
 
     <!-- The day -->
@@ -213,7 +213,6 @@
     <string name="settings_city_auto">%1$s (حسب توقيت الهاتف)</string>
 
     <!-- Reader -->
-    <string name="reader_today">وِرد اليوم: %1$d من %2$d</string>
     <string name="reader_today_short">%1$d من %2$d</string>
     <string name="reader_today_min">%1$d من %2$d</string>
     <string name="reader_page_error">تعذّر تحميل هذه الصفحة.</string>
@@ -351,7 +350,7 @@
     <string name="settings_reminders">التذكير بالجلسات</string>
     <string name="settings_reminders_refused">إشعارات «رتّل» موقوفة في إعدادات الهاتف. فعّلها هناك، ثم شغّل هذا الخيار.</string>
     <string name="reminder_today">وِرد اليوم، بقي %1$s</string>
-    <string name="reminder_later">لاحقًا</string>
+    <string name="reminder_later">بعد ساعة</string>
     <string name="reminder_channel">التذكير بالجلسات</string>
     <string name="reminder_channel_desc">تنبيه هادئ حين يحين وقت جلسة لم تقرأها بعد.</string>
     <string name="settings_backup">النسخ الاحتياطي</string>
@@ -797,9 +796,9 @@
     <string name="split_quarters">أرباعًا</string>
     <string name="split_pages">صفحاتٍ</string>
     <string name="sitting_ends_quarter">تنتهي الجلسة بانتهاء الربع</string>
-    <string name="portion_ends_quarter">ينتهي وِرد اليوم بانتهاء الربع</string>
+    <string name="portion_ends_quarter">ينتهي الوِرد بانتهاء الربع</string>
     <string name="sitting_ends_surah">تنتهي الجلسة عند سورة %1$s</string>
-    <string name="portion_ends_surah">ينتهي وِرد اليوم عند سورة %1$s</string>
+    <string name="portion_ends_surah">ينتهي الوِرد عند سورة %1$s</string>
     <!-- التذكير، يُسأل عنه في الإعداد (طلب المالك، ٣ ديسمبر ٢٠٢٦). -->
     <string name="intro_remind_title">أنذكّرك؟</string>
     <string name="intro_remind_body">نذكّرك بوِردك كل يوم، ونأخذ بيدك إن طال الغياب.</string>
@@ -855,11 +854,11 @@
     <!-- الصفحة الأولى من الإعدادات (١٩ ديسمبر ٢٠٢٦): أسماء الصفحات وما ضُبط فيها الآن. -->
     <string name="settings_page_look">المظهر</string>
     <string name="settings_page_you">اسمك واللغة</string>
-    <string name="settings_look_summary">%1$s · ختم %2$s</string>
+    <string name="settings_look_summary">%1$s، ختم %2$s</string>
     <string name="settings_backup_summary">نسخ أندرويد الاحتياطي، أو ملف تحفظه</string>
     <string name="settings_day_all_prayers">بعد الصلوات الخمس</string>
     <string name="settings_day_after">بعد %1$s</string>
-    <string name="settings_summary_two">%1$s · %2$s</string>
+    <string name="settings_summary_two">%1$s، %2$s</string>
     <string name="list_join">%1$s و%2$s</string>
     <string name="list_join_last">%1$s و%2$s</string>
     <string name="settings_reading_keys_sound">التقليب بأزرار الصوت، مع صوت التقليب</string>
@@ -945,4 +944,32 @@
     <string name="search_clear">مسح</string>
     <string name="search_needs_arabic">يُبحث في القرآن بحروفه العربية، فاكتب كلمات الآية بالعربية.</string>
     <string name="index_none">لا سورة بهذا الاسم.</string>
+    <string name="a11y_ayah">الآية %1$d</string>
+    <string name="split_quarters_hint">الربع ربع حزب، وعليه علامة في هامش المصحف، وفيه مئتان وأربعون ربعًا، وتنتهي كل جلسة عند نهاية ربع.</string>
+    <plurals name="reader_count_pages">
+        <item quantity="zero">%1$d من %2$d صفحة</item>
+        <item quantity="one">%1$d من صفحة</item>
+        <item quantity="two">%1$d من صفحتين</item>
+        <item quantity="few">%1$d من %2$d صفحات</item>
+        <item quantity="many">%1$d من %2$d صفحة</item>
+        <item quantity="other">%1$d من %2$d صفحة</item>
+    </plurals>
+    <plurals name="reader_count_quarters">
+        <item quantity="zero">%1$d من %2$d ربع</item>
+        <item quantity="one">%1$d من ربع</item>
+        <item quantity="two">%1$d من ربعين</item>
+        <item quantity="few">%1$d من %2$d أرباع</item>
+        <item quantity="many">%1$d من %2$d ربعًا</item>
+        <item quantity="other">%1$d من %2$d ربع</item>
+    </plurals>
+    <string name="page_out_of_range">عدد صفحات المصحف %1$s صفحة.</string>
+    <string name="plan_leave_title">الخروج دون حفظ؟</string>
+    <string name="plan_leave_body">لن يُحفظ ما غيّرته في الخطة.</string>
+    <string name="plan_leave_keep">متابعة التعديل</string>
+    <string name="plan_leave_go">خروج</string>
+    <string name="city_search_hint">ابحث عن مدينة</string>
+    <string name="city_none">لا توجد في القائمة مدينة بهذا الاسم.</string>
+    <string name="widget_paused_goes_on">تكمل القراءة من صفحة %1$s</string>
+    <string name="completion_next_tomorrow">وتبدأ الختمة %1$s من %2$s غدًا، بإذن الله.</string>
+    <string name="completion_next_today">وتبدأ الختمة %1$s من %2$s اليوم، بإذن الله.</string>
 </resources>

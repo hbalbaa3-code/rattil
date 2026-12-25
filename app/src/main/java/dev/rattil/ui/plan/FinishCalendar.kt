@@ -177,7 +177,10 @@ internal fun FinishDateDialog(
             val lead = Math.floorMod(month.atDay(1).dayOfWeek.value - firstDay.value, 7)
             val cells = List(lead) { null } + (1..month.lengthOfMonth()).map { month.atDay(it) }
             val band = p.accent.copy(alpha = if (p.dark) 0.18f else 0.12f)
-            cells.chunked(7).forEach { week ->
+            // Always six weeks, so the buttons under it keep their place from month to month
+            // (tester, build 218: Cancel and OK moved as the months changed).
+            val weeks = cells.chunked(7).let { w -> w + List((6 - w.size).coerceAtLeast(0)) { emptyList<LocalDate?>() } }
+            weeks.forEach { week ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                     for (i in 0 until 7) {
                         val date = week.getOrNull(i)

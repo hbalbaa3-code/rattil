@@ -747,11 +747,14 @@ private fun LanguageFrame(mushaf: MushafData) {
             .graphicsLayer { alpha = rest.value },
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        // A language tapped is chosen, even the phone's own: Settings then names it, not "Phone's
+        // language" (tester, build 218).
+        val following = AppCompatDelegate.getApplicationLocales().isEmpty
         LanguageChoice("العربية", selected = arabic, tag = "intro-lang-ar") {
-            if (!arabic) UiLanguage.choose(context, "ar")
+            if (!arabic || following) UiLanguage.choose(context, "ar")
         }
         LanguageChoice("English", selected = !arabic, tag = "intro-lang-en") {
-            if (arabic) UiLanguage.choose(context, "en")
+            if (arabic || following) UiLanguage.choose(context, "en")
         }
     }
 }
@@ -782,3 +785,9 @@ private fun LanguageChoice(label: String, selected: Boolean, tag: String, onClic
 
 /** A date that may break before its weekday or day, but keeps its month and year together. */
 internal fun String.yearWithMonth(): String = replace(Regex(" (?=[0-9\u0660-\u0669]{4}$)"), "\u00A0")
+
+/**
+ * A date kept whole on its line, weekday to year (tester 218 #67: the plan's finish date broke
+ * after its weekday). For a date with a line of its own room, as the plan's answer gives it.
+ */
+internal fun String.wholeDate(): String = replace(' ', '\u00A0')

@@ -985,23 +985,53 @@ internal fun CityPicker(chosen: String?, onCity: (String?) -> Unit, onDismiss: (
     val arabic = LocalConfiguration.current.locales[0]?.language == "ar"
     val zone = remember { ZoneId.systemDefault().id }
     val auto = Cities.defaultFor(zone)
+    val p = LocalPalette.current
+    // A search above the list (tester 218 #50), by any word of the name, in either language.
+    var query by rememberSaveable { mutableStateOf("") }
+    val found = remember(query) { Cities.matching(query) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.settings_city)) },
         text = {
-            LazyColumn(Modifier.heightIn(max = 420.dp)) {
-                item {
+            Column {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text(stringResource(R.string.city_search_hint)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    shape = RoundedCornerShape(if (p.eink) 4.dp else 12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = p.ink,
+                        unfocusedTextColor = p.ink,
+                        focusedBorderColor = p.accent,
+                        unfocusedBorderColor = p.line,
+                        cursorColor = p.accent,
+                    ),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag("city-search"),
+                )
+            LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                if (query.isBlank()) item {
                     CityChoice(stringResource(R.string.settings_city_auto, if (arabic) auto.ar else auto.en), chosen == null) {
                         onCity(null)
                         onDismiss()
                     }
                 }
-                items(Cities.all, key = { it.id }) { c ->
+                if (found.isEmpty()) item {
+                    Text(
+                        stringResource(R.string.city_none),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = p.muted,
+                        modifier = Modifier.padding(vertical = 12.dp).testTag("city-none"),
+                    )
+                }
+                items(found, key = { it.id }) { c ->
                     CityChoice(if (arabic) c.ar else c.en, c.id == chosen) {
                         onCity(c.id)
                         onDismiss()
                     }
                 }
+            }
             }
         },
         confirmButton = {

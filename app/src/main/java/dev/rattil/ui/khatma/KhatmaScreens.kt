@@ -160,6 +160,9 @@ fun CompletionScreen(
     ready: Boolean,
     onNext: () -> Unit,
     onHome: () -> Unit,
+    /** The next Khatma of a series, begun as this one was sealed: said here, and no new one offered. */
+    next: dev.rattil.model.Khatma? = null,
+    day: Long = 0,
 ) {
     val p = LocalPalette.current
     val record = completed.lastOrNull() ?: return
@@ -268,7 +271,7 @@ fun CompletionScreen(
                 Text(stringResource(R.string.completion_blessing), style = MaterialTheme.typography.bodyLarge, color = p.ink, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    stringResource(R.string.completion_dates, dayFormat(record.startedOn), dayFormat(record.finishedOn)),
+                    khatmaDates(record.startedOn, record.finishedOn),
                     style = MaterialTheme.typography.bodyMedium,
                     color = p.muted,
                     textAlign = TextAlign.Center,
@@ -295,9 +298,28 @@ fun CompletionScreen(
             TextButton(onClick = { open = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("letter-read")) {
                 Text(stringResource(R.string.letter_read), color = p.accent, textDecoration = linkDecoration())
             }
-            PrimaryButton(stringResource(R.string.completion_next), onClick = onNext, modifier = Modifier.fillMaxWidth())
-            TextButton(onClick = onHome, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.home), color = p.muted)
+            // The first of two Khatmas (or of Ramadan's) sealed: the next is already set and named,
+            // and Home is the way on (tester 218 #73: only a new Khatma was offered).
+            val following = next?.takeIf { it.series != null }
+            if (following != null) {
+                val series = following.series!!
+                Text(
+                    stringResource(
+                        if (following.planStart > day) R.string.completion_next_tomorrow else R.string.completion_next_today,
+                        digits(series.number),
+                        digits(series.total),
+                    ),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = p.ink,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(bottom = 12.dp).testTag("completion-next-series"),
+                )
+                PrimaryButton(stringResource(R.string.home), onClick = onHome, modifier = Modifier.fillMaxWidth())
+            } else {
+                PrimaryButton(stringResource(R.string.completion_next), onClick = onNext, modifier = Modifier.fillMaxWidth())
+                TextButton(onClick = onHome, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.home), color = p.muted)
+                }
             }
         }
         }
@@ -630,7 +652,7 @@ private fun LetterSheet(
         }
         Spacer(Modifier.weight(1f))
         Text(
-            stringResource(R.string.completion_dates, dayFormat(record.startedOn), dayFormat(record.finishedOn)) + stringResource(R.string.list_separator) +
+            khatmaDates(record.startedOn, record.finishedOn) + stringResource(R.string.list_separator) +
                 pluralStringResource(R.plurals.completion_days, record.days, digits(record.days)),
             style = MaterialTheme.typography.bodySmall,
             color = p.muted,
@@ -1159,3 +1181,18 @@ internal fun LetterPreview(name: String, icon: AppIcon, startDay: Long, finishDa
  * ever split (A56, 7 Dec 2026: a date kept whole on one line broke as "144 / 8 AH").
  */
 internal fun String.breakable(): String = replace('\u00A0', ' ').replace(Regex("(?<=[0-9\u0660-\u0669]) (?=\\p{L})"), "\u00A0")
+
+/**
+ * The days a Khatma took, as its letter keeps them: each date whole with its year, never broken
+ * across two lines, and one date when it was begun and sealed on the same day (tester, build 218:
+ * "Thursday 24 December to Thursday 24 December", the year left off the end).
+ */
+@Composable
+private fun khatmaDates(start: Long, end: Long): String {
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0] ?: java.util.Locale.getDefault()
+    val format = remember(locale) {
+        java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", locale).withDecimalStyle(java.time.format.DecimalStyle.of(locale))
+    }
+    fun whole(day: Long) = format.format(java.time.LocalDate.ofEpochDay(day)).replace(' ', '\u00A0')
+    return if (start == end) whole(end) else stringResource(R.string.completion_dates, whole(start), whole(end))
+}

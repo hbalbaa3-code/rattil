@@ -144,6 +144,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
@@ -580,7 +581,8 @@ private fun ReaderBody(
         value = withContext(Dispatchers.IO) { if (Meaning.enabled(context.assets)) Meaning.load(context.assets) else null }
     }
     val meaningOn = meaningText != null && ayahs != null
-    var meaningAt by remember { mutableStateOf<MeaningAt?>(null) }
+    // Kept when the phone turns (tester 218 #61: turning it sideways closed the open meaning).
+    var meaningAt by rememberSaveable(stateSaver = MeaningAtSaver) { mutableStateOf<MeaningAt?>(null) }
     val outerMark = LocalMark.current
     // The ayah whose meaning is open stays lit for as long as it is open.
     val held = remember { Animatable(0f) }
@@ -914,6 +916,10 @@ private fun ReaderBody(
     // The page frame is laid out right to left in both languages, as the Mushaf is; the words at
     // its foot still read in the app's own direction (ui/Direction.kt; owner, build 216).
     val words = wordsDirection(LocalLayoutDirection.current)
+    // While the controls show, the page draws a little smaller from its top, so its last line and
+    // its number stay in sight above the bar (tester 218 #68). Drawn only: nothing is laid out again.
+    var barHeight by remember { mutableIntStateOf(0) }
+    val lift by animateFloatAsState(if (controls && !scrolling && barHeight > 0) 1f else 0f, tween(if (p.eink) 0 else 240), label = "lift")
     Box(
         Modifier
             .fillMaxSize()
@@ -948,7 +954,15 @@ private fun ReaderBody(
                 modifier = Modifier
                     .fillMaxSize()
                     .nestedScroll(pullPastEnd)
-                    .graphicsLayer { alpha = ((arrival.value - 0.3f) / 0.7f).coerceIn(0f, 1f) * endWords.value },
+                    .graphicsLayer {
+                        alpha = ((arrival.value - 0.3f) / 0.7f).coerceIn(0f, 1f) * endWords.value
+                        if (lift > 0f && size.height > 0f) {
+                            val scale = 1f - lift * barHeight / size.height
+                            scaleX = scale
+                            scaleY = scale
+                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
+                        }
+                    },
                 beyondViewportPageCount = 2,
                 userScrollEnabled = !anyZoom && closing == null && !ending && meaningAt == null,
                 flingBehavior = PagerDefaults.flingBehavior(state = pager, snapAnimationSpec = Settle),
@@ -1026,6 +1040,14 @@ private fun ReaderBody(
                                 stopMark = true
                                 delay(1_600)
                                 stopMark = false
+                            }
+                        } else if (firstOf(i) <= 2) {
+                            // Al-Fatiha and the start of al-Baqarah fill only the middle of their
+                            // frame: sideways, the page opens on its words, not on the empty top
+                            // (tester 218 #83: page 1 opened almost blank).
+                            LaunchedEffect(Unit) {
+                                snapshotFlow { vs.maxValue }.first { it > 0 }
+                                if (vs.value == 0) vs.scrollTo(vs.maxValue / 2)
                             }
                         }
                         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -1175,7 +1197,9 @@ private fun ReaderBody(
             enter = if (p.eink) EnterTransition.None else slideInVertically(tween(260)) { it } + fadeIn(tween(200)),
             exit = if (p.eink) ExitTransition.None else slideOutVertically(tween(220)) { it } + fadeOut(tween(180)),
         ) {
-            ReaderBar(khatma = khatma, day = day, look = settings.look, now = now, onLook = onLook, onSearch = onSearch, onIndex = onIndex, onHome = onBack)
+            Box(Modifier.onSizeChanged { if (it.height > 0) barHeight = it.height }) {
+                ReaderBar(khatma = khatma, day = day, look = settings.look, now = now, onLook = onLook, onSearch = onSearch, onIndex = onIndex, onHome = onBack)
+            }
         }
     }
 }
@@ -1339,6 +1363,9 @@ private fun PageFrame(
             val name: (Int) -> String = { n -> index.surah(n).let { if (arabic) it.ar else it.en } }
             val spoken = stringResource(R.string.a11y_page, number, if (arabic) surah.ar else surah.en) + when {
                 range == null -> ""
+                // One ayah alone on its page (2:282): "ayah 282", not "ayat 282 to 282" (tester, build 218).
+                range.first == range.second ->
+                    stringResource(R.string.list_separator) + stringResource(R.string.a11y_ayah, range.first.second)
                 range.first.first == range.second.first ->
                     stringResource(R.string.list_separator) + stringResource(R.string.a11y_ayat, range.first.second, range.second.second)
                 else -> stringResource(R.string.list_separator) +
@@ -1394,11 +1421,15 @@ private fun PageFrame(
                             horizontalArrangement = Arrangement.End,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(
+                            // One line beside the number, as the foot keeps its height (tester
+                            // 218 #57, #58: two or three lines, in English throughout).
+                            FitText(
                                 endsHere,
                                 style = MaterialTheme.typography.bodySmall.copy(textDirection = words),
                                 color = p.accent,
                                 textAlign = TextAlign.End,
+                                min = 9.sp,
+                                wrap = false,
                                 modifier = Modifier.weight(1f, fill = false),
                             )
                             Spacer(Modifier.width(6.dp))
@@ -1889,7 +1920,8 @@ private fun ReaderBar(khatma: Khatma?, day: Long, look: Look, now: Prayer, onLoo
                         // The same unit as Home's card: quarters when read in them, else pages.
                         val count = today.count
                         val label = stringResource(R.string.today_title)
-                        val figure = stringResource(R.string.reader_today_short, count.read, count.goal)
+                        // Of what: pages or quarters (tester, build 218: «٢ من ٣٥» said nothing of what).
+                        val figure = pluralStringResource(if (count.quarters) R.plurals.reader_count_quarters else R.plurals.reader_count_pages, count.goal, count.read, count.goal)
                         val labelStyle = MaterialTheme.typography.bodySmall
                         val figureStyle = MaterialTheme.typography.titleSmall
                         val gap = with(LocalDensity.current) { 8.dp.roundToPx() }
@@ -1908,8 +1940,8 @@ private fun ReaderBar(khatma: Khatma?, day: Long, look: Look, now: Prayer, onLoo
                                 }
                             } else {
                                 val forms = listOf(
-                                    stringResource(R.string.reader_today, count.read, count.goal),
                                     figure,
+                                    stringResource(R.string.reader_today_short, count.read, count.goal),
                                     stringResource(R.string.reader_today_min, count.read, count.goal),
                                 )
                                 val fits = { form: String ->
@@ -2170,3 +2202,9 @@ internal fun Modifier.overMargins(margin: androidx.compose.ui.unit.Dp, marginY: 
         val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width, minHeight = height, maxHeight = height))
         layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(-x, -y) }
     }
+
+/** An open meaning, kept across the screen turning: surah, ayah and which half it takes. */
+private val MeaningAtSaver = androidx.compose.runtime.saveable.Saver<MeaningAt?, List<Int>>(
+    save = { at -> at?.let { listOf(it.surah, it.ayah, if (it.atTop) 1 else 0) } ?: emptyList() },
+    restore = { list -> if (list.size == 3) MeaningAt(list[0], list[1], list[2] == 1) else null },
+)

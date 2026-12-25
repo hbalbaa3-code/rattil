@@ -127,7 +127,9 @@ class QuartersTest {
 
     @Test
     fun aMissedDayIsSharedOutInQuarters() {
-        val k = Plans.finishBy(day, day + 29).copy(quarters = true)
+        // A plan made again on a Khatma begun earlier: its first day left unread is missed (the
+        // day a Khatma itself begins, left unread, is not: HabitsTest).
+        val k = Plans.finishBy(day, day + 29).copy(quarters = true, startedOn = day - 10)
         val next = k.portion(day + 1)
         assertEquals(9, next.quarters) // 240 over the 29 days left
         assertTrue(next.catchUp)
