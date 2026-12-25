@@ -894,6 +894,14 @@ class TourTest {
                 waitFor { !has("meaning-sheet") }
                 compose.waitForIdle()
                 shot("reader-ribbon")
+                // The ribbon's light in the dark and on E-Ink (the look set straight in the store, so the ribbon stays).
+                for ((name, look) in listOf("reader-ribbon-night" to Look.Night, "reader-ribbon-eink" to Look.EInk)) {
+                    runBlocking { store().update { s -> s.copy(settings = s.settings.copy(look = look)) } }
+                    compose.waitForIdle()
+                    shot(name)
+                }
+                runBlocking { store().update { s -> s.copy(settings = s.settings.copy(look = Look.Paper)) } }
+                compose.waitForIdle()
                 val set = vm.ribbon
                 check(set != null && set.byHand && set.page == 50) { "$prefix: «I stopped here» put no ribbon on page 50 ($set)" }
                 compose.onNodeWithTag("reader-page-50").performTouchInput { longClick(center) }
