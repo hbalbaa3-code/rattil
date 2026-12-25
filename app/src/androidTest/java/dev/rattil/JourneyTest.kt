@@ -121,7 +121,7 @@ class JourneyTest {
         compose.onNodeWithTag("intro-begin").performClick()
 
         // 1. Home, the Khatma made, while the Mushaf comes down.
-        waitFor { has(TAG_PANEL) || shown(R.string.continue_reading) }
+        waitFor { has(TAG_PANEL) || readShown() }
         compose.mainClock.advanceTimeBy(1_000)
         compose.waitForIdle()
         shot("01-first-launch")
@@ -140,7 +140,7 @@ class JourneyTest {
         }
 
         // 4. Read: page 1, then the volume key, then a tap on the left edge.
-        compose.onNodeWithText(text(R.string.continue_reading)).performClick()
+        readButton().performClick()
         waitForPage(1)
         shot("06-page-1")
         pressKey(KeyEvent.KEYCODE_VOLUME_DOWN)
@@ -219,7 +219,7 @@ class JourneyTest {
 
         // 8. The rest of the first sitting (pages 3 to 5): the star marks where it ends, and
         // turning past it closes the sitting with a card.
-        compose.onNodeWithText(text(R.string.continue_reading)).performClick()
+        readButton().performClick()
         waitForPage(3)
         pressKey(KeyEvent.KEYCODE_VOLUME_DOWN)
         waitForPage(4)
@@ -239,7 +239,7 @@ class JourneyTest {
         // The volume key reads down the page before it turns, and coming back finds the place
         // where reading stopped.
         turn(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
-        waitFor { shown(R.string.continue_reading) }
+        waitFor { readShown() }
         val sideVm = ViewModelProvider(compose.activity)[MainViewModel::class.java]
         val sidePage = 6
         compose.runOnUiThread { sideVm.openReader(sidePage) }
@@ -254,7 +254,7 @@ class JourneyTest {
         // Home first, the reader gone: reopened while it was still fading out, the same reader
         // came back (the same screen), with nothing left behind to find (the stall of builds
         // 163-174: its controls were still showing in the failure's shot).
-        waitFor { shown(R.string.continue_reading) && !has("reader-bar") && !has("large-page-$sidePage") }
+        waitFor { readShown() && !has("reader-bar") && !has("large-page-$sidePage") }
         compose.waitForIdle()
         // The wash lasts 1.6 s of the test's own clock, which runs ahead whenever the test waits
         // for Compose to settle: waited for that way, it had come and gone unseen (builds 163-174).
@@ -277,7 +277,7 @@ class JourneyTest {
         waitForPage(sidePage)
         goHome(sidePage)
         turn(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
-        waitFor { shown(R.string.continue_reading) }
+        waitFor { readShown() }
 
         // Settings: the app icon (a seal in five waxes; chosen here, applied on leaving),
         // then further down reminders, backup, and the licences and credits.
@@ -317,7 +317,7 @@ class JourneyTest {
         // 9. Index, from inside the Mushaf (the controls' index button): An-Nisa, then one page
         // back to the surah frame at the foot of page 76.
         val index = QuranIndex.load(compose.activity.assets)
-        compose.onNodeWithText(text(R.string.continue_reading)).performScrollTo().performClick()
+        readButton().performScrollTo().performClick()
         val anyPage = SemanticsMatcher("a reader page") { it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("reader-page-") == true }
         compose.waitUntil(30_000) { compose.onAllNodes(anyPage).fetchSemanticsNodes().isNotEmpty() }
         compose.onNode(anyPage).performTouchInput { click(center) }
@@ -673,6 +673,12 @@ class JourneyTest {
     }
 
     /** The top bar's back arrow, once the screen before it has gone. */
+    /** Home's gold button: "Start reading" before anything is read of the Khatma, "Keep reading" after. */
+    private fun readShown() = shown(R.string.continue_reading) || shown(R.string.start_reading)
+
+    private fun readButton() =
+        if (shown(R.string.continue_reading)) compose.onNodeWithText(text(R.string.continue_reading)) else compose.onNodeWithText(text(R.string.start_reading))
+
     private fun back() {
         compose.waitForIdle()
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()
