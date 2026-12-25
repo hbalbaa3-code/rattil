@@ -22,12 +22,14 @@ fun wordsDirection(app: LayoutDirection): TextDirection =
  * the sentence around them keeps its own (an Arabic intention's full stop stays at its end in an
  * English letter). Only where the words are shown, never in what is saved.
  */
-fun String.isolated(): String = if (none { it.isRightToLeft() }) this else "\u2068$this\u2069"
+@androidx.compose.runtime.Composable
+fun String.isolated(): String =
+    if (isEmpty() || (!isArabicUi() && none { it.isRightToLeft() })) this else "\u2068$this\u2069"
 
 /**
- * Written right to left: Arabic and Hebrew letters. Words of left-to-right letters only are left
- * bare, as they keep their order in either sentence; isolated, the full stop after an English
- * name was drawn as an Arabic one (tester 218 #81).
+ * Written right to left: Arabic and Hebrew letters. In the English app, words of left-to-right
+ * letters only are left bare, as they keep their order there; isolated, the full stop after an
+ * English name was drawn as an Arabic one (tester 218 #81).
  */
 private fun Char.isRightToLeft(): Boolean = when (Character.getDirectionality(this)) {
     Character.DIRECTIONALITY_RIGHT_TO_LEFT, Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC -> true

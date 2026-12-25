@@ -1421,15 +1421,16 @@ private fun PageFrame(
                             horizontalArrangement = Arrangement.End,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            // One line beside the number, as the foot keeps its height (tester
-                            // 218 #57, #58: two or three lines, in English throughout).
+                            // One line beside the number at the usual text sizes (tester 218 #57,
+                            // #58: two or three lines, in English throughout); at a large text
+                            // size it may still take two rather than shrink past reading.
                             FitText(
                                 endsHere,
                                 style = MaterialTheme.typography.bodySmall.copy(textDirection = words),
                                 color = p.accent,
                                 textAlign = TextAlign.End,
                                 min = 9.sp,
-                                wrap = false,
+                                wrap = LocalDensity.current.fontScale > 1.15f,
                                 modifier = Modifier.weight(1f, fill = false),
                             )
                             Spacer(Modifier.width(6.dp))

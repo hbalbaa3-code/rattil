@@ -749,13 +749,19 @@ private fun LanguageFrame(mushaf: MushafData) {
     ) {
         // A language tapped is chosen, even the phone's own: Settings then names it, not "Phone's
         // language" (tester, build 218).
+        // The phone's own language is chosen as the phone has it, its whole list of languages, so
+        // nothing on screen changes and the page is not drawn again.
         val following = AppCompatDelegate.getApplicationLocales().isEmpty
-        LanguageChoice("العربية", selected = arabic, tag = "intro-lang-ar") {
-            if (!arabic || following) UiLanguage.choose(context, "ar")
+        fun pick(language: String) {
+            val phone = android.os.LocaleList.getDefault()
+            if (following && phone.size() > 0 && phone[0].language == language) {
+                UiLanguage.choose(context, phone.toLanguageTags())
+            } else if (following || (language == "ar") != arabic) {
+                UiLanguage.choose(context, language)
+            }
         }
-        LanguageChoice("English", selected = !arabic, tag = "intro-lang-en") {
-            if (arabic || following) UiLanguage.choose(context, "en")
-        }
+        LanguageChoice("العربية", selected = arabic, tag = "intro-lang-ar") { pick("ar") }
+        LanguageChoice("English", selected = !arabic, tag = "intro-lang-en") { pick("en") }
     }
 }
 

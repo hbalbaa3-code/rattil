@@ -347,7 +347,7 @@ class TourTest {
             shot("plan-new-page")
             // A page past the last is said, not quietly taken as another (tester 218 #56).
             compose.onNodeWithTag("plan-page-field").performTextReplacement("700")
-            waitFor { has("plan-page-range") }
+            waitFor { compose.onAllNodesWithTag("plan-page-range", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
             shot("plan-new-page-range")
             compose.onNodeWithTag("plan-page-field").performTextReplacement("2")
             compose.waitForIdle()
