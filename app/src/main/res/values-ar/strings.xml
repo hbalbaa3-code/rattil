@@ -368,9 +368,9 @@
     <string name="licence_show">عرض الترخيص</string>
     <string name="licence_hide">إخفاء الترخيص</string>
     <string name="credit_fonts_title">المصحف</string>
-    <string name="credit_fonts_body">مصحف المدينة النبوية بخطوط صفحات ⁨QPC V2⁩ من إصدارات مجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة، وجميع حقوقها له. تُستخدم بإذنٍ منه كما صنعها، دون أي تعديل. و«رتّل» تطبيق مستقل غير تابع للمجمع، مجانيّ لا يدرّ أي دخل.</string>
+    <string name="credit_fonts_body">مصحف المدينة النبوية بخطوط صفحات ⁨QPC V2⁩ من إصدارات مجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة، وجميع حقوقها له. تُستخدم ملفات الخطوط بإذنٍ منه دون أي تعديل. وفي المواضع القليلة التي تختلف فيها المطبوعة عن الخطوط في مكان علامة وقف أو كلمة، يتبع «رتّل» المطبوعة. وأسماء السور رسوم المجمع نفسه، من مطبوعته للمصحف ذاته. و«رتّل» تطبيق مستقل غير تابع للمجمع، مجانيّ لا يدرّ أي دخل.</string>
     <string name="credit_layout_title">تخطيط الصفحات</string>
-    <string name="credit_layout_body">الصفحات مرتّبة سطرًا بسطر كما في المصحف المطبوع، من بيانات ⁨Quran.com⁩ عبر مجموعة ⁨mushaf-layout⁩ من ⁨zonetecde⁩، وشيفرتها برخصة ⁨ISC⁩.</string>
+    <string name="credit_layout_body">الصفحات مرتّبة سطرًا بسطر كما في المصحف المطبوع، من بيانات ⁨Quran.com⁩ عبر مجموعة ⁨mushaf-layout⁩ من ⁨zonetecde⁩، وشيفرتها برخصة ⁨ISC⁩. وقد قوبلت بالمصحف المطبوع وصُحّح ما خالفه منها.</string>
     <string name="credit_amiri_title">خط أميري</string>
     <string name="credit_amiri_body">خط العناوين والأرقام، من تصميم فريق مشروع أميري، برخصة ⁨SIL Open Font License 1.1⁩.</string>
     <string name="credit_icon_title">أيقونة التطبيق</string>

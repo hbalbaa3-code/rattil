@@ -31,15 +31,11 @@ enum class GlyphFit {
 }
 
 /**
- * Draws words of the Quran in their own Mushaf page font, right to left, with hinting off (the
- * QPC hint programs blot glyphs at phone sizes). Shared by the app's screens and the widgets.
+ * Draws words of the Quran in their own Mushaf page font, right to left, as the page has them
+ * ([MushafPen]). Shared by the app's screens and the widgets.
  */
-class GlyphRun(typeface: Typeface, color: Int) {
-    private val paint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-        this.typeface = typeface
-        this.color = color
-        hinting = Paint.HINTING_OFF
-    }
+class GlyphRun(page: Int, typeface: Typeface, color: Int) {
+    private val pen = MushafPen(page, typeface, color)
 
     private val ellipsis = TextPaint(Paint.ANTI_ALIAS_FLAG)
 
@@ -49,7 +45,7 @@ class GlyphRun(typeface: Typeface, color: Int) {
 
     /** Changes the colour of the words (the ellipsis keeps 60 % of its opacity). */
     fun tint(color: Int) {
-        paint.color = color
+        pen.color = color
         ellipsis.color = (((color ushr 24) * 3 / 5) shl 24) or (color and 0xFFFFFF)
     }
 
@@ -68,10 +64,10 @@ class GlyphRun(typeface: Typeface, color: Int) {
         rtlLayout: Boolean,
     ) {
         if (glyphs.isEmpty() || width <= 0f) return
-        paint.textSize = textSize
+        pen.textSize = textSize
         val gap = textSize * 0.12f
         var words = glyphs
-        var widths = FloatArray(words.size) { paint.measureText(words[it]) }
+        var widths = pen.widths(words)
         fun total() = widths.sum() + gap * (words.size - 1)
 
         var mark = ""
@@ -84,14 +80,13 @@ class GlyphRun(typeface: Typeface, color: Int) {
             words = words.take(n)
             widths = widths.copyOf(n)
         } else if (total() > width) {
-            paint.textSize = textSize * width / total()
-            widths = FloatArray(words.size) { paint.measureText(words[it]) }
+            pen.textSize = textSize * width / total()
+            widths = pen.widths(words)
         }
-        val scale = paint.textSize / textSize
+        val scale = pen.textSize / textSize
         val run = widths.sum() + gap * scale * (words.size - 1) +
             if (mark.isEmpty()) 0f else gap + ellipsis.measureText(mark)
-        val metrics = paint.fontMetrics
-        val baseline = height / 2f - (metrics.ascent + metrics.descent) / 2f
+        val baseline = pen.baseline(height / 2f)
         // Right to left: the first word on the right.
         var x = when {
             !alignStart -> min(width, (width + run) / 2f)
@@ -100,7 +95,7 @@ class GlyphRun(typeface: Typeface, color: Int) {
         }
         words.forEachIndexed { i, word ->
             x -= widths[i]
-            canvas.drawTextRun(word, 0, word.length, 0, word.length, x, baseline, true, paint)
+            pen.draw(canvas, word, x, baseline)
             x -= gap * scale
         }
         if (mark.isNotEmpty()) {
@@ -133,7 +128,7 @@ fun MushafGlyphs(
 ) {
     val run by produceState<GlyphRun?>(null, page, color) {
         value = try {
-            GlyphRun(mushaf.typeface(page), color.toArgb())
+            GlyphRun(page, mushaf.typeface(page), color.toArgb())
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

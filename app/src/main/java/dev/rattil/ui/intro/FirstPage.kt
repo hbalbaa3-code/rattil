@@ -46,6 +46,7 @@ import dev.rattil.data.LoadedPage
 import dev.rattil.data.MushafData
 import dev.rattil.data.QuranIndex
 import dev.rattil.ui.MushafText
+import dev.rattil.ui.SurahText
 import dev.rattil.ui.PrimaryButton
 import dev.rattil.ui.SecondaryButton
 import dev.rattil.ui.paperGrain
@@ -112,7 +113,7 @@ fun FirstPageScreen(
                 Modifier.fillMaxWidth().padding(horizontal = PAGE_MARGIN + 8.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(MushafText.surahTitle(surah.ar), style = furniture, color = p.muted)
+                SurahText(MushafText.surahTitle(surah.ar), surah, style = furniture, color = p.muted)
                 Text(MushafText.juzTitle(1), style = furniture, color = p.muted)
             }
         }
@@ -134,7 +135,6 @@ fun FirstPageScreen(
                 MushafCanvas(
                     loaded = it,
                     palette = p,
-                    surahTitle = { n -> MushafText.surahTitle(index.surah(n).ar) },
                     margin = PAGE_MARGIN,
                     marginY = PAGE_MARGIN_Y,
                     modifier = Modifier

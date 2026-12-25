@@ -373,10 +373,10 @@ class MushafData(private val context: Context) {
     suspend fun typeface(number: Int): Typeface = withContext(Dispatchers.IO) { font(number) }
 
     /** An ayah's glyph tokens, span by span, each with its page's font (search results). */
-    suspend fun ayah(spans: List<AyahSpan>): List<Pair<Typeface, List<String>>> = withContext(Dispatchers.IO) {
+    suspend fun ayah(spans: List<AyahSpan>): List<PageWords> = withContext(Dispatchers.IO) {
         spans.map { s ->
             val tokens = (page(s.page).lines.getOrNull(s.line) as? MushafLine.Text)?.tokens.orEmpty()
-            font(s.page) to tokens.subList(s.first.coerceAtMost(tokens.size), (s.last + 1).coerceAtMost(tokens.size))
+            PageWords(s.page, font(s.page), tokens.subList(s.first.coerceAtMost(tokens.size), (s.last + 1).coerceAtMost(tokens.size)))
         }
     }
 
@@ -404,7 +404,7 @@ class MushafData(private val context: Context) {
         if (bundled) return@run Typeface.createFromAsset(context.assets, "$pack/fonts/p${pad(number)}.ttf")
         val file = File(dir, "fonts/p${pad(number)}.ttf")
         // Pages 574 (the app's name and its verse) and 455 (the letter's verse) also ship inside
-        // the app, unmodified, so they are drawn from the Mushaf before the download.
+        // the app, the files unmodified, so they are drawn from the Mushaf before the download.
         if (!file.isFile && number in BUNDLED_PAGES) {
             Typeface.createFromAsset(context.assets, "fonts/p$number.ttf")
         } else if (!file.isFile && number in MUSHAF_START_PAGES) {
@@ -481,6 +481,9 @@ class MushafData(private val context: Context) {
         const val KEY_MANIFEST = "manifest"
     }
 }
+
+/** Some words of one page, with its font: the glyphs mean nothing without their page. */
+class PageWords(val page: Int, val font: Typeface, val tokens: List<String>)
 
 /**
  * Pages shipped whole inside the app (font and layout, and the basmala's font), the release's own

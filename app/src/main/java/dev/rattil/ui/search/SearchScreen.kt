@@ -1,8 +1,9 @@
 package dev.rattil.ui.search
 
+import dev.rattil.ui.MushafPen
 import dev.rattil.ui.ReaderTyping
+import dev.rattil.ui.SurahText
 import android.graphics.Paint
-import android.graphics.Typeface
 import android.text.TextPaint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -69,6 +70,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.rattil.R
 import dev.rattil.data.MushafData
+import dev.rattil.data.PageWords
 import dev.rattil.data.QuranIndex
 import dev.rattil.model.AyahIndex
 import dev.rattil.model.QuranSearch
@@ -221,9 +223,9 @@ private fun ResultRow(
             .testTag("search-result"),
     ) {
         Column(Modifier.padding(horizontal = 24.dp, vertical = 12.dp)) {
-            Text(label, style = MaterialTheme.typography.labelLarge, color = p.accent, modifier = Modifier.clearAndSetSemantics {})
+            SurahText(label, surah, style = MaterialTheme.typography.labelLarge, color = p.accent, modifier = Modifier.clearAndSetSemantics {})
             if (ready) {
-                val runs by produceState<List<Pair<Typeface, List<String>>>?>(null, result) {
+                val runs by produceState<List<PageWords>?>(null, result) {
                     value = try {
                         mushaf.ayah(spans)
                     } catch (e: CancellationException) {
@@ -245,7 +247,7 @@ private fun ResultRow(
  * [maxLines] lines (an ellipsis if it runs on). Keeps the room of [lines] lines until loaded.
  */
 @Composable
-fun AyahGlyphs(runs: List<Pair<Typeface, List<String>>>, color: Color, textSize: Dp, maxLines: Int, lines: Int = 1) {
+fun AyahGlyphs(runs: List<PageWords>, color: Color, textSize: Dp, maxLines: Int, lines: Int = 1) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val density = LocalDensity.current
         val width = constraints.maxWidth.toFloat()
@@ -265,10 +267,10 @@ fun AyahGlyphs(runs: List<Pair<Typeface, List<String>>>, color: Color, textSize:
 }
 
 /** The words laid into lines: greedy, right to left, the first word on the right. */
-private class GlyphWrap(runs: List<Pair<Typeface, List<String>>>, width: Float, textSize: Float, maxLines: Int, color: Int) {
-    class Word(val text: String, val paint: TextPaint, val width: Float)
+private class GlyphWrap(runs: List<PageWords>, width: Float, textSize: Float, maxLines: Int, color: Int) {
+    class Word(val text: String, val pen: MushafPen, val width: Float)
 
-    private val paints = HashMap<Typeface, TextPaint>()
+    private val pens = HashMap<Int, MushafPen>()
     private val ellipsis = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         this.textSize = textSize * 0.8f
         this.color = (((color ushr 24) * 3 / 5) shl 24) or (color and 0xFFFFFF)
@@ -278,16 +280,9 @@ private class GlyphWrap(runs: List<Pair<Typeface, List<String>>>, width: Float, 
     private var cut = false
 
     init {
-        val words = runs.flatMap { (face, glyphs) ->
-            val paint = paints.getOrPut(face) {
-                TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-                    typeface = face
-                    this.textSize = textSize
-                    this.color = color
-                    hinting = Paint.HINTING_OFF
-                }
-            }
-            glyphs.map { Word(it, paint, paint.measureText(it)) }
+        val words = runs.flatMap { run ->
+            val pen = pens.getOrPut(run.page) { MushafPen(run.page, run.font, color).also { it.textSize = textSize } }
+            run.tokens.map { Word(it, pen, pen.width(it)) }
         }
         var line = mutableListOf<Word>()
         var used = 0f
@@ -317,12 +312,11 @@ private class GlyphWrap(runs: List<Pair<Typeface, List<String>>>, width: Float, 
     fun draw(canvas: android.graphics.Canvas, width: Float, lineHeight: Float) {
         lines.forEachIndexed { i, line ->
             val any = line.firstOrNull() ?: return@forEachIndexed
-            val m = any.paint.fontMetrics
-            val baseline = lineHeight * (i + 0.5f) - (m.ascent + m.descent) / 2f
+            val baseline = any.pen.baseline(lineHeight * (i + 0.5f))
             var x = width
             for (w in line) {
                 x -= w.width
-                canvas.drawTextRun(w.text, 0, w.text.length, 0, w.text.length, x, baseline, true, w.paint)
+                w.pen.draw(canvas, w.text, x, baseline)
                 x -= gap
             }
             if (cut && i == lines.lastIndex) {

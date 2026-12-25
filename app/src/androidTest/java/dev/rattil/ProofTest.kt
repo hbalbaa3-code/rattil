@@ -12,6 +12,7 @@ import dev.rattil.data.MushafData
 import dev.rattil.model.Look
 import dev.rattil.model.TOTAL_PAGES
 import dev.rattil.ui.MushafText
+import dev.rattil.ui.SurahName
 import dev.rattil.ui.reader.PagePainter
 import dev.rattil.ui.theme.paletteOf
 import kotlinx.coroutines.flow.first
@@ -33,7 +34,6 @@ class ProofTest {
     fun drawEveryPage() = runBlocking {
         val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as RattilApp
         val mushaf = app.container.mushaf
-        val index = app.container.index
         if (mushaf.status.value != MushafData.Status.Ready) {
             mushaf.download()
             withTimeout(15 * 60_000L) {
@@ -64,7 +64,7 @@ class ProofTest {
             canvas.drawColor(palette.background.toArgb())
             canvas.save()
             canvas.translate(28f, 44f)
-            PagePainter(loaded, palette, naskh, { MushafText.surahTitle(index.surah(it).ar) }, density)
+            PagePainter(loaded, palette, { SurahName.of(app.assets, it) }, density)
                 .draw(canvas, width - 56f, height - 110f)
             canvas.restore()
             canvas.drawText(MushafText.digits(page), width / 2f, height - 24f, number)

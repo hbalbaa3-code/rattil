@@ -161,8 +161,24 @@ by `data/MushafDownloadDone` (DOWNLOAD_COMPLETE) or the next time the app opens.
   carries the time of the save, so a rebuilt one never matches; without this every release would look
   changed in every font and each update would be the whole Mushaf again). A full phone while unpacking is told as
   "storage", and the download starts clean next time.
-- Fonts are shipped unmodified. Their hint programs blot glyphs at phone sizes, so the page
-  paints use `Paint.HINTING_OFF` (`ui/reader/MushafCanvas.kt`).
+- The font files are shipped unmodified. Every place that draws the Mushaf's words does it through
+  `ui/MushafPen.kt` (reader, Home, search, widgets; never a paint of its own): hinting off (the fonts'
+  hint programs blot glyphs at phone sizes), kerning off (on seven pages a kerning pair pulls a stop
+  sign off its word), and `data/PrintPlaces.kt`: twenty stop signs after «بِهِۦ» and one word's width
+  (page 250, line 8) that the print sets otherwise than the fonts, measured on the Complex's print.
+- **As printed** (owner, 25 Dec 2026: a mistake in the Quran is never acceptable). All 604 pages were
+  compared with the Complex's print files, word by word and stroke by stroke. Data v2 corrects what
+  the layout dataset had wrong (`tools/corrections.py` in rattil-data: five words a line off on pages
+  27, 177, 254, 400 and 443, the number of 84:21 on page 589, four surah names' spelling: إبراهيم,
+  الإنسان, الانفطار, الانشقاق); `ayat.txt` was rebuilt with it (`tools/build_ayat_index.py`). Tests:
+  `PrintedMushafTest`. After any change to the data or to how pages are drawn, compare them all again.
+- **Surah names are the print's own drawings** (owner, 25 Dec 2026, an exception to the feature
+  freeze): `assets/surah/NNN.txt`, the exact curves of each heading from the Complex's print files
+  (`tools/build_surah_names.py`), «سورة» and the name apart. The heading on the page, and every Arabic
+  surah name on screen, go through `ui/SurahNames.kt`: `SurahText` (or `FitText` with `surah`) finds
+  the typed name in the line and draws it there; TalkBack and the tests still read the typed one.
+  Text alone (reminders, content descriptions, search) keeps the typed name. Never show an Arabic
+  surah name in a plain `Text`.
 - The page canvas is its own layer (offscreen, for smooth turns), which cuts anything drawn past
   it: it reaches over the page's margins (`overMargins`, `PAGE_MARGIN` 16 dp, `PAGE_MARGIN_Y` 6 dp)
   and keeps them inside (`PagePainter` `inset`/`insetY`), so a first letter's stroke and the
@@ -796,7 +812,8 @@ a release with `rattil.apk` exists for it.
   gave written permission on 6 Dec 2026 (comm@qurancomplex.gov.sa): its electronic releases from
   its official site, its usage policy, no change to the version used, its rights kept and the
   font credited to it, no commercial use or income of any kind. The credit says the Complex's
-  release, used with its permission unmodified, all rights the Complex's, Rattil independent,
+  release, the font files used with its permission unmodified, the surah names its drawings from its
+  print (that permission names its electronic releases, not the print), all rights the Complex's, Rattil independent,
   free, earning nothing (also on the Play listing). Still to check: that our 604 fonts are the
   ones the Complex publishes (only inside its Windows program, nashr.qurancomplex.gov.sa); if
   not, ship the Complex's own (owner, 6 Dec 2026). A backup from a newer Rattil says so (`KhatmaFile.isNewer`).

@@ -155,6 +155,7 @@ import dev.rattil.ui.MushafGlyphs
 import dev.rattil.ui.QuranLine
 import dev.rattil.ui.QuranLineView
 import dev.rattil.ui.QuranLines
+import dev.rattil.ui.SurahText
 import dev.rattil.ui.download.MushafDownloadPanel
 import dev.rattil.ui.download.MushafUpdateLine
 import dev.rattil.ui.paperGrain
@@ -744,8 +745,10 @@ private fun RestingVerse(mushaf: MushafData, line: QuranLine?, ink: Color, words
                     .padding(end = 12.dp)
                     .height(46.dp),
             )
-            Text(
+            SurahText(
                 stringResource(R.string.quran_ref, quranSurah(line), line.ayah),
+                line.surah,
+                line.surahAr,
                 // A reference is read: 14 sp, and strong enough on the light sky (about 5.9:1).
                 // English «Al-Muzzammil 4», not «4 Al-Muzzammil».
                 style = MaterialTheme.typography.bodySmall.copy(textDirection = words),
@@ -971,9 +974,10 @@ private fun ReadingContent(
         )
         // The surah where reading goes on, over the words of its page (tester, build 218: «الفاتحة»
         // above an ayah of al-Baqarah, the share's first page already read).
-        Text(
-            khatma.resumeSurah?.let { n -> index.surah(n).let { if (LocalConfiguration.current.locales[0]?.language == "ar") it.ar else it.en } }
-                ?: surahName(index, khatma.nextPage),
+        val resumes = khatma.resumeSurah?.let(index::surah) ?: index.surahOfPage(khatma.nextPage)
+        SurahText(
+            if (LocalConfiguration.current.locales[0]?.language == "ar") resumes.ar else resumes.en,
+            resumes,
             style = MaterialTheme.typography.titleMedium.copy(fontFamily = Naskh, fontSize = 18.sp),
             color = h.muted,
         )
@@ -1312,8 +1316,9 @@ private fun ImamCard(juz: Int, index: QuranIndex, lastPage: Int, ready: Boolean,
             color = p.ink,
             modifier = Modifier.semantics { heading() },
         )
-        Text(
+        SurahText(
             stringResource(R.string.imam_from, surahName(index, first), digits(first), digits(last)),
+            index.surahOfPage(first),
             style = MaterialTheme.typography.bodyMedium,
             color = p.muted,
         )
@@ -1641,7 +1646,7 @@ private fun PlaceRow(index: QuranIndex, page: Int, onClick: () -> Unit) {
         ) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.place_label), style = MaterialTheme.typography.titleSmall, color = p.muted)
-                Text(surahName(index, page), style = MaterialTheme.typography.headlineSmall, color = p.ink)
+                SurahText(surahName(index, page), index.surahOfPage(page), style = MaterialTheme.typography.headlineSmall, color = p.ink)
                 Text(
                     // The juz' named as the Khatma's title above names it (tester, build 218: «الجزء ٢» beside «الجزء الثاني»).
                     stringResource(R.string.page_n, page) + stringResource(R.string.list_separator) +

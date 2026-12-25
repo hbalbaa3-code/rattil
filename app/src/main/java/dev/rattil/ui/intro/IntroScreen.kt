@@ -124,6 +124,7 @@ import androidx.compose.ui.text.style.LineBreak
 import dev.rattil.ui.PrimaryButton
 import dev.rattil.ui.QuranLineView
 import dev.rattil.ui.QuranLines
+import dev.rattil.ui.SurahText
 import dev.rattil.ui.isArabicUi
 import dev.rattil.ui.khatma.LetterPreview
 import dev.rattil.ui.nameRes
@@ -730,8 +731,10 @@ private fun LanguageFrame(mushaf: MushafData) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         QuranLineView(mushaf, QuranLines.seal, p.ink, Modifier.fillMaxWidth().height(54.dp), textSize = 32.dp)
-        Text(
+        SurahText(
             stringResource(R.string.quran_ref, if (arabic) QuranLines.seal.surahAr else QuranLines.seal.surahEn, QuranLines.seal.ayah),
+            QuranLines.seal.surah,
+            QuranLines.seal.surahAr,
             style = MaterialTheme.typography.bodySmall,
             color = p.muted,
         )

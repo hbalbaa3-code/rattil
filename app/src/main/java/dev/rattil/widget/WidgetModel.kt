@@ -29,6 +29,8 @@ import dev.rattil.model.sittings
 import dev.rattil.ui.GlyphFit
 import dev.rattil.ui.GlyphRun
 import dev.rattil.ui.QuranLines
+import dev.rattil.ui.SurahName
+import dev.rattil.data.Surah
 import dev.rattil.ui.dayClockAt
 import dev.rattil.ui.nameRes
 import dev.rattil.ui.theme.Hero
@@ -60,6 +62,8 @@ class WidgetModel(
     val rtl: Boolean = false,
     /** [detail] without the minutes, for a card too narrow at the phone's text size. */
     val detailShort: String = detail,
+    /** [subtitle] as the Mushaf draws it, when it is a surah's Arabic name. */
+    val surah: Bitmap? = null,
 ) {
     enum class Kind { Start, Reading, Done }
 
@@ -93,8 +97,11 @@ class WidgetModel(
             val sunUp = clock.minute >= clock.times.sunrise && clock.minute < clock.times.maghrib
             val amiri = runCatching { ResourcesCompat.getFont(context, R.font.amiri_bold) }.getOrNull()
             val back = WidgetArt.skyBack(palette, phase, sun, density)
-            fun front(title: String, line: String, sittings: List<Sitting>?, progress: Float, separator: String = "") =
-                WidgetArt.skyFront(palette, phase, sun, title, line, sittings, sittings?.slotNow(now, clock.dayMinute), progress, amiri, arabic, density, sp, separator, sunUp)
+            fun front(title: String, line: String, sittings: List<Sitting>?, progress: Float, separator: String = "", surah: Surah? = null) =
+                WidgetArt.skyFront(
+                    palette, phase, sun, title, line, sittings, sittings?.slotNow(now, clock.dayMinute), progress, amiri, arabic, density, sp, separator, sunUp,
+                    surah?.let { it.ar to SurahName.of(context.assets, it.n) },
+                )
 
             val khatma = state.khatma
                 ?: return WidgetModel(
@@ -148,7 +155,7 @@ class WidgetModel(
             if (portion.done) {
                 val pages = res.getQuantityString(R.plurals.pages_in_portion, portion.goal, portion.goal)
                 val seal = if (ready) runCatching {
-                    GlyphRun(container.mushaf.typeface(QuranLines.seal.page), hero.ink.toArgb())
+                    GlyphRun(QuranLines.seal.page, container.mushaf.typeface(QuranLines.seal.page), hero.ink.toArgb())
                         .bitmap(QuranLines.seal.glyphs, px(WIDTH_DP, density), px(44, density), 28 * density, GlyphFit.Scale)
                 }.getOrNull() else {
                     null
@@ -178,9 +185,10 @@ class WidgetModel(
                 res.getString(R.string.today_title)
             }
             // Where reading goes on, as Home's card names it (tester, build 218).
-            val surah = (khatma.resumeSurah?.let(container.index::surah) ?: container.index.surahOfPage(khatma.nextPage)).let { if (arabic) it.ar else it.en }
+            val resumes = khatma.resumeSurah?.let(container.index::surah) ?: container.index.surahOfPage(khatma.nextPage)
+            val surah = if (arabic) resumes.ar else resumes.en
             val words = if (ready) runCatching {
-                GlyphRun(container.mushaf.typeface(khatma.nextPage), hero.ink.toArgb())
+                GlyphRun(khatma.nextPage, container.mushaf.typeface(khatma.nextPage), hero.ink.toArgb())
                     // Room above and below for the ayah's marks (tester, build 218: their tops were cut).
                     .bitmap(container.mushaf.firstLine(khatma.nextPage), px(WIDTH_DP, density), px(52, density), 26 * density, GlyphFit.Truncate)
             }.getOrNull() else {
@@ -198,6 +206,7 @@ class WidgetModel(
                     sittings,
                     read / goal.toFloat(),
                     res.getString(R.string.list_separator),
+                    resumes.takeIf { arabic },
                 )
             } else {
                 front(res.getString(R.string.today_title), res.readOfCount(count), null, read / goal.toFloat())
@@ -207,6 +216,7 @@ class WidgetModel(
                 res.getString(R.string.widget_count, read, goal),
                 read / goal.toFloat(), words, thread, back, small,
                 khatma.nextPage, rtl = arabic, detailShort = res.readOfCount(count),
+                surah = if (arabic) SurahName.of(context.assets, resumes.n).bitmap(sp(TEXT_SP), hero.muted.toArgb()) else null,
             )
         }
 

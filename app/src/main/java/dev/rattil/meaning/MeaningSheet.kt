@@ -156,6 +156,7 @@ fun MeaningSheet(
             ) {
                 FitText(
                     where,
+                    surah = surah,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = p.accent,
                     modifier = Modifier.weight(1f).semantics { heading() },

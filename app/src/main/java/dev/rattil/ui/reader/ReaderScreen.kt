@@ -202,6 +202,8 @@ import dev.rattil.ui.GlyphRun
 import dev.rattil.ui.HizbStar
 import dev.rattil.ui.InkBar
 import dev.rattil.ui.MushafText
+import dev.rattil.ui.SurahText
+import dev.rattil.data.Surah
 import dev.rattil.ui.QuranLineView
 import dev.rattil.ui.QuranLines
 import dev.rattil.ui.HadithView
@@ -1010,6 +1012,7 @@ private fun ReaderBody(
                                 rest.note != null && number == rest.readable -> rest.note
                                 else -> null
                             },
+                            endsSurah = if (number == endPage) nextSurah?.let(index::surah) else null,
                             modifier = modifier,
                             onFirstLine = if (carry != null && number == startPage) { bounds, size -> target = bounds to size } else null,
                             onLastLine = if (sealable && number == TOTAL_PAGES) { bounds -> endLine = bounds } else null,
@@ -1294,6 +1297,8 @@ private fun PageFrame(
     index: QuranIndex,
     mushaf: MushafData,
     endsHere: String?,
+    /** The surah [endsHere] names, if it names one. */
+    endsSurah: Surah? = null,
     modifier: Modifier,
     onFirstLine: ((Rect, Float) -> Unit)?,
     onLastLine: ((Rect) -> Unit)? = null,
@@ -1332,7 +1337,7 @@ private fun PageFrame(
                 .padding(horizontal = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(MushafText.surahTitle(index.surahOfPage(number).ar), style = Furniture, color = p.muted)
+            index.surahOfPage(number).let { SurahText(MushafText.surahTitle(it.ar), it, style = Furniture, color = p.muted) }
             Text(MushafText.juzTitle(index.juzOfPage(number)), style = Furniture, color = p.muted)
         }
         Box(
@@ -1376,7 +1381,6 @@ private fun PageFrame(
                     loaded = page,
                     palette = p,
                     mark = mark,
-                    surahTitle = { MushafText.surahTitle(index.surah(it).ar) },
                     // The canvas reaches over the page's margins and keeps them inside itself.
                     margin = PAGE_MARGIN,
                     marginY = PAGE_MARGIN_Y,
@@ -1431,6 +1435,7 @@ private fun PageFrame(
                                 textAlign = TextAlign.End,
                                 min = 9.sp,
                                 wrap = LocalDensity.current.fontScale > 1.15f,
+                                surah = endsSurah,
                                 modifier = Modifier.weight(1f, fill = false),
                             )
                             Spacer(Modifier.width(6.dp))
@@ -1622,7 +1627,7 @@ private fun MarginMoment(moment: Closing.Sitting, words: TextDirection) {
 private fun Carrying(carry: Opening.Carry, target: Pair<Rect, Float>?, t: Float, mushaf: MushafData, page: Int, p: Palette) {
     val prepared by produceState<Pair<GlyphRun, List<String>>?>(null, page) {
         value = try {
-            GlyphRun(mushaf.typeface(page), carry.ink.toArgb()) to mushaf.firstLine(page)
+            GlyphRun(page, mushaf.typeface(page), carry.ink.toArgb()) to mushaf.firstLine(page)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

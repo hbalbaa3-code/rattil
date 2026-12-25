@@ -2,11 +2,9 @@ package dev.rattil
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Typeface
-import androidx.core.content.res.ResourcesCompat
 import dev.rattil.model.Look
 import dev.rattil.model.TOTAL_PAGES
-import dev.rattil.ui.MushafText
+import dev.rattil.ui.SurahName
 import dev.rattil.ui.reader.PagePainter
 import dev.rattil.ui.theme.paletteOf
 import java.io.File
@@ -31,9 +29,7 @@ object PageEdges {
 
     suspend fun cut(app: RattilApp, out: File): List<String> {
         val mushaf = app.container.mushaf
-        val index = app.container.index
         val palette = paletteOf(Look.Paper)
-        val naskh = ResourcesCompat.getFont(app, R.font.amiri_bold) ?: Typeface.SERIF
         val found = mutableListOf<String>()
         for (phone in PHONES) {
             val width = (phone.widthDp * DENSITY).toInt()
@@ -44,8 +40,8 @@ object PageEdges {
             val row = IntArray(width)
             for (page in 1..TOTAL_PAGES) {
                 bitmap.eraseColor(0)
-                PagePainter(loaded = mushaf.load(page), palette = palette, naskh = naskh,
-                    surahTitle = { MushafText.surahTitle(index.surah(it).ar) }, density = DENSITY,
+                PagePainter(loaded = mushaf.load(page), palette = palette,
+                    surahName = { SurahName.of(app.assets, it) }, density = DENSITY,
                     inset = MARGIN_DP * DENSITY, insetY = MARGIN_Y_DP * DENSITY,
                 ).draw(canvas, width.toFloat(), height.toFloat())
                 val sides = mutableListOf<String>()

@@ -1,6 +1,8 @@
 package dev.rattil.widget
 
 import dev.rattil.model.Slot
+import dev.rattil.data.SurahSpan
+import dev.rattil.ui.SurahName
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -182,6 +184,8 @@ object WidgetArt {
         separator: String = "",
         /** Between sunrise and Maghrib: the sun; else the crescent, as on Home (tester, build 218). */
         sunUp: Boolean = phase == SkyPhase.Day,
+        /** The surah [line] names in Arabic, as typed there and as the Mushaf draws it. */
+        surah: Pair<String, SurahName>? = null,
     ): Bitmap {
         val size = (SKY_DP * density).toInt()
         val s = size.toFloat()
@@ -256,7 +260,9 @@ object WidgetArt {
             textSize = sp(LINE_SP).coerceAtMost((bandBottom - bandTop) * 0.36f)
         }
         val lineMetrics = small.fontMetrics
-        val lineH = if (line.isEmpty()) 0f else lineMetrics.descent - lineMetrics.ascent
+        // A drawn surah name, with all its marks, reaches higher than typed words.
+        val lineUp = maxOf(-lineMetrics.ascent, (surah?.second?.ascent(false) ?: 0f) * small.textSize)
+        val lineH = if (line.isEmpty()) 0f else lineMetrics.descent + lineUp
         val gap = if (line.isEmpty()) 0f else 3 * density
         val head = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = amiri ?: Typeface.DEFAULT_BOLD
@@ -277,11 +283,28 @@ object WidgetArt {
         val titleBase = top - ink.top
         canvas.drawText(title, cx, titleBase, head)
         if (line.isNotEmpty()) {
-            val lineBase = titleBase + ink.bottom + gap - lineMetrics.ascent
+            val lineBase = titleBase + ink.bottom + gap + lineUp
             // Whole words only: the line steps down to fit; still too wide, it keeps its first parts
             // (the share before the surah); else it is left out rather than cut (13 Dec 2026).
-            val fitted = fitWhole(line, small, s * 0.9f, LINE_FLOOR_DP * density, separator)
-            if (fitted != null) canvas.drawText(fitted, cx, lineBase, small)
+            // The surah ends the line: its name there takes the drawing's width.
+            fun words(text: String) = surah?.let { (typed, _) -> SurahSpan.of(text, typed)?.takeIf { it.end == text.length }?.let { text.substring(0, it.start) } }
+            fun widthOf(text: String): Float {
+                val before = words(text) ?: return small.measureText(text)
+                return small.measureText(before) + surah!!.second.width(false) * small.textSize
+            }
+            val fitted = fitWhole(line, small, s * 0.9f, LINE_FLOOR_DP * density, separator, ::widthOf)
+            val before = fitted?.let(::words)
+            if (before != null) {
+                // Right to left: the words from the right, then the name.
+                val left = cx - widthOf(fitted) / 2f
+                val name = surah!!.second
+                name.draw(canvas, SurahName.ink(small.color), left, lineBase, small.textSize, false)
+                val space = small.measureText(before) - small.measureText(before.trimEnd())
+                small.textAlign = Paint.Align.LEFT
+                canvas.drawText(WidgetModel.inOrder(before.trimEnd(), true), left + name.width(false) * small.textSize + space, lineBase, small)
+            } else if (fitted != null) {
+                canvas.drawText(fitted, cx, lineBase, small)
+            }
         }
 
         // The day: five beads in reading order, or a line of today's progress.
@@ -347,14 +370,14 @@ object WidgetArt {
      * [line] as drawn whole in [width]: [paint] stepped down to [floor] at the most, then the line's
      * last parts (split at [separator]) let go one by one; null when not even its first part fits.
      */
-    internal fun fitWhole(line: String, paint: TextPaint, width: Float, floor: Float, separator: String): String? {
+    internal fun fitWhole(line: String, paint: TextPaint, width: Float, floor: Float, separator: String, widthOf: (String) -> Float = paint::measureText): String? {
         val start = paint.textSize
         var parts = if (separator.isEmpty()) listOf(line) else line.split(separator)
         while (parts.isNotEmpty()) {
             val candidate = parts.joinToString(separator)
             paint.textSize = start
-            while (paint.measureText(candidate) > width && paint.textSize > floor) paint.textSize -= 0.5f
-            if (paint.measureText(candidate) <= width) return candidate
+            while (widthOf(candidate) > width && paint.textSize > floor) paint.textSize -= 0.5f
+            if (widthOf(candidate) <= width) return candidate
             parts = parts.dropLast(1)
         }
         paint.textSize = start

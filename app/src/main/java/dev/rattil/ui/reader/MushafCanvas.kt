@@ -26,12 +26,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.core.content.res.ResourcesCompat
-import dev.rattil.R
 import dev.rattil.data.LoadedPage
 import dev.rattil.data.MushafLine
 import dev.rattil.model.AyahSpan
+import dev.rattil.ui.MushafPen
 import dev.rattil.ui.StarGeometry
+import dev.rattil.ui.SurahName
 import dev.rattil.ui.theme.Palette
 import kotlin.math.floor
 import kotlin.math.min
@@ -69,7 +69,6 @@ internal fun mushafPageHeight(width: Float): Float = LINES_PER_PAGE * LINE_EMS *
 fun MushafCanvas(
     loaded: LoadedPage,
     palette: Palette,
-    surahTitle: (Int) -> String,
     modifier: Modifier = Modifier,
     margin: Dp = 0.dp,
     marginY: Dp = 0.dp,
@@ -83,12 +82,11 @@ fun MushafCanvas(
     quartersDone: Int? = null,
 ) {
     val density = LocalDensity.current.density
-    val context = LocalContext.current
-    val naskh = remember { ResourcesCompat.getFont(context, R.font.amiri_bold) ?: Typeface.SERIF }
+    val assets = LocalContext.current.assets
     val inset = margin.value * density
     val insetY = marginY.value * density
     val painter = remember(loaded, palette, density, inset, insetY, quartersDone) {
-        PagePainter(loaded, palette, naskh, surahTitle, density, inset, insetY, quartersDone)
+        PagePainter(loaded, palette, { SurahName.of(assets, it) }, density, inset, insetY, quartersDone)
     }
     val report = onFirstLine?.let { callback ->
         Modifier.onGloballyPositioned { coordinates ->
@@ -124,8 +122,8 @@ fun MushafCanvas(
 internal class PagePainter(
     private val loaded: LoadedPage,
     palette: Palette,
-    naskh: Typeface,
-    private val surahTitle: (Int) -> String,
+    /** A surah's name as the print draws it, for the heading over the surah. */
+    private val surahName: (Int) -> SurahName,
     private val density: Float,
     /** The margin on either side, inside the canvas, where strokes and the quarter stars may go. */
     private val inset: Float = 0f,
@@ -138,11 +136,9 @@ internal class PagePainter(
     private val accent = palette.accent.toArgb()
     private val paper = palette.background.toArgb()
 
-    private val text = textPaint(loaded.font, ink)
+    private val text = MushafPen(loaded.page.number, loaded.font, ink)
     private val basmala = textPaint(loaded.basmala, ink).apply { textAlign = Paint.Align.CENTER }
-    private val title = textPaint(naskh, ink).apply {
-        textAlign = Paint.Align.CENTER
-    }
+    private val title = SurahName.ink(ink)
     private val frame = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         color = accent
@@ -162,7 +158,6 @@ internal class PagePainter(
         strokeJoin = Paint.Join.ROUND
     }
     private val rect = RectF()
-    private val bounds = android.graphics.Rect()
     private val path = Path()
     private val markColor = (if (palette.eink) palette.ink else palette.accent).toArgb()
     private val markPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
@@ -207,7 +202,7 @@ internal class PagePainter(
         val i = floor((y - insetY) / slot - firstSlot).toInt()
         val line = lines.getOrNull(i) as? MushafLine.Text ?: return null
         text.textSize = size
-        val widths = FloatArray(line.tokens.size) { text.measureText(line.tokens[it]) }
+        val widths = text.widths(line.tokens)
         val gap = size * 0.06f
         val justify = LineLayout.shouldJustify(widths, lineWidth, gap, loaded.page.number <= 2)
         val xs = LineLayout.place(widths, left, left + lineWidth, gap, justify)
@@ -223,7 +218,6 @@ internal class PagePainter(
         val right = left + lineWidth
         text.textSize = size
         basmala.textSize = size
-        title.textSize = size * 0.7f
         frame.strokeWidth = density
 
         val lines = loaded.page.lines
@@ -264,11 +258,11 @@ internal class PagePainter(
         slot: Float = 0f,
         lit: Float = 0f,
     ) {
-        val widths = FloatArray(tokens.size) { text.measureText(tokens[it]) }
+        val widths = text.widths(tokens)
         val gap = size * 0.06f
         val justify = LineLayout.shouldJustify(widths, right - left, gap, opening)
         val xs = LineLayout.place(widths, left, right, gap, justify)
-        val y = baseline(text, centerY)
+        val y = text.baseline(centerY)
         if (marked != null && !marked.isEmpty() && marked.last < tokens.size) {
             // Behind the ayah's words, a soft wash of the accent (grey ink on E-Ink).
             val from = marked.minOf { xs[it] }
@@ -280,7 +274,7 @@ internal class PagePainter(
             canvas.drawRoundRect(rect, slot * 0.22f, slot * 0.22f, markPaint)
         }
         tokens.forEachIndexed { k, token ->
-            canvas.drawTextRun(token, 0, token.length, 0, token.length, xs[k], y, true, text)
+            text.draw(canvas, token, xs[k], y)
         }
     }
 
@@ -299,12 +293,8 @@ internal class PagePainter(
         val r = rect.height() * 0.3f
         star(canvas, left + radius + r, centerY, r)
         star(canvas, right - radius - r, centerY, r)
-        // The title's ink stays inside the inner frame at any size (unchanged at the reader's own).
-        val name = surahTitle(surah)
-        title.getTextBounds(name, 0, name.length, bounds)
-        val room = rect.height() * 0.9f
-        if (bounds.height() > room) title.textSize *= room / bounds.height()
-        canvas.drawText(name, (left + right) / 2f, baseline(title, centerY), title)
+        // «سورة» and the name as the print draws them, inside the inner frame at any size.
+        surahName(surah).drawHeading(canvas, title, (left + right) / 2f, centerY, rect.height() * 0.9f)
     }
 
     /** The hizb star (۞), as everywhere else in Rattil. */

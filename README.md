@@ -80,7 +80,9 @@ app/src/main/java/dev/rattil/
   data/                    stored state, Quran index, page parser
   ui/reader/               pager, page renderer (MushafCanvas), line layout (unit-tested)
   ui/home|plan|index|settings|download
+  ui/MushafPen.kt          measures and draws a page's words, placed as printed (data/PrintPlaces.kt)
   ui/MushafGlyphs.kt       GlyphRun: Quran words in the page font, for screens and widgets
+  ui/SurahNames.kt         the surahs' Arabic names as the print draws them (assets/surah)
   widget/                  home-screen widgets (Glance): WidgetModel, WidgetArt, Widgets
 app/src/main/assets/quran-index.json   surahs, juz' and page→surah (from rattil-data)
 app/src/androidTest/       the test bot
@@ -90,7 +92,9 @@ ci/ui-test.sh              runs the bot on the CI emulator (workflow ui-test.yml
 ## Mushaf data and credits
 
 - Text and fonts: the Madinah Mushaf, Hafs 'an 'Asim, in the QPC V2 fonts of the
-  **King Fahd Glorious Quran Printing Complex**, shipped unmodified.
+  **King Fahd Glorious Quran Printing Complex**; the font files are shipped unmodified. In the few
+  places where the Complex's print sets a stop sign or a word otherwise, the app draws it as printed
+  (`data/PrintPlaces.kt`). The surah names are the Complex's drawings, from its print files.
 - Page layout: [Quran.com](https://quran.com) v2 layout, via the
   [mushaf-layout](https://github.com/zonetecde/mushaf-layout) dataset (pinned commit).
 - [rattil-data](https://github.com/hbalbaa3-code/rattil-data) re-checks every build of the data:
@@ -98,7 +102,7 @@ ci/ui-test.sh              runs the bot on the CI emulator (workflow ui-test.yml
   printed pages, and every glyph present in its page font.
 
 - Typography: [Amiri](https://github.com/aliftype/amiri) by Khaled Hosny, SIL Open Font
-  License 1.1 (`licenses/Amiri-OFL.txt`), for titles, numbers and surah names.
+  License 1.1 (`licenses/Amiri-OFL.txt`), for titles and numbers.
 
 The Complex publishes no terms for these page fonts; its written permission was asked for in
 November 2026 (see `store/checklist.md`).

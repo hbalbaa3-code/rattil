@@ -104,6 +104,7 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import dev.rattil.ui.Segmented
+import dev.rattil.ui.SurahText
 import dev.rattil.ui.chosenTint
 import dev.rattil.ui.linkDecoration
 import dev.rattil.ui.Panel
@@ -518,8 +519,9 @@ internal fun WherePanel(index: QuranIndex, startPage: Int, editing: Boolean, tit
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     SectionLabel(stringResource(R.string.plan_where))
-                    Text(
+                    SurahText(
                         stringResource(R.string.plan_continues_at, digits(index.juzOfPage(startPage)), if (arabic) surah.ar else surah.en, digits(startPage)),
+                        surah,
                         style = MaterialTheme.typography.bodyLarge,
                         color = p.ink,
                         modifier = Modifier.testTag("plan-starts-at"),
@@ -574,14 +576,15 @@ internal fun WherePanel(index: QuranIndex, startPage: Int, editing: Boolean, tit
             }
             Where.Surah -> TextButton(onClick = { pickSurah = true }, modifier = Modifier.padding(top = 6.dp)) {
                 val surah = index.surahOfPage(startPage)
-                Text(if (arabic) "سورة ${surah.ar}" else surah.en, color = p.accent, style = MaterialTheme.typography.titleMedium)
+                SurahText(if (arabic) "سورة ${surah.ar}" else surah.en, surah, color = p.accent, style = MaterialTheme.typography.titleMedium)
             }
             Where.Page -> PageField(value = startPage, onChange = onChange, modifier = Modifier.padding(top = 16.dp), label = stringResource(R.string.plan_by_page))
             Where.Start -> Unit
         }
         val surah = index.surahOfPage(startPage)
-        Text(
+        SurahText(
             stringResource(if (editing) R.string.plan_continues_at else R.string.plan_starts_at, digits(index.juzOfPage(startPage)), if (arabic) surah.ar else surah.en, digits(startPage)),
+            surah,
             style = MaterialTheme.typography.titleSmall,
             color = p.ink,
             modifier = Modifier.padding(top = 16.dp).testTag("plan-starts-at"),
@@ -631,7 +634,7 @@ private fun SurahDialog(index: QuranIndex, onPick: (Surah) -> Unit, onDismiss: (
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(digits(surah.n), color = p.muted, modifier = Modifier.width(36.dp))
-                        Text(if (arabic) surah.ar else surah.en, color = p.ink, modifier = Modifier.weight(1f))
+                        SurahText(if (arabic) surah.ar else surah.en, surah, color = p.ink, modifier = Modifier.weight(1f))
                         Text(digits(surah.page), color = p.muted, style = MaterialTheme.typography.bodySmall)
                     }
                 }

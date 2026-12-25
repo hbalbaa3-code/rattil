@@ -1,5 +1,8 @@
 package dev.rattil.ui
 
+import dev.rattil.data.Surah
+import dev.rattil.data.SurahSpan
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -438,22 +441,34 @@ fun FitText(
     textAlign: TextAlign = TextAlign.Unspecified,
     min: TextUnit = LABEL_FLOOR,
     wrap: Boolean = true,
+    /** Its Arabic name, where it stands in [text], is drawn as the Mushaf draws it ([SurahText]). */
+    surah: Surah? = null,
 ) {
     val measurer = rememberTextMeasurer()
     val share = LocalFitShare.current
     val base = style.copy(color = color)
     val drawn = remember { FitDrawn() }
-    val policy = remember(text, base, min, textAlign, share, wrap) {
+    val assets = LocalContext.current.assets
+    val span = remember(text, surah) { surah?.let { SurahSpan.of(text, it.ar) } }
+    val name = remember(span, surah) { if (span != null && surah != null) SurahName.of(assets, surah.n) else null }
+    val policy = remember(text, base, min, textAlign, share, wrap, span, name) {
         object : MeasurePolicy {
-            val words = text.split(' ').filter { it.isNotEmpty() }
+            // The drawn name is one word, whatever its spaces.
+            val words = if (span == null) text.split(' ').filter { it.isNotEmpty() } else
+                (text.substring(0, span.start) + ' ' + text.substring(span.end)).split(' ').filter { it.isNotEmpty() }
+            val line = AnnotatedString(text)
+            val places = if (span == null || name == null) emptyList() else
+                listOf(AnnotatedString.Range(name.placeholder(span.withSura), span.start, span.end))
+            val nameWord = if (span == null || name == null) null else AnnotatedString(text.substring(span.start, span.end)) to
+                listOf(AnnotatedString.Range(name.placeholder(span.withSura), 0, span.end - span.start))
 
             // A group's shared size (FitShare) is where it starts: never larger than its neighbours.
             fun start(): TextStyle {
                 val cap = share?.cap ?: Float.POSITIVE_INFINITY
                 return if (base.fontSize.isSp && cap < base.fontSize.value) base.copy(fontSize = cap.sp) else base
             }
-            fun natural() = measurer.measure(text, start(), softWrap = false, maxLines = 1)
-            fun oneLine(size: Float) = measurer.measure(text, base.copy(fontSize = size.sp), softWrap = false, maxLines = 1)
+            fun natural() = measurer.measure(line, start(), softWrap = false, maxLines = 1, placeholders = places)
+            fun oneLine(size: Float) = measurer.measure(line, base.copy(fontSize = size.sp), softWrap = false, maxLines = 1, placeholders = places)
 
             /** Laid out for [width] (null: unbounded), and whether it wrapped. */
             fun Density.fit(width: Int?): Pair<TextLayoutResult, Boolean> {
@@ -468,12 +483,15 @@ fun FitText(
                 }
                 if (result.size.width <= width) return result to false
                 val least = wordFloor(size, min)
-                if (wrap && words.size > 1) {
+                if (wrap && words.size + (if (nameWord != null) 1 else 0) > 1) {
                     // Between its words, each word whole: a word wider than the room steps down alone.
-                    fun widest(s: Float) = words.maxOf { measurer.measure(it, base.copy(fontSize = s.sp), softWrap = false, maxLines = 1).size.width }
+                    fun widest(s: Float) = maxOf(
+                        words.maxOfOrNull { measurer.measure(it, base.copy(fontSize = s.sp), softWrap = false, maxLines = 1).size.width } ?: 0,
+                        nameWord?.let { (w, p) -> measurer.measure(w, base.copy(fontSize = s.sp), softWrap = false, maxLines = 1, placeholders = p).size.width } ?: 0,
+                    )
                     while (widest(size) > width && size > least) size -= 0.5f
                     val alignment = if (textAlign == TextAlign.Unspecified) base.textAlign else textAlign
-                    return measurer.measure(text, base.copy(fontSize = size.sp, textAlign = alignment), constraints = Constraints(maxWidth = width)) to true
+                    return measurer.measure(line, base.copy(fontSize = size.sp, textAlign = alignment), constraints = Constraints(maxWidth = width), placeholders = places) to true
                 }
                 // One word (or one line by need): it steps down as far as [min] allows.
                 while (result.size.width > width && size > least) {
@@ -515,7 +533,14 @@ fun FitText(
                 // even at its smallest is a fault it reports.
                 getTextLayoutResult { out -> drawn.result?.let { out.add(it); true } ?: false }
             }
-            .drawBehind { drawn.result?.let { drawText(it, topLeft = Offset(drawn.x, 0f)) } },
+            .drawBehind {
+                drawn.result?.let { result ->
+                    drawText(result, topLeft = Offset(drawn.x, 0f))
+                    if (span != null && name != null) result.placeholderRects.firstOrNull()?.let { r ->
+                        surahName(name, span.withSura, color, drawn.x + r.left, r.top, r.height)
+                    }
+                }
+            },
         measurePolicy = policy,
     )
 }

@@ -41,6 +41,7 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
@@ -131,7 +132,7 @@ private fun TodayCard(context: Context, m: WidgetModel) {
     val reading = m.kind == WidgetModel.Kind.Reading || m.detail.isNotEmpty()
     val threadDp = m.thread?.let { it.height / res.displayMetrics.density + 6f } ?: 0f
     val wordsDp = if (m.words != null) 4f + WORDS_DP else 0f
-    val top = 2 * PAD_V + line(TITLE_SP) + line(TEXT_SP)
+    val top = 2 * PAD_V + line(TITLE_SP) + (m.surah?.let { it.height / res.displayMetrics.density } ?: line(TEXT_SP))
     val room = if (size.height.value > 0f) size.height.value else Float.MAX_VALUE
     // At a large text size the last line goes before anything is cut (tester, build 218: at 200 %
     // it was sliced in half, in Arabic it went missing under the edge).
@@ -171,12 +172,19 @@ private fun TodayCard(context: Context, m: WidgetModel) {
             maxLines = 1,
             modifier = GlanceModifier.fillMaxWidth(),
         )
-        Text(
-            WidgetModel.inOrder(m.subtitle, m.rtl),
-            style = TextStyle(color = hero.muted.provider(), fontSize = TEXT_SP.sp, textAlign = side),
-            maxLines = 1,
-            modifier = GlanceModifier.fillMaxWidth(),
-        )
+        val surah = m.surah
+        if (surah != null) {
+            // The surah's name as the Mushaf draws it, on the side the lines start from.
+            val dp = res.displayMetrics.density
+            Image(ImageProvider(surah), m.subtitle, GlanceModifier.width((surah.width / dp).dp).height((surah.height / dp).dp), contentScale = ContentScale.Fit)
+        } else {
+            Text(
+                WidgetModel.inOrder(m.subtitle, m.rtl),
+                style = TextStyle(color = hero.muted.provider(), fontSize = TEXT_SP.sp, textAlign = side),
+                maxLines = 1,
+                modifier = GlanceModifier.fillMaxWidth(),
+            )
+        }
         if (showWords) m.words?.let {
             Spacer(GlanceModifier.height(4.dp))
             Image(ImageProvider(it), null, GlanceModifier.fillMaxWidth().height(WORDS_DP.dp), contentScale = ContentScale.Fit)
@@ -209,7 +217,7 @@ private fun TodayCard(context: Context, m: WidgetModel) {
 
 /** Today's card: its words in sp (they follow the phone's text size), its padding and pictures in dp. */
 private const val TITLE_SP = 15f
-private const val TEXT_SP = 14f
+internal const val TEXT_SP = 14f
 private const val PAD_V = 14f
 private const val WORDS_DP = 44f
 
