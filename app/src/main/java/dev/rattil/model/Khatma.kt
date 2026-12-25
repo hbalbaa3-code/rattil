@@ -400,9 +400,49 @@ fun Khatma.readOnPaper(day: Long): Khatma {
     return record(min(portion.lastPage, TOTAL_PAGES - 1).coerceAtLeast(pagesDone), day)
 }
 
-/** Sets the page reading continues from, e.g. after reading from a paper Mushaf. */
-fun Khatma.moveTo(nextPage: Int, day: Long): Khatma =
-    record((nextPage - 1).coerceIn(0, TOTAL_PAGES - 1), day)
+/**
+ * Sets the page reading continues from ("Where are you now?"). The place moves and nothing is
+ * counted as read (tester, build 218: a jump of 300 pages read as a day done and "228 quarters
+ * ahead"): the pages read today stay today's, no more, and the plan goes on from the new place
+ * as if made anew today (a plan waiting for its day, or on a break, keeps its own start).
+ */
+fun Khatma.moveTo(nextPage: Int, day: Long): Khatma {
+    val done = (nextPage - 1).coerceIn(0, TOTAL_PAGES - 1)
+    if (done == pagesDone) return this
+    // Back: what was read today past the new place is no longer read. On: today keeps its own count.
+    val readToday = (min(pagesDone, done) - doneAtStartOf(day)).coerceAtLeast(0)
+    val moved = placeAt(done, day, readToday)
+    if (day < planStart || pausedOn(day)) return moved
+    return moved.copy(planStart = day, planStartDone = moved.doneAtStartOf(day), targetDay = max(targetDay, day), kept = null, aheadAnswered = null)
+}
+
+/**
+ * The place at [done] pages, with [readToday] of them (at most [done]) counted as read on [day]:
+ * the day's log and its whole-portion mark follow, nothing else changes.
+ */
+private fun Khatma.placeAt(done: Int, day: Long, readToday: Int): Khatma {
+    val read = readToday.coerceIn(0, done)
+    val next = copy(
+        pagesDone = done,
+        dayMark = DayMark(day, done - read),
+        log = if (read > 0) log + (day to read) else log - day,
+    )
+    return if (read > 0 && next.portion(day).done) next.copy(daysDone = daysDone + day) else next.copy(daysDone = daysDone - day)
+}
+
+/**
+ * Takes back a tap of "read on paper" made on [day]: [before] the Khatma as it stood, [after] just
+ * after the tap. With nothing read since, all is as it was. Read on in the app since, only the
+ * paper's pages are taken back (tester, build 218: Undo dropped the pages really read after it):
+ * the place stays where the reader is, and the day counts only what was read in the app.
+ */
+fun Khatma.undoPaper(before: Khatma, after: Khatma, day: Long): Khatma {
+    if (startedOn != before.startedOn || isComplete) return this
+    if (pagesDone <= after.pagesDone) return before
+    val paper = (after.pagesDone - before.pagesDone).coerceAtLeast(0)
+    val readToday = (pagesDone - doneAtStartOf(day) - paper).coerceAtLeast(0)
+    return placeAt(pagesDone, day, readToday)
+}
 
 /** A new plan from [day] on that keeps the pages already read. */
 fun Khatma.replan(mode: PlanMode, targetDay: Long, pace: Int, day: Long): Khatma = copy(

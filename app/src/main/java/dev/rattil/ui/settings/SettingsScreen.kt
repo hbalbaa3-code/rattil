@@ -146,7 +146,8 @@ fun SettingsScreen(
     /** During Ramadan (and on its eve): the imam's card can be turned on. */
     imamSeason: Boolean = false,
     onExport: (Uri, (Boolean) -> Unit) -> Unit,
-    onImport: (Uri, (Int) -> Unit) -> Unit,
+    onCheckRestore: (Uri, (dev.rattil.RestorePreview?, Int?) -> Unit) -> Unit,
+    onRestore: (dev.rattil.RestorePreview, (Int) -> Unit) -> Unit,
     onLicences: () -> Unit,
     onBack: () -> Unit,
     lastBackup: Long? = null,
@@ -303,7 +304,7 @@ fun SettingsScreen(
                         LanguagePicker()
                     }
                 }
-                SettingsPart.Backup -> BackupPanel(onExport, onImport, lastBackup)
+                SettingsPart.Backup -> BackupPanel(onExport, onCheckRestore, onRestore, lastBackup)
                 SettingsPart.About -> {
                     Column(Modifier.padding(top = 8.dp)) {
                         // A Play install has the Mushaf inside: nothing to say about downloading it.
@@ -620,16 +621,40 @@ private fun RemindersRow(on: Boolean, onReminders: (Boolean) -> Unit) {
 @Composable
 private fun BackupPanel(
     onExport: (Uri, (Boolean) -> Unit) -> Unit,
-    onImport: (Uri, (Int) -> Unit) -> Unit,
+    onCheckRestore: (Uri, (dev.rattil.RestorePreview?, Int?) -> Unit) -> Unit,
+    onRestore: (dev.rattil.RestorePreview, (Int) -> Unit) -> Unit,
     lastBackup: Long?,
 ) {
     val p = LocalPalette.current
     var message by remember { mutableStateOf<Int?>(null) }
-    var pending by remember { mutableStateOf<Uri?>(null) }
+    // A copy read and checked, waiting for the reader's choice (tester, build 218: the restore
+    // erased a sealed Khatma with no word of it). Saving this phone's copy first comes back here.
+    var pending by remember { mutableStateOf<dev.rattil.RestorePreview?>(null) }
+    var savingFirst by remember { mutableStateOf<dev.rattil.RestorePreview?>(null) }
+    var savedFirst by remember { mutableStateOf(false) }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) onExport(uri) { ok -> message = if (ok) R.string.backup_saved else R.string.backup_failed }
+        val waiting = savingFirst
+        savingFirst = null
+        if (uri != null) {
+            onExport(uri) { ok ->
+                message = if (ok) R.string.backup_saved else R.string.backup_failed
+                if (waiting != null) {
+                    savedFirst = ok
+                    pending = waiting
+                }
+            }
+        } else if (waiting != null) {
+            pending = waiting
+        }
     }
-    val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> pending = uri }
+    val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            savedFirst = false
+            onCheckRestore(uri) { preview, error ->
+                if (preview != null) pending = preview else message = error
+            }
+        }
+    }
 
     // Its own page now (owner, 19 Dec 2026): the page's title names it, so no heading here.
     Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
@@ -651,23 +676,88 @@ private fun BackupPanel(
         }
     }
 
-    pending?.let { uri ->
-        AlertDialog(
-            onDismissRequest = { pending = null },
-            title = { Text(stringResource(R.string.backup_confirm_title)) },
-            text = { Text(stringResource(R.string.backup_confirm_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    pending = null
-                    onImport(uri) { result -> message = result }
-                }) { Text(stringResource(R.string.backup_confirm)) }
+    pending?.let { preview ->
+        RestoreDialog(
+            preview = preview,
+            savedFirst = savedFirst,
+            onSaveFirst = {
+                pending = null
+                savingFirst = preview
+                save.launch(KhatmaFile.name(LocalDate.now()))
             },
-            dismissButton = { TextButton(onClick = { pending = null }) { Text(stringResource(R.string.cancel)) } },
-            containerColor = p.surface,
-            titleContentColor = p.ink,
-            textContentColor = p.ink,
+            onRestore = {
+                pending = null
+                onRestore(preview) { result -> message = result }
+            },
+            onCancel = { pending = null },
         )
     }
+}
+
+/**
+ * What restoring the copy would do, said before it is done: the day it was saved, and what on this
+ * phone it does not hold (sealed Khatmas and their letters, the place, days read), with this
+ * phone's own copy offered first (tester, build 218).
+ */
+@Composable
+internal fun RestoreDialog(
+    preview: dev.rattil.RestorePreview,
+    savedFirst: Boolean,
+    onSaveFirst: () -> Unit,
+    onRestore: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    val p = LocalPalette.current
+    val loss = preview.loss
+    val dayFormat = rememberDayFormat()
+    val resources = androidx.compose.ui.platform.LocalContext.current.resources
+    val lines = buildList {
+        add(preview.savedOn?.let { stringResource(R.string.restore_saved_on, dayFormat(it)) } ?: stringResource(R.string.restore_saved_unknown))
+        if (loss.none) {
+            add(stringResource(R.string.restore_nothing_lost))
+        } else {
+            add(stringResource(R.string.restore_replaces))
+            if (loss.lostKhatmas > 0) add(resources.getQuantityString(R.plurals.restore_lost_khatmas, loss.lostKhatmas, loss.lostKhatmas))
+            if (loss.placeDiffers) {
+                val here = loss.herePage
+                val copy = loss.copyPage
+                add(
+                    when {
+                        here != null && copy != null -> stringResource(R.string.restore_place, copy, here)
+                        here != null -> stringResource(R.string.restore_place_gone, here)
+                        else -> stringResource(R.string.restore_place_new, copy ?: 1)
+                    },
+                )
+            }
+            if (loss.lostDays > 0) add(resources.getQuantityString(R.plurals.restore_lost_days, loss.lostDays, loss.lostDays))
+        }
+        if (savedFirst) add(stringResource(R.string.restore_saved_first))
+    }
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(stringResource(R.string.backup_confirm_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()).testTag("restore-dialog")) {
+                lines.forEachIndexed { i, line ->
+                    Text(line, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = if (i == 0) 0.dp else 8.dp))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onRestore, modifier = Modifier.testTag("restore-confirm")) { Text(stringResource(R.string.backup_confirm)) }
+        },
+        dismissButton = {
+            Column(horizontalAlignment = Alignment.End) {
+                if (!loss.none && !savedFirst) {
+                    TextButton(onClick = onSaveFirst, modifier = Modifier.testTag("restore-save-first")) { Text(stringResource(R.string.restore_save_first)) }
+                }
+                TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
+            }
+        },
+        containerColor = p.surface,
+        titleContentColor = p.ink,
+        textContentColor = p.ink,
+    )
 }
 
 /** A group of settings: its name, its rows, and a thin rule under it (none after the last). */

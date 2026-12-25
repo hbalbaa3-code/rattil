@@ -355,7 +355,7 @@
     <string name="reminder_channel">التذكير بالجلسات</string>
     <string name="reminder_channel_desc">تنبيه هادئ حين يحين وقت جلسة لم تقرأها بعد.</string>
     <string name="settings_backup">النسخ الاحتياطي</string>
-    <string name="settings_backup_hint">ختمتك وإعداداتك محفوظة تلقائيًا في حسابك على جوجل، وإن أردت نسخة بيدك فاحفظها في ملف.</string>
+    <string name="settings_backup_hint">إن كان النسخ الاحتياطي في أندرويد مفعّلًا، حفظ ختمتك وإعداداتك في حسابك على جوجل. وإن أردت نسخة بيدك، فاحفظها في ملف.</string>
     <string name="backup_export">حفظ نسخة في ملف</string>
     <string name="backup_import">استعادة نسخة من ملف</string>
     <string name="backup_saved">تمّ الحفظ.</string>
@@ -364,7 +364,6 @@
     <string name="backup_bad">هذا الملف ليس نسخة احتياطية من رتّل.</string>
     <string name="backup_newer">هذه النسخة من إصدار أحدث من رتّل. حدِّث التطبيق، ثم استعِدها.</string>
     <string name="backup_confirm_title">استعادة هذه النسخة؟</string>
-    <string name="backup_confirm_body">ستحلّ محلّ ختمتك وإعداداتك الحالية.</string>
     <string name="backup_confirm">استعادة</string>
     <string name="licences_title">التراخيص والشكر</string>
     <string name="licence_show">عرض الترخيص</string>
@@ -861,7 +860,7 @@
     <string name="settings_page_look">المظهر</string>
     <string name="settings_page_you">اسمك واللغة</string>
     <string name="settings_look_summary">%1$s · ختم %2$s</string>
-    <string name="settings_backup_summary">محفوظة في حسابك على جوجل</string>
+    <string name="settings_backup_summary">نسخ أندرويد الاحتياطي، أو ملف تحفظه</string>
     <string name="settings_day_all_prayers">بعد الصلوات الخمس</string>
     <string name="settings_day_after">بعد %1$s</string>
     <string name="settings_summary_two">%1$s · %2$s</string>
@@ -872,4 +871,29 @@
     <string name="settings_reading_sound">صوت تقليب الصفحات مفعّل</string>
     <string name="settings_reading_plain">التقليب بالسحب</string>
     <string name="invite_message">السلام عليكم، أقرأ وِردي من القرآن مع «رتّل»، يقسم الختمة على يومي وبعد الصلوات، في مصحف المدينة، مجانًا وبلا إعلانات. أحببت أن يكون عندك أيضًا: https://play.google.com/store/apps/details?id=dev.rattil.app</string>
+    <string name="restore_saved_on">حُفظت هذه النسخة يوم %1$s.</string>
+    <string name="restore_saved_unknown">لا يُعرف متى حُفظت هذه النسخة.</string>
+    <string name="restore_replaces">واستعادتها تضع ما فيها مكان كل ما على هذا الهاتف:</string>
+    <plurals name="restore_lost_khatmas">
+        <item quantity="zero">ستفقد %d ختمة مكتملة ورسائلها، فليست في النسخة.</item>
+        <item quantity="one">ستفقد ختمة مكتملة ورسالتها، فليستا في النسخة.</item>
+        <item quantity="two">ستفقد ختمتين مكتملتين ورسالتيهما، فليست في النسخة.</item>
+        <item quantity="few">ستفقد %d ختمات مكتملة ورسائلها، فليست في النسخة.</item>
+        <item quantity="many">ستفقد %d ختمة مكتملة ورسائلها، فليست في النسخة.</item>
+        <item quantity="other">ستفقد %d ختمة مكتملة ورسائلها، فليست في النسخة.</item>
+    </plurals>
+    <string name="restore_place">ستكمل من الصفحة %1$d حيث توقفت النسخة، بدل الصفحة %2$d.</string>
+    <string name="restore_place_gone">ستذهب ختمتك الجارية هنا عند الصفحة %1$d، فليس في النسخة ختمة.</string>
+    <string name="restore_place_new">ستكمل من الصفحة %1$d حيث توقفت ختمة النسخة.</string>
+    <plurals name="restore_lost_days">
+        <item quantity="zero">وفي سجلّك %d يوم قراءة ليست في النسخة.</item>
+        <item quantity="one">وفي سجلّك يوم قراءة ليس في النسخة.</item>
+        <item quantity="two">وفي سجلّك يوما قراءة ليسا في النسخة.</item>
+        <item quantity="few">وفي سجلّك %d أيام قراءة ليست في النسخة.</item>
+        <item quantity="many">وفي سجلّك %d يومًا من القراءة ليست في النسخة.</item>
+        <item quantity="other">وفي سجلّك %d يوم قراءة ليست في النسخة.</item>
+    </plurals>
+    <string name="restore_nothing_lost">كل ما على هذا الهاتف موجود في النسخة، فلن يضيع شيء.</string>
+    <string name="restore_save_first">احفظ نسخة هذا الهاتف أولًا</string>
+    <string name="restore_saved_first">حُفظت نسخة هذا الهاتف، ويمكن استعادتها بالطريقة نفسها.</string>
 </resources>

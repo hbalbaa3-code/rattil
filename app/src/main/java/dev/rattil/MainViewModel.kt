@@ -42,6 +42,7 @@ import dev.rattil.model.markRead
 import dev.rattil.model.readToEnd
 import dev.rattil.model.Invite
 import dev.rattil.model.readOnPaper
+import dev.rattil.model.undoPaper
 import dev.rattil.model.resume
 import dev.rattil.model.pauseFor
 import dev.rattil.model.moveTo
@@ -452,6 +453,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     var paperUndo by mutableStateOf<Pair<Long, Khatma>?>(null)
         private set
 
+    /** The Khatma just after the paper tap, so Undo takes back only the paper's pages (Khatma.undoPaper). */
+    private var paperAfter: Khatma? = null
+
     /** A break of [days] from today: reminders rest, the finish date moves on (see [pauseFor]). */
     fun pausePlan(days: Int) {
         val day = today()
@@ -470,14 +474,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val read = k.readOnPaper(day)
         if (read == k) return
         paperUndo = day to k
+        paperAfter = read
         update { s -> s.copy(khatma = s.khatma?.readOnPaper(day)) }
     }
 
     fun undoPaper() {
         val (day, before) = paperUndo ?: return
+        val after = paperAfter
         paperUndo = null
-        if (day != today()) return
-        update { s -> if (s.khatma?.startedOn == before.startedOn) s.copy(khatma = before) else s }
+        paperAfter = null
+        if (day != today() || after == null) return
+        update { s ->
+            val k = s.khatma
+            if (k?.startedOn == before.startedOn) s.begin(k, k.undoPaper(before, after, day)) else s
+        }
     }
 
     /** By a date, [total] Khatmas may share the days (model/Spans.kt); a daily pace is one. */
@@ -747,32 +757,61 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * Replaces everything with the backup in [uri]. [done] gets the message to show: restored,
-     * not a Rattil backup, or one made by a newer Rattil (update first).
+     * Reads the backup in [uri] and checks it against this phone before anything is replaced
+     * (tester, build 218: a restore erased a sealed Khatma and its letter without a word). [done]
+     * gets what restoring would take off the phone, or the message to show instead: not a Rattil
+     * backup, or one made by a newer Rattil (update first).
      */
-    fun importFrom(uri: Uri, done: (Int) -> Unit) {
+    fun checkRestore(uri: Uri, done: (RestorePreview?, Int?) -> Unit) {
         viewModelScope.launch {
+            val app = getApplication<Application>()
             val text = runCatching {
-                withContext(Dispatchers.IO) {
-                    getApplication<Application>().contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
-                }
+                withContext(Dispatchers.IO) { app.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() } }
             }.getOrNull()
-            val restored = text?.let { KhatmaFile.read(it) }
-            if (restored != null) {
-                // The weekly copy's folder belongs to this phone (its grant does not travel).
-                container.store.update { restored.copy(settings = restored.settings.copy(introSeen = true, autoBackupFolder = null)) }
-                refreshWidgets()
+            val copy = text?.let { KhatmaFile.read(it) }
+            if (copy == null) {
+                done(null, if (text != null && KhatmaFile.isNewer(text)) R.string.backup_newer else R.string.backup_bad)
+                return@launch
             }
-            done(
-                when {
-                    restored != null -> R.string.backup_restored
-                    text != null && KhatmaFile.isNewer(text) -> R.string.backup_newer
-                    else -> R.string.backup_bad
-                },
-            )
+            val savedOn = withContext(Dispatchers.IO) { runCatching { copyDay(app, uri) }.getOrNull() }
+            val here = container.store.state.first()
+            done(RestorePreview(copy, savedOn, dev.rattil.model.RestoreCheck.of(here, copy)), null)
         }
     }
+
+    /** Replaces everything with the copy the reader looked at and chose. [done] gets the message to show. */
+    fun restore(preview: RestorePreview, done: (Int) -> Unit) {
+        viewModelScope.launch {
+            val restored = preview.state
+            // The weekly copy's folder belongs to this phone (its grant does not travel).
+            container.store.update { restored.copy(settings = restored.settings.copy(introSeen = true, autoBackupFolder = null)) }
+            paperUndo = null
+            paperAfter = null
+            refreshWidgets()
+            done(R.string.backup_restored)
+        }
+    }
+
+    /** The day the file at [uri] was saved: its last change, else the date in its name (rattil-2026-12-24.json). */
+    private fun copyDay(app: Application, uri: Uri): Long? {
+        var modified: Long? = null
+        var name: String? = null
+        app.contentResolver.query(uri, null, null, null, null)?.use { c ->
+            if (c.moveToFirst()) {
+                val m = c.getColumnIndex(android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED)
+                if (m >= 0 && !c.isNull(m)) modified = c.getLong(m).takeIf { it > 0 }
+                val n = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                if (n >= 0 && !c.isNull(n)) name = c.getString(n)
+            }
+        }
+        modified?.let { return java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toEpochDay() }
+        val iso = name?.let { Regex("""(\d{4}-\d{2}-\d{2})""").find(it)?.value } ?: return null
+        return runCatching { java.time.LocalDate.parse(iso).toEpochDay() }.getOrNull()
+    }
 }
+
+/** A backup read and checked, waiting for the reader's choice: its state, the day it was saved (null: unknown), and what it would replace. */
+class RestorePreview(val state: AppState, val savedOn: Long?, val loss: dev.rattil.model.RestoreCheck.Loss)
 
 private const val LAST_SEEN = "lastSeen"
 private const val LAST_BACKUP = "lastBackup"
