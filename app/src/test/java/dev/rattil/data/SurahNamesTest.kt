@@ -7,7 +7,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import java.awt.Font
+import java.nio.ByteBuffer
 import java.io.File
 
 class SurahNamesTest {
@@ -59,10 +59,36 @@ class SurahNamesTest {
 
     @Test
     fun theBasmalaFontDrawsEveryHeading() {
-        // The copy shipped with the first pages, the release's own bytes.
-        val font = Font.createFont(Font.TRUETYPE_FONT, File("src/main/assets/start/fonts/bsml.ttf"))
-        for (n in 1..114) assertTrue("surah $n", font.canDisplay(SurahNames.glyph(n)))
-        assertTrue(font.canDisplay(SurahNames.FRAME))
-        assertTrue(font.canDisplay(SurahNames.SURA))
+        // The copy shipped with the first pages, the release's own bytes; Android reads its 3.1 cmap.
+        val cmap = windowsCmap(File("src/main/assets/start/fonts/bsml.ttf").readBytes())
+        for (n in 1..114) assertTrue("surah $n", cmap(SurahNames.glyph(n).code) != 0)
+        assertTrue(cmap(SurahNames.FRAME.code) != 0)
+        assertTrue(cmap(SurahNames.SURA.code) != 0)
+    }
+
+    /** The glyph index a TrueType font's (3,1) format 4 cmap gives a character; 0 for none. */
+    private fun windowsCmap(font: ByteArray): (Int) -> Int {
+        val b = ByteBuffer.wrap(font)
+        fun u16(at: Int) = b.getShort(at).toInt() and 0xFFFF
+        val tables = u16(4)
+        val cmap = (0 until tables).map { 12 + 16 * it }.first { String(font, it, 4) == "cmap" }.let { b.getInt(it + 8) }
+        val sub = (0 until u16(cmap + 2)).map { cmap + 4 + 8 * it }
+            .first { u16(it) == 3 && u16(it + 2) == 1 }.let { cmap + b.getInt(it + 4) }
+        check(u16(sub) == 4)
+        val segs = u16(sub + 6) / 2
+        val ends = sub + 14
+        val starts = ends + 2 * segs + 2
+        val deltas = starts + 2 * segs
+        val ranges = deltas + 2 * segs
+        return { c ->
+            val i = (0 until segs).first { u16(ends + 2 * it) >= c }
+            val start = u16(starts + 2 * i)
+            if (c < start) 0 else {
+                val delta = u16(deltas + 2 * i)
+                val range = u16(ranges + 2 * i)
+                if (range == 0) (c + delta) and 0xFFFF
+                else u16(ranges + 2 * i + range + 2 * (c - start)).let { g -> if (g == 0) 0 else (g + delta) and 0xFFFF }
+            }
+        }
     }
 }
