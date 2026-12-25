@@ -79,6 +79,7 @@ import dev.rattil.model.Khatma
 import dev.rattil.model.PlanMode
 import dev.rattil.model.Plans
 import dev.rattil.model.TOTAL_PAGES
+import dev.rattil.model.portion
 import dev.rattil.model.basePace
 import dev.rattil.model.doneAtStartOf
 import dev.rattil.model.nextPage
