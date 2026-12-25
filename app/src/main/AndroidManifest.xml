@@ -198,6 +198,23 @@
             android:name=".notify.SittingReminders$Ring"
             android:exported="false" />
 
+        <!-- The widgets' own moments (Fajr, sunrise, Maghrib, Isha): only Rattil's own alarm sends it. -->
+        <receiver
+            android:name=".widget.WidgetTicks$Tick"
+            android:exported="false" />
+
+        <!-- The widgets redrawn after the phone starts, an update, or a change of the phone's language
+             (system broadcasts only; WorkManager already brings the start-up permission). -->
+        <receiver
+            android:name=".widget.WidgetTicks$Wake"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
         <!-- «Later» on a reminder (only Rattil's own notification sends it). -->
         <receiver
             android:name=".notify.SittingReminders$Later"

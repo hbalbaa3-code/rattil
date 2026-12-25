@@ -140,25 +140,29 @@ class AheadTest {
 
     @Test
     fun inQuartersEverythingCountsInQuarters() {
-        // 8 quarters a day from the start; read 24 quarters today: 16 past the day, two days.
+        // 8 quarters a day from the start; read 24 quarters today: 16 past the day, two days, but
+        // keeping the date would still be 8 a day (216 over 29 days): no lighter days to offer.
         val k0 = Plans.dailyPortion(day, 20, fromPage = 1).copy(quarters = true)
         assertTrue(k0.inQuarters)
         assertEquals(8, k0.baseQuarters)
-        val k = k0.readTo(Quarters.endPage(24), day)
+        assertNull(Ahead.question(k0.readTo(Quarters.endPage(24), day), day))
+        // 48 read today: 40 past the day; keeping the date is 7 a day, finishing sooner five days early.
+        val k = k0.readTo(Quarters.endPage(48), day)
         val offer = Ahead.question(k, day)!!
         assertTrue(offer.quarters)
-        assertEquals(16, offer.extra)
+        assertEquals(40, offer.extra)
         assertEquals(8, offer.usual)
+        assertEquals(7, offer.lighter)
         assertEquals(day + 29, offer.keepDate)
-        assertEquals(day + 27, offer.sooner)
-        assertEquals(2, offer.days)
+        assertEquals(day + 24, offer.sooner)
+        assertEquals(5, offer.days)
         val kept = Ahead.keepDate(k, offer, day)
         assertTrue(kept.inQuarters)
         assertEquals(8, kept.portion(day).quarters)
         assertTrue(kept.portion(day).done)
         assertTrue(kept.portion(day + 1).finishDay <= day + 29)
         // A finish date read in quarters: sooner keeps the day's quarters.
-        val byDate = Plans.finishBy(day, day + 29, fromPage = 1).copy(quarters = true).readTo(Quarters.endPage(24), day)
+        val byDate = Plans.finishBy(day, day + 29, fromPage = 1).copy(quarters = true).readTo(Quarters.endPage(48), day)
         val o = Ahead.question(byDate, day)!!
         val sooner = Ahead.finishSooner(byDate, o, day)
         assertTrue(sooner.inQuarters)
@@ -202,5 +206,18 @@ class AheadTest {
         val sooner = Ahead.finishSooner(k, Ahead.question(k, day)!!, day)
         assertNotNull(sooner.kept)
         assertNull(sooner.replan(PlanMode.FinishBy, day + 20, 1, day).kept)
+    }
+
+    @Test
+    fun lighterDaysAreAlwaysLighter() {
+        // Tester, build 218: the "lighter" answer offered the day's own four quarters.
+        val day = 20_000L
+        for (days in listOf(10, 20, 29, 30, 45, 60)) for (extra in 1..40) for (q in listOf(false, true)) {
+            var k = Plans.finishBy(day, day + days - 1).copy(quarters = q)
+            val goal = k.portion(day).goal
+            repeat(goal + extra) { k = k.markRead(k.pagesDone + 1, day) }
+            val offer = Ahead.question(k, day) ?: continue
+            assertTrue("$days days, $extra extra, quarters $q", offer.lighter < offer.usual)
+        }
     }
 }

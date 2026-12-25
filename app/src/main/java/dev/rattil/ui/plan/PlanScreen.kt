@@ -214,14 +214,16 @@ fun PlanScreen(
             if (!ramadan) {
                 val quarterLine = if (quartersPossible && quarters) preview.baseQuarters else null
                 if (mode == PlanMode.FinishBy) {
-                    val perDay = if (preview.series != null) preview.basePace else Plans.paceFor(day, target, done)
+                    // As the plan will be saved: a few pages left never spread over the month (tester,
+                    // build 218: four pages left read "1 page a day", finishing a month on).
+                    val perDay = preview.basePace
                     // Two Khatmas or more by the date (audit round 2: the answer says how many and
                     // when this one ends, so nobody works out what the pages a day are for).
                     val series = preview.series?.takeIf { it.span && it.total > 1 }
                     PlanAnswer(
                         pluralStringResource(R.plurals.pages_a_day, perDay, perDay),
                         if (series == null) {
-                            stringResource(R.string.finish_on, formatDay(target).yearWithMonth())
+                            stringResource(R.string.finish_on, formatDay(preview.targetDay).yearWithMonth())
                         } else {
                             val digits = rememberNumberFormat()
                             stringResource(
@@ -239,7 +241,9 @@ fun PlanScreen(
                         },
                     )
                 } else {
-                    val finish = Plans.finishDayFor(day, pace, done)
+                    // The day Home will name: read in quarters, a pace of pages is a whole number of
+                    // quarters a day (tester, build 218: the plan said 21 January, Home 22 January).
+                    val finish = preview.copy(quarters = quarters).portion(day).finishDay
                     val days = (finish - day + 1).toInt()
                     PlanAnswer(
                         stringResource(R.string.finish_on, formatDay(finish).yearWithMonth()),

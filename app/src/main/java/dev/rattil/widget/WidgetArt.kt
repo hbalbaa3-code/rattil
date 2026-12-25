@@ -155,13 +155,9 @@ object WidgetArt {
             intArrayOf(top.toArgb(), middle.toArgb(), low.toArgb()), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP,
         )
         canvas.drawRect(0f, 0f, size.toFloat(), size.toFloat(), paint)
-        val glow = glowOf(phase, palette.dark)
-        val angle = arcAngle(sun)
-        val x = size * (ARC_X + ARC_R * cos(angle).toFloat())
-        val y = size * (ARC_HORIZON - ARC_R * sin(angle).toFloat())
-        val r = size * glow.radius * 1.4f
-        paint.shader = RadialGradient(x, y, r, glow.color.toArgb(), glow.color.copy(alpha = 0f).toArgb(), Shader.TileMode.CLAMP)
-        canvas.drawCircle(x, y, r, paint)
+        // The glow is drawn on the face, with the sun or the moon it surrounds: the back is cropped
+        // to the widget's shape and the face fitted inside it, so on a wide widget a glow drawn here
+        // stood away from the moon (tester, build 218).
         return bitmap
     }
 
@@ -184,6 +180,8 @@ object WidgetArt {
         density: Float,
         sp: (Float) -> Float,
         separator: String = "",
+        /** Between sunrise and Maghrib: the sun; else the crescent, as on Home (tester, build 218). */
+        sunUp: Boolean = phase == SkyPhase.Day,
     ): Bitmap {
         val size = (SKY_DP * density).toInt()
         val s = size.toFloat()
@@ -192,6 +190,18 @@ object WidgetArt {
         val c = skyInk(palette, phase)
         val fill = Paint(Paint.ANTI_ALIAS_FLAG)
         val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+        if (!palette.eink) {
+            // The sky's glow around the sun or the moon, fading out before the face's edge.
+            val glow = glowOf(if (sunUp) phase else SkyPhase.Night, palette.dark)
+            val a = arcAngle(sun)
+            val gx = s * (ARC_X + ARC_R * cos(a).toFloat())
+            val gy = s * (ARC_HORIZON - ARC_R * sin(a).toFloat())
+            val edge = minOf(gx, s - gx, gy, s - gy)
+            val gr = minOf(s * glow.radius * 1.4f, edge).coerceAtLeast(s * 0.08f)
+            val gp = Paint(Paint.ANTI_ALIAS_FLAG)
+            gp.shader = RadialGradient(gx, gy, gr, glow.color.toArgb(), glow.color.copy(alpha = 0f).toArgb(), Shader.TileMode.CLAMP)
+            canvas.drawCircle(gx, gy, gr, gp)
+        }
 
         // The arc of the day, a hairline horizon under it, and the sun where it is now.
         val cx = s * ARC_X
@@ -210,12 +220,12 @@ object WidgetArt {
         val r = 7.5f * density
         val body = when {
             palette.eink -> c.ink
-            phase == SkyPhase.Night -> 0xFFECE8D6.toInt()
+            !sunUp -> 0xFFECE8D6.toInt()
             phase == SkyPhase.Day -> 0xFFFFF6DF.toInt()
             else -> 0xFFFFD49C.toInt()
         }
-        when (phase) {
-            SkyPhase.Night -> {
+        when {
+            !sunUp -> {
                 fill.color = body
                 canvas.drawCircle(bx, by, r, fill)
                 // The crescent: a disc of the sky's own colour bites into the moon.

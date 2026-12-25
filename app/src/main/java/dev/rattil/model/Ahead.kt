@@ -76,6 +76,9 @@ object Ahead {
                 if (days < 1) return null
                 // Read in quarters, the plan made anew must still come to half a juz' a day.
                 if (q && ceilDiv(Quarters.COUNT - Quarters.doneBy(p.firstPage - 1), soonerDays + 1) < Quarters.MIN_A_DAY) return null
+                // Lighter days that round to the same day are no choice (tester, build 218: "lighter"
+                // offered the very four quarters a day the plan asked already).
+                if (lighter >= usual) return null
                 Offer(extra, q, k.targetDay, lighter, usual, sooner, days, dateFirst = true)
             }
             PlanMode.DailyPortion -> {
@@ -86,6 +89,7 @@ object Ahead {
                 if (days < 1) return null
                 val lighter = ceilDiv(leftNow, (keep - today).toInt())
                 if (q && lighter < Quarters.MIN_A_DAY) return null
+                if (lighter >= usual) return null
                 Offer(extra, q, keep, lighter, usual, sooner, days, dateFirst = false)
             }
         }

@@ -491,6 +491,8 @@ fun HomeScreen(
                         onUndoPaper = onUndoPaper,
                         asking = gap != null,
                         onBreak = if (khatma.breakOffered(day)) { { askBreak = true } } else null,
+                        onPlan = onPlan,
+                        ramadanFrom = ramadanFrom,
                     )
                     // One question at most, quietly, under the card: missed days first, then what to
                     // do with pages read past the day (Ahead), then a suggestion from when they read.
@@ -876,6 +878,8 @@ private fun TodayCard(
     onUndoPaper: (() -> Unit)? = null,
     asking: Boolean = false,
     onBreak: (() -> Unit)? = null,
+    onPlan: () -> Unit = {},
+    ramadanFrom: Long? = null,
 ) {
     val h = LocalPalette.current.hero
     val opening = LocalOpening.current
@@ -909,7 +913,7 @@ private fun TodayCard(
                 }
             }
         } else {
-            ReadingContent(khatma, portion, sittings, now, index, mushaf, ready, h, secondsPerPage, onRead, onOnePage, onPaper, asking, onBreak)
+            ReadingContent(khatma, portion, sittings, now, index, mushaf, ready, h, secondsPerPage, onRead, onOnePage, onPaper, asking, onBreak, onPlan, ramadanFrom)
         }
     }
 }
@@ -930,6 +934,8 @@ private fun ReadingContent(
     onPaper: () -> Unit,
     asking: Boolean,
     onBreak: (() -> Unit)?,
+    onPlan: () -> Unit = {},
+    ramadanFrom: Long? = null,
 ) {
     val p = LocalPalette.current
     val share = sittings?.nextShare(now, LocalDayClock.current?.dayMinute ?: 0)
@@ -1003,9 +1009,19 @@ private fun ReadingContent(
         modifier = Modifier.fillMaxWidth().testTag("today-minutes"),
     )
     when {
-        portion.overdue -> Text(stringResource(R.string.overdue), style = MaterialTheme.typography.bodyMedium, color = h.muted)
+        // A Ramadan plan saved ahead: the day it begins, not the passed date (tester, build 218).
+        portion.overdue && ramadanFrom != null -> Text(
+            stringResource(R.string.ramadan_ahead_home, rememberDayFormat()(ramadanFrom)),
+            style = MaterialTheme.typography.bodyMedium,
+            color = h.muted,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().testTag("today-ramadan-ahead"),
+        )
+        // The passed date opens the plan where a new one is set (tester, build 218: it looked like
+        // a link and did nothing), centred in the card like the line above it.
+        portion.overdue -> CardLink(stringResource(R.string.overdue), h.muted, MaterialTheme.typography.bodyMedium, Modifier.fillMaxWidth().testTag("today-overdue"), onPlan)
         // While Home asks about the missed days, the card does not answer for the reader.
-        portion.catchUp && !asking -> Text(stringResource(R.string.catch_up), style = MaterialTheme.typography.bodyMedium, color = h.muted)
+        portion.catchUp && !asking -> Text(stringResource(R.string.catch_up), style = MaterialTheme.typography.bodyMedium, color = h.muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
     // Before the pages are in, nothing to open yet: the button says when it will be (owner,
     // 1 Dec 2026: «تابع القراءة» opened an empty page on a phone still downloading).

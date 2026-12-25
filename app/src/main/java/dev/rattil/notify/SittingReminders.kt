@@ -71,6 +71,25 @@ object SittingReminders {
     private const val CHANNEL = "sittings"
     internal const val NOTIFICATION = 1
     private const val KEY_HADITH = "dev.rattil.hadith"
+    private const val KEY_DAY = "dev.rattil.day"
+    private const val KEY_UNTIL = "dev.rattil.until"
+
+    /**
+     * The reminder showing goes once what it asked for is read, or its reading day is over
+     * (tester, build 218: read from Rattil's own icon, the reminder stayed, even into the next days).
+     */
+    suspend fun clearRead(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        val shown = runCatching { manager.activeNotifications.firstOrNull { it.id == NOTIFICATION } }.getOrNull() ?: return
+        val state = (context.applicationContext as RattilApp).container.store.state.first()
+        val clock = dayClockAt(state.settings.city, settings = state.settings)
+        val extras = shown.notification.extras
+        val day = extras.getLong(KEY_DAY, Long.MIN_VALUE)
+        val until = extras.getInt(KEY_UNTIL, 0)
+        val khatma = state.khatma
+        val read = khatma == null || (until > 0 && khatma.pagesDone >= until) || khatma.portion(clock.day).done
+        if (read || (day != Long.MIN_VALUE && day != clock.day)) manager.cancel(NOTIFICATION)
+    }
     private const val KEY_AT = "at"
     private const val PREFS = "reminders"
     private const val KEY_LATER = "later"
@@ -300,6 +319,9 @@ object SittingReminders {
             .addExtras(android.os.Bundle().apply {
                 putString(KEY_HADITH, hadith.name)
                 putString(Notices.KEY_LANGUAGE, Notices.languageOf(res))
+                // Its day and where its reading ends, so it goes once that is read ([clearRead]).
+                putLong(KEY_DAY, today)
+                putInt(KEY_UNTIL, share?.sitting?.lastPage ?: portion.lastPage)
             })
             .apply { if (again != null) setWhen(again.notification.`when`).setShowWhen(true).setOnlyAlertOnce(true).setSilent(true) }
             .build()

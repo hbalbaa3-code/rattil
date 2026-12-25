@@ -100,13 +100,10 @@ object Gaps {
         // Asked once for each run of missed days.
         val gapStart = today - missed
         if (khatma.gapAnswered != null && khatma.gapAnswered >= gapStart) return null
-        val daysLeft = (khatma.targetDay - today + 1).toInt()
-        val start = portion.firstPage - 1
-        val more = if (portion.quarters > 0) {
-            portion.quarters - ceilDiv(Quarters.COUNT - Quarters.doneBy(start), daysLeft + missed)
-        } else {
-            portion.goal - ceilDiv(TOTAL_PAGES - start, daysLeft + missed)
-        }
+        // Against the day the plan asked for before the days were missed, the figure the reader
+        // knows and the plan screen's own (tester, build 218: the card said one quarter more, the
+        // plan showed two).
+        val more = if (portion.quarters > 0) portion.quarters - khatma.baseQuarters else portion.goal - khatma.basePace
         return Gap(missed, khatma.targetDay + missed, portion.goal, missed >= LONG_DAYS, portion.quarters, more.coerceAtLeast(0))
     }
 

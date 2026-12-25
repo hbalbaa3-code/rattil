@@ -348,6 +348,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) { runCatching { dev.rattil.notify.Notices.relabel(getApplication()) } }
         checkReminders()
         checkLargePrint()
+        // Back in Rattil: the widgets follow at once (tester, build 218: on a new day, or after the
+        // language was changed in the phone's settings, they kept the old day or language).
+        refreshWidgets()
         // A Ramadan plan set ahead whose day has come is written as it now stands (AppStore).
         if (state.value?.ramadanAhead != null) update { it }
         val last = session.getLong(LAST_SEEN, 0L).takeIf { it > 0 }
@@ -379,6 +382,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             widgetRefresh = viewModelScope.launch {
                 runCatching { Widgets.refresh(getApplication()) }
                 runCatching { SittingReminders.schedule(getApplication()) }
+                runCatching { SittingReminders.clearRead(getApplication()) }
             }
         }
     }
@@ -752,7 +756,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         widgetRefresh = viewModelScope.launch {
             delay(1_500)
             runCatching { Widgets.refresh(getApplication()) }
+            runCatching { dev.rattil.widget.WidgetTicks.arm(getApplication()) }
             runCatching { SittingReminders.schedule(getApplication()) }
+            runCatching { SittingReminders.clearRead(getApplication()) }
         }
     }
 
