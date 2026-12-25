@@ -526,6 +526,13 @@
     <string name="meaning_next">Next ayah</string>
     <string name="meaning_previous">Previous ayah</string>
     <string name="meaning_close">Close the meaning</string>
+    <!-- The ribbon of where the reader stopped (build 220): in the sheet of a held ayah, and on its page. -->
+    <string name="ribbon_set">I stopped here</string>
+    <string name="ribbon_on">Ribbon here</string>
+    <string name="ribbon_off">No ribbon</string>
+    <string name="ribbon_a11y_page">your ribbon is on ayah %1$d</string>
+    <string name="ribbon_page_said">You stopped on this page last time.</string>
+    <string name="ribbon_page_said_short">You stopped on this page.</string>
     <!-- Once, ever: the first page's foot (polish, 13 Dec 2026). Best first; the shorter when the longer will not fit. -->
     <string name="reader_controls_hint">Tap the middle of the page for the reading controls</string>
     <string name="reader_controls_hint_short">Tap mid-page for the controls</string>

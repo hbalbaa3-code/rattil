@@ -188,6 +188,7 @@ import dev.rattil.model.Prayer
 import dev.rattil.model.Settings
 import dev.rattil.model.TOTAL_PAGES
 import dev.rattil.model.Quarters
+import dev.rattil.model.Ribbon
 import dev.rattil.model.inQuarters
 import dev.rattil.model.nextShare
 import dev.rattil.model.portion
@@ -343,6 +344,10 @@ fun ReaderScreen(
     readable: Int = TOTAL_PAGES,
     /** At the foot of the last readable page while the rest comes down (its progress). */
     restNote: String? = null,
+    /** Where the reader stopped (model/Ribbon.kt): an ayah's ribbon is lit under its words. */
+    ribbon: Ribbon? = null,
+    /** «توقفتُ هنا» on an ayah, held on a page: the ribbon goes there, or comes off it. */
+    onRibbon: (page: Int, surah: Int, ayah: Int) -> Unit = { _, _, _ -> },
 ) {
     val clock = currentDayClock(settings)
     // Which ayat each page holds, for TalkBack (read off the main thread, once).
@@ -380,6 +385,7 @@ fun ReaderScreen(
         LocalGreeting provides GreetingRequest(greeting) { greeting = null },
         LocalAyahIndex provides ayahIndex,
         LocalRest provides Rest(readable.coerceIn(1, TOTAL_PAGES), restNote),
+        LocalRibbonAt provides RibbonAt(ribbon, onRibbon),
     ) {
         Reader(startPage, index, mushaf, settings, khatma, day, now, turns, onPageSettled, onCompleteKhatma, onLook, onDim, onIndex, onSearch, onBack) { spans ->
             marked = spans?.takeIf { it.isNotEmpty() }?.let { MarkRequest(it) }
@@ -394,6 +400,14 @@ private class MarkRequest(val spans: List<AyahSpan>)
 private data class Rest(val readable: Int, val note: String?)
 
 private val LocalRest = androidx.compose.runtime.compositionLocalOf { Rest(TOTAL_PAGES, null) }
+
+/** The ribbon of where the reader stopped, and how «توقفتُ هنا» sets it. */
+private class RibbonAt(val ribbon: Ribbon?, val set: (page: Int, surah: Int, ayah: Int) -> Unit)
+
+private val LocalRibbonAt = androidx.compose.runtime.compositionLocalOf { RibbonAt(null) { _, _, _ -> } }
+
+/** The hand ribbon's ayah, where it lies on the pages: lit softly under its words for as long as it is set. */
+internal val LocalRibbon = compositionLocalOf<List<AyahSpan>?> { null }
 
 @Composable
 private fun Reader(
@@ -590,6 +604,15 @@ private fun ReaderBody(
         if (meaningAt == null) held.snapTo(0f) else if (instant) held.snapTo(1f) else held.animateTo(1f, tween(220))
     }
     val heldMark = meaningAt?.let { at -> ayahs?.of(at.surah, at.ayah)?.let { spans -> Mark(spans) { held.value } } }
+    // Where the reader stopped, set by hand: its ayah stays lit under its words (owner, 25 Dec 2026).
+    val ribbonAt = LocalRibbonAt.current
+    val ribbon = ribbonAt.ribbon
+    val ribbonSpans = ribbon?.takeIf { it.byHand }?.let { r -> ayahs?.of(r.surah, r.ayah)?.takeIf { it.isNotEmpty() } }
+    // One large page, opened on the ribbon's page: brought down to its ayah once, as the reader opens.
+    val ribbonAtOpen = remember { ribbon }
+    var ribbonScrolled by remember { mutableStateOf(false) }
+    val openRibbonLine = if (!scrolling || ribbonScrolled || ribbon != ribbonAtOpen || ribbon?.page != startPage) null
+        else ribbonSpans?.filter { it.page == startPage }?.minOfOrNull { it.line }
     val pageHits = remember { PageHits() }
     val itemCoordinates = remember { HashMap<Int, LayoutCoordinates>() }
     // The pager item [i] was held at [at]: the ayah under the finger, if any, opens its meaning.
@@ -947,6 +970,7 @@ private fun ReaderBody(
         CompositionLocalProvider(
             LocalLayoutDirection provides LayoutDirection.Rtl,
             LocalMark provides (heldMark ?: outerMark),
+            LocalRibbon provides ribbonSpans,
             LocalPageHits provides if (meaningOn) pageHits else null,
         ) {
             HorizontalPager(
@@ -1033,7 +1057,16 @@ private fun ReaderBody(
                                 if (scrolls[i] === vs) scrolls.remove(i)
                             }
                         }
-                        if (stopped != null && firstOf(i) == stopped.first) {
+                        if (openRibbonLine != null && firstOf(i) == startPage) {
+                            LaunchedEffect(Unit) {
+                                snapshotFlow { vs.maxValue }.first { it > 0 }
+                                val whole = vs.maxValue + vs.viewportSize
+                                vs.scrollTo((openRibbonLine / 15f * whole - vs.viewportSize * 0.3f).toInt().coerceIn(0, vs.maxValue))
+                                ribbonScrolled = true
+                            }
+                        } else if (ribbonScrolled && firstOf(i) == startPage) {
+                            // Brought to the ribbon's ayah: not then moved again to an older place.
+                        } else if (stopped != null && firstOf(i) == stopped.first) {
                             LaunchedEffect(Unit) {
                                 snapshotFlow { vs.maxValue }.first { it > 0 }
                                 vs.scrollTo((stopped.second * vs.maxValue).toInt())
@@ -1189,6 +1222,22 @@ private fun ReaderBody(
                 index = index,
                 onMove = { meaningAt = it },
                 onClose = { meaningAt = null },
+                ribboned = ribbon?.on(meaningShown.surah, meaningShown.ayah) == true,
+                onRibbon = {
+                    // On the page it was held on (an ayah over two pages keeps the page in sight),
+                    // else the page it begins on. Setting it closes the sheet, so the ribbon shows.
+                    val spans = ayahs?.of(meaningShown.surah, meaningShown.ayah).orEmpty()
+                    val on = spans.firstOrNull { it.page in firstOf(pager.currentPage) until firstOf(pager.currentPage) + leaves }?.page
+                        ?: spans.firstOrNull()?.page
+                    if (on != null) {
+                        val setting = ribbon?.on(meaningShown.surah, meaningShown.ayah) != true
+                        ribbonAt.set(on, meaningShown.surah, meaningShown.ayah)
+                        view.performHapticFeedback(
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.LONG_PRESS,
+                        )
+                        if (setting) meaningAt = null
+                    }
+                },
             )
         }
         AnimatedVisibility(
@@ -1308,6 +1357,7 @@ private fun PageFrame(
 ) {
     val p = LocalPalette.current
     val mark = LocalMark.current?.takeIf { m -> m.spans.any { it.page == number } }
+    val ribbonHere = LocalRibbon.current?.filter { it.page == number }?.takeIf { it.isNotEmpty() }
     val loaded by produceState<Result<LoadedPage>?>(null, number) {
         value = try {
             Result.success(mushaf.load(number))
@@ -1370,12 +1420,13 @@ private fun PageFrame(
                     stringResource(R.string.list_separator) + stringResource(R.string.a11y_ayat, range.first.second, range.second.second)
                 else -> stringResource(R.string.list_separator) +
                     stringResource(R.string.a11y_ayat_across, name(range.first.first), range.first.second, name(range.second.first), range.second.second)
-            }
+            } + ribbonSaid(number)
             when {
                 page != null -> MushafCanvas(
                     loaded = page,
                     palette = p,
                     mark = mark,
+                    ribbon = ribbonHere,
                     surahTitle = { MushafText.surahTitle(index.surah(it).ar) },
                     // The canvas reaches over the page's margins and keeps them inside itself.
                     margin = PAGE_MARGIN,
@@ -1456,6 +1507,14 @@ private fun PageFrame(
     }
 }
 
+/** For TalkBack, after the page's ayat: where the reader stopped, when the hand ribbon is on page [number]. */
+@Composable
+private fun ribbonSaid(number: Int): String {
+    val ribbon = LocalRibbonAt.current.ribbon?.takeIf { it.byHand } ?: return ""
+    if (LocalRibbon.current?.any { it.page == number } != true) return ""
+    return stringResource(R.string.list_separator) + stringResource(R.string.ribbon_a11y_page, ribbon.ayah)
+}
+
 /** Words said for a while at the page's foot, over its number: [lines] best first, its [tag], how far faded in. */
 private class FootWord(val lines: List<String>, val tag: String, val alpha: () -> Float)
 
@@ -1495,6 +1554,7 @@ private fun greetingLine(greet: Greeting, name: String, share: NextShare?, porti
     if (greet == Greeting.Away) {
         return listOfNotNull(who?.let { stringResource(R.string.greet_away_name, it.isolated()) }, stringResource(R.string.greet_away))
     }
+    if (greet == Greeting.Stopped) return listOf(stringResource(R.string.ribbon_page_said), stringResource(R.string.ribbon_page_said_short))
     if (portion == null || portion.done || portion.waiting) return null
     val count = share?.sitting?.count ?: portion.count
     val left = count.goal - count.read
@@ -2114,6 +2174,9 @@ enum class Greeting {
 
     /** The reminder after days away: one page is enough. */
     Away,
+
+    /** Going on where the reader was left partway through a sitting: this page (model/Ribbon.kt). */
+    Stopped,
 }
 
 /** The welcome still to be said, if any, and how to let it go. */

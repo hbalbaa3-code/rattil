@@ -887,8 +887,38 @@ class TourTest {
                 waitFor { has("meaning-sheet") }
                 compose.waitForIdle()
                 shot("reader-meaning")
+                // «توقفتُ هنا» beside the meaning (owner, 25 Dec 2026): the sheet goes, the ayah keeps
+                // a soft light under its words, and going on opens on it.
+                compose.onNodeWithTag("ribbon-set").performClick()
+                waitFor { !has("meaning-sheet") }
+                compose.waitForIdle()
+                shot("reader-ribbon")
+                val set = vm.ribbon
+                check(set != null && set.byHand && set.page == 50) { "$prefix: «I stopped here» put no ribbon on page 50 ($set)" }
+                compose.onNodeWithTag("reader-page-50").performTouchInput { longClick(center) }
+                waitFor { has("meaning-sheet") && has("ribbon-on") }
+                compose.waitForIdle()
+                shot("reader-meaning-ribbon")
                 compose.onNodeWithTag("meaning-close").performClick()
                 waitFor { !has("meaning-sheet") }
+                home()
+                // From Home's card, which asks for the Khatma's place: the reader opens on the ribbon.
+                val place = runBlocking { store().state.first() }.khatma!!.nextPage
+                check(place != 50) { "$prefix: the ribbon step needs a Khatma whose place is not page 50" }
+                compose.runOnUiThread { vm.openReader(place) }
+                waitFor(30_000) { has("reader-page-50") && has("mushaf-page-50") }
+                check(vm.ribbon == set) { "$prefix: opening on the ribbon moved it (${vm.ribbon})" }
+                // Held again, the same chip takes it off; nothing was counted by any of it.
+                val before = runBlocking { store().state.first() }.khatma?.pagesDone
+                compose.onNodeWithTag("reader-page-50").performTouchInput { longClick(center) }
+                waitFor { has("ribbon-on") }
+                compose.onNodeWithTag("ribbon-on").performClick()
+                waitFor { has("ribbon-set") }
+                check(vm.ribbon == null) { "$prefix: the ribbon did not come off (${vm.ribbon})" }
+                compose.onNodeWithTag("meaning-close").performClick()
+                waitFor { !has("meaning-sheet") }
+                home()
+                check(runBlocking { store().state.first() }.khatma?.pagesDone == before) { "$prefix: the ribbon counted as reading" }
             }
             home()
         }
@@ -949,6 +979,26 @@ class TourTest {
             waitFor(30_000) { has("mushaf-page-46") && has("step-star") }
             compose.mainClock.advanceTimeBy(900)
             shot("reader-sitting-step")
+            home()
+            // Left partway through the Fajr sitting: its page is marked by itself, and going on
+            // opens there with a word at the foot (owner, 25 Dec 2026).
+            check(vm.ribbon == dev.rattil.model.Ribbon(46)) { "$prefix: leaving mid-sitting did not mark page 46 (${vm.ribbon})" }
+            compose.mainClock.autoAdvance = false
+            try {
+                compose.runOnUiThread { vm.openReader(46) }
+                var tries = 0
+                while (!(has("mushaf-page-46") && has("reader-greeting")) && tries++ < 300) {
+                    compose.mainClock.advanceTimeBy(50)
+                    Thread.sleep(20)
+                }
+                check(has("reader-greeting")) { "$prefix: no word at the foot of the page marked by itself" }
+                compose.mainClock.advanceTimeBy(900)
+                shot("reader-stopped-page")
+                compose.mainClock.advanceTimeBy(8_000)
+            } finally {
+                compose.mainClock.autoAdvance = true
+                compose.waitForIdle()
+            }
             home()
             // A reminder's tap: a word of welcome at the foot of the page it opens, for a while.
             greeting("reader-greeting", 46, dev.rattil.ui.reader.Greeting.Sitting)
@@ -1337,6 +1387,8 @@ class TourTest {
 
     private fun set(change: (AppState) -> AppState) {
         runBlocking { store().update(change) }
+        // A state set by hand starts with no ribbon, as a moved place does in the app (begin()).
+        compose.runOnUiThread { vm.forgetRibbon() }
         compose.waitForIdle()
     }
 

@@ -642,6 +642,13 @@
     <string name="meaning_next">الآية التالية</string>
     <string name="meaning_previous">الآية السابقة</string>
     <string name="meaning_close">إغلاق المعنى</string>
+    <!-- علامة التوقف (الإصدار ٢٢٠): في نافذة الآية حين يُضغط عليها مطوّلًا، وعلى صفحتها. -->
+    <string name="ribbon_set">توقفتُ هنا</string>
+    <string name="ribbon_on">عليها علامة توقفك</string>
+    <string name="ribbon_off">لا علامة عليها</string>
+    <string name="ribbon_a11y_page">علامة توقفك عند الآية %1$d</string>
+    <string name="ribbon_page_said">هذه الصفحة حيث توقفت آخر مرة</string>
+    <string name="ribbon_page_said_short">هنا توقفت آخر مرة</string>
     <!-- Once, ever: the first page's foot (polish, 13 Dec 2026). Best first; the shorter when the longer will not fit. -->
     <string name="reader_controls_hint">اضغط وسط الصفحة لتظهر أدوات القراءة</string>
     <string name="reader_controls_hint_short">اضغط وسط الصفحة لتظهر الأدوات</string>

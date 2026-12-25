@@ -169,6 +169,8 @@ fun RattilRoot(vm: MainViewModel) {
                                 ayat = { vm.ayat },
                                 readable = if (mushafStatus == MushafData.Status.Ready) dev.rattil.model.TOTAL_PAGES else MUSHAF_START_PAGES.last,
                                 restNote = restNote(mushafStatus),
+                                ribbon = vm.ribbon,
+                                onRibbon = vm::toggleRibbon,
                             )
                         } else {
                             DownloadScreen(status = mushafStatus, onDownload = vm::downloadMushaf, onBack = vm::back)

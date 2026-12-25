@@ -335,7 +335,25 @@ a release with `rattil.apk` exists for it.
   that includes the tafsir if the Complex's permission and its text are not in hand by then.
   A fix is something a tester or the bot found broken, or a check that fails; a new screen,
   setting or flow is not a fix.
-  The owner made one exception himself on 20 Dec 2026: reading past the day's portion (below).
+  The owner made one exception himself on 20 Dec 2026: reading past the day's portion (below);
+  and a second on 25 Dec 2026: the ribbon of where the reader stopped (below), build 220.
+- The ribbon of where the reader stopped (owner, 25 Dec 2026; `model/Ribbon.kt`, tested in
+  `RibbonTest`; build 220). One only, kept in the "session" preferences (`ribbon`), never in the
+  saved state or backups. By hand: the sheet of a held ayah has «توقفتُ هنا» / "I stopped here" under
+  the meaning (`RibbonChip`, tags `ribbon-set`/`ribbon-on`, the hizb star, no new ornament); its
+  ayah keeps a soft gold wash under its words (`PagePainter`, drawn before the glyphs, which are
+  drawn as always; grey on E-Ink), TalkBack hears it after the page's ayat, and the same chip takes
+  it off. By itself: the reader left (Home, Back, or the app to the back) partway through a sitting
+  (`Ribbon.midSitting`: in a sitting begun and not finished) with no hand ribbon marks the page left
+  on; opening there says so at the foot (`Greeting.Stopped`). Going on (Home's card and place row,
+  a widget, a reminder, the launcher: `openReader` with the Khatma's next page or the last place)
+  opens on the ribbon; the index, search and "one page now" open as asked; a page's own mark leads
+  only while the Khatma's place is at it or up to `AUTO_REACH` pages past it. It clears when read
+  past (a forward turn off its page that counts, `Ribbon.afterTurn`; a flick leaves it), when the
+  place moves (`begin`: a new plan or place, the paper's pages), on sealing and on ending the
+  Khatma. It never counts as reading, and the page a hand ribbon is on is not counted on the way out
+  (it was left unfinished). A hand ribbon is what Home's «حيث توقفت» shows. The tour sets it, opens
+  on it and takes it off in section 8, and checks a page's own mark in section 9.
 - Reading past the day's portion (owner, 20 Dec 2026; `model/Ahead.kt`, tested in `AheadTest`; build
   210). Inside the day nothing changes (a sitting done is its margin word). Once the day's portion is
   done, the reader brings a card (`Closing.Extra`, «تمّت جلسة زائدة») at the end of each further

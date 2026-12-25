@@ -74,6 +74,8 @@ fun MushafCanvas(
     margin: Dp = 0.dp,
     marginY: Dp = 0.dp,
     mark: Mark? = null,
+    /** Where the reader stopped, set by hand (model/Ribbon.kt): its ayah's spans, lit for as long as it is set. */
+    ribbon: List<AyahSpan>? = null,
     onFirstLine: ((bounds: Rect, textSize: Float) -> Unit)? = null,
     onLastLine: ((bounds: Rect) -> Unit)? = null,
     /**
@@ -116,7 +118,7 @@ fun MushafCanvas(
     // picture instead of drawing the page's glyphs again on every frame of the turn.
     Canvas(modifier.then(report).then(reportLast).then(register).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
         val lit = mark?.alpha?.invoke() ?: 0f
-        drawIntoCanvas { painter.draw(it.nativeCanvas, size.width, size.height, mark?.spans, lit) }
+        drawIntoCanvas { painter.draw(it.nativeCanvas, size.width, size.height, mark?.spans, lit, ribbon) }
     }
 }
 
@@ -167,6 +169,10 @@ internal class PagePainter(
     private val markColor = (if (palette.eink) palette.ink else palette.accent).toArgb()
     private val markPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
 
+    // The ribbon's wash: the gold of the juz' ribbon, light under the words (grey ink on E-Ink).
+    private val ribbonColor = (if (palette.eink) palette.ink else palette.hero.gold).toArgb()
+    private val ribbonAlpha = ((if (palette.eink) 0.12f else if (palette.dark) 0.24f else 0.34f) * 255).toInt()
+
     /** The box of the page's first line of verses and its text size, for the opening. */
     fun firstLine(width: Float, height: Float): Pair<Rect, Float>? {
         val slot = (height - 2 * insetY) / LINES_PER_PAGE
@@ -215,7 +221,7 @@ internal class PagePainter(
         return i to k
     }
 
-    fun draw(canvas: NativeCanvas, width: Float, height: Float, mark: List<AyahSpan>? = null, lit: Float = 0f) {
+    fun draw(canvas: NativeCanvas, width: Float, height: Float, mark: List<AyahSpan>? = null, lit: Float = 0f, ribbon: List<AyahSpan>? = null) {
         val slot = (height - 2 * insetY) / LINES_PER_PAGE
         val size = min((width - 2 * inset) * UNITS_PER_EM / LINE_UNITS, slot / LINE_EMS)
         val lineWidth = size * LINE_UNITS / UNITS_PER_EM
@@ -238,7 +244,8 @@ internal class PagePainter(
                 is MushafLine.Basmala -> canvas.drawText(line.glyphs, width / 2f, baseline(basmala, centerY), basmala)
                 is MushafLine.Text -> {
                     val marked = if (lit > 0f) mark?.firstOrNull { it.page == loaded.page.number && it.line == i } else null
-                    drawLine(canvas, line.tokens, left, right, centerY, size, opening, marked?.let { it.first..it.last }, slot, lit)
+                    val ribboned = ribbon?.firstOrNull { it.page == loaded.page.number && it.line == i }
+                    drawLine(canvas, line.tokens, left, right, centerY, size, opening, marked?.let { it.first..it.last }, slot, lit, ribboned?.let { it.first..it.last })
                 }
             }
         }
@@ -263,12 +270,24 @@ internal class PagePainter(
         marked: IntRange? = null,
         slot: Float = 0f,
         lit: Float = 0f,
+        ribboned: IntRange? = null,
     ) {
         val widths = FloatArray(tokens.size) { text.measureText(tokens[it]) }
         val gap = size * 0.06f
         val justify = LineLayout.shouldJustify(widths, right - left, gap, opening)
         val xs = LineLayout.place(widths, left, right, gap, justify)
         val y = baseline(text, centerY)
+        // Where the reader stopped: a soft gold wash behind the ayah's words, drawn first, under
+        // everything; the glyphs are drawn as they always are (owner, 25 Dec 2026).
+        if (ribboned != null && !ribboned.isEmpty() && ribboned.last < tokens.size) {
+            val from = ribboned.minOf { xs[it] }
+            val to = ribboned.maxOf { xs[it] + widths[it] }
+            val pad = gap * 2f
+            rect.set(from - pad, centerY - slot * 0.46f, to + pad, centerY + slot * 0.46f)
+            markPaint.color = ribbonColor
+            markPaint.alpha = ribbonAlpha
+            canvas.drawRoundRect(rect, slot * 0.22f, slot * 0.22f, markPaint)
+        }
         if (marked != null && !marked.isEmpty() && marked.last < tokens.size) {
             // Behind the ayah's words, a soft wash of the accent (grey ink on E-Ink).
             val from = marked.minOf { xs[it] }

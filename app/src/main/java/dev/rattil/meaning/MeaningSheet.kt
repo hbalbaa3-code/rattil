@@ -58,6 +58,11 @@ import androidx.compose.ui.unit.sp
 import dev.rattil.R
 import dev.rattil.data.QuranIndex
 import dev.rattil.ui.FitText
+import dev.rattil.ui.HizbStar
+import dev.rattil.ui.chosenTint
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.stateDescription
 import dev.rattil.ui.theme.LocalPalette
 import dev.rattil.ui.theme.Naskh
 
@@ -76,6 +81,10 @@ fun MeaningSheet(
     index: QuranIndex,
     onMove: (MeaningAt) -> Unit,
     onClose: () -> Unit,
+    /** The ribbon of where the reader stopped is on this ayah (model/Ribbon.kt). */
+    ribboned: Boolean = false,
+    /** «توقفتُ هنا»: the ribbon goes on this ayah, or comes off it. Null: not offered. */
+    onRibbon: (() -> Unit)? = null,
 ) {
     val p = LocalPalette.current
     val arabic = LocalConfiguration.current.locales[0]?.language == "ar"
@@ -189,6 +198,11 @@ fun MeaningSheet(
                 )
             }
             Spacer(Modifier.height(8.dp))
+            // Beside the meaning, where the thumb already is: «توقفتُ هنا» (owner, 25 Dec 2026).
+            if (onRibbon != null) {
+                RibbonChip(set = ribboned, onClick = onRibbon, modifier = Modifier.padding(horizontal = 20.dp))
+                Spacer(Modifier.height(10.dp))
+            }
             Row(
                 Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -203,5 +217,39 @@ fun MeaningSheet(
                 )
             }
         }
+    }
+}
+
+/**
+ * «توقفتُ هنا» / "I stopped here": on, the ayah carries the ribbon (a chosen chip's light tint, its
+ * accent edge, the star filled in the accent); off, a quiet outline. The star is the hizb star,
+ * already the juz' ribbon's marker: no new ornament (design rules).
+ */
+@Composable
+private fun RibbonChip(set: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val p = LocalPalette.current
+    val shape = if (p.eink) RoundedCornerShape(4.dp) else RoundedCornerShape(12.dp)
+    val label = stringResource(R.string.ribbon_set)
+    val state = if (set) stringResource(R.string.ribbon_on) else stringResource(R.string.ribbon_off)
+    Row(
+        modifier
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .background(if (set) chosenTint() else p.surface)
+            .border(if (set) (if (p.eink) 2.dp else 1.5.dp) else 1.dp, if (set) p.accent else p.line, shape)
+            .toggleable(value = set, role = Role.Switch, onValueChange = { onClick() })
+            .semantics { stateDescription = state }
+            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .testTag(if (set) "ribbon-on" else "ribbon-set"),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        HizbStar(color = if (set) p.accent else p.muted, hole = if (set) chosenTint() else p.surface, size = 16.dp)
+        FitText(
+            label,
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = if (set) FontWeight.SemiBold else FontWeight.Medium),
+            color = p.ink,
+            modifier = Modifier.weight(1f, fill = false),
+        )
     }
 }
