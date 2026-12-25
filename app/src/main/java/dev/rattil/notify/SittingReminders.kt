@@ -31,6 +31,8 @@ import dev.rattil.model.Hadith
 import dev.rattil.model.Pace
 import dev.rattil.model.Reminders
 import dev.rattil.model.nextPage
+import dev.rattil.model.resumePage
+import dev.rattil.model.resumeSurah
 import dev.rattil.model.nextShare
 import dev.rattil.model.portion
 import dev.rattil.model.prayerAt
@@ -241,11 +243,13 @@ object SittingReminders {
         }
         val page = khatma.nextPage
         val index = (context.applicationContext as RattilApp).container.index
-        val surah = index.surahOfPage(page).let { if (res.configuration.locales[0]?.language == "ar") it.ar else it.en }
+        // Named as the reader opens it: read in quarters, the page where the next quarter begins.
+        val shown = khatma.resumePage
+        val surah = (khatma.resumeSurah?.let(index::surah) ?: index.surahOfPage(shown)).let { if (res.configuration.locales[0]?.language == "ar") it.ar else it.en }
         // How long it takes, in this reader's own minutes: knowing it is short helps to begin.
         val left = share?.let { it.sitting.pages - it.sitting.read } ?: (portion.goal - portion.read)
         val minutes = Pace.minutes(left, state.secondsPerPage)
-        val body = res.getString(R.string.page_n, page) + res.getString(R.string.list_separator) + surah +
+        val body = res.getString(R.string.page_n, shown) + res.getString(R.string.list_separator) + surah +
             if (minutes > 0) res.getString(R.string.list_separator) + res.getQuantityString(R.plurals.minutes_about, minutes, minutes) else ""
         // A hadith about the Quran under it, when the notification is opened out.
         val behind = portion.catchUp || portion.overdue || (share != null && share.behind)

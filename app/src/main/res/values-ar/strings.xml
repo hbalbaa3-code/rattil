@@ -666,7 +666,7 @@
     <plurals name="minutes">
         <item quantity="zero">%d\u00A0دقيقة</item>
         <item quantity="one">دقيقة</item>
-        <item quantity="two">دقيقتان</item>
+        <item quantity="two">دقيقتين</item>
         <item quantity="few">%d\u00A0دقائق</item>
         <item quantity="many">%d\u00A0دقيقة</item>
         <item quantity="other">%d\u00A0دقيقة</item>
@@ -896,4 +896,6 @@
     <string name="restore_nothing_lost">كل ما على هذا الهاتف موجود في النسخة، فلن يضيع شيء.</string>
     <string name="restore_save_first">احفظ نسخة هذا الهاتف أولًا</string>
     <string name="restore_saved_first">حُفظت نسخة هذا الهاتف، ويمكن استعادتها بالطريقة نفسها.</string>
+    <string name="moment_day_done_too">وتمّ معه وِرد اليوم.</string>
+    <string name="after_reading_sitting_rest">بقي من جلسة %1$s</string>
 </resources>

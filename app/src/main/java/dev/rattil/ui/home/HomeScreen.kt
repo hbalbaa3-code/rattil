@@ -138,6 +138,7 @@ import dev.rattil.model.juzFractions
 import dev.rattil.model.juzOf
 import dev.rattil.model.momentAt
 import dev.rattil.model.nextPage
+import dev.rattil.model.resumeSurah
 import dev.rattil.model.nextShare
 import dev.rattil.model.portion
 import dev.rattil.model.pausedOn
@@ -933,8 +934,6 @@ private fun ReadingContent(
     val p = LocalPalette.current
     val share = sittings?.nextShare(now, LocalDayClock.current?.dayMinute ?: 0)
     val next = share?.sitting
-    val first = next?.firstPage ?: portion.firstPage
-    val last = next?.lastPage ?: portion.lastPage
     val read = next?.read ?: portion.read
     val goal = next?.pages ?: portion.goal
     // One unit for the share, above and below the bar: quarters when read in them (owner,
@@ -952,8 +951,11 @@ private fun ReadingContent(
             color = h.gold,
             modifier = Modifier.weight(1f),
         )
+        // The surah where reading goes on, over the words of its page (tester, build 218: «الفاتحة»
+        // above an ayah of al-Baqarah, the share's first page already read).
         Text(
-            surahName(index, first),
+            khatma.resumeSurah?.let { n -> index.surah(n).let { if (LocalConfiguration.current.locales[0]?.language == "ar") it.ar else it.en } }
+                ?: surahName(index, khatma.nextPage),
             style = MaterialTheme.typography.titleMedium.copy(fontFamily = Naskh, fontSize = 18.sp),
             color = h.muted,
         )

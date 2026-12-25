@@ -160,6 +160,15 @@ class DayTest {
         assertEquals(Slot.After(Prayer.Isha), s.nextShare(Prayer.Isha)!!.nameAfter) // behind: named for now
         assertTrue(s.nextShare(Prayer.Isha)!!.behind)
         assertEquals(5, s.nextShare(Prayer.Isha)!!.sitting.firstPage)
+        // Behind, the shares due by now are one sitting (tester, build 218): Isha's, pages 5 to 20.
+        assertEquals(20, s.nextShare(Prayer.Isha)!!.sitting.lastPage)
+        assertEquals(8, s.nextShare(Prayer.Dhuhr)!!.sitting.lastPage)
+        assertEquals(12, s.nextShare(Prayer.Asr)!!.sitting.lastPage)
+        // Read half of it: still the one Isha sitting, never "Isha" again after it.
+        val half = portion.copy(read = 12).sittings()!!.nextShare(Prayer.Isha)!!
+        assertEquals(13, half.sitting.firstPage)
+        assertEquals(20, half.sitting.lastPage)
+        assertEquals(0, half.sitting.read)
         val done = portion.copy(read = 20).sittings()!!
         assertNull(done.nextShare(Prayer.Isha))
     }

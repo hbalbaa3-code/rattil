@@ -726,4 +726,6 @@
     <string name="restore_nothing_lost">Everything on this phone is in the copy, so nothing would be lost.</string>
     <string name="restore_save_first">Save this phone\'s copy first</string>
     <string name="restore_saved_first">This phone\'s own copy is saved, and can be restored the same way.</string>
+    <string name="moment_day_done_too">And today\'s portion is done with it.</string>
+    <string name="after_reading_sitting_rest">the rest of the %1$s sitting is left</string>
 </resources>

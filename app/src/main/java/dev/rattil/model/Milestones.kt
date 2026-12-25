@@ -11,13 +11,24 @@ sealed interface Milestone {
     /** Juz' [juz] (1..29) is now read to its last page. */
     data class JuzDone(val juz: Int) : Milestone
 
-    /** Today makes [days] days in a row with the whole portion read. */
-    data class Streak(val days: Int) : Milestone
+    /**
+     * Today makes [days] days in a row with the whole portion read; [juz]: a juz' finished with
+     * it, said on the same card (tester, build 218: the streak card took the juz' card's place
+     * and the juz' was never mentioned).
+     */
+    data class Streak(val days: Int, val juz: Int? = null) : Milestone
 }
 
 object Milestones {
     /** Streaks worth a moment: 3 days, a week, then every week. */
     fun isStreakMoment(days: Int): Boolean = days == 3 || (days >= 7 && days % 7 == 0)
+
+    /**
+     * Whether the streak card carries its hadith (al-Bukhari 6464): at the first streak and then
+     * every four weeks; between them the day's own Quran line (tester, build 218: the same hadith
+     * five times in one Khatma of thirty days).
+     */
+    fun streakHadith(days: Int): Boolean = days == 3 || (days >= 28 && days % 28 == 0)
 
     /**
      * The juz' finished by reading on from [before] to [after] pages done. The last juz' ends
@@ -40,7 +51,7 @@ object Milestones {
         val streak = if (dayDone) after.streak(day) else 0
         val juz = juzFinished(juzStarts, before.pagesDone, after.pagesDone).lastOrNull()
         return when {
-            dayDone && isStreakMoment(streak) -> Milestone.Streak(streak)
+            dayDone && isStreakMoment(streak) -> Milestone.Streak(streak, juz)
             juz != null -> Milestone.JuzDone(juz)
             dayDone -> Milestone.DayDone
             else -> null

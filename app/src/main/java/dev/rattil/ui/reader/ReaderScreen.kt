@@ -287,7 +287,8 @@ private sealed interface Closing {
         override val ticks get() = 2
     }
 
-    data class Streak(override val page: Int, val days: Int, val more: Boolean = false) : Closing {
+    /** [juz]: a juz' finished with the streak, said on its card. */
+    data class Streak(override val page: Int, val days: Int, val more: Boolean = false, val juz: Int? = null) : Closing {
         override val ticks get() = 3
     }
 
@@ -825,7 +826,7 @@ private fun ReaderBody(
         val milestone = if (khatma != null && seenKhatma != null) Milestones.reached(seenKhatma!!, khatma, day, index.juz) else null
         val firstPage = !onePageSaid && khatma != null && openedAt != null && khatma.pagesDone > openedAt
         val finished = when {
-            milestone is Milestone.Streak -> Closing.Streak(page, milestone.days, more = portion?.done == false)
+            milestone is Milestone.Streak -> Closing.Streak(page, milestone.days, more = portion?.done == false, juz = milestone.juz)
             milestone is Milestone.JuzDone -> Closing.Juz(page, milestone.juz, index.juz.size, more = portion?.done == false)
             dayDone && !seenDay -> Closing.Day(page, backTo(portion?.lastPage))
             doneSittings > seenSittings && sittings != null ->
@@ -1686,6 +1687,17 @@ private fun ClosingCard(closing: Closing, mushaf: MushafData, onContinue: () -> 
                     style = MaterialTheme.typography.bodyMedium,
                     color = h.muted,
                 )
+                // The day's portion ended with the juz': said here too, as the day's own card
+                // does not come (tester, build 218).
+                if (!closing.more) {
+                    Text(
+                        stringResource(R.string.moment_day_done_too),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = h.muted,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.testTag("juz-day-done"),
+                    )
+                }
                 QuranLineView(mushaf, QuranLines.easy, h.gold, Modifier.fillMaxWidth().height(48.dp), textSize = 24.dp)
             }
             is Closing.Streak -> {
@@ -1695,8 +1707,22 @@ private fun ClosingCard(closing: Closing, mushaf: MushafData, onContinue: () -> 
                     color = h.ink,
                     textAlign = TextAlign.Center,
                 )
+                closing.juz?.let { juz ->
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        juzDoneTitle(juz),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = h.muted,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.testTag("streak-juz"),
+                    )
+                }
                 Spacer(Modifier.height(10.dp))
-                HadithView(Hadith.Consistency, h.ink, h.muted)
+                if (dev.rattil.model.Milestones.streakHadith(closing.days)) {
+                    HadithView(Hadith.Consistency, h.ink, h.muted)
+                } else {
+                    QuranLineView(mushaf, QuranLines.seal, h.gold, Modifier.fillMaxWidth().height(48.dp), textSize = 26.dp)
+                }
             }
             is Closing.OnePage -> {
                 Text(stringResource(R.string.one_page_title), style = MaterialTheme.typography.titleLarge, color = h.ink, textAlign = TextAlign.Center)

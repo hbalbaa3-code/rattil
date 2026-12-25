@@ -99,6 +99,16 @@ fun Khatma.resumeAyah(): Pair<Int, Int>? {
 }
 
 /**
+ * The page reading goes on from, as the reader opens it: the next page, or, read in quarters, the
+ * page where the next quarter begins partway down ([resumeAyah]). Home, the reminders and "Where
+ * you stopped" name this page (tester, build 218: they said page 90 and page 89 opened).
+ */
+val Khatma.resumePage: Int get() = if (resumeAyah() != null) pagesDone else nextPage
+
+/** The surah reading goes on in, read in quarters from partway down a page (its first ayah's); null: the page's own. */
+val Khatma.resumeSurah: Int? get() = resumeAyah()?.first
+
+/**
  * A break in the plan, days [from] to [until] inclusive: for travel, illness or any time away
  * the reader knows is coming. Nothing is asked and no reminder comes; what is read still
  * counts; the plan begins again the day after, its finish date moved on by the days paused.

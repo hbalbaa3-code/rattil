@@ -213,14 +213,29 @@ fun List<Sitting>.slotNow(now: Prayer, minute: Int): Slot? = when (firstOrNull()
  * The first unread sitting. When reading has fallen behind the day it is named after the
  * slot of this moment ("Isha sitting" at night, even if it is the Fajr share; the 9 pm sitting
  * at night, even if it is the morning's), and after its own slot when reading is ahead.
+ * Behind, every share due by now is read together as this moment's one sitting (tester, build
+ * 218: three shares read late each said "Isha sitting ends here", and "Next: Isha sitting" came
+ * after the Isha sitting itself).
  */
 fun List<Sitting>.nextShare(now: Prayer, minute: Int = 0): NextShare? {
-    val next = firstOrNull { !it.done } ?: return null
+    val i = indexOfFirst { !it.done }
+    if (i < 0) return null
+    val next = this[i]
     val name = when (val own = next.slot) {
         is Slot.After -> Slot.After(if (own.prayer.ordinal < now.ordinal) now else own.prayer)
         is Slot.At -> (slotNow(now, minute) as? Slot.At)?.takeIf { it.minute > own.minute } ?: own
     }
-    return NextShare(next, name)
+    if (name == next.slot) return NextShare(next, name)
+    val due = drop(i).takeWhile { it.dueBy(name) }
+    val last = due.last()
+    val together = next.copy(lastPage = last.lastPage, read = due.sumOf { it.read }, quarters = due.sumOf { it.quarters })
+    return NextShare(together, name)
+}
+
+/** Whether this sitting's own time has come by [slot]'s. */
+private fun Sitting.dueBy(slot: Slot): Boolean = when (val own = this.slot) {
+    is Slot.After -> (slot as? Slot.After)?.let { own.prayer.ordinal <= it.prayer.ordinal } ?: true
+    is Slot.At -> (slot as? Slot.At)?.let { own.minute <= it.minute } ?: true
 }
 
 /** Whether the next share is behind the day (named after this moment, not its own slot). */

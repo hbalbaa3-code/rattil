@@ -21,6 +21,8 @@ import dev.rattil.model.Away
 import dev.rattil.model.Cities
 import dev.rattil.model.Reminders
 import dev.rattil.model.nextPage
+import dev.rattil.model.resumePage
+import dev.rattil.model.resumeSurah
 import dev.rattil.ui.chain
 import dev.rattil.ui.dayClockAt
 import dev.rattil.ui.quoted
@@ -92,8 +94,10 @@ object AwayReminder {
         val res = context.uiResources()
         val page = khatma.nextPage
         val index = (context.applicationContext as RattilApp).container.index
-        val surah = index.surahOfPage(page).let { if (res.configuration.locales[0]?.language == "ar") it.ar else it.en }
-        val where = res.getString(R.string.page_n, page) + res.getString(R.string.list_separator) + surah
+        // Named as the reader opens it: read in quarters, the page where the next quarter begins.
+        val shown = khatma.resumePage
+        val surah = (khatma.resumeSurah?.let(index::surah) ?: index.surahOfPage(shown)).let { if (res.configuration.locales[0]?.language == "ar") it.ar else it.en }
+        val where = res.getString(R.string.page_n, shown) + res.getString(R.string.list_separator) + surah
         val hadith = Away.hadith(stage)
         val expanded = res.getString(R.string.away_renew) + "\n" + where + "\n\n" +
             res.getString(hadith.chain) + "\n" + hadith.quoted(res.getString(hadith.text), res.configuration.locales[0]?.language == "ar") + "\n" + res.getString(hadith.source)

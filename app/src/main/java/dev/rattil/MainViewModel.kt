@@ -48,6 +48,7 @@ import dev.rattil.model.pauseFor
 import dev.rattil.model.moveTo
 import dev.rattil.model.nextPage
 import dev.rattil.model.resumeAyah
+import dev.rattil.model.resumePage
 import dev.rattil.model.replan
 import dev.rattil.model.isComplete
 import dev.rattil.notify.SittingReminders
@@ -112,7 +113,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val current: Screen get() = screens.last()
 
     fun open(screen: Screen) {
-        if (screen is Screen.Reader) settledAt = System.currentTimeMillis()
+        if (screen is Screen.Reader) {
+            settledAt = System.currentTimeMillis()
+            shownPage = null
+        }
         screens.add(screen)
     }
 
@@ -123,9 +127,31 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // line takes its count from here, not from the stored state (audit of build 205).
         val counted = if (current is Screen.Reader) countLastPage() else null
         val leaving = screens.removeAt(screens.lastIndex)
+        // A search result opened only to look at: "Where you stopped" stays where it was (tester, build 218).
+        if (leaving is Screen.Reader) lookBack?.let { page -> update { it.copy(lastPage = page) } }
+        if (leaving is Screen.Reader) lookBack = null
         if (leaving is Screen.Reader && widgetsBehind) refreshWidgets()
         if (leaving is Screen.Reader && current == Screen.Home) endReading(doneAtLeast = counted)
     }
+
+    /**
+     * From the reader to the index or search: the reader under it keeps the page on screen, so
+     * Back comes to it, not to the page the sitting opened on (tester, build 218: page 9 came back as 5).
+     */
+    fun openOverReader(screen: Screen) {
+        val top = current
+        val page = shownPage
+        if (top is Screen.Reader && page != null && page != top.page) {
+            screens[screens.lastIndex] = top.copy(page = page, mark = null, greet = null)
+        }
+        open(screen)
+    }
+
+    /** The page the reader last settled on, while it is open. */
+    private var shownPage: Int? = null
+
+    /** The place before a search result was opened, while the reader has only looked at it (see [back]). */
+    private var lookBack: Int? = null
 
     /** The top screen taken away on the way to another (no line for it). */
     private fun dropTop() {
@@ -382,7 +408,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         dropTop()
         if (current is Screen.Reader) dropTop()
         arrival = null
+        val before = shownPage ?: state.value?.lastPage
         update { it.copy(lastPage = page) }
+        lookBack = before?.takeIf { it != page }
         startReading()
         open(Screen.Reader(page, AyahRef(surah, ayah)))
     }
@@ -419,6 +447,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun onPageSettled(from: Int, to: Int, leaves: Int = 1) {
         val now = System.currentTimeMillis()
+        shownPage = to
+        // Turned on from a search result: reading there now, so the place follows.
+        if (to != from) lookBack = null
         val previous = lastReadAt
         val shownSince = settledAt
         settledAt = now
@@ -534,7 +565,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      */
     private fun AppState.begin(before: Khatma?, next: Khatma?): AppState {
         val moved = next != null && next.nextPage != before?.nextPage
-        return copy(khatma = next, lastPage = if (moved) next!!.nextPage else lastPage)
+        return copy(khatma = next, lastPage = if (moved) next!!.resumePage else lastPage)
     }
 
     fun endKhatma() = update { it.copy(khatma = null) }

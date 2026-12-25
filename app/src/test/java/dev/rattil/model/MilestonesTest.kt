@@ -77,7 +77,13 @@ class MilestonesTest {
         k = k.read(7, day).read(7, day + 1)
         val before = k.read(6, day + 2)
         val after = before.read(1, day + 2)
-        assertEquals(Milestone.Streak(3), Milestones.reached(before, after, day + 2, starts))
+        // The juz' finished with it is said on the same card (tester, build 218).
+        assertEquals(Milestone.Streak(3, juz = 1), Milestones.reached(before, after, day + 2, starts))
+    }
+
+    @Test
+    fun theStreakHadithComesAtTheFirstStreakAndEveryFourWeeks() {
+        assertEquals(listOf(3, 28), (1..30).filter { Milestones.isStreakMoment(it) && Milestones.streakHadith(it) })
     }
 
     @Test
