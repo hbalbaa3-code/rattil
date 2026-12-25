@@ -260,12 +260,14 @@ private fun DayCell(
             if (h != null) {
                 // The first of a Hijri month carries the month's name.
                 val first = h.day == 1
-                Text(
-                    if (first) Hijri.arabicMonths[h.month - 1] else number(h.day),
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 12.sp, fontWeight = if (first) FontWeight.Bold else FontWeight.Normal),
-                    color = if (picked) ink else if (first) p.accent else p.muted,
-                    maxLines = 1,
-                )
+                val style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 12.sp, fontWeight = if (first) FontWeight.Bold else FontWeight.Normal)
+                val color = if (picked) ink else if (first) p.accent else p.muted
+                if (first) {
+                    // A month's name steps down to fit its day, never cut (tester, build 218: «رمضان»).
+                    FitText(Hijri.arabicMonths[h.month - 1], style, color, Modifier.padding(horizontal = 1.dp), textAlign = TextAlign.Center, min = 6.sp)
+                } else {
+                    Text(number(h.day), style = style, color = color, maxLines = 1)
+                }
             }
         }
     }

@@ -280,9 +280,6 @@ fun CompletionScreen(
                     color = p.muted,
                     textAlign = TextAlign.Center,
                 )
-                TextButton(onClick = { open = true }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.letter_read), color = p.accent, textDecoration = linkDecoration())
-                }
             }
         }
         }
@@ -293,6 +290,11 @@ fun CompletionScreen(
                 .graphicsLayer { alpha = after.value },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            // With the buttons, always in sight, however long the letter (tester, build 218: with an
+            // intention written it fell below the screen's edge).
+            TextButton(onClick = { open = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("letter-read")) {
+                Text(stringResource(R.string.letter_read), color = p.accent, textDecoration = linkDecoration())
+            }
             PrimaryButton(stringResource(R.string.completion_next), onClick = onNext, modifier = Modifier.fillMaxWidth())
             TextButton(onClick = onHome, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.home), color = p.muted)
@@ -655,7 +657,7 @@ private fun LetterSheet(
             if (isArabicUi()) {
                 // Signed in the letter's own hand (owner, 1 Dec 2026): «تمّ بحمد الله» as large as the
                 // blessing, the Hijri date under it; the Gregorian dates are in the line above.
-                Text(stringResource(R.string.letter_colophon), style = MaterialTheme.typography.headlineSmall, color = p.ink)
+                Text(stringResource(R.string.letter_colophon), style = MaterialTheme.typography.headlineSmall, color = p.ink, textAlign = TextAlign.Center)
                 Text(
                     hijri(record.finishedOn),
                     style = MaterialTheme.typography.bodyLarge.copy(fontFamily = Naskh, fontWeight = FontWeight.Normal),
@@ -664,8 +666,9 @@ private fun LetterSheet(
             } else {
                 // As in Arabic, the Hijri date alone: the Gregorian one is already in the line above,
                 // and a third line ran off the paper's foot (bot, en, the letter signed).
-                Text(stringResource(R.string.letter_colophon), style = MaterialTheme.typography.titleLarge.copy(fontFamily = Naskh), color = p.ink)
-                Text(hijri(record.finishedOn), style = MaterialTheme.typography.labelMedium, color = p.muted)
+                // Centred when it wraps, as all else on the letter (tester, build 218: "Allah" alone on the left).
+                Text(stringResource(R.string.letter_colophon), style = MaterialTheme.typography.titleLarge.copy(fontFamily = Naskh), color = p.ink, textAlign = TextAlign.Center)
+                Text(hijri(record.finishedOn), style = MaterialTheme.typography.labelMedium, color = p.muted, textAlign = TextAlign.Center)
             }
         }
     }
@@ -892,7 +895,8 @@ fun YearLetterScreen(year: YearLetters.Year?, hijriYear: Int, name: String, onBa
                 Spacer(Modifier.height(24.dp))
                 HorizontalDivider(Modifier.width(64.dp), color = p.line)
                 Spacer(Modifier.height(10.dp))
-                Text(stringResource(R.string.letter_colophon), style = MaterialTheme.typography.titleLarge.copy(fontFamily = Naskh), color = p.ink)
+                // A year's own closing: a year may hold no sealed Khatma (tester, build 218).
+                Text(stringResource(R.string.year_letter_colophon), style = MaterialTheme.typography.titleLarge.copy(fontFamily = Naskh), color = p.ink, textAlign = TextAlign.Center)
             }
         }
     }
@@ -1047,10 +1051,11 @@ private fun RecordPanel(r: ReadingRecord) {
 private fun ReadingPanel(stats: Stats.View, titled: Boolean, byClock: Boolean = false) {
     val p = LocalPalette.current
     val digits = rememberNumberFormat()
+    // Each label agrees with its number (tester, build 218: «٥ دقيقة» for «٥ دقائق»).
     val figures = listOfNotNull(
-        stats.daysThisMonth to R.string.reading_fig_days,
-        stats.usualPages?.let { it to R.string.reading_fig_pages },
-        stats.juzMinutes?.let { it to R.string.reading_fig_juz },
+        stats.daysThisMonth to stringResource(R.string.reading_fig_days),
+        stats.usualPages?.let { it to pluralStringResource(R.plurals.reading_fig_pages_n, it) },
+        stats.juzMinutes?.let { it to pluralStringResource(R.plurals.reading_fig_juz_n, it) },
     )
     Column(
         Modifier
@@ -1080,7 +1085,7 @@ private fun ReadingPanel(stats: Stats.View, titled: Boolean, byClock: Boolean = 
                 Column(Modifier.weight(1f).padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     FitText(digits(n), MaterialTheme.typography.titleLarge.copy(fontFamily = Naskh), p.ink)
                     Text(
-                        stringResource(label),
+                        label,
                         style = MaterialTheme.typography.labelMedium,
                         color = p.muted,
                         textAlign = TextAlign.Center,

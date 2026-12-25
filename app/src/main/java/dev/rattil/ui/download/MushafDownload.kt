@@ -53,7 +53,13 @@ fun MushafDownloadPanel(status: Status, onDownload: () -> Unit, modifier: Modifi
                 InkBar(if (known) status.done / status.total.toFloat() else 0f)
                 Spacer(Modifier.height(12.dp))
                 // The intro has already made the Khatma and asked the name: nothing to suggest here.
-                Text(stringResource(R.string.download_keep_open), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                // Without a network, said so: it goes on by itself once online (tester, build 218).
+                Text(
+                    stringResource(if (status.offline) R.string.download_offline else R.string.download_keep_open),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (status.offline) p.ink else p.muted,
+                    modifier = Modifier.testTag("download-line"),
+                )
             }
             Status.Installing -> {
                 Text(stringResource(R.string.download_installing), style = MaterialTheme.typography.titleMedium, color = p.ink)

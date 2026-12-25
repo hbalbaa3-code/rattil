@@ -77,4 +77,12 @@ class QuranSearchTest {
             }
         }
     }
+
+    @Test
+    fun aLetterAloneFindsItWhereItStandsAsAWord() {
+        // Tester, build 218: «ق» found nothing, though the index lists Surah Qaf.
+        assertEquals("50:1", refs("ق").first())
+        assertEquals("38:1", refs("ص").first())
+        assertTrue(refs("ق").size < 20)
+    }
 }

@@ -106,6 +106,17 @@ fun IndexScreen(index: QuranIndex, currentPage: Int, onOpen: (page: Int) -> Unit
                     )
                 }
             } else {
+                // Nothing matches: said so, not a blank list (tester, build 218).
+                if (surahs.isEmpty() && query.isNotBlank()) {
+                    item {
+                        Text(
+                            stringResource(R.string.index_none),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = LocalPalette.current.muted,
+                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp).testTag("index-none"),
+                        )
+                    }
+                }
                 items(surahs, key = Surah::n) { surah ->
                     IndexRow(
                         number = surah.n,

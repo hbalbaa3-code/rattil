@@ -1,5 +1,6 @@
 package dev.rattil.notify
 
+import dev.rattil.ui.aboutTime
 import dev.rattil.ui.uiResources
 import dev.rattil.model.behind
 import dev.rattil.ui.shareSize
@@ -269,7 +270,7 @@ object SittingReminders {
         val left = share?.let { it.sitting.pages - it.sitting.read } ?: (portion.goal - portion.read)
         val minutes = Pace.minutes(left, state.secondsPerPage)
         val body = res.getString(R.string.page_n, shown) + res.getString(R.string.list_separator) + surah +
-            if (minutes > 0) res.getString(R.string.list_separator) + res.getQuantityString(R.plurals.minutes_about, minutes, minutes) else ""
+            if (minutes > 0) res.getString(R.string.list_separator) + res.aboutTime(minutes) else ""
         // A hadith about the Quran under it, when the notification is opened out.
         val behind = portion.catchUp || portion.overdue || (share != null && share.behind)
         // Behind, at most two a day: one more would be a nag.

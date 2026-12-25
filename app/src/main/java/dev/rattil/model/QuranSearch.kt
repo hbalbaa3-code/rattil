@@ -17,6 +17,9 @@ class QuranSearch(private val verses: List<Verse>) {
         data class Reference(val surah: Int, val ayah: Int) : Query
 
         data class Words(val words: List<String>) : Query
+
+        /** One letter alone, such as «ق» or «ص»: the ayat where it stands as a word of its own. */
+        data class Letter(val letter: String) : Query
     }
 
     data class Result(val surah: Int, val ayah: Int)
@@ -24,6 +27,8 @@ class QuranSearch(private val verses: List<Verse>) {
     /** Every ayah holding all the words of [text] (the phrase itself first, then the Mushaf's order), or the one it names. */
     fun search(text: String): List<Result> = when (val q = parse(text)) {
         Query.TooShort -> emptyList()
+        // Tester, build 218: «ق» found nothing, though the index lists Surah Qaf.
+        is Query.Letter -> verses.filter { v -> v.plain.split(' ').any { it == q.letter } }.map { Result(it.surah, it.ayah) }
         is Query.Reference -> verses.firstOrNull { it.surah == q.surah && it.ayah == q.ayah }?.let { listOf(Result(it.surah, it.ayah)) } ?: emptyList()
         is Query.Words -> {
             // The words as typed, one after another, come first; then every ayah holding them all.
@@ -45,6 +50,8 @@ class QuranSearch(private val verses: List<Verse>) {
                 if (s in 1..114 && a >= 1) return Query.Reference(s, a)
             }
             val words = plain(text).split(' ').filter { it.isNotEmpty() }
+            // The surahs that open with a single letter: ص, ق and ن stand as words of their own.
+            if (words.size == 1 && words[0].length == 1 && words[0][0] in "صقن") return Query.Letter(words[0])
             return if (words.sumOf { it.length } < 2) Query.TooShort else Query.Words(words)
         }
 

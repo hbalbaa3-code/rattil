@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
@@ -157,7 +158,7 @@ fun SettingsScreen(
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
     DisposableEffect(Unit) { onDispose { keyboard?.hide() } }
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().imePadding()) {
         // One short first page, each row opening a calm page of its own (owner, 19 Dec 2026: the
         // single long page "looks too busy and defies the whole cohesiveness of the app"). Every
         // control and note is the one the long page had, in the same order; nothing added or removed.
@@ -196,8 +197,11 @@ fun SettingsScreen(
                         }
                         HorizontalDivider(Modifier.padding(top = 8.dp, bottom = 8.dp), thickness = 1.dp, color = p.line)
                         CityRow(settings.city, onCity)
-                        RemindersRow(settings.reminders, onReminders)
-                        if (settings.reminders && settings.mode == ReadingMode.Once) ReminderTimeRow(settings.reminderMinute, onReminderMinute)
+                        // Once a day, one reminder, its time right under its switch (tester, build 218).
+                        val once = settings.mode == ReadingMode.Once
+                        RemindersRow(settings.reminders, onReminders, once) {
+                            if (settings.reminders && once) ReminderTimeRow(settings.reminderMinute, onReminderMinute)
+                        }
                     }
                 }
                 SettingsPart.Reading -> Column {
@@ -555,7 +559,7 @@ private fun LookThumbs(settings: Settings) {
  * 13+); if it is refused, they stay off and the row says where to allow it.
  */
 @Composable
-private fun RemindersRow(on: Boolean, onReminders: (Boolean) -> Unit) {
+private fun RemindersRow(on: Boolean, onReminders: (Boolean) -> Unit, once: Boolean = false, under: @Composable () -> Unit = {}) {
     val p = LocalPalette.current
     var refused by remember { mutableStateOf(false) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -563,21 +567,43 @@ private fun RemindersRow(on: Boolean, onReminders: (Boolean) -> Unit) {
         onReminders(granted)
     }
     val context = LocalContext.current
+    // Notifications switched off for Rattil in the phone's settings: the reminders cannot come.
+    // Looked at again whenever the page comes back and whenever the switch moves (tester, build
+    // 218: allowed in the phone's settings, the page still said they could not arrive).
+    var shown by remember { mutableStateOf(dev.rattil.notify.SittingReminders.allowed(context)) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        shown = dev.rattil.notify.SittingReminders.allowed(context)
+        if (shown) refused = false
+        onPauseOrDispose { }
+    }
+    androidx.compose.runtime.LaunchedEffect(on) {
+        shown = dev.rattil.notify.SittingReminders.allowed(context)
+        if (shown) refused = false
+    }
+    val notices = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        shown = dev.rattil.notify.SittingReminders.allowed(context)
+        if (shown) refused = false
+    }
+    fun openNotices() = runCatching {
+        notices.launch(
+            Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName),
+        )
+    }
     Spacer(Modifier.height(4.dp))
-    ToggleRow(stringResource(R.string.settings_reminders), on) { wanted ->
+    // Once a day there is one reminder, not one for each sitting (tester, build 218).
+    ToggleRow(stringResource(if (once) R.string.settings_reminders_once else R.string.settings_reminders), on) { wanted ->
         val needsAsking = wanted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         if (needsAsking) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else onReminders(wanted)
     }
-    if (refused) {
+    under()
+    if (refused && !shown) {
         Text(stringResource(R.string.settings_reminders_refused), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+        // The way to the phone's own switch, as when they are off there (tester, build 218).
+        ActionRow(stringResource(R.string.settings_reminders_blocked_open)) { openNotices() }
     }
 
-    // Notifications switched off for Rattil in the phone's settings: the reminders cannot come.
-    var shown by remember { mutableStateOf(dev.rattil.notify.SittingReminders.allowed(context)) }
-    val notices = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        shown = dev.rattil.notify.SittingReminders.allowed(context)
-    }
     if (on && !shown) {
         Text(
             stringResource(R.string.settings_reminders_blocked),
@@ -585,14 +611,7 @@ private fun RemindersRow(on: Boolean, onReminders: (Boolean) -> Unit) {
             color = p.muted,
             modifier = Modifier.padding(top = 8.dp).testTag("reminders-blocked"),
         )
-        ActionRow(stringResource(R.string.settings_reminders_blocked_open)) {
-            runCatching {
-                notices.launch(
-                    Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName),
-                )
-            }
-        }
+        ActionRow(stringResource(R.string.settings_reminders_blocked_open)) { openNotices() }
     }
 
     // One UI puts apps it thinks idle to sleep, and their reminders with them. While the

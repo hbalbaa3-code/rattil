@@ -262,3 +262,20 @@ fun slotName(context: android.content.Context, slot: dev.rattil.model.Slot): Str
         java.util.Date(LocalDate.now().atTime(slot.minute / 60, slot.minute % 60).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()),
     )
 }
+
+/**
+ * About how long [minutes] of reading take, in this reader's own minutes: under an hour in
+ * minutes, an hour or more in hours and minutes, to the five minutes (tester, build 218:
+ * "about 104 minutes").
+ */
+fun android.content.res.Resources.aboutTime(minutes: Int): String {
+    if (minutes < 60) return getQuantityString(dev.rattil.R.plurals.minutes_about, minutes, minutes)
+    val total = (minutes + 2) / 5 * 5
+    val h = total / 60
+    val m = total % 60
+    return if (m == 0) {
+        getQuantityString(dev.rattil.R.plurals.hours_about, h, h)
+    } else {
+        getString(dev.rattil.R.string.time_about, getQuantityString(dev.rattil.R.plurals.hours, h, h), getQuantityString(dev.rattil.R.plurals.minutes, m, m))
+    }
+}

@@ -1,5 +1,6 @@
 package dev.rattil.widget
 
+import dev.rattil.ui.aboutTime
 import dev.rattil.ui.uiResources
 import dev.rattil.model.slotNow
 import dev.rattil.ui.shareSize
@@ -182,7 +183,7 @@ class WidgetModel(
             // (polish, 13 Dec 2026: the widget said only how far).
             val minutes = Pace.minutes(goal - read, state.secondsPerPage)
             val detail = res.readOfCount(count) +
-                if (minutes > 0) res.getString(R.string.list_separator) + res.getQuantityString(R.plurals.minutes_about, minutes, minutes) else ""
+                if (minutes > 0) res.getString(R.string.list_separator) + res.aboutTime(minutes) else ""
             val small = if (share != null) {
                 front(
                     res.getString(R.string.widget_sitting, slotName(context, share.nameAfter)),

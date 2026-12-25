@@ -50,7 +50,8 @@ class MushafData(private val context: Context) {
 
     sealed interface Status {
         data object Missing : Status
-        data class Downloading(val done: Long, val total: Long) : Status
+        /** [offline]: Android holds the download until the phone is online again (tester, build 218). */
+        data class Downloading(val done: Long, val total: Long, val offline: Boolean = false) : Status
         data object Installing : Status
         data object Ready : Status
         data class Failed(val reason: Reason) : Status
@@ -134,6 +135,7 @@ class MushafData(private val context: Context) {
         state.value = Status.Downloading(0, 0)
         job = scope.launch {
             var tries = 0
+            var waited = false
             while (true) {
                 refused = false
                 val result = try {
@@ -155,9 +157,41 @@ class MushafData(private val context: Context) {
                     state.value = Status.Downloading(0, 0)
                     continue
                 }
+                // Begun with no network at all: it goes on by itself once the phone is online,
+                // once, without waiting for "Try again" (tester, build 218).
+                if (result == Status.Failed(Reason.Network) && !waited && !online()) {
+                    waited = true
+                    state.value = Status.Downloading(0, 0, offline = true)
+                    awaitNetwork()
+                    state.value = Status.Downloading(0, 0)
+                    continue
+                }
                 state.value = result
                 break
             }
+        }
+    }
+
+    /** The phone has a network that reaches the internet. */
+    private fun online(): Boolean {
+        val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return true
+        val network = connectivity.activeNetwork ?: return false
+        val caps = connectivity.getNetworkCapabilities(network) ?: return false
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
+
+    /** Waits until the phone is online again. */
+    private suspend fun awaitNetwork() {
+        val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return
+        kotlinx.coroutines.suspendCancellableCoroutine { done ->
+            val callback = object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: android.net.Network) {
+                    runCatching { connectivity.unregisterNetworkCallback(this) }
+                    if (done.isActive) done.resumeWith(Result.success(Unit))
+                }
+            }
+            done.invokeOnCancellation { runCatching { connectivity.unregisterNetworkCallback(callback) } }
+            runCatching { connectivity.registerDefaultNetworkCallback(callback) }.onFailure { if (done.isActive) done.resumeWith(Result.success(Unit)) }
         }
     }
 
@@ -243,7 +277,13 @@ class MushafData(private val context: Context) {
                         if (now.reason == DownloadManager.ERROR_INSUFFICIENT_SPACE) Reason.Storage else Reason.Network,
                     )
                 }
-                else -> state.value = Status.Downloading(now.done, now.total.coerceAtLeast(0))
+                else -> {
+                    // Paused by Android for want of a network: said as such, not as "downloading".
+                    val offline = now.status == DownloadManager.STATUS_PAUSED &&
+                        (now.reason == DownloadManager.PAUSED_WAITING_FOR_NETWORK || now.reason == DownloadManager.PAUSED_QUEUED_FOR_WIFI ||
+                            (now.reason == DownloadManager.PAUSED_WAITING_TO_RETRY && !online()))
+                    state.value = Status.Downloading(now.done, now.total.coerceAtLeast(0), offline)
+                }
             }
             delay(700)
         }

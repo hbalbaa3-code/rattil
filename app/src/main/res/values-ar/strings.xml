@@ -12,7 +12,7 @@
     <string name="start_body">اختر موعدًا للختم أو وِردًا يوميًا. يحفظ «رتّل» موضعك ويعدّل الخطة إن فاتك يوم.</string>
     <string name="start_button">ابدأ ختمة</string>
     <string name="khatma_done_title">تمّت الختمة</string>
-    <string name="khatma_done_body">تقبّل الله منك.</string>
+    <string name="khatma_done_body">تقبّل الله منكم.</string>
     <string name="today_title">وِرد اليوم</string>
     <plurals name="today_read_quarters">
         <item quantity="zero">قرأت %1$d من %2$d ربع</item>
@@ -29,8 +29,8 @@
     <string name="first_read">أقرأ الآن، وأرتّبها لاحقًا</string>
     <string name="reader_rest_coming">جارٍ تنزيل بقية المصحف: %1$s٪</string>
     <string name="reader_rest_later">تظهر بقية الصفحات حين يكتمل تنزيل المصحف</string>
-    <string name="year_letter_notice_title">رسالة عامك</string>
-    <string name="year_letter_notice_body">انقضى عام %1$s هـ، وكتبنا لك رسالة عن عامك مع القرآن.</string>
+    <string name="year_letter_notice_title">رسالة عامكم</string>
+    <string name="year_letter_notice_body">انقضى عام %1$s هـ، وكتبنا لكم رسالة عن عامكم مع القرآن.</string>
     <string name="year_letter_open">افتح الرسالة</string>
     <string name="year_letter_later">لاحقًا، من السجل</string>
     <string name="year_letter_heading">رسالة العام</string>
@@ -75,7 +75,7 @@
     <!-- أكثر من ختمة إلى يوم بعينه: كم ختمة، ومتى تُختم التي نرتّبها الآن. -->
     <string name="span_answer">%1$s، تختم الأخيرة يوم %2$s</string>
     <string name="span_first_ends">تختم الأولى يوم %1$s</string>
-    <string name="span_this_ends">تختمها يوم %1$s</string>
+    <string name="span_this_ends">تختم هذه الختمة يوم %1$s</string>
     <string name="edit_plan">تعديل الخطة</string>
     <string name="mushaf">المصحف</string>
     <string name="page_n">صفحة %1$d</string>
@@ -278,7 +278,7 @@
     </plurals>
     <string name="ahead_body">أنُبقي موعد الختم ونخفّف وِردك، أم نُبقي وِردك ونختم قبل الموعد؟</string>
     <string name="ahead_lighter">نخفّف الوِرد: %1$s</string>
-    <string name="ahead_sooner">نختم في %1$s، %2$s</string>
+    <string name="ahead_sooner">نختم يوم %1$s، %2$s</string>
     <plurals name="ahead_days_sooner">
         <item quantity="zero">قبل موعدك بـ%d\u00A0يوم</item>
         <item quantity="one">قبل موعدك بيوم</item>
@@ -756,7 +756,7 @@
         <item quantity="other">أنهيتها في %s\u00A0يوم</item>
     </plurals>
     <string name="completion_blessing">تقبّل الله منّا ومنكم</string>
-    <string name="search_first">أول %1$d آية</string>
+    <string name="search_first">تظهر منها أول %1$d</string>
     <string name="settings_reminders_blocked">إشعارات «رتّل» موقوفة في إعدادات الهاتف، فلن تصل التذكيرات.</string>
     <string name="settings_reminders_blocked_open">افتح إعدادات الإشعارات</string>
     <string name="a11y_ayat">الآيات من %1$d إلى %2$d</string>
@@ -767,10 +767,6 @@
     <string name="whats_new_body">صار «رتّل» يقف معك بعد كل جلسة تقرؤها فوق وِردك، فتختار: تكتفي أم تواصل. وإذا انتهيت سألك: أنُبقي موعد الختم ونخفّف الوِرد، أم نُبقي وِردك ونختم قبل الموعد؟</string>
     <string name="plan_end_keep">إبقاء الختمة</string>
     <string name="reading_fig_days">أيام القراءة\nهذا الشهر</string>
-    <string name="reading_fig_pages">صفحة
-في يوم القراءة</string>
-    <string name="reading_fig_juz">دقيقة
-لكل جزء</string>
     <string name="pause_title">استراحة</string>
     <string name="pause_hint">للسفر أو المرض أو العذر الشرعي أو أي انقطاع: يتوقف التذكير، ويتأخر موعد الختم بقدر أيام الاستراحة.</string>
     <string name="paused_until">استراحة حتى %1$s</string>
@@ -902,4 +898,51 @@
     <string name="paper_last_page">بقيت الصفحة الأخيرة، فاقلبها في «رتّل» لتُختم ختمتك.</string>
     <string name="plan_faster_than_seven">هذه الخطة أسرع من ختمة في سبعة أيام، وهي المدّة التي في الحديث أدناه. والأمر إليك.</string>
     <string name="gap_faster_than_seven">وتوزيعها على الأيام الباقية أسرع من ختمة في سبعة أيام، ولعلّ تأخير الختم أيسر عليك.</string>
+    <plurals name="reading_fig_pages_n">
+        <item quantity="zero">صفحة\nفي يوم القراءة</item>
+        <item quantity="one">صفحة\nفي يوم القراءة</item>
+        <item quantity="two">صفحتان\nفي يوم القراءة</item>
+        <item quantity="few">صفحات\nفي يوم القراءة</item>
+        <item quantity="many">صفحة\nفي يوم القراءة</item>
+        <item quantity="other">صفحة\nفي يوم القراءة</item>
+    </plurals>
+    <plurals name="reading_fig_juz_n">
+        <item quantity="zero">دقيقة\nلكل جزء</item>
+        <item quantity="one">دقيقة\nلكل جزء</item>
+        <item quantity="two">دقيقتان\nلكل جزء</item>
+        <item quantity="few">دقائق\nلكل جزء</item>
+        <item quantity="many">دقيقة\nلكل جزء</item>
+        <item quantity="other">دقيقة\nلكل جزء</item>
+    </plurals>
+    <plurals name="hours_about">
+        <item quantity="zero">نحو %d\u00A0ساعة</item>
+        <item quantity="one">نحو ساعة</item>
+        <item quantity="two">نحو ساعتين</item>
+        <item quantity="few">نحو %d\u00A0ساعات</item>
+        <item quantity="many">نحو %d\u00A0ساعة</item>
+        <item quantity="other">نحو %d\u00A0ساعة</item>
+    </plurals>
+    <plurals name="hours">
+        <item quantity="zero">%d\u00A0ساعة</item>
+        <item quantity="one">ساعة</item>
+        <item quantity="two">ساعتين</item>
+        <item quantity="few">%d\u00A0ساعات</item>
+        <item quantity="many">%d\u00A0ساعة</item>
+        <item quantity="other">%d\u00A0ساعة</item>
+    </plurals>
+    <string name="time_about">نحو %1$s و%2$s</string>
+    <plurals name="ramadan_each_range">
+        <item quantity="zero">كل ختمة في %1$s إلى %2$s\u00A0يوم</item>
+        <item quantity="one">كل ختمة في %1$s إلى %2$s\u00A0يوم</item>
+        <item quantity="two">كل ختمة في يوم أو يومين</item>
+        <item quantity="few">كل ختمة في %1$s إلى %2$s\u00A0أيام</item>
+        <item quantity="many">كل ختمة في %1$s إلى %2$s\u00A0يومًا</item>
+        <item quantity="other">كل ختمة في %1$s إلى %2$s\u00A0يوم</item>
+    </plurals>
+    <string name="ramadan_shift_hint">تتبع الأيام تقويم أم القرى، فإن ثبتت رؤية الهلال عندك قبله أو بعده بيوم، فحرّكها يومًا.</string>
+    <string name="year_letter_colophon">تمّ بحمد الله</string>
+    <string name="download_offline">في انتظار الاتصال بالإنترنت، ويُكمل التنزيل وحده متى عاد الاتصال.</string>
+    <string name="search_clear">مسح</string>
+    <string name="search_needs_arabic">يُبحث في القرآن بحروفه العربية، فاكتب كلمات الآية بالعربية.</string>
+    <string name="index_none">لا سورة بهذا الاسم.</string>
 </resources>

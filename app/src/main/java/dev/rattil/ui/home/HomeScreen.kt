@@ -1,5 +1,6 @@
 package dev.rattil.ui.home
 
+import dev.rattil.ui.aboutTime
 import dev.rattil.ui.wordsDirection
 import dev.rattil.ui.FitText
 import dev.rattil.ui.SharedFit
@@ -227,6 +228,9 @@ fun HomeScreen(
     /** The phone has been holding reminders back: say once how to let them through. */
     remindersHeld: Boolean = false,
     onRemindersHeld: (open: Boolean) -> Unit = {},
+    /** "Read now, plan later" skipped the introduction's question about reminders: asked here once. */
+    remindAsk: Boolean = false,
+    onRemindAnswer: (Boolean) -> Unit = {},
     /** Larger words: say once that the phone on its side shows one large page (model/LargePrint.kt). */
     largePrint: Boolean = false,
     onLargePrintSeen: () -> Unit = {},
@@ -416,6 +420,12 @@ fun HomeScreen(
                 }
 
 
+                // Reading began with "Read now, plan later", which never came to the introduction's
+                // question about reminders (tester, build 218): asked here once, when a Khatma is made.
+                if (remindAsk && state.khatma != null && !state.settings.reminders && recovery == null && !askCity && !whatsNew && yearDue == null && !remindersHeld) {
+                    RemindNotice(onRemindAnswer)
+                }
+
                 // Larger words, once, for a reader who keeps enlarging pages or reads at large text.
                 if (largePrint && !remindersHeld && recovery == null && !askCity && !whatsNew && yearDue == null) {
                     Notice(
@@ -431,24 +441,6 @@ fun HomeScreen(
                 // words there. One card at a time: any other notice first.
                 val inviting = state.invite?.showing == true && recovery == null && !askCity && !whatsNew &&
                     yearDue == null && !remindersHeld && !largePrint
-                if (inviting) {
-                    val context = LocalContext.current
-                    val message = stringResource(R.string.invite_message)
-                    val shareTitle = stringResource(R.string.invite_share)
-                    val answers = buildList<Pair<String, () -> Unit>> {
-                        add(shareTitle to { InviteActions.share(context, message, shareTitle); onInvite(true) })
-                        if (playInstall) add(stringResource(R.string.invite_rate) to { InviteActions.rate(context); onInvite(true) })
-                    }
-                    Notice(
-                        stringResource(R.string.invite_title),
-                        stringResource(if (playInstall) R.string.invite_body else R.string.invite_body_github),
-                        answers,
-                        Modifier.testTag("invite-notice"),
-                        hadith = Hadith.Guide,
-                        later = stringResource(R.string.invite_later) to { onInvite(false) },
-                    )
-                }
-
                 val khatma = state.khatma
                 var askBreak by remember { mutableStateOf(false) }
                 // A Ramadan plan set ahead while this Khatma goes on: the day it begins, under it.
@@ -506,6 +498,26 @@ fun HomeScreen(
                     }
                     KhatmaSection(khatma, index, day, onPlan, ramadanFrom)
                     if (askBreak) BreakDialog(onPause = { n -> askBreak = false; onPause(n) }, onDismiss = { askBreak = false })
+                }
+
+                // Under today's card and the Khatma, so reading stays first on the screen (tester,
+                // build 218: the invitation pushed the reading below the first screen).
+                if (inviting) {
+                    val context = LocalContext.current
+                    val message = stringResource(R.string.invite_message)
+                    val shareTitle = stringResource(R.string.invite_share)
+                    val answers = buildList<Pair<String, () -> Unit>> {
+                        add(shareTitle to { InviteActions.share(context, message, shareTitle); onInvite(true) })
+                        if (playInstall) add(stringResource(R.string.invite_rate) to { InviteActions.rate(context); onInvite(true) })
+                    }
+                    Notice(
+                        stringResource(R.string.invite_title),
+                        stringResource(if (playInstall) R.string.invite_body else R.string.invite_body_github),
+                        answers,
+                        Modifier.testTag("invite-notice"),
+                        hadith = Hadith.Guide,
+                        later = stringResource(R.string.invite_later) to { onInvite(false) },
+                    )
                 }
 
                 // Ramadan with the imam (Settings): tonight's juz' in Taraweeh, its own quiet card.
@@ -1002,7 +1014,7 @@ private fun ReadingContent(
     // (design audit P3: the page range made it three things at 12 sp).
     Text(
         readOfCount(count) +
-            if (minutes > 0) sep + pluralStringResource(R.plurals.minutes_about, minutes, minutes) else "",
+            if (minutes > 0) sep + LocalContext.current.resources.aboutTime(minutes) else "",
         style = MaterialTheme.typography.bodyMedium,
         color = h.muted,
         textAlign = TextAlign.Center,
@@ -1716,4 +1728,24 @@ private class EaseHeightNode(var millis: Int) : Modifier.Node(), LayoutModifierN
     }
 
     override fun onDetach() { height = null; target = -1 }
+}
+
+/** The introduction's question about reminders, for a reader who began with "Read now": its own words and answers. */
+@Composable
+private fun RemindNotice(onAnswer: (Boolean) -> Unit) {
+    val context = LocalContext.current
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted -> onAnswer(granted) }
+    Notice(
+        stringResource(R.string.intro_remind_title),
+        stringResource(R.string.intro_remind_body),
+        listOf<Pair<String, () -> Unit>>(
+            stringResource(R.string.intro_remind_yes) to {
+                val needsAsking = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+                    androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                if (needsAsking) ask.launch(android.Manifest.permission.POST_NOTIFICATIONS) else onAnswer(true)
+            },
+            stringResource(R.string.intro_remind_no) to { onAnswer(false) },
+        ),
+        Modifier.testTag("remind-ask"),
+    )
 }

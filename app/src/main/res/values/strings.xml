@@ -107,7 +107,7 @@
     <string name="plan_mode_date">Finish in days</string>
     <string name="plan_mode_pace">Pages a day</string>
     <string name="plan_mode_date_hint">Missed days are spread over the days left.</string>
-    <string name="plan_mode_pace_hint">Missed days move the finish date.</string>
+    <string name="plan_mode_pace_hint">Missed days move the finish date later.</string>
     <string name="plan_pick_date">Or pick a finish date</string>
     <string name="plan_juz_a_day">1 juz\' a day</string>
     <string name="plan_start">Start the Khatma</string>
@@ -437,7 +437,7 @@
     <string name="welcome_hello_named">Assalamu alaikum, %1$s</string>
     <string name="welcome_day_done">Today\'s portion is done. May Allah accept it from you</string>
     <string name="welcome_back_spread">Welcome back. We\'ll carry on from page %1$s, and what you missed is shared out over the days left</string>
-    <string name="welcome_back_moves">Welcome back. We\'ll carry on from page %1$s, and your finish date moves back by the days you missed</string>
+    <string name="welcome_back_moves">Welcome back. We\'ll carry on from page %1$s, and your finish date moves later by the days you missed</string>
     <string name="welcome_back_plan">. You can change the plan whenever you like</string>
     <string name="welcome_streak">Your %1$s day in a row, alhamdulillah</string>
     <string name="welcome_streak_n">Day %1$s in a row, alhamdulillah</string>
@@ -619,10 +619,8 @@
     <string name="whats_new_body">Reading past your day\'s portion? Rattil now checks in after every extra sitting, and when you stop it asks: keep your finish date with lighter days ahead, or keep your daily portion and finish sooner.</string>
     <string name="plan_end_keep">Keep it</string>
     <string name="reading_fig_days">Reading days\nthis month</string>
-    <string name="reading_fig_pages">Pages on\na reading day</string>
-    <string name="reading_fig_juz">Minutes\nper juz\'</string>
     <string name="pause_title">Take a break</string>
-    <string name="pause_hint">Travel, illness, the monthly ʿudhr or any time away: reminders rest, and the finish date moves back by the length of the break.</string>
+    <string name="pause_hint">Travel, illness, the monthly ʿudhr or any time away: reminders rest, and the finish date moves later by the length of the break.</string>
     <string name="paused_until">Paused until %1$s</string>
     <string name="paused_body">What you read meanwhile still counts.</string>
     <string name="pause_resume">Resume now</string>
@@ -732,4 +730,31 @@
     <string name="paper_last_page">Only the last page is left. Turn it in Rattil to seal your Khatma.</string>
     <string name="plan_faster_than_seven">This plan is faster than a Khatma in seven days, the pace in the hadith below. The choice is yours.</string>
     <string name="gap_faster_than_seven">Spread over the days left, that\'s faster than a Khatma in seven days. A later finish date may be easier on you.</string>
+    <plurals name="reading_fig_pages_n">
+        <item quantity="one">Page on\na reading day</item>
+        <item quantity="other">Pages on\na reading day</item>
+    </plurals>
+    <plurals name="reading_fig_juz_n">
+        <item quantity="one">Minute\nper juz\'</item>
+        <item quantity="other">Minutes\nper juz\'</item>
+    </plurals>
+    <plurals name="hours_about">
+        <item quantity="one">about an hour</item>
+        <item quantity="other">about %d\u00A0hours</item>
+    </plurals>
+    <plurals name="hours">
+        <item quantity="one">an hour</item>
+        <item quantity="other">%d\u00A0hours</item>
+    </plurals>
+    <string name="time_about">about %1$s and %2$s</string>
+    <plurals name="ramadan_each_range">
+        <item quantity="one">each in %1$s to %2$s\u00A0days</item>
+        <item quantity="other">each in %1$s to %2$s\u00A0days</item>
+    </plurals>
+    <string name="ramadan_shift_hint">The days follow the Umm al-Qura calendar. Where the new moon is sighted a day apart, move them by a day.</string>
+    <string name="year_letter_colophon">The year is done, praise be to Allah</string>
+    <string name="download_offline">Waiting for the internet. The download carries on by itself once you\'re online.</string>
+    <string name="search_clear">Clear</string>
+    <string name="search_needs_arabic">The Quran is searched in its own Arabic words. Type the words of an ayah in Arabic letters.</string>
+    <string name="index_none">No surah by that name.</string>
 </resources>

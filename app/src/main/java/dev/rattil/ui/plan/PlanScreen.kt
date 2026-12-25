@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
@@ -199,7 +200,8 @@ fun PlanScreen(
     }
     val quartersPossible = preview.quartersPossible
 
-    Column(Modifier.fillMaxSize()) {
+    // The keyboard takes room from the page, so the intention being written stays above it (tester, build 218).
+    Column(Modifier.fillMaxSize().imePadding()) {
         TopBar(stringResource(R.string.plan_title), onBack)
         Column(
             Modifier
@@ -818,13 +820,28 @@ private fun SpanChoice(
         }
     }
     if (khatmas > 1) {
-        val each = (plan.targetDay - plan.planStart + 1).toInt()
+        val all = ((plan.series?.endDay ?: plan.targetDay) - plan.planStart + 1).toInt()
         Text(
-            pluralStringResource(R.plurals.ramadan_each, each, digits(each)),
+            eachIn(all, khatmas, digits),
             style = MaterialTheme.typography.bodyMedium,
             color = p.muted,
             modifier = Modifier.padding(top = 8.dp),
         )
+    }
+}
+
+/**
+ * How long each of [khatmas] Khatmas has in [days]: one number when they share the days evenly,
+ * else the shortest and the longest (tester, build 218: two in seven days read "each in 3 days").
+ */
+@Composable
+private fun eachIn(days: Int, khatmas: Int, digits: (Int) -> String): String {
+    val short = days / khatmas.coerceAtLeast(1)
+    val long = (days + khatmas - 1) / khatmas.coerceAtLeast(1)
+    return if (short == long || short < 1) {
+        pluralStringResource(R.plurals.ramadan_each, long, digits(long))
+    } else {
+        pluralStringResource(R.plurals.ramadan_each_range, long, digits(short), digits(long))
     }
 }
 
@@ -862,11 +879,11 @@ private fun RamadanChoice(
     val running = khatma?.series?.takeIf { !it.span && it.number > 1 }
     val plan = if (running != null) Ramadan.resize(khatma, total, day) else Ramadan.first(month, total, day, startPage)
     val perDay = plan.basePace
-    val each = (plan.targetDay - plan.planStart + 1).toInt()
+    val left = plan.series?.let { it.total - it.number + 1 } ?: total
     Text(
         pluralStringResource(R.plurals.pages_a_day, perDay, perDay) + stringResource(R.string.list_separator) +
             // One a night: only a series begun before that choice was taken away (builds 51 to 56).
-            if (total >= month.days) stringResource(R.string.ramadan_each_night) else pluralStringResource(R.plurals.ramadan_each, each, digits(each)),
+            if (total >= month.days) stringResource(R.string.ramadan_each_night) else eachIn(((plan.series?.endDay ?: plan.targetDay) - plan.planStart + 1).toInt(), left, digits),
         style = MaterialTheme.typography.titleMedium,
         color = p.ink,
     )
@@ -890,6 +907,8 @@ private fun RamadanChoice(
             style = MaterialTheme.typography.bodyMedium,
             color = p.ink,
         )
+        // What the three choices are (tester, build 218: "A day earlier / Umm al-Qura / A day later" unexplained).
+        Text(stringResource(R.string.ramadan_shift_hint), style = MaterialTheme.typography.bodyMedium, color = p.muted, modifier = Modifier.padding(top = 4.dp))
         Spacer(Modifier.height(8.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(-1 to R.string.ramadan_shift_earlier, 0 to R.string.ramadan_shift_none, 1 to R.string.ramadan_shift_later).forEach { (s, label) ->

@@ -130,6 +130,8 @@ fun RattilRoot(vm: MainViewModel) {
                             onWhatsNewSeen = vm::whatsNewShown,
                             remindersHeld = vm.remindersHeld,
                             onRemindersHeld = vm::answerHeld,
+                            remindAsk = vm.remindAsk,
+                            onRemindAnswer = vm::answerRemind,
                             largePrint = vm.largePrint,
                             onLargePrintSeen = vm::largePrintSeen,
                             onUndoPaper = vm.paperUndo?.takeIf { it.first == day }?.let { { vm.undoPaper() } },

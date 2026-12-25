@@ -277,7 +277,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * What is new in this release, said once on Home after an update (never after a fresh
      * install: [LAST_SEEN] is only there once the app has been used).
      */
-    var whatsNew by mutableStateOf(session.contains(LAST_SEEN) && session.getString(WHATS_NEW, null) != WHATS_NEW_ID)
+    var whatsNew by mutableStateOf(
+        run {
+            // A fresh install has nothing new to hear: this release's news counts as told, so it
+            // does not come once the app has been used (tester, build 218: it came after a fresh install).
+            if (!session.contains(LAST_SEEN) && !session.contains(WHATS_NEW)) session.edit().putString(WHATS_NEW, WHATS_NEW_ID).apply()
+            session.contains(LAST_SEEN) && session.getString(WHATS_NEW, null) != WHATS_NEW_ID
+        },
+    )
         internal set
 
     fun whatsNewShown() {
@@ -660,8 +667,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setReaderName(name: String) = updateSettings { it.copy(readerName = name.take(40)) }
 
+    /** "Read now, plan later" passed the introduction's question about reminders: Home asks it once (tester, build 218). */
+    var remindAsk by mutableStateOf(session.getBoolean(REMIND_UNASKED, false))
+        private set
+
+    fun answerRemind(yes: Boolean) {
+        session.edit().putBoolean(REMIND_UNASKED, false).apply()
+        remindAsk = false
+        if (yes) setReminders(true)
+    }
+
     /** "Read now, plan later": the first launch is over without a Khatma; the reader opens on page 1. */
     fun readFirst() {
+        session.edit().putBoolean(REMIND_UNASKED, true).apply()
+        remindAsk = true
         viewModelScope.launch {
             container.store.update { s -> s.copy(settings = s.settings.copy(introSeen = true)) }
             replace(Screen.Home)
@@ -852,6 +871,7 @@ class RestorePreview(val state: AppState, val savedOn: Long?, val loss: dev.ratt
 
 private const val LAST_SEEN = "lastSeen"
 private const val LAST_BACKUP = "lastBackup"
+private const val REMIND_UNASKED = "remindUnasked"
 private const val WHATS_NEW = "whatsNew"
 private const val HELD_ANSWERED = "heldAnswered"
 private const val HELD_QUIET_DAYS = 30

@@ -24,6 +24,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -144,6 +145,20 @@ fun SearchScreen(
                         if (query.isEmpty()) Text(hint, style = MaterialTheme.typography.bodyLarge, color = p.muted)
                         field()
                     }
+                    // A way to clear what is typed (tester, build 218).
+                    if (query.isNotEmpty()) {
+                        val clear = stringResource(R.string.search_clear)
+                        Icon(
+                            Icons.Filled.Close,
+                            contentDescription = clear,
+                            tint = p.muted,
+                            modifier = Modifier
+                                .padding(start = 8.dp)
+                                .size(22.dp)
+                                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = clear) { query = ""; focus.requestFocus() }
+                                .testTag("search-clear"),
+                        )
+                    }
                 }
             },
         )
@@ -151,6 +166,9 @@ fun SearchScreen(
         val found = results
         val note = when {
             query.isBlank() || found == null -> null
+            // Words in another script: the Mushaf's text is searched in Arabic letters, said so
+            // rather than "no ayah has these words" (tester, build 218: "mercy").
+            found.isEmpty() && query.none { it in '\u0600'..'\u06FF' } && query.any { it.isLetter() } -> stringResource(R.string.search_needs_arabic)
             found.isEmpty() -> stringResource(R.string.search_none)
             else -> pluralStringResource(R.plurals.search_found, found.size, found.size) +
                 (if (found.size > MAX_SHOWN) stringResource(R.string.list_separator) + stringResource(R.string.search_first, MAX_SHOWN) else "") +
