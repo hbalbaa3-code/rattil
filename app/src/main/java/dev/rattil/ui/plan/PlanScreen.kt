@@ -666,7 +666,7 @@ private fun PageField(value: Int, onChange: (Int) -> Unit, modifier: Modifier = 
         label = label?.let { name -> @Composable { Text(name) } },
         isError = outside,
         supportingText = if (outside) {
-            { Text(stringResource(R.string.page_out_of_range, digitsOf(TOTAL_PAGES)), modifier = Modifier.testTag("plan-page-range")) }
+            @Composable { Text(stringResource(R.string.page_out_of_range, digitsOf(TOTAL_PAGES)), modifier = Modifier.testTag("plan-page-range")) }
         } else null,
         singleLine = true,
         shape = RoundedCornerShape(if (p.eink) 4.dp else 12.dp),
