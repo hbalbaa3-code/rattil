@@ -55,6 +55,7 @@ import dev.rattil.model.isNow
 import dev.rattil.ui.nameRes
 import dev.rattil.notify.SittingReminders
 import dev.rattil.widget.WidgetModel
+import dev.rattil.model.nextPage
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
