@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -267,7 +268,7 @@ private fun DayCell(
                 val color = if (picked) ink else if (first) p.accent else p.muted
                 if (first) {
                     // A month's name steps down to fit its day, never cut (tester, build 218: «رمضان»).
-                    FitText(Hijri.arabicMonths[h.month - 1], style, color, Modifier.padding(horizontal = 1.dp), textAlign = TextAlign.Center, min = 6.sp, wrap = false)
+                    FitText(Hijri.arabicMonths[h.month - 1], style, color, Modifier.wrapContentHeight(unbounded = true).padding(horizontal = 1.dp), textAlign = TextAlign.Center, min = 6.sp, wrap = false)
                 } else {
                     Text(number(h.day), style = style, color = color, maxLines = 1)
                 }

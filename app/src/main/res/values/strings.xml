@@ -639,7 +639,7 @@
     <string name="split_question">In quarters or in pages?</string>
     <string name="split_quarters">In quarters</string>
     <string name="split_pages">In pages</string>
-    <string name="sitting_ends_quarter">The sitting ends with the quarter</string>
+    <string name="sitting_ends_quarter">Sitting ends with the quarter</string>
     <string name="portion_ends_quarter">Portion ends with the quarter</string>
     <string name="sitting_ends_surah">Sitting ends before %1$s</string>
     <string name="portion_ends_surah">Portion ends before %1$s</string>
