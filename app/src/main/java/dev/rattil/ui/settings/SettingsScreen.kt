@@ -466,7 +466,8 @@ private fun readingSummary(settings: Settings): String = stringResource(
 /** «حسين · العربية»: the name for the letter, if any, and the app's language. */
 @Composable
 private fun youSummary(settings: Settings): String {
-    val tag = remember { AppCompatDelegate.getApplicationLocales().toLanguageTags().substringBefore('-') }
+    val context = LocalContext.current
+    val tag = remember { AppCompatDelegate.getApplicationLocales().toLanguageTags().ifEmpty { UiLanguage.picked(context) ?: "" }.substringBefore('-') }
     val language = stringResource(
         when (tag) {
             "ar" -> R.string.lang_ar
@@ -930,7 +931,7 @@ fun Look.label(): Int = when (this) {
 @Composable
 private fun LanguagePicker() {
     val context = LocalContext.current
-    var current by remember { mutableStateOf(AppCompatDelegate.getApplicationLocales().toLanguageTags()) }
+    var current by remember { mutableStateOf(AppCompatDelegate.getApplicationLocales().toLanguageTags().ifEmpty { UiLanguage.picked(context) ?: "" }) }
     val options = listOf(
         "" to stringResource(R.string.lang_system),
         "ar" to stringResource(R.string.lang_ar),

@@ -267,7 +267,7 @@ private fun DayCell(
                 val color = if (picked) ink else if (first) p.accent else p.muted
                 if (first) {
                     // A month's name steps down to fit its day, never cut (tester, build 218: «رمضان»).
-                    FitText(Hijri.arabicMonths[h.month - 1], style, color, Modifier.padding(horizontal = 1.dp), textAlign = TextAlign.Center, min = 6.sp)
+                    FitText(Hijri.arabicMonths[h.month - 1], style, color, Modifier.padding(horizontal = 1.dp), textAlign = TextAlign.Center, min = 6.sp, wrap = false)
                 } else {
                     Text(number(h.day), style = style, color = color, maxLines = 1)
                 }

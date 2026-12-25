@@ -49,6 +49,20 @@ object UiLanguage {
         if (prefs.getString(KEY, null) != tags) prefs.edit().putString(KEY, tags).apply()
     }
 
+    /** The phone's own language tapped in the introduction: named in Settings while the phone keeps it. */
+    fun notePicked(context: Context, language: String) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(PICKED, language).apply()
+
+    /** [notePicked]'s language, while Rattil follows the phone and the phone's language is still it. */
+    fun picked(context: Context): String? {
+        if (!androidx.appcompat.app.AppCompatDelegate.getApplicationLocales().isEmpty) return null
+        val language = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(PICKED, null) ?: return null
+        val phone = android.os.LocaleList.getDefault()
+        return language.takeIf { phone.size() > 0 && phone[0].language == it }
+    }
+
+    private const val PICKED = "picked"
+
     fun kept(context: Context): String? =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)?.takeIf { it.isNotBlank() }
 
