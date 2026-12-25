@@ -728,4 +728,8 @@
     <string name="restore_saved_first">This phone\'s own copy is saved, and can be restored the same way.</string>
     <string name="moment_day_done_too">And today\'s portion is done with it.</string>
     <string name="after_reading_sitting_rest">the rest of the %1$s sitting is left</string>
+    <string name="start_reading">Start reading</string>
+    <string name="paper_last_page">Only the last page is left. Turn it in Rattil to seal your Khatma.</string>
+    <string name="plan_faster_than_seven">This plan is faster than a Khatma in seven days, the pace in the hadith below. The choice is yours.</string>
+    <string name="gap_faster_than_seven">Spread over the days left, that\'s faster than a Khatma in seven days. A later finish date may be easier on you.</string>
 </resources>

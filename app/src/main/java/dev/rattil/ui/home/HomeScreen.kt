@@ -762,7 +762,7 @@ private fun StartCard(finishedToday: Boolean, mushaf: MushafData, ready: Boolean
         if (quiet) {
             OutlinedButton(
                 onClick = onPlan,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = h.gold),
                 border = BorderStroke(1.dp, h.gold),
@@ -899,7 +899,7 @@ private fun TodayCard(
                 onClick = { onRead(khatma.nextPage) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
+                    .heightIn(min = 52.dp),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = h.gold),
                 border = BorderStroke(1.dp, h.gold),
@@ -1025,7 +1025,9 @@ private fun ReadingContent(
     }
     // Before the pages are in, nothing to open yet: the button says when it will be (owner,
     // 1 Dec 2026: «تابع القراءة» opened an empty page on a phone still downloading).
-    if (ready) GoldButton(stringResource(R.string.continue_reading)) { onRead(khatma.nextPage) } else ReadingAfterDownload()
+    // Nothing read of this Khatma yet: reading starts, it does not go on (tester, build 218).
+    val begun = khatma.log.isNotEmpty() || khatma.pagesDone > khatma.planStartDone
+    if (ready) GoldButton(stringResource(if (begun) R.string.continue_reading else R.string.start_reading)) { onRead(khatma.nextPage) } else ReadingAfterDownload()
     // The two quiet ways under the button, side by side in one voice, split by a hairline (owner,
     // 8 Dec 2026: two styles stacked read as clutter). One page only on a day behind or late, and
     // not while Home asks about the missed days; alone, the paper takes the whole row.
@@ -1035,8 +1037,20 @@ private fun ReadingContent(
             CardLink(stringResource(R.string.one_page_now), h.ink, MaterialTheme.typography.bodyMedium, Modifier.weight(1f).testTag("one-page")) { onOnePage?.invoke(khatma.nextPage) }
             Box(Modifier.width(1.dp).height(24.dp).background(h.track))
         }
-        // Read today from a paper Mushaf (at the masjid, say): one tap, and the day is counted.
-        CardLink(stringResource(R.string.paper_read), h.ink, MaterialTheme.typography.bodyMedium, Modifier.weight(1f).testTag("paper"), onPaper)
+        // Read today from a paper Mushaf (at the masjid, say): one tap, and the day is counted. Only
+        // the last page left, it is turned in Rattil to seal the Khatma, and the card says so
+        // (tester, build 218: the button then did nothing, without a word).
+        if (khatma.pagesDone >= TOTAL_PAGES - 1) {
+            Text(
+                stringResource(R.string.paper_last_page),
+                style = MaterialTheme.typography.bodyMedium,
+                color = h.muted,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f).padding(vertical = 8.dp).testTag("paper-last-page"),
+            )
+        } else {
+            CardLink(stringResource(R.string.paper_read), h.ink, MaterialTheme.typography.bodyMedium, Modifier.weight(1f).testTag("paper"), onPaper)
+        }
     }
     // A reader who is behind can take a break from here, not only from the plan (owner, 11 Dec
     // 2026, a kinder monthly break): the same quiet voice, under a hairline, its own whole row.
@@ -1138,7 +1152,10 @@ private fun GapNotice(gap: Gaps.Gap, onGap: (extend: Boolean) -> Unit) {
     } else {
         pluralStringResource(R.plurals.gap_title, gap.days, gap.days)
     }
-    val body = if (gap.long) pluralStringResource(R.plurals.gap_long_body, gap.days, gap.days) else stringResource(R.string.gap_body)
+    val asked = if (gap.long) pluralStringResource(R.plurals.gap_long_body, gap.days, gap.days) else stringResource(R.string.gap_body)
+    // Spread over the days left, a day faster than a Khatma in seven gets the plan's gentle word
+    // (tester, build 218: about seventy quarters a day were offered with no remark).
+    val body = if (gap.spreadPace > (TOTAL_PAGES + 6) / 7) asked + "\n\n" + stringResource(R.string.gap_faster_than_seven) else asked
     val extend = stringResource(R.string.gap_extend, formatDay(gap.extendTo)) to { onGap(true) }
     // The rise in the day's reading, not the whole day (owner, 14 Dec 2026): «نوزّعها؟ يزيد مقدار
     // القراءة ربعين يوميًا». When rounding leaves the day as it was, the day's share instead.
@@ -1431,7 +1448,9 @@ private fun KhatmaSection(khatma: Khatma, index: QuranIndex, day: Long, onPlan: 
     // One rhythm under the card (owner, 8 Dec 2026): which juz' first, beside the plan's button;
     // the line with its star; then when it ends. A Ramadan series names itself above.
     Column(Modifier.padding(horizontal = 4.dp)) {
-        if (khatma.series != null) {
+        // A series names itself while its days last: an unsealed Ramadan Khatma read on after
+        // Ramadan is simply the Khatma (tester, build 218: "Ramadan Khatma" in Muharram).
+        if (khatma.series != null && day <= khatma.series.endDay) {
             Text(seriesTitle(khatma.series), style = MaterialTheme.typography.titleSmall, color = p.muted)
         }
         TitleBesideButton(
@@ -1568,9 +1587,10 @@ private fun GoldButton(text: String, onClick: () -> Unit) {
     val h = LocalPalette.current.hero
     Button(
         onClick = onClick,
+        // Grows with large text rather than cutting its letters (tester, build 218, 200 %).
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp),
+            .heightIn(min = 52.dp),
         shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.buttonColors(containerColor = h.gold, contentColor = h.card),
     ) {

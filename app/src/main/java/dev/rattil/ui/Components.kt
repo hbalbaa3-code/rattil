@@ -119,7 +119,7 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
     val p = LocalPalette.current
     Button(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().height(52.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
         shape = if (p.eink) InkShape else RoundedCornerShape(14.dp),
         colors = ButtonDefaults.buttonColors(containerColor = p.accent, contentColor = p.background),
     ) {

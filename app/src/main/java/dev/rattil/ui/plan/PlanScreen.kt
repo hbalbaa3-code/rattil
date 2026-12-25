@@ -405,6 +405,16 @@ fun PlanScreen(
                     Text(stringResource(R.string.plan_end), color = p.muted)
                 }
             }
+            // A pace faster than a Khatma in seven days gets one gentle word beside the hadith that
+            // gives seven, never a block (owner, 25 Dec 2026, on the tester's finding 19).
+            if (!ramadan && preview.basePace > SEVEN_DAY_PACE) {
+                Text(
+                    stringResource(R.string.plan_faster_than_seven),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = p.muted,
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp).testTag("plan-faster"),
+                )
+            }
             // How long a Khatma should take, as the Prophet ﷺ told Abdullah ibn Amr; under
             // Ramadan, whose nights are a season of their own, take on only what you can bear
             // (al-Bukhari 1970) in its place.
@@ -888,3 +898,6 @@ private fun RamadanChoice(
         }
     }
 }
+
+/** Pages a day of a Khatma in seven days: a plan faster than this gets its gentle word. */
+private const val SEVEN_DAY_PACE = (TOTAL_PAGES + 6) / 7

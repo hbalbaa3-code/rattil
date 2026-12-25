@@ -9,7 +9,7 @@
 
     <!-- Home -->
     <string name="start_title">ابدأ ختمة</string>
-    <string name="start_body">اختر موعدًا للختم أو وِردًا يوميًا. يحفظ رتّل موضعك ويعدّل الخطة إن فاتك يوم.</string>
+    <string name="start_body">اختر موعدًا للختم أو وِردًا يوميًا. يحفظ «رتّل» موضعك ويعدّل الخطة إن فاتك يوم.</string>
     <string name="start_button">ابدأ ختمة</string>
     <string name="khatma_done_title">تمّت الختمة</string>
     <string name="khatma_done_body">تقبّل الله منك.</string>
@@ -168,7 +168,7 @@
     <string name="look_eink">حبر إلكتروني</string>
     <string name="settings_language">اللغة</string>
     <string name="settings_icon">أيقونة التطبيق</string>
-    <string name="settings_icon_hint">تتغيّر الأيقونة على شاشتك الرئيسية بعد خروجك من رتّل.</string>
+    <string name="settings_icon_hint">تتغيّر الأيقونة على شاشتك الرئيسية بعد خروجك من «رتّل».</string>
     <string name="settings_icon_frame">خلفية بلون الختم</string>
     <string name="icon_emerald">زمرّد</string>
     <string name="icon_oxblood">عقيق</string>
@@ -191,7 +191,7 @@
     <string name="download_connecting">جارٍ الاتصال…</string>
     <string name="download_installing">جارٍ تجهيز الصفحات…</string>
     <string name="mushaf_updating">جارٍ تحديث صفحات المصحف: %1$d من %2$d ميغابايت</string>
-    <string name="download_keep_open">يمكنك الخروج من رتّل، فالتنزيل يستمر.</string>
+    <string name="download_keep_open">يمكنك الخروج من «رتّل»، فالتنزيل يستمر.</string>
     <string name="download_failed_network">توقّف التنزيل. تحقّق من الاتصال وحاول مجددًا.</string>
     <string name="download_failed_storage">لا توجد مساحة كافية. يلزم نحو ٣٠٠ ميغابايت.</string>
     <string name="download_failed_corrupt">وصل الملف تالفًا. حاول مجددًا لتنزيل نسخة جديدة.</string>
@@ -349,7 +349,7 @@
     <string name="intro_free">بلا حساب ولا إعلانات، ولا يصلنا منك شيء.</string>
     <string name="intro_mushaf_coming">جارٍ تنزيل المصحف: %1$s٪</string>
     <string name="settings_reminders">التذكير بالجلسات</string>
-    <string name="settings_reminders_refused">إشعارات رتّل موقوفة في إعدادات الهاتف. فعّلها هناك، ثم شغّل هذا الخيار.</string>
+    <string name="settings_reminders_refused">إشعارات «رتّل» موقوفة في إعدادات الهاتف. فعّلها هناك، ثم شغّل هذا الخيار.</string>
     <string name="reminder_today">وِرد اليوم، بقي %1$s</string>
     <string name="reminder_later">لاحقًا</string>
     <string name="reminder_channel">التذكير بالجلسات</string>
@@ -361,8 +361,8 @@
     <string name="backup_saved">تمّ الحفظ.</string>
     <string name="backup_failed">تعذّر حفظ الملف.</string>
     <string name="backup_restored">تمّت الاستعادة.</string>
-    <string name="backup_bad">هذا الملف ليس نسخة احتياطية من رتّل.</string>
-    <string name="backup_newer">هذه النسخة من إصدار أحدث من رتّل. حدِّث التطبيق، ثم استعِدها.</string>
+    <string name="backup_bad">هذا الملف ليس نسخة احتياطية من «رتّل».</string>
+    <string name="backup_newer">هذه النسخة من إصدار أحدث من «رتّل». حدِّث التطبيق، ثم استعِدها.</string>
     <string name="backup_confirm_title">استعادة هذه النسخة؟</string>
     <string name="backup_confirm">استعادة</string>
     <string name="licences_title">التراخيص والشكر</string>
@@ -499,8 +499,8 @@
     <string name="plan_starts_at">تبدأ من الجزء %1$s، سورة %2$s، الصفحة %3$s</string>
     <!-- آخر صفحة: يُقلب ما بعدها لإتمام الختمة. -->
     <string name="seal_turn">اقلب الصفحة لإتمام الختمة</string>
-    <string name="settings_reminders_battery">قد يؤخّر نظام توفير البطارية في هاتفك التذكيرات أو يمنعها. وللحدّ من ذلك: افتح إعدادات رتّل، ثم «البطارية»، واختر «غير مقيّدة».</string>
-    <string name="settings_reminders_battery_open">فتح إعدادات رتّل</string>
+    <string name="settings_reminders_battery">قد يؤخّر نظام توفير البطارية في هاتفك التذكيرات أو يمنعها. وللحدّ من ذلك: افتح إعدادات «رتّل»، ثم «البطارية»، واختر «غير مقيّدة».</string>
+    <string name="settings_reminders_battery_open">فتح إعدادات «رتّل»</string>
     <string name="widget_sitting">جلسة %1$s</string>
     <string name="plan_continues_at">تتابع من الجزء %1$s، سورة %2$s، الصفحة %3$s</string>
     <string name="a11y_next_page">الصفحة التالية</string>
@@ -757,14 +757,14 @@
     </plurals>
     <string name="completion_blessing">تقبّل الله منّا ومنكم</string>
     <string name="search_first">أول %1$d آية</string>
-    <string name="settings_reminders_blocked">الإشعارات موقوفة لرتّل في إعدادات الهاتف، فلن تصل التذكيرات.</string>
+    <string name="settings_reminders_blocked">إشعارات «رتّل» موقوفة في إعدادات الهاتف، فلن تصل التذكيرات.</string>
     <string name="settings_reminders_blocked_open">افتح إعدادات الإشعارات</string>
     <string name="a11y_ayat">الآيات من %1$d إلى %2$d</string>
     <string name="a11y_ayat_across">من %1$s %2$d إلى %3$s %4$d</string>
     <string name="feedback">أرسل ملاحظة</string>
-    <string name="feedback_subject">رتّل %1$s: ملاحظة</string>
+    <string name="feedback_subject">«رتّل» %1$s: ملاحظة</string>
     <string name="whats_new_title">ما الجديد</string>
-    <string name="whats_new_body">صار رتّل يقف معك بعد كل جلسة تقرؤها فوق وِردك، فتختار: تكتفي أم تواصل. وإذا انتهيت سألك: أنُبقي موعد الختم ونخفّف الوِرد، أم نُبقي وِردك ونختم قبل الموعد؟</string>
+    <string name="whats_new_body">صار «رتّل» يقف معك بعد كل جلسة تقرؤها فوق وِردك، فتختار: تكتفي أم تواصل. وإذا انتهيت سألك: أنُبقي موعد الختم ونخفّف الوِرد، أم نُبقي وِردك ونختم قبل الموعد؟</string>
     <string name="plan_end_keep">إبقاء الختمة</string>
     <string name="reading_fig_days">أيام القراءة\nهذا الشهر</string>
     <string name="reading_fig_pages">صفحة
@@ -839,7 +839,7 @@
     <string name="finish_passed">مضى موعد الختم</string>
     <string name="place_label">حيث توقفت</string>
     <string name="reminders_held_title">تأخّرت تذكيراتك</string>
-    <string name="reminders_held_body">أخّر هاتفك تذكيرات رتّل أكثر من مرة هذا الأسبوع. وللحدّ من ذلك: افتح إعدادات رتّل، ثم «البطارية»، واختر «غير مقيّدة».</string>
+    <string name="reminders_held_body">أخّر هاتفك تذكيرات «رتّل» أكثر من مرة هذا الأسبوع. وللحدّ من ذلك: افتح إعدادات «رتّل»، ثم «البطارية»، واختر «غير مقيّدة».</string>
     <string name="plan_ramadan_ahead_hint">تمضي ختمتك الحالية كما هي، وتبدأ خطة رمضان في أول أيامه؛ فإن لم تختمها قبله، كانت أولى ختماته.</string>
     <string name="ramadan_ahead_set">خطة رمضان محفوظة، وتبدأ يوم %1$s.</string>
     <string name="ramadan_ahead_cancel">إلغاء خطة رمضان</string>
@@ -898,4 +898,8 @@
     <string name="restore_saved_first">حُفظت نسخة هذا الهاتف، ويمكن استعادتها بالطريقة نفسها.</string>
     <string name="moment_day_done_too">وتمّ معه وِرد اليوم.</string>
     <string name="after_reading_sitting_rest">بقي من جلسة %1$s</string>
+    <string name="start_reading">ابدأ القراءة</string>
+    <string name="paper_last_page">بقيت الصفحة الأخيرة، فاقلبها في «رتّل» لتُختم ختمتك.</string>
+    <string name="plan_faster_than_seven">هذه الخطة أسرع من ختمة في سبعة أيام، وهي المدّة التي في الحديث أدناه. والأمر إليك.</string>
+    <string name="gap_faster_than_seven">وتوزيعها على الأيام الباقية أسرع من ختمة في سبعة أيام، ولعلّ تأخير الختم أيسر عليك.</string>
 </resources>
