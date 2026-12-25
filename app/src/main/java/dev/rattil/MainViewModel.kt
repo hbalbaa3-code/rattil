@@ -232,17 +232,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- The ribbon of where the reader stopped (owner, 25 Dec 2026; model/Ribbon.kt).
 
-    private fun setRibbon(next: Ribbon?) {
+    private fun putRibbon(next: Ribbon?) {
         if (next == ribbon) return
         ribbon = next
         session.edit().apply { if (next == null) remove(RIBBON) else putString(RIBBON, next.encode()) }.apply()
     }
 
     /** No ribbon at all: for the bot, whose steps set the saved state by hand (the app moves the place through begin()). */
-    internal fun forgetRibbon() = setRibbon(null)
+    internal fun forgetRibbon() = putRibbon(null)
 
     /** «توقفتُ هنا» on ayah [surah]:[ayah], held on [page]: the ribbon goes there, or comes off it. Reads nothing. */
-    fun toggleRibbon(page: Int, surah: Int, ayah: Int) = setRibbon(Ribbon.toggle(ribbon, page, surah, ayah))
+    fun toggleRibbon(page: Int, surah: Int, ayah: Int) = putRibbon(Ribbon.toggle(ribbon, page, surah, ayah))
 
     /**
      * The reader is left on [page], [khatma] as it stands once that page is counted, if it was:
@@ -253,13 +253,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val portion = khatma?.portion(today())
         val sittings = state.value?.settings?.sittingsOf(portion)
         val next = Ribbon.onLeave(ribbon, page, Ribbon.midSitting(portion, sittings, page))
-        setRibbon(next)
+        putRibbon(next)
         if (next?.byHand == true && next.page != page) update { it.copy(lastPage = next.page) }
     }
 
     /** The Khatma's place moved (a new plan or place, the paper's pages): the ribbon has had its day. */
     private fun dropRibbon() {
-        viewModelScope.launch { setRibbon(null) }
+        viewModelScope.launch { putRibbon(null) }
     }
 
     private fun startReading() {
@@ -531,7 +531,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val forward = to == from + leaves
         val reads = forward && Pace.turnCounts(shownSince?.let { now - it })
         // Read past the ribbon's page, the ribbon has done its work (a flick past it leaves it).
-        setRibbon(Ribbon.afterTurn(ribbon, from, to, leaves, reads))
+        putRibbon(Ribbon.afterTurn(ribbon, from, to, leaves, reads))
         update { s ->
             var khatma = s.khatma
             if (reads) for (p in from until to) khatma = khatma?.markRead(p, today())
@@ -644,12 +644,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun endKhatma() {
-        setRibbon(null)
+        putRibbon(null)
         update { it.copy(khatma = null) }
     }
 
     fun completeKhatma() {
-        setRibbon(null)
+        putRibbon(null)
         update { sealKhatma(it, TOTAL_PAGES) }
     }
 
@@ -794,7 +794,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun finishKhatma(passed: Int = TOTAL_PAGES) {
         // Sealed: no ribbon is left in a Khatma that is over.
-        setRibbon(null)
+        putRibbon(null)
         viewModelScope.launch {
             container.store.update { sealKhatma(it, passed) }
             refreshWidgets()
