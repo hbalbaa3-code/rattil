@@ -897,6 +897,10 @@ class TourTest {
                 // The ribbon's light in the dark and on E-Ink (the look set straight in the store, so the ribbon stays).
                 for ((name, look) in listOf("reader-ribbon-night" to Look.Night, "reader-ribbon-eink" to Look.EInk)) {
                     runBlocking { store().update { s -> s.copy(settings = s.settings.copy(look = look)) } }
+                    // The saved look reaches the screen a frame or two after the store (run of 25 Dec: Paper in one shot).
+                    waitFor { runBlocking { store().state.first() }.settings.look == look }
+                    compose.waitForIdle()
+                    Thread.sleep(600)
                     compose.waitForIdle()
                     shot(name)
                 }
