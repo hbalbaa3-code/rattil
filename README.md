@@ -92,7 +92,8 @@ ci/ui-test.sh              runs the bot on the CI emulator (workflow ui-test.yml
 ## Mushaf data and credits
 
 - Text and fonts: the Madinah Mushaf, Hafs 'an 'Asim, in the QPC V2 fonts of the
-  **King Fahd Glorious Quran Printing Complex**; the font files are shipped unmodified. In the few
+  **King Fahd Glorious Quran Printing Complex**; every glyph is
+  unchanged, though the files were converted from WOFF2 to TTF. In the few
   places where the Complex's print sets a stop sign or a word otherwise, the app draws it as printed
   (`data/PrintPlaces.kt`). The surah names are the Complex's drawings, from its print files.
 - Page layout: [Quran.com](https://quran.com) v2 layout, via the

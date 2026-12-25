@@ -161,7 +161,8 @@ by `data/MushafDownloadDone` (DOWNLOAD_COMPLETE) or the next time the app opens.
   carries the time of the save, so a rebuilt one never matches; without this every release would look
   changed in every font and each update would be the whole Mushaf again). A full phone while unpacking is told as
   "storage", and the download starts clean next time.
-- The font files are shipped unmodified. Every place that draws the Mushaf's words does it through
+- The fonts' glyphs are the Complex's, unchanged; the files are not byte for byte its originals
+  (converted from WOFF2), so never write "the files are unmodified". Every place that draws the Mushaf's words does it through
   `ui/MushafPen.kt` (reader, Home, search, widgets; never a paint of its own): hinting off (the fonts'
   hint programs blot glyphs at phone sizes), kerning off (on seven pages a kerning pair pulls a stop
   sign off its word), and `data/PrintPlaces.kt`: twenty stop signs after «بِهِۦ» and one word's width
@@ -812,7 +813,7 @@ a release with `rattil.apk` exists for it.
   gave written permission on 6 Dec 2026 (comm@qurancomplex.gov.sa): its electronic releases from
   its official site, its usage policy, no change to the version used, its rights kept and the
   font credited to it, no commercial use or income of any kind. The credit says the Complex's
-  release, the font files used with its permission unmodified, the surah names its drawings from its
+  release, used with its permission, every glyph unchanged and only the file format converted, the surah names its drawings from its
   print (that permission names its electronic releases, not the print), all rights the Complex's, Rattil independent,
   free, earning nothing (also on the Play listing). Still to check: that our 604 fonts are the
   ones the Complex publishes (only inside its Windows program, nashr.qurancomplex.gov.sa); if

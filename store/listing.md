@@ -41,7 +41,7 @@ Play Console → Grow → Store presence → **Main store listing**.
 
 المصحف كاملًا داخل التطبيق، فلا تنزيل بعد التثبيت، ويعمل رتّل دون إنترنت.
 
-رتّل تطبيق مستقل، وليس تابعًا لمجمع الملك فهد لطباعة المصحف الشريف؛ وخطوط المصحف المستخدمة فيه من إصدارات المجمع، تُستخدم بإذنه دون تعديل، وجميع حقوقها له. و«التفسير الميسر» من إصدارات المجمع كذلك، يُعرض بإذنه دون تعديل، وجميع حقوقه له.
+رتّل تطبيق مستقل، وليس تابعًا لمجمع الملك فهد لطباعة المصحف الشريف؛ وخطوط المصحف المستخدمة فيه من إصدارات المجمع، تُستخدم بإذنه، وحروفها وعلاماتها كما رسمها دون تغيير، وجميع حقوقها له. و«التفسير الميسر» من إصدارات المجمع كذلك، يُعرض بإذنه دون تعديل، وجميع حقوقه له.
 ```
 
 ---
@@ -81,7 +81,7 @@ Rattil is for reading the Mushaf itself: it has no audio recitation and no trans
 
 The whole Mushaf comes inside the app: nothing to download after installing, and Rattil works offline.
 
-Rattil is an independent app, not affiliated with the King Fahd Glorious Quran Printing Complex; the Mushaf fonts it uses are published by the Complex, used unmodified with its permission, and all rights to them are the Complex's. Al-Tafsir al-Muyassar is also the Complex's, shown unmodified with its permission; all rights to it are the Complex's.
+Rattil is an independent app, not affiliated with the King Fahd Glorious Quran Printing Complex; the Mushaf fonts it uses are published by the Complex, used with its permission, their letters and marks unchanged, and all rights to them are the Complex's. Al-Tafsir al-Muyassar is also the Complex's, shown unmodified with its permission; all rights to it are the Complex's.
 ```
 
 ---

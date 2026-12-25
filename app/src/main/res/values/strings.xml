@@ -304,7 +304,7 @@
     <string name="licence_show">Show the licence</string>
     <string name="licence_hide">Hide the licence</string>
     <string name="credit_fonts_title">The Mushaf</string>
-    <string name="credit_fonts_body">The Madinah Mushaf in the QPC V2 page fonts, published by the King Fahd Glorious Quran Printing Complex, Madinah, which holds all rights to them. The font files are used with the Complex\'s permission, unmodified. In the few places where the Complex\'s print sets a stop sign or a word otherwise than the fonts do, Rattil draws it where the print has it. The surah names are the Complex\'s own drawings, from its print of the same Mushaf. Rattil is independent of the Complex, free, and earns nothing.</string>
+    <string name="credit_fonts_body">The Madinah Mushaf in the QPC V2 page fonts, published by the King Fahd Glorious Quran Printing Complex, Madinah, which holds all rights to them. They are used with the Complex\'s permission. Every letter and mark is exactly as the Complex drew it; only the file format was converted. In the few places where the Complex\'s print sets a stop sign or a word otherwise than the fonts do, Rattil draws it where the print has it. The surah names are the Complex\'s own drawings, from its print of the same Mushaf. Rattil is independent of the Complex, free, and earns nothing.</string>
     <string name="credit_layout_title">The page layouts</string>
     <string name="credit_layout_body">Line by line as printed, from Quran.com\'s layout data, through the mushaf-layout dataset by zonetecde, whose code is under the ISC licence. Checked against the printed Mushaf and corrected where it differed.</string>
     <string name="credit_amiri_title">Amiri</string>
