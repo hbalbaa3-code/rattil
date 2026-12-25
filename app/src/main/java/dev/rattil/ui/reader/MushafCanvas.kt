@@ -22,14 +22,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.core.content.res.ResourcesCompat
-import dev.rattil.R
 import dev.rattil.data.LoadedPage
 import dev.rattil.data.MushafLine
+import dev.rattil.data.SurahNames
 import dev.rattil.model.AyahSpan
 import dev.rattil.ui.StarGeometry
 import dev.rattil.ui.theme.Palette
@@ -56,6 +54,27 @@ private const val LINE_UNITS = 40_000f
 private const val LINE_EMS = 1.5f
 private const val LINES_PER_PAGE = 15
 
+// The basmala font (the Complex's QCF2BSML) uses 2,048 units per em. Its heading frame's ink runs
+// from x 29 to 16,315 and y -516 to 1,491; the middle panel inside it from y -266 to 1,240.
+private const val BSML_UNITS = 2_048f
+private const val FRAME_INK_WIDTH = 16_286f
+private const val FRAME_INK_HEIGHT = 2_007f
+private const val FRAME_INK_CENTER_X = 8_172f
+private const val FRAME_INK_CENTER_Y = 487.5f
+
+// The frame fills this much of its line's height.
+private const val HEADING_FILL = 0.96f
+
+// «سورة» and the name at this share of the frame's size: the tallest name (y -159 to 2,007) then
+// takes 86 % of the panel's height, the widest pair 64 % of its width.
+private const val HEADING_WORDS = 0.6f
+
+// The words' ink spans about y -160 to 2,010; its middle goes on the panel's middle.
+private const val WORDS_CENTER_Y = 925f
+
+// The space between «سورة» and the name, in ems of the words.
+private const val HEADING_GAP = 0.15f
+
 /** How tall a page drawn [width] wide is, every line at the full width (one large page). */
 internal fun mushafPageHeight(width: Float): Float = LINES_PER_PAGE * LINE_EMS * width * UNITS_PER_EM / LINE_UNITS
 
@@ -69,7 +88,6 @@ internal fun mushafPageHeight(width: Float): Float = LINES_PER_PAGE * LINE_EMS *
 fun MushafCanvas(
     loaded: LoadedPage,
     palette: Palette,
-    surahTitle: (Int) -> String,
     modifier: Modifier = Modifier,
     margin: Dp = 0.dp,
     marginY: Dp = 0.dp,
@@ -83,12 +101,10 @@ fun MushafCanvas(
     quartersDone: Int? = null,
 ) {
     val density = LocalDensity.current.density
-    val context = LocalContext.current
-    val naskh = remember { ResourcesCompat.getFont(context, R.font.amiri_bold) ?: Typeface.SERIF }
     val inset = margin.value * density
     val insetY = marginY.value * density
     val painter = remember(loaded, palette, density, inset, insetY, quartersDone) {
-        PagePainter(loaded, palette, naskh, surahTitle, density, inset, insetY, quartersDone)
+        PagePainter(loaded, palette, density, inset, insetY, quartersDone)
     }
     val report = onFirstLine?.let { callback ->
         Modifier.onGloballyPositioned { coordinates ->
@@ -124,8 +140,6 @@ fun MushafCanvas(
 internal class PagePainter(
     private val loaded: LoadedPage,
     palette: Palette,
-    naskh: Typeface,
-    private val surahTitle: (Int) -> String,
     private val density: Float,
     /** The margin on either side, inside the canvas, where strokes and the quarter stars may go. */
     private val inset: Float = 0f,
@@ -140,13 +154,10 @@ internal class PagePainter(
 
     private val text = textPaint(loaded.font, ink)
     private val basmala = textPaint(loaded.basmala, ink).apply { textAlign = Paint.Align.CENTER }
-    private val title = textPaint(naskh, ink).apply {
-        textAlign = Paint.Align.CENTER
-    }
-    private val frame = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        color = accent
-    }
+    // A surah's heading is the Complex's own drawing, from its basmala font: the frame in the
+    // look's accent, «سورة» and the name in ink ([SurahNames]).
+    private val headingFrame = textPaint(loaded.basmala, accent)
+    private val heading = textPaint(loaded.basmala, ink)
     private val ornament = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
         color = accent
@@ -162,7 +173,6 @@ internal class PagePainter(
         strokeJoin = Paint.Join.ROUND
     }
     private val rect = RectF()
-    private val bounds = android.graphics.Rect()
     private val path = Path()
     private val markColor = (if (palette.eink) palette.ink else palette.accent).toArgb()
     private val markPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
@@ -223,8 +233,6 @@ internal class PagePainter(
         val right = left + lineWidth
         text.textSize = size
         basmala.textSize = size
-        title.textSize = size * 0.7f
-        frame.strokeWidth = density
 
         val lines = loaded.page.lines
         // The two opening pages have 8 lines, set in the middle of the page as in print.
@@ -284,27 +292,38 @@ internal class PagePainter(
         }
     }
 
+    /**
+     * The surah's heading as the Complex draws it: its frame with «سُورَةُ» and the name in the
+     * middle panel, every part a glyph of its basmala font, at the frame's own proportions (owner,
+     * 25 Dec 2026). The frame is eight ems by one, so it fills the line's height and is centred
+     * across its width; nothing is stretched. The words sit on one baseline for every surah, in the
+     * panel's middle, at [HEADING_WORDS] of the frame's size.
+     */
     private fun drawHeader(canvas: NativeCanvas, surah: Int, left: Float, right: Float, top: Float, slot: Float) {
-        val inset = slot * 0.14f
-        rect.set(left, top + inset, right, top + slot - inset)
-        val radius = rect.height() / 2f
-        canvas.drawRoundRect(rect, radius, radius, frame)
-        // The inner frame's gap keeps to the frame's own scale on a small page (split screen, the
-        // first page's sheet): a fixed 3 dp ate the frame there and the title touched it.
-        val gap = min(3f * density, slot * 0.1f)
-        rect.inset(gap, gap)
-        canvas.drawRoundRect(rect, radius - gap, radius - gap, frame)
-
+        val centerX = (left + right) / 2f
         val centerY = top + slot / 2f
-        val r = rect.height() * 0.3f
-        star(canvas, left + radius + r, centerY, r)
-        star(canvas, right - radius - r, centerY, r)
-        // The title's ink stays inside the inner frame at any size (unchanged at the reader's own).
-        val name = surahTitle(surah)
-        title.getTextBounds(name, 0, name.length, bounds)
-        val room = rect.height() * 0.9f
-        if (bounds.height() > room) title.textSize *= room / bounds.height()
-        canvas.drawText(name, (left + right) / 2f, baseline(title, centerY), title)
+        val size = min((right - left) * BSML_UNITS / FRAME_INK_WIDTH, slot * HEADING_FILL * BSML_UNITS / FRAME_INK_HEIGHT)
+        headingFrame.textSize = size
+        val frame = SurahNames.FRAME.toString()
+        canvas.drawText(
+            frame,
+            centerX - FRAME_INK_CENTER_X / BSML_UNITS * size,
+            centerY + FRAME_INK_CENTER_Y / BSML_UNITS * size,
+            headingFrame,
+        )
+        val words = size * HEADING_WORDS
+        heading.textSize = words
+        // The glyphs sit at Latin code points, so they run left to right: the name, then «سورة»
+        // on its right, as Arabic reads.
+        val name = SurahNames.glyph(surah).toString()
+        val sura = SurahNames.SURA.toString()
+        val nameWidth = heading.measureText(name)
+        val suraWidth = heading.measureText(sura)
+        val gap = words * HEADING_GAP
+        val start = centerX - (nameWidth + gap + suraWidth) / 2f
+        val baseline = centerY + WORDS_CENTER_Y / BSML_UNITS * words
+        canvas.drawText(name, start, baseline, heading)
+        canvas.drawText(sura, start + nameWidth + gap, baseline, heading)
     }
 
     /** The hizb star (۞), as everywhere else in Rattil. */

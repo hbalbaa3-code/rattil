@@ -33,7 +33,7 @@ class QuranDataTest {
         assertEquals(2, index.surah(2).page)
         assertEquals(77, index.surah(4).page)
         assertEquals(604, index.surah(114).page)
-        assertEquals("البقرة", index.surah(2).ar)
+        assertEquals("البَقَرةِ", index.surah(2).ar)
         assertEquals(1, index.juzOfPage(1))
         assertEquals(1, index.juzOfPage(21))
         assertEquals(2, index.juzOfPage(22))
@@ -49,6 +49,9 @@ class QuranDataTest {
         assertTrue(SurahSearch.filter(index.surahs, "baqara").any { it.n == 2 })
         // Hamza and alef forms are folded: "ال عمران" finds آل عمران.
         assertTrue(SurahSearch.filter(index.surahs, "ال عمران").any { it.n == 3 })
+        // The Complex's vowels and hamzas are ignored too: either spelling finds إبراهيم.
+        assertEquals(listOf(14), SurahSearch.filter(index.surahs, "ابراهيم").map { it.n })
+        assertEquals(listOf(84), SurahSearch.filter(index.surahs, "الإنشقاق").map { it.n })
         assertEquals(114, SurahSearch.filter(index.surahs, " ").size)
     }
 

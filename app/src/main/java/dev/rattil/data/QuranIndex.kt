@@ -8,7 +8,7 @@ import kotlinx.serialization.json.Json
 data class Surah(
     /** 1..114 */
     val n: Int,
-    /** Arabic name, e.g. البقرة */
+    /** Arabic name as the Complex vowels it, e.g. البَقَرةِ ([SurahNames.ARABIC]). */
     val ar: String,
     /** Transliterated name, e.g. Al-Baqarah */
     val en: String,
@@ -48,8 +48,16 @@ data class QuranIndex(
          */
         internal val SPELLINGS = mapOf(21 to "Al-Anbiya", 42 to "Ash-Shura", 58 to "Al-Mujadilah", 93 to "Ad-Duha")
 
+        /**
+         * The Arabic names are the Complex's, as its headings draw them ([SurahNames.ARABIC], owner,
+         * 25 Dec 2026), read in place of the index's like the English [SPELLINGS].
+         */
         fun parse(text: String): QuranIndex = json.decodeFromString(serializer(), text).let { index ->
-            index.copy(surahs = index.surahs.map { s -> SPELLINGS[s.n]?.let { s.copy(en = it) } ?: s })
+            index.copy(
+                surahs = index.surahs.map { s ->
+                    s.copy(ar = SurahNames.ARABIC.getOrNull(s.n - 1) ?: s.ar, en = SPELLINGS[s.n] ?: s.en)
+                },
+            )
         }
 
         fun load(assets: AssetManager): QuranIndex =

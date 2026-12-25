@@ -1376,7 +1376,6 @@ private fun PageFrame(
                     loaded = page,
                     palette = p,
                     mark = mark,
-                    surahTitle = { MushafText.surahTitle(index.surah(it).ar) },
                     // The canvas reaches over the page's margins and keeps them inside itself.
                     margin = PAGE_MARGIN,
                     marginY = PAGE_MARGIN_Y,

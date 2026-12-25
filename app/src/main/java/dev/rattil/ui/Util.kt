@@ -249,7 +249,8 @@ fun rememberNumberFormat(): (Int) -> String {
 /** Mushaf furniture (page numbers, juz' and surah titles) is always in Arabic. */
 object MushafText {
     fun digits(number: Int): String = number.toString().map { '٠' + (it - '0') }.joinToString("")
-    fun surahTitle(name: String): String = "سورة $name"
+    /** «سُورَةُ» as the Complex's headings vowel it, then the name ([dev.rattil.data.SurahNames]). */
+    fun surahTitle(name: String): String = "سُورَةُ $name"
     fun juzTitle(juz: Int): String = "الجزء ${digits(juz)}"
 }
 

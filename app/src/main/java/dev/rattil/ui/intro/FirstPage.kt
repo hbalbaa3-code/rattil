@@ -134,7 +134,6 @@ fun FirstPageScreen(
                 MushafCanvas(
                     loaded = it,
                     palette = p,
-                    surahTitle = { n -> MushafText.surahTitle(index.surah(n).ar) },
                     margin = PAGE_MARGIN,
                     marginY = PAGE_MARGIN_Y,
                     modifier = Modifier
