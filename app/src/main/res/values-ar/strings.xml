@@ -972,4 +972,5 @@
     <string name="widget_paused_goes_on">تكمل القراءة من صفحة %1$s</string>
     <string name="completion_next_tomorrow">وتبدأ الختمة %1$s من %2$s غدًا، بإذن الله.</string>
     <string name="completion_next_today">وتبدأ الختمة %1$s من %2$s اليوم، بإذن الله.</string>
+    <string name="settings_reminders_once">التذكير اليومي</string>
 </resources>

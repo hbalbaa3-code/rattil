@@ -776,4 +776,5 @@
     <string name="widget_paused_goes_on">Reading goes on from page %1$s</string>
     <string name="completion_next_tomorrow">Khatma %1$s of %2$s begins tomorrow, in sha Allah.</string>
     <string name="completion_next_today">Khatma %1$s of %2$s begins today, in sha Allah.</string>
+    <string name="settings_reminders_once">Daily reminder</string>
 </resources>
