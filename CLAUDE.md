@@ -351,8 +351,9 @@ a release with `rattil.apk` exists for it.
   only while the Khatma's place is at it or up to `AUTO_REACH` pages past it. It clears when read
   past (a forward turn off its page that counts, `Ribbon.afterTurn`; a flick leaves it), when the
   place moves (`begin`: a new plan or place, the paper's pages), on sealing and on ending the
-  Khatma. It never counts as reading, and the page a hand ribbon is on is not counted on the way out
-  (it was left unfinished). A hand ribbon is what Home's «حيث توقفت» shows. The tour sets it, opens
+  Khatma. It never counts as reading: the counting rules are unchanged (leaving still counts the page
+  on screen by `Pace.pagesStayed`; whether a hand ribbon's page should not count is the owner's call,
+  not decided). A hand ribbon is what Home's «حيث توقفت» shows. The tour sets it, opens
   on it and takes it off in section 8, and checks a page's own mark in section 9.
 - Reading past the day's portion (owner, 20 Dec 2026; `model/Ahead.kt`, tested in `AheadTest`; build
   210). Inside the day nothing changes (a sitting done is its margin word). Once the day's portion is

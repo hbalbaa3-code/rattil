@@ -212,8 +212,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val khatma = s.khatma
         val page = s.lastPage
         var counted: Khatma? = null
-        // The page a hand ribbon is on was left unfinished: it is not counted (model/Ribbon.kt).
-        if (since != null && khatma != null && page == khatma.nextPage && page < TOTAL_PAGES && !Ribbon.keepsUnread(ribbon, page)) {
+        if (since != null && khatma != null && page == khatma.nextPage && page < TOTAL_PAGES) {
             val count = Pace.pagesStayed((now - since) / 1000f, s.secondsPerPage, leaves).coerceAtMost(TOTAL_PAGES - page)
             if (count > 0) {
                 var k: Khatma = khatma

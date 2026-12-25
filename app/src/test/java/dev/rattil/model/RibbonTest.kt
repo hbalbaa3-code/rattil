@@ -101,14 +101,6 @@ class RibbonTest {
     }
 
     @Test
-    fun thePageAHandRibbonIsOnIsNotCountedOnTheWayOut() {
-        assertTrue(Ribbon.keepsUnread(hand, 50))
-        assertFalse(Ribbon.keepsUnread(hand, 51))
-        assertFalse(Ribbon.keepsUnread(page, 50))
-        assertFalse(Ribbon.keepsUnread(null, 50))
-    }
-
-    @Test
     fun goingOnOpensOnTheRibbon() {
         assertEquals(hand, Ribbon.opening(hand, page = 51, nextPage = 51, lastPage = 52))
         assertEquals(hand, Ribbon.opening(hand, page = 52, nextPage = 51, lastPage = 52))

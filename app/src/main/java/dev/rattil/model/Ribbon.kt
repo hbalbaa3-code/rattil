@@ -5,8 +5,8 @@ package dev.rattil.model
  * ayah, from the sheet that opens when an ayah is held («توقفتُ هنا»), or put on the page by itself
  * when the reader is left partway through a sitting ([page] alone: the app cannot know the ayah).
  * The reader opens on it when going on, an ayah's ribbon lit softly under its words. It clears once
- * it is read past, and it never counts as reading: setting or moving it reads nothing, and the
- * page a hand ribbon is on is not counted on the way out (it was left unfinished). Pure, for tests
+ * it is read past, and it never counts as reading: setting, moving or removing it reads nothing
+ * (leaving the reader counts the page on screen as it always has, Pace.pagesStayed). Pure, for tests
  * (RibbonTest); kept in the "session" preferences, not in the saved state or backups.
  */
 data class Ribbon(val page: Int, val surah: Int = 0, val ayah: Int = 0) {
@@ -66,9 +66,6 @@ data class Ribbon(val page: Int, val surah: Int = 0, val ayah: Int = 0) {
             mid -> Ribbon(page)
             else -> null
         }
-
-        /** Whether leaving the reader on [page] must not count it: a hand ribbon is on it. */
-        fun keepsUnread(current: Ribbon?, page: Int): Boolean = current?.byHand == true && current.page == page
 
         /**
          * The reader is opened at [page] to go on: from Home's card or its "where you stopped" row,
