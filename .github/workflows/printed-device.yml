@@ -201,6 +201,9 @@ jobs:
           (cd out && zip -qr ../device-reports.zip api*.txt api*/device-report.txt api*/*.log 2>/dev/null)
           newest=$(ls -d out/api* | grep -v txt | sort -V | tail -1)
           (cd "$newest" && zip -qr0 ../../device-sheets.zip over-*.jpg)
+          # The pages themselves as that Android drew them, for reading.
+          api=${newest##*api}
+          (cd "device/printed-device-$api/printed-proof" && zip -qr0 ../../../pages-api$api.zip p*.png device.txt)
           echo "BAD=$bad" >> "$GITHUB_ENV"
       - name: Draft release of the results (not public)
         env:
@@ -209,5 +212,5 @@ jobs:
           gh release delete printed-device -y -R "$GITHUB_REPOSITORY" 2>/dev/null || true
           gh release create printed-device --draft --title "Printed page on every Android (draft, private)" \
             --notes "The app's own drawing of all 604 pages on each Android, over the Complex's print. Never published." \
-            -R "$GITHUB_REPOSITORY" device-reports.zip device-sheets.zip $(ls flowing-proof.zip 2>/dev/null)
+            -R "$GITHUB_REPOSITORY" device-reports.zip device-sheets.zip pages-api*.zip $(ls flowing-proof.zip 2>/dev/null)
           [ "$BAD" = "0" ]
