@@ -1,0 +1,28 @@
+# The Complex's QCF4 page fonts for the printed page (owner, 27 Dec 2026), into the app's assets
+# before it is built: fetched from qurancomplex.gov.sa inside Mushaf Publisher 3.16 (the Complex's
+# own SHA-256 for the download), copied byte for byte, and held to the SHA-256 the printed layout
+# was made with (assets/printed/pages.bin). They are never committed: the repository holds only
+# their names and hashes, and the app checks each again before it draws with it.
+name: The Complex's page fonts
+description: Fetches the QCF4 fonts into app/src/main/assets/printed/fonts
+runs:
+  using: composite
+  steps:
+    - name: The Complex's Publisher (kept between runs by its SHA-256)
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: complex-fonts
+        key: complex-qcf4-16e7dc5e-v1
+    - name: Fetch, check and copy
+      shell: bash
+      run: |
+        set -euo pipefail
+        if [ ! -f complex-fonts/QCF4_QBSML.ttf ]; then
+          sudo apt-get -qq update && sudo apt-get -qq install -y msitools p7zip-full >/dev/null
+          tools/printed/fetch_complex.sh complex-work publisher
+          mkdir -p complex-fonts
+          cp complex-work/publisher/"Fonts Folder"/QCF4_Hafs_*_W.ttf complex-work/publisher/"Fonts Folder"/QCF4_QBSML.ttf complex-fonts/
+          rm -rf complex-work
+        fi
+        mkdir -p app/src/main/assets/printed/fonts
+        python3 tools/printed/place_fonts.py complex-fonts app/src/main/assets/printed
