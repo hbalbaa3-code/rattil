@@ -24,7 +24,7 @@ jobs:
       - name: Tools
         run: |
           sudo apt-get -qq update && sudo apt-get -qq install -y msitools p7zip-full mdbtools poppler-utils >/dev/null
-          pip -q install dnfile fonttools uharfbuzz pillow numpy
+          pip -q install dnfile fonttools uharfbuzz pillow numpy pymupdf
       - name: The Complex's files (kept between runs by their SHA-256)
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
@@ -34,6 +34,8 @@ jobs:
         run: tools/printed/fetch_complex.sh complex
       - name: Read the Publisher
         run: python3 tools/printed/export_publisher.py complex/publisher work/export
+      - name: The heading's frame, from the print's own curves
+        run: python3 tools/printed/header_frame.py complex/print work/header
       - name: The print's pages as pictures
         run: |
           mkdir -p work/print300
@@ -45,8 +47,9 @@ jobs:
         run: |
           cd work
           (cd export && zip -qr ../export.zip .)
+          (cd header && zip -qr ../header.zip .)
           (cd print300 && zip -qr0 ../print300.zip .)
           cp ../complex/publisher/"Fonts Folder"/QCF4_Hafs_*_W.ttf ../complex/publisher/"Fonts Folder"/QCF4_QBSML.ttf . 2>/dev/null || true
           zip -qj fonts.zip QCF4_*.ttf
           gh release delete printed-work -y -R "$GITHUB_REPOSITORY" 2>/dev/null || true
-          gh release create printed-work --draft --title "Printed Mushaf work (draft, private)" --notes "Working files for the printed-page reader. Never published." -R "$GITHUB_REPOSITORY" export.zip print300.zip fonts.zip
+          gh release create printed-work --draft --title "Printed Mushaf work (draft, private)" --notes "Working files for the printed-page reader. Never published." -R "$GITHUB_REPOSITORY" export.zip print300.zip fonts.zip header.zip
