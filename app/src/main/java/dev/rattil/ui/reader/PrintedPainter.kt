@@ -159,13 +159,15 @@ internal class PrintedPainter(
             .minByOrNull { abs(middle(it) - y) }
             ?.takeIf { abs(middle(it) - y) <= layout.pitch * scale * it.em / 1000f / 2f } ?: return null
         val reach = size(line) * 0.6f
+        // The glyph under the finger; where two overlap (the print sets some words into each
+        // other), the one whose middle is nearer.
         val g = line.glyphs.minByOrNull { g ->
             val l = left(g)
             val r = l + span(line, g)
             when {
                 x < l -> l - x
                 x > r -> x - r
-                else -> 0f
+                else -> -1f / (1f + abs(x - (l + r) / 2f))
             }
         }?.takeIf { g ->
             val l = left(g)
