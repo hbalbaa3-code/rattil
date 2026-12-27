@@ -12,3 +12,7 @@ mushaf-bundle/
 # Signing keys never go in this repository (the owner keeps them; CI reads Actions secrets).
 *.jks
 *.keystore
+
+# The Complex's QCF4 page fonts: fetched from the Complex in every build (.github/actions/complex-fonts), never committed.
+app/src/main/assets/printed/fonts/
+complex-fonts/

@@ -284,7 +284,7 @@
     <string name="licence_show">Show the licence</string>
     <string name="licence_hide">Hide the licence</string>
     <string name="credit_fonts_title">The Mushaf</string>
-    <string name="credit_fonts_body">The Madinah Mushaf in the King Fahd Glorious Quran Printing Complex\'s own text and font, KFGQPC Hafs 3.0. The Complex, in Madinah, holds all rights to them. They are used with the Complex\'s permission. Rattil carries both files exactly as the Complex published them and checks them each time it opens. The words, their marks and the 604 pages are the Complex\'s; the lines are set to the width of your screen. The surah names are the Complex\'s own drawings, from its 1441H print of the same Mushaf. Rattil is independent of the Complex, free, and earns nothing.</string>
+    <string name="credit_fonts_body">The Madinah Mushaf as the King Fahd Glorious Quran Printing Complex in Madinah publishes it, used with the Complex\'s permission. The Complex holds all rights to it. The printed page is drawn in the Complex\'s own QCF4 page fonts of its 1441H print, word by word as the Complex\'s Mushaf Publisher 3.16 sets each page, every line where the print has it. The resizable text is the Complex\'s text and font, KFGQPC Hafs 3.0, its lines set to the width of your screen. The surah names and their band are the Complex\'s own drawings, from the same print. Rattil carries all of these files exactly as the Complex published them and checks them each time it opens. Rattil is independent of the Complex, free, and earns nothing.</string>
     <string name="credit_amiri_title">Amiri</string>
     <string name="credit_amiri_body">The typeface of the headings and numbers, by the Amiri Project Authors, under the SIL Open Font License 1.1.</string>
     <string name="credit_icon_title">The app icon</string>
@@ -658,7 +658,7 @@
     <string name="ramadan_ahead_cancel">Cancel Ramadan\'s plan</string>
     <string name="ramadan_ahead_home">Ramadan\'s plan begins on %1$s</string>
     <string name="large_print_title">Larger words</string>
-    <string name="large_print_body">You can make the Mushaf\'s words larger: tap the page as you read and choose their size, or choose it in Settings under Reading.</string>
+    <string name="large_print_body">You can make the Mushaf\'s words larger: tap the page as you read, pick Resizable text, then the size you like. Settings has the same under Reading.</string>
     <string name="home_break">A break for a few days</string>
     <!-- The invitation after a sealed Khatma, and in Settings (model/Invite.kt), written in English. -->
     <string name="invite_title">For someone you love</string>
@@ -757,6 +757,11 @@
     <string name="closed_title">The Mushaf is closed</string>
     <string name="closed_files">The Mushaf\'s files on this phone are damaged, so Rattil doesn\'t show them. Update Rattil or install it again. Save a backup from Settings first, so your Khatma stays with you.</string>
     <string name="closed_drawing">This phone would draw some of the Mushaf\'s words differently from the King Fahd Complex\'s font, so Rattil doesn\'t show them. Updating Android and Rattil may solve it.</string>
+    <string name="mushaf_view">How the Mushaf is shown</string>
+    <string name="mushaf_view_printed">Printed page</string>
+    <string name="mushaf_view_flowing">Resizable text</string>
+    <string name="mushaf_view_printed_hint">Every page line for line, as the Madinah Mushaf is printed.</string>
+    <string name="mushaf_view_flowing_hint">The words flow across your screen at the size you pick.</string>
     <string name="text_size">Size of the Mushaf\'s words</string>
     <string name="text_size_hint">At the smallest size the whole page fits the screen. At larger sizes you scroll down the page.</string>
     <string name="text_size_smaller">Smaller words</string>

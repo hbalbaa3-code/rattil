@@ -83,3 +83,16 @@ private fun SizeButton(letter: Dp, label: String, state: String, enabled: Boolea
         )
     }
 }
+
+/** The printed page or the flowing words, side by side: in Settings and at the top of the reader's bar. */
+@Composable
+fun MushafViewChoice(view: dev.rattil.model.MushafView, onView: (dev.rattil.model.MushafView) -> Unit, modifier: Modifier = Modifier) {
+    val views = dev.rattil.model.MushafView.entries
+    Segmented(
+        labels = listOf(stringResource(R.string.mushaf_view_printed), stringResource(R.string.mushaf_view_flowing)),
+        selected = views.indexOf(view),
+        onSelect = { onView(views[it]) },
+        modifier = modifier,
+        tags = listOf("view-printed", "view-flowing"),
+    )
+}

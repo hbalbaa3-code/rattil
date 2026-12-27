@@ -130,6 +130,7 @@ fun SettingsScreen(
     /** Installed from Google Play: a few words can be written there. */
     playInstall: Boolean = false,
     onTextStep: (Int) -> Unit = {},
+    onMushafView: (dev.rattil.model.MushafView) -> Unit = {},
     onLook: (Look) -> Unit,
     onVolumeKeys: (Boolean) -> Unit,
     onReadingMode: (ReadingMode) -> Unit,
@@ -205,14 +206,26 @@ fun SettingsScreen(
                     }
                 }
                 SettingsPart.Reading -> Column {
-                    Text(stringResource(R.string.text_size), style = MaterialTheme.typography.bodyLarge, color = p.ink, modifier = Modifier.padding(top = 8.dp))
-                    dev.rattil.ui.TextSizeRow(settings.textStep, onTextStep)
+                    // The printed page or the flowing words (owner, 27 Dec 2026: both, the reader's choice).
+                    Text(stringResource(R.string.mushaf_view), style = MaterialTheme.typography.bodyLarge, color = p.ink, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
+                    dev.rattil.ui.MushafViewChoice(settings.mushafView, onMushafView)
                     Text(
-                        stringResource(R.string.text_size_hint),
+                        stringResource(if (settings.mushafView == dev.rattil.model.MushafView.Printed) R.string.mushaf_view_printed_hint else R.string.mushaf_view_flowing_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = p.muted,
-                        modifier = Modifier.padding(bottom = 8.dp),
+                        modifier = Modifier.padding(top = 6.dp, bottom = 8.dp),
                     )
+                    // The size of the words is the flowing text's: the printed page is the print's own.
+                    if (settings.mushafView == dev.rattil.model.MushafView.Flowing) {
+                        Text(stringResource(R.string.text_size), style = MaterialTheme.typography.bodyLarge, color = p.ink, modifier = Modifier.padding(top = 8.dp))
+                        dev.rattil.ui.TextSizeRow(settings.textStep, onTextStep)
+                        Text(
+                            stringResource(R.string.text_size_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = p.muted,
+                            modifier = Modifier.padding(bottom = 8.dp),
+                        )
+                    }
                     // Ramadan with the imam (owner, 7 Dec 2026): offered only in the month, as Ramadan is.
                     if (imamSeason) {
                         ToggleRow(stringResource(R.string.settings_imam), settings.imam, onImam)

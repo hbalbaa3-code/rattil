@@ -348,7 +348,7 @@
     <string name="licence_show">عرض الترخيص</string>
     <string name="licence_hide">إخفاء الترخيص</string>
     <string name="credit_fonts_title">المصحف</string>
-    <string name="credit_fonts_body">مصحف المدينة النبوية، بنصّه وخطّه الصادرين عن مجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة (⁨KFGQPC Hafs 3.0⁩). يستخدمهما «رتّل» بإذن المجمع، كما نشرهما، دون أي تغيير، وجميع حقوقهما محفوظة له. ويتحقّق التطبيق من سلامة ملفّي النص والخط كلما فُتح. فالكلمات وعلاماتها والصفحات الـ٦٠٤ كما أصدرها المجمع، أما الأسطر فتتوزّع بحسب عرض شاشتك. وأسماء السور مأخوذة برسمها من طبعة المجمع للمصحف نفسه عام ١٤٤١هـ. و«رتّل» تطبيق مجاني مستقل، لا يتبع المجمع، ولا يدرّ أي دخل.</string>
+    <string name="credit_fonts_body">مصحف المدينة النبوية كما يصدره مجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة، يستخدمه «رتّل» بإذن المجمع، وجميع حقوقه محفوظة له. فالصفحة المطبوعة مرسومة بخطوط المجمع لصفحات طبعته عام ١٤٤١هـ (⁨QCF4⁩)، كلمةً كلمة كما يضعها برنامج المجمع «مصحف المدينة النبوية للنشر الحاسوبي ٣٫١٦» في كل صفحة، وكل سطر في موضعه من الطبعة. أما النص المرن فبنصّ المجمع وخطّه (⁨KFGQPC Hafs 3.0⁩)، وتتوزّع أسطره بحسب عرض شاشتك. وأسماء السور وإطارها برسم المجمع نفسه من الطبعة ذاتها. ويحمل التطبيق هذه الملفات كلها كما نشرها المجمع دون أي تغيير، ويتحقّق من سلامتها كلما فُتح. و«رتّل» تطبيق مجاني مستقل، لا يتبع المجمع، ولا يدرّ أي دخل.</string>
     <string name="credit_amiri_title">خط أميري</string>
     <string name="credit_amiri_body">خط العناوين والأرقام، من تصميم فريق مشروع أميري، برخصة ⁨SIL Open Font License 1.1⁩.</string>
     <string name="credit_icon_title">أيقونة التطبيق</string>
@@ -818,7 +818,7 @@
     <string name="ramadan_ahead_cancel">إلغاء خطة رمضان</string>
     <string name="ramadan_ahead_home">تبدأ خطة رمضان يوم %1$s</string>
     <string name="large_print_title">كلمات أكبر</string>
-    <string name="large_print_body">يمكنك تكبير كلمات المصحف: المس الصفحة وأنت تقرأ واختر الحجم، أو اختره من الإعدادات في صفحة القراءة.</string>
+    <string name="large_print_body">يمكنك تكبير كلمات المصحف: المس الصفحة وأنت تقرأ، واختر «النص المرن» ثم الحجم الذي يريحك. وتجد ذلك أيضًا في الإعدادات، في صفحة القراءة.</string>
     <string name="home_break">استراحة لبضعة أيام</string>
     <!-- The invitation after a sealed Khatma, and in Settings (model/Invite.kt), written in Arabic. -->
     <string name="invite_title">ختمةٌ لمن تحبّ</string>
@@ -953,6 +953,11 @@
     <string name="closed_title">المصحف مغلق</string>
     <string name="closed_files">ملفات المصحف على هذا الهاتف تالفة، فلا يعرضها «رتّل». حدّث التطبيق أو ثبّته من جديد. واحفظ نسخة احتياطية من الإعدادات أولًا، حتى تبقى ختمتك معك.</string>
     <string name="closed_drawing">سيرسم هذا الهاتف بعض كلمات المصحف على غير ما هي عليه في خط مجمع الملك فهد، فلا يعرضها «رتّل». قد يحلّ ذلك تحديثُ أندرويد و«رتّل».</string>
+    <string name="mushaf_view">طريقة عرض المصحف</string>
+    <string name="mushaf_view_printed">الصفحة المطبوعة</string>
+    <string name="mushaf_view_flowing">النص المرن</string>
+    <string name="mushaf_view_printed_hint">كل صفحة سطرًا بسطر، كما طُبع مصحف المدينة.</string>
+    <string name="mushaf_view_flowing_hint">تنساب الكلمات على عرض شاشتك، بالحجم الذي تختاره.</string>
     <string name="text_size">حجم كلمات المصحف</string>
     <string name="text_size_hint">في أصغر حجم تظهر الصفحة كاملة على الشاشة، وفي الأحجام الأكبر تمرّر الصفحة نزولًا.</string>
     <string name="text_size_smaller">كلمات أصغر</string>

@@ -6,8 +6,11 @@ taken unchanged from one page's vector file; nothing is traced or redrawn.
     python3 tools/printed/header_frame.py <print dir> <out dir>
 
 Writes frame-dump.json (every filled outline near the page's first heading, for a look) and
-header.txt: one line per outline, "fill-grey-0-255 svg-path", in print points, zero at the band's
-right edge and its vertical middle.
+heading.txt for the app (assets/printed/heading.txt): the band's width and height, then its outline
+as SVG path data, even-odd, in print points, zero at the band's right edge and its vertical middle.
+The band's own outline leaves the cartouche open: the page's paper shows there, under the name.
+(The print fills the cartouche white over the paper, with the name's letters cut out of the fill;
+on the app's paper that fill adds nothing, so it is not drawn.)
 """
 import json
 import sys
@@ -72,17 +75,11 @@ def main(src, out):
         sys.exit("no heading band found")
     b = band["rect"]
     x0, y0 = b.x1, (b.y0 + b.y1) / 2
-    lines = []
-    for d in drawings:
-        r, fill = d["rect"], d.get("fill")
-        if fill is None or min(fill) < 0.5:
-            continue  # the name's ink, the page's text
-        if r.x0 < b.x0 - 0.5 or r.x1 > b.x1 + 0.5 or r.y0 < b.y0 - 0.5 or r.y1 > b.y1 + 0.5:
-            continue
-        grey = round(255 * sum(fill) / len(fill))
-        lines.append(f"{grey} {'e' if d.get('even_odd') else 'n'} {path_of(d['items'], x0, y0)}")
-    (out / "header.txt").write_text(f"{b.width:.3f} {b.height:.3f}\n" + "\n".join(lines) + "\n")
-    print(f"page {PAGE}: band {b}, {len(lines)} outlines")
+    if not band.get("even_odd"):
+        sys.exit("the band is not drawn even-odd")
+    text = f"{b.width:.3f} {b.height:.3f}\n{path_of(band['items'], x0, y0)}\n"
+    (out / "heading.txt").write_text(text)
+    print(f"page {PAGE}: band {b}, {len(band['items'])} pieces")
 
 
 if __name__ == "__main__":

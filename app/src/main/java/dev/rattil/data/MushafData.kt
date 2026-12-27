@@ -14,6 +14,7 @@ import dev.rattil.ui.MushafPen
 import dev.rattil.ui.QuranLine
 import java.io.File
 import java.io.IOException
+import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,8 +22,21 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 
-/** A page and the font it is drawn in. */
-class LoadedPage(val page: MushafPage, val font: Typeface)
+/**
+ * A page and the font it is drawn in; with [printed], the same page as the Complex's print sets it,
+ * which is then what is drawn (the document's page still says which ayat are on it).
+ */
+class LoadedPage(val page: MushafPage, val font: Typeface, val printed: PrintedPage? = null)
+
+/** A page of the printed Mushaf (PrintedLayout), its QCF4 fonts checked, and where its ayat are in the document. */
+class PrintedPage(
+    val page: PrintedLayout.Page,
+    val layout: PrintedLayout,
+    private val fonts: Map<Int, Typeface>,
+    val ayat: AyahIndex,
+) {
+    fun font(index: Int): Typeface = fonts.getValue(index)
+}
 
 /**
  * The Mushaf: the King Fahd Complex's own text and font (KFGQPC Hafs 3.0), inside the app byte for
@@ -92,7 +106,8 @@ class MushafData(private val context: Context) {
         opened.isSuccess
     }
 
-    suspend fun load(number: Int): LoadedPage = withContext(Dispatchers.Default) {
+    /** A page; [printed]: as the Complex's print sets it (PrintedLayout), else in lines of the screen's width. */
+    suspend fun load(number: Int, printed: Boolean = false): LoadedPage = withContext(Dispatchers.Default) {
         val book = book()
         val page = book.pages[number - 1]
         for (line in page.lines) when (line) {
@@ -100,7 +115,66 @@ class MushafData(private val context: Context) {
             is MushafLine.Basmala -> check(book, listOf(line.text))
             is MushafLine.Text -> check(book, line.tokens)
         }
-        LoadedPage(page, book.font)
+        LoadedPage(page, book.font, if (printed) printedPage(book, number) else null)
+    }
+
+    // ---- The printed page: the Complex's QCF4 page fonts, set as its 1441H print sets them.
+
+    private val layout: Result<PrintedLayout> by lazy {
+        runCatching {
+            val layout = context.assets.open(PrintedLayout.FILE).use { PrintedLayout.read(it) }
+            val ayat = book().ayat
+            layout.fault(ayat::range)?.let { throw IOException("the printed layout: $it") }
+            layout
+        }.onFailure { close(Reason.Files, it) }
+    }
+
+    private val printedFonts = ConcurrentHashMap<Int, Typeface>()
+    private val glyphsMeasured = ConcurrentHashMap.newKeySet<Long>()
+
+    private fun printedPage(book: Book, number: Int): PrintedPage {
+        val layout = layout.getOrElse { throw Closed(Reason.Files, it.message ?: "closed") }
+        val page = layout.pages[number - 1]
+        val fonts = page.fonts.associateWith { printedFont(layout, it) }
+        checkGlyphs(page, fonts)
+        return PrintedPage(page, layout, fonts, book.ayat)
+    }
+
+    /** A QCF4 font, only if it is the Complex's file byte for byte (its SHA-256, as the layout was made with). */
+    private fun printedFont(layout: PrintedLayout, index: Int): Typeface = printedFonts[index] ?: synchronized(printedFonts) {
+        printedFonts.getOrPut(index) {
+            val font = layout.fonts[index]
+            val bytes = try {
+                bytes(font.file)
+            } catch (e: IOException) {
+                close(Reason.Files, e)
+                throw Closed(Reason.Files, "no ${font.name}")
+            }
+            if (!MessageDigest.isEqual(MessageDigest.getInstance("SHA-256").digest(bytes), font.sha256)) {
+                val e = Closed(Reason.Files, "not the Complex's ${font.name}")
+                close(Reason.Files, e)
+                throw e
+            }
+            Typeface.createFromAsset(context.assets, font.file)
+        }
+    }
+
+    /** Throws, and closes the Mushaf, unless this phone has every glyph of the page at the font's own width. */
+    private fun checkGlyphs(page: PrintedLayout.Page, fonts: Map<Int, Typeface>) {
+        val pens = HashMap<Int, MushafPen>()
+        for (line in page.lines) for (g in line.glyphs) {
+            val key = g.font.toLong() shl 32 or g.code.toLong()
+            if (key in glyphsMeasured) continue
+            val pen = pens.getOrPut(g.font) { MushafPen(fonts.getValue(g.font), Color.BLACK).apply { textSize = PrintedLayout.UNITS_PER_EM.toFloat() } }
+            val text = g.text
+            val width = pen.width(text)
+            if (!pen.hasGlyph(text) || kotlin.math.abs(width - g.advance) > 0.5f) {
+                val e = Closed(Reason.Drawing, "page ${page.number}: a glyph is drawn otherwise here: $width for ${g.advance}")
+                close(Reason.Drawing, e)
+                throw e
+            }
+            glyphsMeasured += key
+        }
     }
 
     /** The Mushaf's font, for words that came from here. */

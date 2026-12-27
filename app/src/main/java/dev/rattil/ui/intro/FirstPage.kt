@@ -72,11 +72,13 @@ fun FirstPageScreen(
     index: QuranIndex,
     onPlan: () -> Unit,
     onRead: () -> Unit,
+    /** As the reader will show it: the printed page, or the flowing words. */
+    printed: Boolean = true,
 ) {
     val p = LocalPalette.current
-    val page by produceState<LoadedPage?>(null) {
+    val page by produceState<LoadedPage?>(null, printed) {
         value = try {
-            mushaf.load(1)
+            mushaf.load(1, printed)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

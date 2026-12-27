@@ -50,6 +50,9 @@ jobs:
         with:
           cache-read-only: true
 
+      # The Complex's QCF4 page fonts for the printed page, byte for byte (never committed).
+      - uses: ./.github/actions/complex-fonts
+
       - name: Signing key
         env:
           KEYSTORE: ${{ secrets.RATTIL_KEYSTORE }}

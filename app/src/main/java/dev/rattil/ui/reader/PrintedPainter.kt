@@ -1,0 +1,250 @@
+package dev.rattil.ui.reader
+
+import android.content.res.AssetManager
+import android.graphics.Canvas as NativeCanvas
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.toArgb
+import androidx.core.graphics.PathParser
+import dev.rattil.data.LoadedPage
+import dev.rattil.data.PrintedLayout
+import dev.rattil.data.PrintedLayout.Companion.UNITS_PER_EM
+import dev.rattil.model.AyahSpan
+import dev.rattil.model.Quarters
+import dev.rattil.ui.MushafPen
+import dev.rattil.ui.theme.Palette
+import kotlin.math.abs
+import kotlin.math.min
+
+/** What the reader asks of a page as it is drawn, whichever way: in lines of the screen's width, or printed. */
+internal interface PageDrawing {
+    /** The box of the page's first line of verses and its words' size, for the opening. */
+    fun firstLine(width: Float, height: Float): Pair<Rect, Float>?
+
+    /** The box of the page's last line of verses: where the Khatma ends, on its last page. */
+    fun lastLine(width: Float, height: Float): Rect?
+
+    /** The word under ([x], [y]), by its place in the document's page: its line and token (AyahSpan). */
+    fun tokenAt(width: Float, height: Float, x: Float, y: Float): Pair<Int, Int>?
+
+    fun draw(canvas: NativeCanvas, width: Float, height: Float, mark: List<AyahSpan>? = null, lit: Float = 0f)
+}
+
+/**
+ * The heading's band over a surah as the Complex's 1441H print draws it, its cartouche left open
+ * for the name (assets/printed/heading.txt, tools/printed/header_frame.py: the print's own curves).
+ */
+internal class PrintedHeading(val width: Float, val height: Float, val path: Path) {
+    companion object {
+        private const val FILE = "printed/heading.txt"
+
+        /** Print points to font units of the page's usual size: 300 / 72 print pixels a point, 64 / 2500 a unit. */
+        const val UNITS_PER_POINT = 300f / 72f / (64f / UNITS_PER_EM)
+
+        @Volatile private var read: PrintedHeading? = null
+
+        fun of(assets: AssetManager): PrintedHeading = read ?: synchronized(this) {
+            read ?: assets.open(FILE).bufferedReader().use { r ->
+                val (w, h) = r.readLine().split(' ').map(String::toFloat)
+                PrintedHeading(w, h, PathParser.createPathFromPathData(r.readLine()).apply { fillType = Path.FillType.EVEN_ODD })
+            }.also { read = it }
+        }
+    }
+}
+
+/**
+ * A page as the Complex's print sets it ([LoadedPage.printed]): each glyph of its QCF4 fonts drawn
+ * whole, at one size, where the print has it; nothing stretched, moved or drawn by hand. The page
+ * is fitted to the canvas (or to its width, on a page that scrolls), its proportions kept.
+ */
+internal class PrintedPainter(
+    loaded: LoadedPage,
+    private val palette: Palette,
+    private val heading: PrintedHeading,
+    /** The margin on either side, inside the canvas, where strokes may go. */
+    private val inset: Float = 0f,
+    /** The same above and below. */
+    private val insetY: Float = 0f,
+    /** Quarters wholly read (their signs in the accent, those ahead paler); null: all alike. */
+    private val quartersDone: Int? = null,
+    /** The page as wide as the canvas and as tall as that makes it (a page that scrolls). */
+    private val toWidth: Boolean = false,
+) : PageDrawing {
+    private val printed = checkNotNull(loaded.printed) { "not a printed page" }
+    private val page = printed.page
+    private val number = page.number
+    private val layout = printed.layout
+
+    private val ink = palette.ink.toArgb()
+    private val accent = palette.accent.toArgb()
+    private val ahead = palette.muted.toArgb()
+    private val pens = HashMap<Int, MushafPen>()
+    private fun pen(font: Int) = pens.getOrPut(font) { MushafPen(printed.font(font), ink) }
+
+    private val band = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = (if (palette.eink) palette.ink else palette.accent).toArgb()
+        alpha = if (palette.eink) 40 else 56
+    }
+    private val markColor = (if (palette.eink) palette.ink else palette.accent).toArgb()
+    private val markPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val rect = RectF()
+    private val matrix = Matrix()
+    private val bandPath = Path()
+
+    /** The two opening pages stand in the middle of the page, as their lines do in print. */
+    private val shift: Int = if (number > 2) 0 else {
+        val top = page.lines.first().let { it.baseline - it.em * UNITS_PER_EM / 1000 }
+        val bottom = page.lines.last().let { it.baseline + it.em * UNITS_PER_EM / 2000 }
+        PrintedLayout.HEIGHT / 2 - (top + bottom) / 2
+    }
+
+    /** Pixels per font unit, and where the page's column begins: worked out once for a size. */
+    private var fitFor = 0f to 0f
+    private var scale = 0f
+    private var right = 0f
+    private var top = 0f
+
+    private fun fit(width: Float, height: Float) {
+        if (fitFor == width to height && scale > 0f) return
+        val w = width - 2 * inset
+        val h = height - 2 * insetY
+        scale = if (toWidth) w / layout.column else min(w / layout.column, h / PrintedLayout.HEIGHT)
+        right = inset + (w + layout.column * scale) / 2f
+        top = if (toWidth) insetY else insetY + (h - PrintedLayout.HEIGHT * scale) / 2f
+        fitFor = width to height
+    }
+
+    private fun baseline(line: PrintedLayout.Line) = top + (line.baseline + shift) * scale
+
+    /**
+     * A line's middle, where its band and its wash are centred: on the print's grid of lines, or
+     * on the two opening pages, as far over the baseline as the print's lines stand over theirs.
+     */
+    private fun middle(line: PrintedLayout.Line): Float {
+        val i = page.lines.indexOf(line)
+        return if (number > 2) top + (PrintedLayout.TOP + FIRST_MIDDLE + i * layout.pitch) * scale
+        else baseline(line) - BELOW_MIDDLE * line.em / 1000f * scale
+    }
+
+    private fun size(line: PrintedLayout.Line) = UNITS_PER_EM * scale * line.em / 1000f
+
+    private fun left(g: PrintedLayout.Glyph) = right - g.x * scale
+
+    private fun span(line: PrintedLayout.Line, g: PrintedLayout.Glyph) = g.advance * size(line) / UNITS_PER_EM
+
+    private fun box(line: PrintedLayout.Line): Rect {
+        val half = layout.pitch * scale * line.em / 1000f / 2f
+        val m = middle(line)
+        return Rect(right - layout.column * scale, m - half, right, m + half)
+    }
+
+    override fun firstLine(width: Float, height: Float): Pair<Rect, Float>? {
+        fit(width, height)
+        val line = page.lines.firstOrNull { it.kind == PrintedLayout.Kind.Words } ?: return null
+        return box(line) to size(line)
+    }
+
+    override fun lastLine(width: Float, height: Float): Rect? {
+        fit(width, height)
+        return page.lines.lastOrNull { it.kind == PrintedLayout.Kind.Words }?.let(::box)
+    }
+
+    override fun tokenAt(width: Float, height: Float, x: Float, y: Float): Pair<Int, Int>? {
+        fit(width, height)
+        val line = page.lines.filter { it.kind == PrintedLayout.Kind.Words }
+            .minByOrNull { abs(middle(it) - y) }
+            ?.takeIf { abs(middle(it) - y) <= layout.pitch * scale * it.em / 1000f / 2f } ?: return null
+        val reach = size(line) * 0.6f
+        val g = line.glyphs.minByOrNull { g ->
+            val l = left(g)
+            val r = l + span(line, g)
+            when {
+                x < l -> l - x
+                x > r -> x - r
+                else -> 0f
+            }
+        }?.takeIf { g ->
+            val l = left(g)
+            x >= l - reach && x <= l + span(line, g) + reach
+        } ?: return null
+        // The ayah's words on this page, as the document has them: its first piece here.
+        val s = printed.ayat.of(g.surah, g.ayah).firstOrNull { it.page == number } ?: return null
+        return s.line to s.first
+    }
+
+    override fun draw(canvas: NativeCanvas, width: Float, height: Float, mark: List<AyahSpan>?, lit: Float) {
+        fit(width, height)
+        val lighted = if (lit > 0f) {
+            mark.orEmpty().filter { it.page == number }.mapNotNullTo(HashSet()) { printed.ayat.at(number, it.line, it.first) }
+        } else {
+            emptySet()
+        }
+        // The page's quarter signs are its quarters, in order; if they ever differ, all alike.
+        val opening = if (quartersDone != null && !palette.eink) Quarters.signsOn(number) else null
+        val signs = page.lines.sumOf { l -> l.glyphs.count { it.type == PrintedLayout.QUARTER } }
+        val quarters = opening?.takeIf { it.size == signs }?.iterator()
+        for (line in page.lines) {
+            if (line.kind == PrintedLayout.Kind.SurahName) drawBand(canvas, line)
+            if (lighted.isNotEmpty()) wash(canvas, line, lighted, lit)
+            val size = size(line)
+            val y = baseline(line)
+            for (g in line.glyphs) {
+                val pen = pen(g.font)
+                pen.textSize = size
+                pen.color = when {
+                    g.type != PrintedLayout.QUARTER || palette.eink -> ink
+                    else -> {
+                        val opens = if (quarters?.hasNext() == true) quarters.next() else null
+                        if (opens != null && quartersDone != null && opens - 1 > quartersDone) ahead else accent
+                    }
+                }
+                pen.draw(canvas, g.text, left(g), y)
+            }
+        }
+    }
+
+    /** The print's band across the column, its cartouche open for the name, in a soft tone of the accent. */
+    private fun drawBand(canvas: NativeCanvas, line: PrintedLayout.Line) {
+        val k = PrintedHeading.UNITS_PER_POINT * scale * line.em / 1000f
+        matrix.setScale(k, k)
+        // Its right edge is the column's; the name's glyph stands centred in it, as in print.
+        val name = line.glyphs.first()
+        val centre = left(name) + span(line, name) / 2f
+        matrix.postTranslate(centre + heading.width * k / 2f, middle(line))
+        heading.path.transform(matrix, bandPath)
+        canvas.drawPath(bandPath, band)
+    }
+
+    /** Behind the lit ayah's words on a line, a soft wash of the accent (grey ink on E-Ink). */
+    private fun wash(canvas: NativeCanvas, line: PrintedLayout.Line, lighted: Set<Pair<Int, Int>>, lit: Float) {
+        if (line.kind != PrintedLayout.Kind.Words) return
+        val marked = line.glyphs.filter { (it.surah to it.ayah) in lighted }
+        if (marked.isEmpty()) return
+        val pad = size(line) * 0.05f
+        val half = layout.pitch * scale * line.em / 1000f * 0.47f
+        val m = middle(line)
+        rect.set(marked.minOf { left(it) } - pad, m - half, marked.maxOf { left(it) + span(line, it) } + pad, m + half)
+        markPaint.color = markColor
+        markPaint.alpha = (lit * 0.17f * 255).toInt().coerceIn(0, 255)
+        canvas.drawRoundRect(rect, half * 0.48f, half * 0.48f, markPaint)
+    }
+
+    companion object {
+        /** How far a line's baseline stands below its middle on the print, in font units (22.4 print pixels). */
+        const val BELOW_MIDDLE = 875
+
+        /** The first line's middle on the print, in font units below the baselines' reference (57 print pixels). */
+        const val FIRST_MIDDLE = 2227
+
+        /** A printed page's height for [width], fitted to the width, before the margins. */
+        fun heightFor(loaded: LoadedPage, width: Float): Float =
+            width * PrintedLayout.HEIGHT / checkNotNull(loaded.printed).layout.column
+
+        /** How tall a printed page is within [width] by [height]: fitted, its proportions kept. */
+        fun linesHeight(loaded: LoadedPage, width: Float, height: Float): Float = min(height, heightFor(loaded, width))
+    }
+}

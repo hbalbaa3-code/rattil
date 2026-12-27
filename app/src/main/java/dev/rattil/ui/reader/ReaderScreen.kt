@@ -186,7 +186,9 @@ import dev.rattil.model.Look
 import dev.rattil.model.count
 import dev.rattil.model.Prayer
 import dev.rattil.model.Settings
+import dev.rattil.model.MushafView
 import dev.rattil.model.TextSteps
+import dev.rattil.ui.MushafViewChoice
 import dev.rattil.ui.TextSizeRow
 import dev.rattil.model.TOTAL_PAGES
 import dev.rattil.model.Quarters
@@ -345,6 +347,8 @@ fun ReaderScreen(
     ayat: (() -> AyahIndex)? = null,
     /** A size for the words, chosen from the controls (TextSteps). */
     onTextStep: (Int) -> Unit = {},
+    /** The printed page or the flowing words, chosen from the controls. */
+    onMushafView: (MushafView) -> Unit = {},
 ) {
     val clock = currentDayClock(settings)
     // Which ayat each page holds, for TalkBack (read off the main thread, once).
@@ -382,7 +386,7 @@ fun ReaderScreen(
         LocalGreeting provides GreetingRequest(greeting) { greeting = null },
         LocalAyahIndex provides ayahIndex,
     ) {
-        Reader(startPage, index, mushaf, settings, khatma, day, now, turns, onPageSettled, onCompleteKhatma, onLook, onDim, onTextStep, onIndex, onSearch, onBack) { spans ->
+        Reader(startPage, index, mushaf, settings, khatma, day, now, turns, onPageSettled, onCompleteKhatma, onLook, onDim, onTextStep, onMushafView, onIndex, onSearch, onBack) { spans ->
             marked = spans?.takeIf { it.isNotEmpty() }?.let { MarkRequest(it) }
         }
     }
@@ -406,6 +410,7 @@ private fun Reader(
     onLook: (Look) -> Unit,
     onDim: (Float) -> Unit,
     onTextStep: (Int) -> Unit,
+    onMushafView: (MushafView) -> Unit,
     onIndex: () -> Unit,
     onSearch: () -> Unit,
     onBack: () -> Unit,
@@ -416,13 +421,15 @@ private fun Reader(
     // the two-page spread and its setting are gone). The place is kept when the screen turns.
     val configuration = LocalConfiguration.current
     val large = configuration.screenWidthDp > configuration.screenHeightDp
-    // The same page, scrolled down, holds words larger than a whole page has room for.
-    val scrolling = large || settings.textStep > 0
+    // The same page, scrolled down, holds words larger than a whole page has room for. The
+    // printed page is the print's own: whole on the screen, or across a screen on its side.
+    val printed = settings.mushafView == MushafView.Printed
+    val scrolling = large || (!printed && settings.textStep > 0)
     val place = rememberSaveable { mutableIntStateOf(startPage) }
-    key(large, scrolling) {
+    key(large, scrolling, printed) {
         ReaderBody(
             startPage, place, 1, large, scrolling, index, mushaf, settings, khatma, day, now, turns,
-            onPageSettled, onCompleteKhatma, onLook, onDim, onTextStep, onIndex, onSearch, onBack, onMark,
+            onPageSettled, onCompleteKhatma, onLook, onDim, onTextStep, onMushafView, onIndex, onSearch, onBack, onMark,
         )
     }
 }
@@ -450,6 +457,7 @@ private fun ReaderBody(
     onLook: (Look) -> Unit,
     onDim: (Float) -> Unit,
     onTextStep: (Int) -> Unit,
+    onMushafView: (MushafView) -> Unit,
     onIndex: () -> Unit,
     onSearch: () -> Unit,
     onBack: () -> Unit,
@@ -999,6 +1007,7 @@ private fun ReaderBody(
                     val leaf: @Composable (Int, Modifier, Float?) -> Unit = { number, modifier, textSize ->
                         PageFrame(
                             textSize = textSize,
+                            printed = settings.mushafView == MushafView.Printed,
                             number = number,
                             index = index,
                             mushaf = mushaf,
@@ -1202,7 +1211,7 @@ private fun ReaderBody(
             exit = if (p.eink) ExitTransition.None else slideOutVertically(tween(220)) { it } + fadeOut(tween(180)),
         ) {
             Box(Modifier.onSizeChanged { if (it.height > 0) barHeight = it.height }) {
-                ReaderBar(khatma = khatma, day = day, look = settings.look, now = now, textStep = settings.textStep, onTextStep = onTextStep, onLook = onLook, onSearch = onSearch, onIndex = onIndex, onHome = onBack)
+                ReaderBar(khatma = khatma, day = day, look = settings.look, now = now, textStep = settings.textStep, onTextStep = onTextStep, view = settings.mushafView, onView = onMushafView, onLook = onLook, onSearch = onSearch, onIndex = onIndex, onHome = onBack)
             }
         }
     }
@@ -1295,6 +1304,8 @@ private fun Modifier.spine(p: Palette): Modifier = drawWithContent {
 private fun PageFrame(
     /** The words' size on a page that scrolls, in pixels; null: the whole page within the screen. */
     textSize: Float? = null,
+    /** As the Complex's print sets it, in its page fonts; else the words in lines of the screen's width. */
+    printed: Boolean = false,
     number: Int,
     index: QuranIndex,
     mushaf: MushafData,
@@ -1315,9 +1326,9 @@ private fun PageFrame(
 ) {
     val p = LocalPalette.current
     val mark = LocalMark.current?.takeIf { m -> m.spans.any { it.page == number } }
-    val loaded by produceState<Result<LoadedPage>?>(null, number) {
+    val loaded by produceState<Result<LoadedPage>?>(null, number, printed) {
         value = try {
-            Result.success(mushaf.load(number))
+            Result.success(mushaf.load(number, printed))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -1891,7 +1902,7 @@ private fun JuzClosing(juz: Int, of: Int) {
  * the thumb's reach, hairlines between. One height in every look and language ([BAR_HEIGHT]).
  */
 @Composable
-private fun ReaderBar(khatma: Khatma?, day: Long, look: Look, now: Prayer, textStep: Int, onTextStep: (Int) -> Unit, onLook: (Look) -> Unit, onSearch: () -> Unit, onIndex: () -> Unit, onHome: () -> Unit) {
+private fun ReaderBar(khatma: Khatma?, day: Long, look: Look, now: Prayer, textStep: Int, onTextStep: (Int) -> Unit, view: MushafView, onView: (MushafView) -> Unit, onLook: (Look) -> Unit, onSearch: () -> Unit, onIndex: () -> Unit, onHome: () -> Unit) {
     val p = LocalPalette.current
     // The bar's parts keep their places in both languages, but the count reads in the UI's own
     // direction: «وِرد اليوم» to the right of its figure in Arabic, its track filling from there.
@@ -1913,7 +1924,9 @@ private fun ReaderBar(khatma: Khatma?, day: Long, look: Look, now: Prayer, textS
                 .background(p.surface)
                 .border(1.dp, p.line, shape),
         ) {
-        TextSizeRow(textStep, onTextStep, Modifier.padding(horizontal = 4.dp))
+        // The printed page or the flowing words; the flowing words' size under them.
+        MushafViewChoice(view, onView, Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = if (view == MushafView.Flowing) 0.dp else 8.dp))
+        if (view == MushafView.Flowing) TextSizeRow(textStep, onTextStep, Modifier.padding(horizontal = 4.dp))
         HorizontalDivider(color = p.line)
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(

@@ -37,6 +37,9 @@ internal class MushafPen(typeface: Typeface, color: Int) {
 
     fun width(text: String): Float = paint.getRunAdvance(text, 0, text.length, 0, text.length, true, text.length)
 
+    /** Whether the font itself has [text]'s glyph (no other font standing in for it). */
+    fun hasGlyph(text: String): Boolean = paint.hasGlyph(text)
+
     fun widths(words: List<String>) = FloatArray(words.size) { width(words[it]) }
 
     /** The ink's box about the word's left end on the baseline. */

@@ -38,7 +38,7 @@ import kotlin.math.min
  * under it (the ayah meaning). Only provided when that is on; plain map, read only on a press.
  */
 internal class PageHits {
-    class Hit(val coordinates: LayoutCoordinates, val painter: PagePainter)
+    class Hit(val coordinates: LayoutCoordinates, val painter: PageDrawing)
 
     val pages = HashMap<Int, Hit>()
 }
@@ -73,8 +73,12 @@ fun MushafCanvas(
     val assets = LocalContext.current.assets
     val inset = margin.value * density
     val insetY = marginY.value * density
-    val painter = remember(loaded, palette, density, inset, insetY, quartersDone, textSize) {
-        PagePainter(loaded, palette, { SurahName.of(assets, it) }, density, inset, insetY, quartersDone, textSize)
+    val painter: PageDrawing = remember(loaded, palette, density, inset, insetY, quartersDone, textSize) {
+        if (loaded.printed != null) {
+            PrintedPainter(loaded, palette, PrintedHeading.of(assets), inset, insetY, quartersDone, toWidth = textSize != null)
+        } else {
+            PagePainter(loaded, palette, { SurahName.of(assets, it) }, density, inset, insetY, quartersDone, textSize)
+        }
     }
     val report = onFirstLine?.let { callback ->
         Modifier.onGloballyPositioned { coordinates ->
@@ -106,13 +110,15 @@ fun MushafCanvas(
     }
 }
 
-/** How tall [loaded] is with its words at [textSize], lines [width] wide, before the margins. */
+/** How tall [loaded] is with its words at [textSize], lines [width] wide, before the margins (printed: fitted to the width). */
 internal fun mushafPageHeight(loaded: LoadedPage, width: Float, textSize: Float): Float =
-    PageFlow.of(loaded.page, width, null, textSize, emsOf(loaded)).height
+    if (loaded.printed != null) PrintedPainter.heightFor(loaded, width)
+    else PageFlow.of(loaded.page, width, null, textSize, emsOf(loaded)).height
 
 /** How tall [loaded]'s lines are where the whole page is fitted into [width] by [height]. */
 internal fun mushafLinesHeight(loaded: LoadedPage, width: Float, height: Float): Float =
-    PageFlow.of(loaded.page, width, height, PageFlow.usualSize(width, height), emsOf(loaded)).height
+    if (loaded.printed != null) PrintedPainter.linesHeight(loaded, width, height)
+    else PageFlow.of(loaded.page, width, height, PageFlow.usualSize(width, height), emsOf(loaded)).height
 
 /** A text's width in ems, as the phone's text engine measures it in the Mushaf's font. */
 private fun emsOf(loaded: LoadedPage): (String) -> Float {
@@ -137,7 +143,7 @@ internal class PagePainter(
     private val quartersDone: Int? = null,
     /** The size of the words on a page that scrolls; null: the whole page fitted to the canvas. */
     private val textSize: Float? = null,
-) {
+) : PageDrawing {
     private val ink = palette.ink.toArgb()
     private val accent = palette.accent.toArgb()
     private val ahead = palette.muted.toArgb()
@@ -178,14 +184,14 @@ internal class PagePainter(
     }
 
     /** The box of the page's first line of verses and its text size, for the opening. */
-    fun firstLine(width: Float, height: Float): Pair<Rect, Float>? {
+    override fun firstLine(width: Float, height: Float): Pair<Rect, Float>? {
         val flow = flow(width, height)
         val i = flow.rows.indexOfFirst { it is PageFlow.Row.Words }
         return if (i < 0) null else box(flow, i, width) to flow.textSize
     }
 
     /** The box of the page's last line of verses: where the Khatma ends, on its last page. */
-    fun lastLine(width: Float, height: Float): Rect? {
+    override fun lastLine(width: Float, height: Float): Rect? {
         val flow = flow(width, height)
         val i = flow.rows.indexOfLast { it is PageFlow.Row.Words }
         return if (i < 0) null else box(flow, i, width)
@@ -200,14 +206,14 @@ internal class PagePainter(
      * The word under ([x], [y]) on a page drawn [width] by [height], by its place in the
      * document's page: its line and its number in that line (AyahSpan). Null off the lines of verses.
      */
-    fun tokenAt(width: Float, height: Float, x: Float, y: Float): Pair<Int, Int>? {
+    override fun tokenAt(width: Float, height: Float, x: Float, y: Float): Pair<Int, Int>? {
         val flow = flow(width, height)
         val row = flow.rowAt(y - insetY)?.let { flow.rows[it] } as? PageFlow.Row.Words ?: return null
         val piece = PageFlow.nearest(row.pieces, x - inset, reach = flow.textSize * 0.6f) ?: return null
         return piece.words.first().let { it.line to it.token }
     }
 
-    fun draw(canvas: NativeCanvas, width: Float, height: Float, mark: List<AyahSpan>? = null, lit: Float = 0f) {
+    override fun draw(canvas: NativeCanvas, width: Float, height: Float, mark: List<AyahSpan>?, lit: Float) {
         val flow = flow(width, height)
         val spans = if (lit > 0f) mark?.filter { it.page == loaded.page.number }.orEmpty() else emptyList()
         frame.strokeWidth = density

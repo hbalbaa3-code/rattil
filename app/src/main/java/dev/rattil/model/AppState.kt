@@ -80,6 +80,14 @@ enum class ReadingMode { Prayers, Once, Times }
 @Serializable
 enum class Sideways { TwoPages, LargePage }
 
+/**
+ * How the Mushaf is shown (owner, 27 Dec 2026: both, the reader's choice): each page line for line
+ * as the Complex's print sets it, in its page fonts, or its words flowing across the screen at the
+ * size the reader picks, in the Complex's Hafs 3.0 font.
+ */
+@Serializable
+enum class MushafView { Printed, Flowing }
+
 @Serializable
 data class Settings(
     val look: Look = Look.Paper,
@@ -126,6 +134,8 @@ data class Settings(
     val imamShift: Int = 0,
     /** How large the Mushaf's words are: 0, the usual size, each page whole; more, larger (TextSteps). */
     val textStep: Int = 0,
+    /** The printed page or the flowing words; the size of the words ([textStep]) is the flowing one's. */
+    val mushafView: MushafView = MushafView.Printed,
 ) {
     /** How the day's portion is read: after prayers, once a day, or at set times. */
     val mode: ReadingMode

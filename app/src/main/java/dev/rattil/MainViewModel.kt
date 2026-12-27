@@ -640,6 +640,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** How large the Mushaf's words are (TextSteps). */
     fun setTextStep(step: Int) = updateSettings { it.copy(textStep = step.coerceIn(0, dev.rattil.model.TextSteps.COUNT - 1)) }
 
+    /** The printed page or the flowing words. */
+    fun setMushafView(view: dev.rattil.model.MushafView) = updateSettings { it.copy(mushafView = view) }
+
 
     fun setIcon(icon: AppIcon) = updateSettings { it.copy(icon = icon, iconFramed = it.iconFramedNow) }
 
