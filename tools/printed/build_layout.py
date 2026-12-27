@@ -15,7 +15,8 @@ The file (big-endian):
   fonts: count, then each font's name (UTF-8, length first) and SHA-256 (32 bytes)
   geometry, in font units: column width, first baseline, line pitch; opening pages' em (of 1000)
   604 pages, each: line count, then per line: kind (0 words, 1 basmala, 2 surah name), centred (0/1),
-    word count, then per word: type, font index, glyph code (u16), its advance in the font (u16), surah (u8), ayah (u16), pen x from
+    word count, then per word: type, font index, glyph code (u16), its advance (u16, in units of an em of 2500 whatever
+    the font's own units: QCF4_QBSML has 2048), surah (u8), ayah (u16), pen x from
     the column's right edge (s32, font units, growing leftwards: the glyph's right end is at x - advance... see PrintedLayout.kt)
 """
 import csv, hashlib, struct, sys
@@ -41,13 +42,15 @@ font_names = sorted({r["FontName"] for r in rows}, key=lambda n: (n != "QCF4_QBS
 fonts = {}
 for n in font_names:
     f = TTFont(FONTS / f"{n}.ttf")
-    fonts[n] = (f.getBestCmap(), f["hmtx"], f["glyf"])
+    fonts[n] = (f.getBestCmap(), f["hmtx"], f["glyf"], f["head"].unitsPerEm)
 
 
 def glyph(r):
-    cm, hm, gl = fonts[r["FontName"]]
+    """The glyph's advance in units of an em of UPEM (QCF4_QBSML has 2048 to its em, the others 2500),
+    and its ink's left and right in its own font's units."""
+    cm, hm, gl, upem = fonts[r["FontName"]]
     g = cm[int(r["FontCode"])]
-    return hm[g][0], gl[g].xMin, gl[g].xMax
+    return int(round(hm[g][0] * UPEM / upem)), gl[g].xMin, gl[g].xMax
 
 
 from PIL import ImageFont

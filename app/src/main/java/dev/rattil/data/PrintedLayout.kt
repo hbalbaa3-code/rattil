@@ -58,7 +58,10 @@ class PrintedLayout(
         val font: Int,
         /** Its character in that font. */
         val code: Int,
-        /** Its advance in the font, in its own font units: what the phone must measure too. */
+        /**
+         * Its advance in the font, in units of an em of [UNITS_PER_EM] (QCF4_QBSML has 2048 to its em,
+         * the page fonts 2500): what the phone must measure too, at that size.
+         */
         val advance: Int,
         val surah: Int,
         val ayah: Int,

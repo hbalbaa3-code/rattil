@@ -168,7 +168,8 @@ class MushafData(private val context: Context) {
             val pen = pens.getOrPut(g.font) { MushafPen(fonts.getValue(g.font), Color.BLACK).apply { textSize = PrintedLayout.UNITS_PER_EM.toFloat() } }
             val text = g.text
             val width = pen.width(text)
-            if (!pen.hasGlyph(text) || kotlin.math.abs(width - g.advance) > 0.5f) {
+            // The stored advance is rounded to a unit where the font's em is not 2500 (QCF4_QBSML).
+            if (!pen.hasGlyph(text) || kotlin.math.abs(width - g.advance) > 0.75f) {
                 val e = Closed(Reason.Drawing, "page ${page.number}: a glyph is drawn otherwise here: $width for ${g.advance}")
                 close(Reason.Drawing, e)
                 throw e
