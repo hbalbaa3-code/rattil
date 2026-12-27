@@ -17,11 +17,10 @@ it (owner, 7 Dec 2026). No shortcut that has to be redone, no "good enough for n
   2. **ui-test** (`ui-test.yml`, in parallel), **only when asked** (owner, build 158: a push is
      gated by the build and release-smoke; Actions → Build → Run workflow with "bot" before a
      tester build, or Actions → Test bot by hand): the test bot, every part on its own fresh
-     emulator at once (about 45 minutes in all; the emulator's own launcher is switched off, its "isn't responding" box covered the screenshots): the journey (`JourneyTest`: first launch, Mushaf
-     download, a Khatma, reading, every look, Arabic and a phone set to 0–9, then `SmoothnessTest`; on Android 15 a screen closed by a language switch can stay on Compose test's list with a layout it never does, so after 20 s `Settle.kt` lays it out once and writes settle.txt, 11 Dec) on
+     emulator at once (about 45 minutes in all; the emulator's own launcher is switched off, its "isn't responding" box covered the screenshots): the journey (`JourneyTest`: first launch,
+     a Khatma, reading, every look, Arabic and a phone set to 0–9, then `SmoothnessTest`; on Android 15 a screen closed by a language switch can stay on Compose test's list with a layout it never does, so after 20 s `Settle.kt` lays it out once and writes settle.txt, 11 Dec) on
      Android 15 as on the A56; the journey again on Android 10 (API 29, the oldest Rattil
-     supports); and the tour's six passes (`TourTest` with `-e passes en|ar|ar200|en200|ar130|en130`, each
-     downloading the Mushaf at its start). An emulator that never boots is tried once more (`ui-shots/booted.txt`
+     supports); and the tour's six passes (`TourTest` with `-e passes en|ar|ar200|en200|ar130|en130`). An emulator that never boots is tried once more (`ui-shots/booted.txt`
      marks a boot); a part that fails is never retried. The `report` job gathers every part's
      screenshots into the rolling pre-release `ui-shots` (`ui-shots.zip`; Android 10's under
      `oldest/`), pass or fail. Can also be run by hand from Actions.
@@ -29,13 +28,13 @@ it (owner, 7 Dec 2026). No shortcut that has to be redone, no "good enough for n
      own emulator (`ci/release-smoke.sh`), in three parts: the **update** (the build published
      before is installed, Skip, today's portion marked read on paper; this build installed over
      it must open on Home, no intro, with every figure Home showed still there: "Update"
-     notice); a **first install**, offline first (page 1 at once, "Read now", page 2 and no further, a
+     notice); a **first install**, offline first (page 1 at once, "Read now", pages 2 and 3, a
      cold start with no first page again), then online (Yes, the intro, Skip, a cold start on Home, the
      reader; audit L-01);
      then ten minutes of **random taps** (`monkey`, seed = run number, printed): any crash or
      freeze fails; last, the **Play install** (the bundle's universal APK, throwaway key, offline:
-     page 1 at once and page 3 from the pack). The update is checked offline (the download's progress, and the verse of the
-     moment, are not compared); the emulator launcher's "isn't responding" box is waited out. The bot runs the debug build, so this is the only check of what R8 ships.
+     pages 1 to 3 at once). The update is checked offline (the verse of the
+     moment is not compared); the emulator launcher's "isn't responding" box is waited out. The bot runs the debug build, so this is the only check of what R8 ships.
      Gates publishing.
   4. **publish**: after **build** and **release-smoke** pass (and **ui-test**, when it ran), GitHub Release `build-N` with
      `rattil.apk` (to install directly) and `rattil.aab` (for Google Play). A failing bot means
@@ -90,91 +89,36 @@ it (owner, 7 Dec 2026). No shortcut that has to be redone, no "good enough for n
 - `versionCode` is the Actions run number plus 100 (above the private repo's builds); don't
   hard-code it. Releases are `build-N` with that number.
 
-## The Mushaf data
+## The Mushaf
 
-The 604 QPC V2 page fonts and page layouts (~110 MB zip, ~160 MB unpacked) are downloaded by
-the app on first use into `files/mushaf/vN` (`data/MushafData.kt`) through Android's
-DownloadManager (goes on with the app closed, no permission), then checked against the SHA-256
-pinned in `gradle.properties` (`rattil.mushafSha256` → `BuildConfig.MUSHAF_DATA_SHA256`; the
-release's own manifest must carry the same hash and version, `MushafInstaller.trusted`, so a
-replaced release is refused) and unpacked all-or-nothing (`data/MushafInstaller.kt`, unit-tested), either
-by `data/MushafDownloadDone` (DOWNLOAD_COMPLETE) or the next time the app opens.
+The King Fahd Complex's own text and font, "KFGQPC Hafs" version 3.0 (owner, 25 Dec 2026; from build
+221): `assets/hafs/KFGQPC Hafs V30.docx` and `.ttf`, **byte for byte as published and never altered**:
+no conversion, no kerning off, no sign moved when drawn, no letter stretched. Nothing is downloaded,
+the app has no internet permission, and the Mushaf changes only with an app release.
 
-- **Updates fetch only what changed** (owner, 7 Dec 2026; `data/MushafUpdater.kt`, `FilesManifest.kt`,
-  `MushafFolders`; tested in `MushafUpdaterTest`, `FilesManifestTest`). The full zip is only for a
-  first install. A later data release also ships `mushaf-vN.files.json` (every file's path, size,
-  SHA-256 and place in the zip). A build that pins newer data than the folder it reads
-  (`rattil.mushafFilesSha256`, the manifest's SHA-256, pinned like the zip's; the build refuses data
-  v2 or later without it) fetches that manifest in the background, hashes the files it has, and reads
-  only the changed ones out of the new zip by byte range (`HttpMushafSource`; neighbouring files in
-  one request, because GitHub throttles bursts with 429 and `Retry-After`: measured, about 40
-  requests in a few seconds), each checked against its hash. Everything goes into `files/mushaf/vN.upd`
-  beside the folder being read (kept files hard-linked, else copied), is hashed once more, gets its
-  marker last, and the folder is renamed to `vN`. Rules that must not be broken:
-  - the folder being read is never touched; it is read all through the session, and `vN` from the
-    next start (older folders and stale `.upd` ones go then, `MushafFolders.leftovers`);
-  - nothing becomes `vN` unless every file in it was verified; a stop at any moment leaves `vN.upd`
-    with the verified files, which the next run keeps; a file that will not verify twice wipes it;
-  - a reader who has any whole Mushaf is never asked to download again (`MushafFolders.readable`:
-    the target's folder, else the newest older whole one; a higher version is never read);
-  - the manifest is trusted only as the pinned hash, every path is checked (no `..`, no marker name),
-    a format this build does not know is refused; a refused or damaged update is tried at most three
-    times per build (a hotel's sign-in page can stand in for the manifest), network and storage
-    failures never count;
-  - small updates (up to 15 MB, `QUIET_UPDATE_BYTES`) are silent; a larger one shows one quiet line on
-    Home (`MushafUpdateLine`, `mushaf_updating`); never a button or a wait;
-  - fonts are copied or fetched as they are, never converted or re-saved on the phone.
-  `RangeFetchTest` (the bot's journey part, Android 15 and 10) reads real entries of the published v1
-  zip back by byte range through the phone's own HTTP stack.
-- **Google Play carries it inside the app, in the base module** (owner, 9 Dec 2026; build 177): CI
-  fills `mushaf-bundle/assets/mushaf/vN` from the verified zip (`ci/fill-mushaf-pack.sh`, never
-  committed) and builds the bundle alone with `-Prattil.mushafInBundle=true`, which adds that folder
-  to the app module's assets; `:app:assembleRelease` runs before it without, so `rattil.apk` on GitHub
-  stays small and downloads in the app (an APK installed by hand always downloads whole).
-  `MushafData.bundled` (the files in the app's assets, `mushaf/vN/…`) means Ready at once, everything
-  read from there, no download and no update in the app; a copy downloaded earlier is left alone.
-  Whole on the phone when Play's install ends (owner: non-negotiable), and in the base APK, the part
-  Play patches file by file, so a code-only update should send only code. History: as an install-time
-  asset pack (builds 172–176, deflated up to 143) Play sent all of it, 114–164 MB, with every update,
-  though CI proved it byte for byte unchanged (owner's A56 and a Pixel 8 emulator, build 175); a
-  fast-follow pack (build 177's first try, never released) came after the install, so not taken.
-  Files stored uncompressed (`androidResources.noCompress` ttf, json); CI's "Check the Mushaf pack"
-  fails unless the bundle's base module holds the release byte for byte, every file stored in the
-  base APK Play would give an A56 (bundletool, device spec), the same bytes as the previous release's
-  while the pin is unchanged, and no separate pack remains ("Mushaf pack" notice). The verdict is a
-  code-only update's size on Play (178 after 177; Play Console, App bundle explorer: update size). The
-  release check installs the bundle's universal APK offline and reads pages 1 to 3 ("Play install").
-  The store listing, PRIVACY.md and the Play Console answers say the Play copy carries the Mushaf
-  inside and downloads nothing; only the GitHub copy downloads it (corrected 14 Dec 2026).
-- The data is built and published by the separate **public** repo `hbalbaa3-code/rattil-data`
-  (release `mushaf-vN`: `mushaf-vN.zip`, `mushaf-vN.json`, `quran-index.json`). Public because
-  the phone downloads it without a login.
-- `rattil.mushafData` in `gradle.properties` is the version the app downloads. To ship new data:
-  change the pipeline or dataset in rattil-data, bump its `VERSION`, let it publish (its run's summary
-  lists what changed against the last release and the three pins; it stops if most fonts would change
-  unless `MASS_CHANGE_OK` names the version), then bump `rattil.mushafData`, `rattil.mushafSha256` (the
-  zip's) and `rattil.mushafFilesSha256` (the file manifest's) here and replace
-  `app/src/main/assets/quran-index.json` with the release's. CI fails if the index, the zip's hash or
-  the manifest's hash differ from the release's ("Check the pinned file manifest"). The index stays
-  bundled, so an index change always rides an app release together with its pages.
-  rattil-data keeps the previous release's exact font bytes for every unchanged font (a saved font
-  carries the time of the save, so a rebuilt one never matches; without this every release would look
-  changed in every font and each update would be the whole Mushaf again). A full phone while unpacking is told as
-  "storage", and the download starts clean next time.
-- The fonts' glyphs are the Complex's, unchanged; the files are not byte for byte its originals
-  (converted from WOFF2), so never write "the files are unmodified". Every place that draws the Mushaf's words does it through
-  `ui/MushafPen.kt` (reader, Home, search, widgets; never a paint of its own): hinting off (the fonts'
-  hint programs blot glyphs at phone sizes), kerning off (on seven pages a kerning pair pulls a stop
-  sign off its word), and `data/PrintPlaces.kt`: twenty stop signs after «بِهِۦ» and one word's width
-  (page 250, line 8) that the print sets otherwise than the fonts, measured on the Complex's print.
-- **As printed** (owner, 25 Dec 2026: a mistake in the Quran is never acceptable). All 604 pages were
-  compared with the Complex's print files, word by word and stroke by stroke. Data v2 corrects what
-  the layout dataset had wrong (`tools/corrections.py` in rattil-data: five words a line off on pages
-  27, 177, 254, 400 and 443, the number of 84:21 on page 589, four surah names' spelling: إبراهيم,
-  الإنسان, الانفطار, الانشقاق); `ayat.txt` was rebuilt with it (`tools/build_ayat_index.py`). Tests:
-  `PrintedMushafTest`. After any change to the data or to how pages are drawn, compare them all again.
+- `data/MushafDocument.kt` reads the document as it is: 604 pages, their lines and words. A word is cut
+  only at U+0020; the document's U+00A0 ties an ayah's number, and a quarter's ۞, to its word; a word is
+  never normalised (type Quran text in code as `\u` escapes: editors reorder two marks of a letter).
+- **Whole and right, or not at all**: `MushafData` checks both files' SHA-256 at every start, and holds
+  every word, before it is first drawn, to `assets/words.bin` (its advance and ink box in the font,
+  measured outside Android by `tools/build_word_shapes.py`). Any difference closes the Mushaf
+  (`Status.Failed`, `ui/MushafClosed.kt`) rather than show a wrong word.
+- **The words flow** (`ui/reader/PageFlow.kt`, pure, tested): each of the 604 pages opens at its top, its
+  words set in lines of the screen's width, straight on both sides; the left edge uneven only where a
+  gap would be too wide; pages 1 and 2 centred. Only the space between words is ever stretched. Words
+  under one overline (the prostration ayat) are never parted. Five sizes (`model/TextSteps.kt`,
+  `Settings.textStep`): the first shows the page whole, the others scroll.
+- Every place that draws the Mushaf's words does it through `ui/MushafPen.kt` (reader, Home, search,
+  widgets; never a paint of its own); the app's few lines of the Quran are named by place, never typed
+  (`ui/QuranLines.kt`).
+- Tests: `MushafDocumentTest`, `PageFlowTest` (every page at every width from 240 to 1400 dp at every
+  size, and mistakes planted to see that the checks catch them), `PrintedMushafTest`. The proof on a
+  phone: `ProofTest` draws every word and page and photographs the reader, and `tools/check_proof.py`
+  holds each picture to the font itself. After any change to how pages are drawn, on any Android not yet
+  proved, or if the Complex publishes newer files: the whole proof again.
+- `Quarters.ayat`: the quarter that begins at 15:49 follows the Complex's sign (quran-meta says 15:50).
 - **Surah names are the print's own drawings** (owner, 25 Dec 2026, an exception to the feature
-  freeze): `assets/surah/NNN.txt`, the exact curves of each heading from the Complex's print files
+  freeze): `assets/surah/NNN.txt`, the exact curves of each heading from the print files of the Complex's 1441H Mushaf
   (`tools/build_surah_names.py`), «سورة» and the name apart. The heading on the page, and every Arabic
   surah name on screen, go through `ui/SurahNames.kt`: `SurahText` (or `FitText` with `surah`) finds
   the typed name in the line and draws it there; TalkBack and the tests still read the typed one.
@@ -182,8 +126,8 @@ by `data/MushafDownloadDone` (DOWNLOAD_COMPLETE) or the next time the app opens.
   surah name in a plain `Text`.
 - The page canvas is its own layer (offscreen, for smooth turns), which cuts anything drawn past
   it: it reaches over the page's margins (`overMargins`, `PAGE_MARGIN` 16 dp, `PAGE_MARGIN_Y` 6 dp)
-  and keeps them inside (`PagePainter` `inset`/`insetY`), so a first letter's stroke and the
-  quarter stars are whole (owner, build 153: letters cut on pages 12, 14, 15; strokes reach about
+  and keeps them inside (`PagePainter` `inset`/`insetY`), so a first letter's stroke
+  is whole (owner, build 153: letters cut on pages 12, 14, 15; strokes reach about
   7 dp past a line). After the journey, `PageEdgesTest` draws all 604 pages at 360 and 412 dp (`PageEdges`) and fails if
   any ink touches the layer's edge (`edges.txt`). The proof, drawn on a larger sheet, never showed it.
 
@@ -204,7 +148,7 @@ a release with `rattil.apk` exists for it.
 ## Conventions
 
 - Planning logic stays pure Kotlin in `model/` with unit tests in `app/src/test`; add a test
-  with any change to it. Page layout math is in `ui/reader/LineLayout.kt`, also tested.
+  with any change to it. Page layout math is in `ui/reader/PageFlow.kt`, also tested.
 - New screens or flows get a step in the test bot, with a screenshot.
 - Personality: «على مُكث», steady through the day. Home has a sky that follows the light
   (`ui/home/Sky.kt`), one strong green card for today, and quiet rows. The app's name is the
@@ -473,12 +417,10 @@ a release with `rattil.apk` exists for it.
   `fetch-tanzil` workflow, kept unchanged as its CC BY 3.0 licence asks, credited with
   tanzil.net in Licences); «٢:٢٥٥» goes straight to the ayah (not advertised), the phrase as typed
   comes first. The field is the app's own quiet shape, its hint only «كلمات من آية».
-  Results are drawn from the Mushaf glyphs (`assets/ayat.txt`: each ayah's page, line and
-  tokens, `tools/build_ayat_index.py`), never typed; before the download only the references
-  show. A tap opens the page with the ayah washed softly behind its words, then let go
+  Results are drawn from the Mushaf itself (`MushafData.ayah`), never typed. A tap opens the page with the ayah washed softly behind its words, then let go
   (`ReaderScreen` `Mark`, `PagePainter`; E-Ink: still, grey).
-- Reader details: the rub' al-hizb star in the margin where a quarter begins
-  (`ui/reader/QuarterMarks.kt`, the 199 printed signs, generated from the layout data); a
+- Reader details: the document's own ۞ where a quarter begins (199), in the accent, paler for a
+  quarter still ahead in a Khatma read in quarters; a
   night dimmer slid along either edge (`Settings.dim`, not on E-Ink); an optional page-turn
   sound (`res/raw/page_turn.ogg`, off by default): a real recording, "10 Book Page Flips" by
   StarNinjas on OpenGameArt, CC0, flip 5 (public domain, so not listed in Licences since build
@@ -490,15 +432,11 @@ a release with `rattil.apk` exists for it.
   since 8 Dec, after the language): the Mushaf's first page at the reader's own size, width and
   height (build 175: the reader's page height worked out from the window as `PageFrame` lays it
   out; the lines, half the page's height, brought up under the furniture so only empty paper passes
-  out of sight; smaller only when the room is shorter than the lines), its furniture right to left, from the Play pack or else from pages 1–2 shipped inside the app (`assets/start/`: their
-  fonts and layouts and the basmala's font, the pinned release's own bytes, checked by CI's "Check the
-  pages shipped inside"; `MUSHAF_START_PAGES`, `MushafData.canRead`), the download starting under it,
+  out of sight; smaller only when the room is shorter than the lines), its furniture right to left,
   and a sheet under the page (never over its words): «أتجعلها ختمة؟», «نعم، رتّبها لي» (the
   introduction's questions) or «أقرأ الآن، وأرتّبها لاحقًا»
   (`readFirst`: the first launch over without a Khatma, the reader on page 1; Home's start card offers
-  the plan). Before the download the reader holds pages 1–2 only (`ReaderScreen` `readable`), page 2's
-  foot saying the rest is on its way (`reader_rest_coming`), and never seals. The release check
-  reads pages 1–2 offline from the release APK.
+  the plan). The release check reads pages 1–3 offline.
 - The introduction (`ui/intro/IntroScreen.kt`, `model/Intro.kt`, tested; once,
   `Settings.introSeen`) is how a new reader starts: first the name written in with its verse and the
   tagline, over the language («العربية» / «English», each written in itself; Arabic unless the phone
@@ -510,8 +448,7 @@ a release with `rattil.apk` exists for it.
   live), and the letter that waits at the end,
   written to them, signed, folded into its envelope and sealed. «ابدأ» makes the
   Khatma, name and sittings; «تخطَّ» on every frame makes a month from page 1. A real button on
-  every frame, never "tap to continue". The Mushaf download starts at the first frame (GitHub
-  APK), a quiet line shows it. E-Ink: still frames, the letter open.
+  every frame, never "tap to continue". E-Ink: still frames, the letter open.
 - Ramadan is offered (plan screen and intro) only while it is Ramadan (`Ramadan.Month.isNow`,
   Hijri shift included), or while a Ramadan series is running (owner: asking about it the rest
   of the year makes no sense). The plan screen also offers it from the middle of Sha'ban
@@ -528,11 +465,7 @@ a release with `rattil.apk` exists for it.
   "Where are you now?" (from the start, a juz', a surah or a page) since most people install a
   Khatma app partway through one; editing the plan offers the same choice (`WherePanel`,
   applied on save). Home's block under the green card is only the juz' ribbon and
-  one line. Page 574's font ships
-  in `assets/fonts` (unmodified) so the name and its verse are drawn before the download;
-  page 455's too (the downloaded file, byte for byte; p574 also since build 175, both checked
-  by CI's "Check the pages shipped inside"), for the letter's verse (Sad 38:29), so the
-  intro's letter has no hole while the Mushaf downloads (`MushafData.canDraw`).
+  one line.
 - Counting what was read: a forward turn counts the page(s) turned past (a spread counts two;
   the pace learns per page), but only a page that was on screen at least 2 s
   (`Pace.MIN_TURN_MILLIS`, `Pace.turnCounts`, owner 7 Dec 2026 after the outside audits): a quick
@@ -559,9 +492,6 @@ a release with `rattil.apk` exists for it.
 - A card in the reader (a sitting, the day, a juz', a streak, one page, the seal) holds the page
   until one of its buttons is pressed: taps, swipes, the volume keys and TalkBack's turns wait
   (owner, build 153: a quick tap read past «تمّت الجلسة» unseen).
-- A damaged download (wrong size or hash, or an archive that will not open) is fetched once more
-  quietly before «Corrupt» is told (`MushafData.CORRUPT_RETRIES`); a release this build was not
-  made for (`refused`) is told at once.
 - A reminder has «لاحقًا»/"Later" (`SittingReminders.Later`): it goes and comes back in an hour
   if the reading is still due; that one is not held back by the two-a-day limit.
 - The sealed screen has no chores beside it (design pass, 11 Dec 2026): saving a backup file is in
@@ -608,11 +538,11 @@ a release with `rattil.apk` exists for it.
 - Build 207: after the first sealed Khatma, Home offers once, quietly, to pass Rattil on (`Invite`
   in AppState: Due → «لاحقًا» PutOff → due again after the next seal → Done; share or rate ends it),
   with the hadith «من دلّ على خير» (Muslim 1893). Settings keeps it as «لمن تحبّ» above About. Rate
-  opens the Play listing and shows only on the Play copy (`mushaf.bundled`); no In-App Review, no stars.
+  opens the Play listing and shows only where Play installed the app (`InviteActions.fromPlay`); no In-App Review, no stars.
 - The reading day ends at Fajr, not midnight (`ReadingDay`; earlier if the reader set a time before
   Fajr): screens, widgets, reminders and the Ramadan settle all read `DayClock.day`/`dayMinute`.
 - CI also checks 16 KB alignment and lists the merged permissions ("Permissions" notice; a
-  warning for any beyond INTERNET, POST_NOTIFICATIONS and WorkManager's own). WorkManager's
+  failure if INTERNET comes back, a warning for any beyond POST_NOTIFICATIONS and WorkManager's own). WorkManager's
   FOREGROUND_SERVICE and its SystemForegroundService are removed in the manifest: Rattil never
   runs work in the foreground. Workflow actions are pinned by commit SHA (tag in a comment) and
   the bundletool jar is checked against its SHA-256; the key password reaches bundletool through
@@ -728,7 +658,7 @@ a release with `rattil.apk` exists for it.
 - **Background text speaks the app's language** (owner's Note 9, Android 10, build 153: an
   English reminder in an Arabic app): Android 12 and older give AppCompat's per-app language only
   to the screens, so `MainActivity` keeps the choice (`UiLanguage`) and `Context.uiContext()` /
-  `uiResources()` (reminders, the away reminder, widgets, the download's notification, `slotName`)
+  `uiResources()` (reminders, the away reminder, widgets, `slotName`)
   use it. The journey posts the away reminder from the application in Arabic and fails on any
   Latin letter (both the Android 15 and the Android 10 run). On Android 13 and later
   `uiContext()` reads the choice from the system (`LocaleManager.applicationLocales`, else its
@@ -793,7 +723,7 @@ a release with `rattil.apk` exists for it.
   index replaces the reader it came from (`openFromIndex`). The share's note at the page's foot is
   14 sp beside the page number: «تنتهي الجلسة بانتهاء الربع» (owner's words: everyone knows the
   quarter's sign).
-- Permissions: INTERNET (only the Mushaf download) and POST_NOTIFICATIONS (only the opt-in
+- Permissions: POST_NOTIFICATIONS alone (only the opt-in
   sitting reminders, `notify/SittingReminders.kt`, WorkManager). While reminders are on and
   the phone still restricts Rattil's battery, Settings says so and opens the app's page (no
   permission). No new third-party

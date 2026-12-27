@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 
 /**
  * The two things the invitation offers (model/Invite.kt), both handed to the phone: nothing is
@@ -15,6 +16,18 @@ object InviteActions {
     var testPlayCopy: Boolean? = null
 
     private const val PACKAGE = "dev.rattil.app"
+    private const val PLAY = "com.android.vending"
+
+    /** Whether Google Play installed this copy: only there can the reader write a few words on it. */
+    fun fromPlay(context: Context): Boolean = testPlayCopy ?: runCatching {
+        val installer = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            context.packageManager.getInstallSourceInfo(context.packageName).installingPackageName
+        } else {
+            @Suppress("DEPRECATION")
+            context.packageManager.getInstallerPackageName(context.packageName)
+        }
+        installer == PLAY
+    }.getOrDefault(false)
 
     /** The phone's share sheet with [message], written in the app's own language. */
     fun share(context: Context, message: String, title: String) {

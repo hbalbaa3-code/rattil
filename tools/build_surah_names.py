@@ -1,19 +1,21 @@
 """
-Builds app/src/main/assets/surah/NNN.txt: every surah's name as the printed Madinah Mushaf draws it.
+Builds app/src/main/assets/surah/NNN.txt: every surah's name as the Complex's 1441H Mushaf draws it.
 
 The curves are the King Fahd Complex's own, taken as they are from the headings in its print files
-of this Mushaf (one PDF-compatible .ai file a page); nothing is traced or redrawn. Points keep a
-fiftieth of a print point. A file has five lines: two boxes (left, top, right, bottom), of the word
-"sura" and of the name, then the outlines of each as SVG path data (relative, even-odd), and the
-number of outlines each has. Zero is the heading's right edge, and across, the foot of "sura".
+of the 1441H Hafs Mushaf (one PDF-compatible .ai file a page); nothing is traced or redrawn. Points
+keep a seventy-second of a print point. A file has five lines: two boxes (left, top, right, bottom), of
+the word "sura" and of the name, then the outlines of each as SVG path data (relative, even-odd),
+and the number of outlines each has. Zero is the heading's right edge, and across, the foot of
+"sura".
 
-    python3 tools/build_surah_names.py <print files dir: NNN.ai> <rattil-data pages dir> <out dir>
+    python3 tools/build_surah_names.py <1441-mushaf-hafs-ai.zip> <out dir>
 
 Needs pymupdf, numpy and scipy. The print files are not in this repo; the script says how the
 assets were made. It stops unless it finds all 114 headings, each with the 14 strokes of "sura".
 """
 import json
 import sys
+import zipfile
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -21,9 +23,26 @@ import fitz
 import numpy as np
 from scipy.optimize import linear_sum_assignment
 
-UNITS = 50        # to a print point
-SURA_STROKES = 14
+# To a print point: the 1441H headings are smaller on their page than the 1422H ones (made with 50)
+# were, and this keeps the drawings at the size SurahDrawing.EM is set for.
+UNITS = 72
+ENTRY = "1441-mushaf-hafs-ai/{:03d}___Hafs39__DM.ai"
+INDEX = Path(__file__).resolve().parent.parent / "app/src/main/assets/quran-index.json"
 
+# The heading's inner frame, in print points. Pages 1 and 2 are set apart: their heading stands in
+# the page's ornament, at this place, and is printed smaller; it is brought to the others' size.
+FRAME = (113, 24)
+OPENING = (150, 232, 130, 166)
+OPENING_SCALE = 0.788
+
+# The 14 strokes of "sura": width, height, and right edge from the right edge of the large stroke
+# (the last here). The word is drawn alike in every heading, but for a hair in a few.
+SURA = np.array([
+    (1.0, 2.6, -2.0), (5.6, 5.5, -1.9), (0.8, 0.9, -2.5), (1.1, 2.8, -11.3), (6.6, 3.3, -1.5),
+    (3.9, 3.6, -6.7), (5.9, 3.9, -12.7), (4.4, 6.7, -18.7), (3.1, 1.6, -19.2), (2.4, 2.2, -19.3),
+    (1.8, 0.7, -9.7), (4.1, 4.7, -20.4), (0.8, 0.9, -21.0), (25.4, 11.3, 0.0),
+])
+FURTHEST = 2.0    # Ibrahim's large stroke is 1.9 narrower; every other is within 1.1
 
 def outlines(drawings):
     """Every closed outline: (fill colour, start, [('l', p) | ('c', a, b, p)])."""
@@ -63,37 +82,49 @@ def shape(outline):
 
 def headings(job):
     """The headings of a page: {surah: [(outline, shape)]}, the ink inside each frame."""
-    print_dir, pages_dir, n = job
-    lines = json.loads((Path(pages_dir) / f"{n:03d}.json").read_text("utf-8"))["lines"]
-    want = [line["s"] for line in lines if line["t"] == "h"]
-    if not want:
-        return {}
-    page = fitz.open(stream=(Path(print_dir) / f"{n:03d}.ai").read_bytes(), filetype="pdf")[0]
+    archive, n, want = job
+    with zipfile.ZipFile(archive) as z:
+        page = fitz.open(stream=z.read(ENTRY.format(n)), filetype="pdf")[0]
     found = [(o, shape(o)) for o in outlines(page.get_drawings())]
-    frames = []
-    for s in sorted((s for _, s in found if s[1] - s[0] > (150 if n < 3 else 300) and 20 < s[3] - s[2] < 60), key=lambda s: (round(s[2], 1), round(s[3], 1))):
-        if not frames or s[2] - frames[-1][2] > 15:
-            frames.append(s)
-    assert len(frames) == len(want), (n, len(frames), want)
+    if n < 3:
+        frames = [OPENING]
+    else:
+        near = [s for _, s in found if abs(s[1] - s[0] - FRAME[0]) < 3 and abs(s[3] - s[2] - FRAME[1]) < 3]
+        frames = sorted({tuple(round(float(v)) for v in s[:4]) for s in near}, key=lambda f: f[2])
+    assert len(frames) == len(want), (n, frames, want)
 
     def inside(o, s, f):
-        dark = sum(o[0]) < 1 and s[1] - s[0] < 250
-        return dark and f[0] < (s[0] + s[1]) / 2 < f[1] and s[2] > f[2] - 4 and s[3] < f[3] + 4
+        # A tall mark reaches over the frame's top; a line of the page never starts above its foot.
+        dark = sum(o[0]) < 1 and s[1] - s[0] < 110
+        return dark and f[0] - 2 < (s[0] + s[1]) / 2 < f[1] + 2 and f[2] - 6 < s[2] < f[3]
 
     return {surah: [(o, s) for o, s in found if inside(o, s, f)] for f, surah in zip(frames, want)}
 
 
-def measure(strokes):
-    """Where "sura" ends on the right, its foot, and its width: from the three rightmost large strokes."""
-    large = sorted((s for _, s in strokes if s[4] > 7), key=lambda s: -s[1])[:3]
-    right, foot = max(s[1] for s in large), max(s[3] for s in large)
-    return right, foot, right - min(s[0] for s in large)
+def resized(strokes, scale):
+    """The same strokes at the other headings' size, about their right edge."""
+    x, y = max(s[1] for _, s in strokes), max(s[3] for _, s in strokes)
+
+    def at(p):
+        return x + (p[0] - x) / scale, y + (p[1] - y) / scale
+
+    out = [(o[0], at(o[1]), [(seg[0], *map(at, seg[1:])) for seg in o[2]]) for o, _ in strokes]
+    return [(o, shape(o)) for o in out]
 
 
-def places(strokes):
-    right, foot, width = measure(strokes)
-    return np.array([[(s[0] - right) / width, (s[1] - right) / width, (s[2] - foot) / width, (s[3] - foot) / width] for _, s in strokes])
-
+def split(strokes):
+    """The strokes of "sura", the large one's shape, and how far the furthest lies from its place."""
+    best = None
+    for _, large in strokes:
+        if abs(large[1] - large[0] - SURA[-1][0]) > 3 or abs(large[3] - large[2] - SURA[-1][1]) > 1:
+            continue
+        places = np.array([(s[1] - s[0], s[3] - s[2], s[1] - large[1]) for _, s in strokes])
+        cost = np.abs(places[:, None] - SURA[None]).sum(2)
+        rows, cols = linear_sum_assignment(cost)
+        if len(rows) == len(SURA) and (best is None or cost[rows, cols].sum() < best[0]):
+            best = cost[rows, cols].sum(), sorted(int(i) for i in rows), large, cost[rows, cols].max()
+    assert best, "no large stroke"
+    return best[1:]
 
 def path_data(chosen, ox, oy):
     def at(p):
@@ -114,35 +145,27 @@ def path_data(chosen, ox, oy):
 
 
 def main():
-    print_dir, pages_dir, out = sys.argv[1:4]
+    archive, out = sys.argv[1:3]
+    pages = {}
+    for s in json.loads(INDEX.read_text("utf-8"))["surahs"]:
+        pages.setdefault(s["page"], []).append(s["n"])
     names = {}
     with ProcessPoolExecutor(8) as pool:
-        for part in pool.map(headings, [(print_dir, pages_dir, n) for n in range(1, 605)], chunksize=3):
+        for part in pool.map(headings, [(archive, n, want) for n, want in sorted(pages.items())]):
             names.update(part)
     assert sorted(names) == list(range(1, 115))
 
-    # "Sura" is lettered anew in every heading. Its strokes are found by their place and size,
-    # from Qaf's: its name is one letter, far from the word but for one mark, taken out by hand.
-    qaf = names[50]
-    right, foot, width = measure(qaf)
-    near = [i for i, (_, s) in enumerate(qaf) if (s[0] + s[1]) / 2 > right - width - 0.6]
-    # The mark is the only small stroke that low.
-    low = [i for i in near if qaf[i][1][4] < 4 and qaf[i][1][2] > foot - 8]
-    assert len(low) == 1, low
-    near.remove(low[0])
-    assert len(near) == SURA_STROKES, len(near)
-    pattern = places(qaf)[near]
-
     folder = Path(out)
     folder.mkdir(parents=True, exist_ok=True)
+    furthest = []
     for surah, strokes in sorted(names.items()):
-        cost = np.abs(places(strokes)[:, None] - pattern[None]).sum(2)
-        rows, cols = linear_sum_assignment(cost)
-        assert cost[rows, cols].max() < 0.25, (surah, cost[rows, cols].max())
-        sura = sorted(rows)
-        name = [i for i in range(len(strokes)) if i not in set(rows)]
-        _, foot, _ = measure(strokes)
-        edge = max(s[1] for _, s in strokes)
+        if surah < 3:
+            strokes = resized(strokes, OPENING_SCALE)
+        sura, large, far = split(strokes)
+        assert far < FURTHEST, (surah, far)
+        furthest.append((round(float(far), 2), surah))
+        name = [i for i in range(len(strokes)) if i not in set(sura)]
+        edge, foot = max(s[1] for _, s in strokes), large[3]
 
         def box(chosen):
             s = np.array([strokes[i][1] for i in chosen])
@@ -151,7 +174,7 @@ def main():
         text = [box(sura), box(name), path_data([strokes[i][0] for i in sura], edge, foot),
                 path_data([strokes[i][0] for i in name], edge, foot), f"{len(sura)} {len(name)}"]
         (folder / f"{surah:03d}.txt").write_text("\n".join(text) + "\n", encoding="ascii", newline="\n")
-    print("names", len(names), "bytes", sum(f.stat().st_size for f in folder.glob("*.txt")))
+    print("names", len(names), "bytes", sum(f.stat().st_size for f in folder.glob("*.txt")), "furthest from their place", sorted(furthest)[-4:])
 
 
 if __name__ == "__main__":

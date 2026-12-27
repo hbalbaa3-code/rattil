@@ -186,6 +186,8 @@ import dev.rattil.model.Look
 import dev.rattil.model.count
 import dev.rattil.model.Prayer
 import dev.rattil.model.Settings
+import dev.rattil.model.TextSteps
+import dev.rattil.ui.TextSizeRow
 import dev.rattil.model.TOTAL_PAGES
 import dev.rattil.model.Quarters
 import dev.rattil.model.inQuarters
@@ -341,10 +343,8 @@ fun ReaderScreen(
     onSearch: () -> Unit = {},
     onBack: () -> Unit,
     ayat: (() -> AyahIndex)? = null,
-    /** The last page that can be read now: all 604, or the first pages before the download. */
-    readable: Int = TOTAL_PAGES,
-    /** At the foot of the last readable page while the rest comes down (its progress). */
-    restNote: String? = null,
+    /** A size for the words, chosen from the controls (TextSteps). */
+    onTextStep: (Int) -> Unit = {},
 ) {
     val clock = currentDayClock(settings)
     // Which ayat each page holds, for TalkBack (read off the main thread, once).
@@ -381,9 +381,8 @@ fun ReaderScreen(
         LocalOnePage provides onePage,
         LocalGreeting provides GreetingRequest(greeting) { greeting = null },
         LocalAyahIndex provides ayahIndex,
-        LocalRest provides Rest(readable.coerceIn(1, TOTAL_PAGES), restNote),
     ) {
-        Reader(startPage, index, mushaf, settings, khatma, day, now, turns, onPageSettled, onCompleteKhatma, onLook, onDim, onIndex, onSearch, onBack) { spans ->
+        Reader(startPage, index, mushaf, settings, khatma, day, now, turns, onPageSettled, onCompleteKhatma, onLook, onDim, onTextStep, onIndex, onSearch, onBack) { spans ->
             marked = spans?.takeIf { it.isNotEmpty() }?.let { MarkRequest(it) }
         }
     }
@@ -391,11 +390,6 @@ fun ReaderScreen(
 
 /** One request to light an ayah: a new one lights it again even if it is the same ayah. */
 private class MarkRequest(val spans: List<AyahSpan>)
-
-/** How far the reader can go now, and what its last page says at its foot while the rest comes. */
-private data class Rest(val readable: Int, val note: String?)
-
-private val LocalRest = androidx.compose.runtime.compositionLocalOf { Rest(TOTAL_PAGES, null) }
 
 @Composable
 private fun Reader(
@@ -411,6 +405,7 @@ private fun Reader(
     onCompleteKhatma: (passed: Int) -> Unit,
     onLook: (Look) -> Unit,
     onDim: (Float) -> Unit,
+    onTextStep: (Int) -> Unit,
     onIndex: () -> Unit,
     onSearch: () -> Unit,
     onBack: () -> Unit,
@@ -421,24 +416,27 @@ private fun Reader(
     // the two-page spread and its setting are gone). The place is kept when the screen turns.
     val configuration = LocalConfiguration.current
     val large = configuration.screenWidthDp > configuration.screenHeightDp
+    // The same page, scrolled down, holds words larger than a whole page has room for.
+    val scrolling = large || settings.textStep > 0
     val place = rememberSaveable { mutableIntStateOf(startPage) }
-    key(large) {
+    key(large, scrolling) {
         ReaderBody(
-            startPage, place, 1, large, index, mushaf, settings, khatma, day, now, turns,
-            onPageSettled, onCompleteKhatma, onLook, onDim, onIndex, onSearch, onBack, onMark,
+            startPage, place, 1, large, scrolling, index, mushaf, settings, khatma, day, now, turns,
+            onPageSettled, onCompleteKhatma, onLook, onDim, onTextStep, onIndex, onSearch, onBack, onMark,
         )
     }
 }
 
 /**
  * The reader for one layout: [leaves] pages per pager item (1, or 2 for an open Mushaf);
- * [scrolling]: one large page across the width, scrolled down.
+ * [scrolling]: one large page across the width, scrolled down ([sideways], or the words larger).
  */
 @Composable
 private fun ReaderBody(
     startPage: Int,
     place: MutableIntState,
     leaves: Int,
+    sideways: Boolean,
     scrolling: Boolean,
     index: QuranIndex,
     mushaf: MushafData,
@@ -451,6 +449,7 @@ private fun ReaderBody(
     onCompleteKhatma: (passed: Int) -> Unit,
     onLook: (Look) -> Unit,
     onDim: (Float) -> Unit,
+    onTextStep: (Int) -> Unit,
     onIndex: () -> Unit,
     onSearch: () -> Unit,
     onBack: () -> Unit,
@@ -460,9 +459,7 @@ private fun ReaderBody(
     val p = LocalPalette.current
     val view = LocalView.current
     val context = LocalContext.current
-    // Before the download only the first pages are there; the pager grows when the rest comes.
-    val rest = LocalRest.current
-    val count = (rest.readable / leaves).coerceAtLeast(1)
+    val count = TOTAL_PAGES / leaves
     // The first (right-hand) page of pager item [i]; an open Mushaf starts on an odd page.
     fun firstOf(i: Int) = i * leaves + 1
     val pager = rememberPagerState(initialPage = (place.intValue - 1) / leaves) { count }
@@ -480,8 +477,7 @@ private fun ReaderBody(
     // The last page with all the others read: turning past it brings the seal card. Nothing is
     // ever laid over the page's words to ask for it (build 38 had a button over An-Nas).
     val passed = arrivedFrom ?: TOTAL_PAGES
-    val sealable = khatma != null && khatma.pagesDone < TOTAL_PAGES && khatma.pagesDone + 1 >= passed &&
-        rest.readable == TOTAL_PAGES
+    val sealable = khatma != null && khatma.pagesDone < TOTAL_PAGES && khatma.pagesDone + 1 >= passed
     val sealNow by rememberUpdatedState(sealable)
 
     // The Khatma's end has its own entrance, not a card (design pass, 11 Dec 2026): turned past
@@ -566,7 +562,7 @@ private fun ReaderBody(
     LaunchedEffect(anyZoom) {
         if (anyZoom) session.edit().putInt(ZOOMS, session.getInt(ZOOMS, 0) + 1).apply()
     }
-    if (scrolling) {
+    if (sideways) {
         LaunchedEffect(Unit) { if (!session.getBoolean(SIDEWAYS, false)) session.edit().putBoolean(SIDEWAYS, true).apply() }
     }
     val stopped = remember {
@@ -1000,16 +996,15 @@ private fun ReaderBody(
                         }
                         .then(if (dimmer != null) Modifier.dimGesture(dimmer) else Modifier),
                 ) {
-                    val leaf: @Composable (Int, Modifier, Boolean) -> Unit = { number, modifier, tall ->
+                    val leaf: @Composable (Int, Modifier, Float?) -> Unit = { number, modifier, textSize ->
                         PageFrame(
-                            tall = tall,
+                            textSize = textSize,
                             number = number,
                             index = index,
                             mushaf = mushaf,
                             endsHere = when {
                                 sealable && number == TOTAL_PAGES -> sealLabel
                                 number == endPage -> endLabel
-                                rest.note != null && number == rest.readable -> rest.note
                                 else -> null
                             },
                             endsSurah = if (number == endPage) nextSurah?.let(index::surah) else null,
@@ -1044,27 +1039,33 @@ private fun ReaderBody(
                                 delay(1_600)
                                 stopMark = false
                             }
-                        } else if (firstOf(i) <= 2) {
-                            // Al-Fatiha and the start of al-Baqarah fill only the middle of their
-                            // frame: sideways, the page opens on its words, not on the empty top
-                            // (tester 218 #83: page 1 opened almost blank).
-                            LaunchedEffect(Unit) {
-                                snapshotFlow { vs.maxValue }.first { it > 0 }
-                                if (vs.value == 0) vs.scrollTo(vs.maxValue / 2)
-                            }
                         }
+                        // A page turned away from opens again at its top.
+                        LaunchedEffect(pager.settledPage) { if (i != pager.settledPage) vs.scrollTo(0) }
                         BoxWithConstraints(Modifier.fillMaxSize()) {
-                            // About one line's height, for the mark of where reading stopped.
-                            val pageHeight = with(LocalDensity.current) { mushafPageHeight((maxWidth - 32.dp).toPx()).toDp() }
+                            val words = with(LocalDensity.current) {
+                                val width = (maxWidth - PAGE_MARGIN * 2).toPx()
+                                // What the page's furniture leaves of the height, where a whole page is the measure.
+                                val height = (maxHeight - 10.dp - 12.dp - PAGE_MARGIN_Y * 2).toPx() - 52.sp.toPx()
+                                TextSteps.size(if (sideways) PageFlow.widestSize(width) else PageFlow.usualSize(width, height), settings.textStep, width, PAGE_MARGIN.toPx())
+                            }
+                            // Another size: the page keeps its place, the same words at the top.
+                            var laidAt by remember { mutableStateOf<Pair<Float, Int>?>(null) }
+                            LaunchedEffect(words) {
+                                val before = laidAt
+                                val tall = snapshotFlow { vs.maxValue + vs.viewportSize }.first { it > 0 && it != before?.second && vs.maxValue < Int.MAX_VALUE }
+                                if (before != null && before.first != words) vs.scrollTo((vs.value.toFloat() * tall / before.second).roundToInt())
+                                laidAt = words to tall
+                            }
                             Box(Modifier.fillMaxSize().verticalScroll(vs).testTag("large-page-${firstOf(i)}")) {
-                                leaf(firstOf(i), Modifier.fillMaxWidth(), true)
+                                leaf(firstOf(i), Modifier.fillMaxWidth(), words)
                             }
                             // Where reading stopped: a soft wash across the top of the view.
                             if (stopMark && firstOf(i) == stopped?.first) {
                                 Box(
                                     Modifier
                                         .fillMaxWidth()
-                                        .height(pageHeight / 15)
+                                        .height(with(LocalDensity.current) { (words * PageFlow.READING_PITCH).toDp() })
                                         .background((if (p.eink) p.ink else p.accent).copy(alpha = if (p.eink) 0.10f else 0.14f))
                                         .testTag("stopped-here"),
                                 )
@@ -1085,15 +1086,15 @@ private fun ReaderBody(
                                     Modifier
                                 },
                             ),
-                            false,
+                            null,
                         )
                     } else {
                         // As printed: the odd page on the right, the even one on the left.
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                             Row(Modifier.fillMaxSize().then(if (p.eink) Modifier else Modifier.spine(p))) {
                                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                                    leaf(firstOf(i) + 1, Modifier.weight(1f).fillMaxHeight(), false)
-                                    leaf(firstOf(i), Modifier.weight(1f).fillMaxHeight(), false)
+                                    leaf(firstOf(i) + 1, Modifier.weight(1f).fillMaxHeight(), null)
+                                    leaf(firstOf(i), Modifier.weight(1f).fillMaxHeight(), null)
                                 }
                             }
                         }
@@ -1201,7 +1202,7 @@ private fun ReaderBody(
             exit = if (p.eink) ExitTransition.None else slideOutVertically(tween(220)) { it } + fadeOut(tween(180)),
         ) {
             Box(Modifier.onSizeChanged { if (it.height > 0) barHeight = it.height }) {
-                ReaderBar(khatma = khatma, day = day, look = settings.look, now = now, onLook = onLook, onSearch = onSearch, onIndex = onIndex, onHome = onBack)
+                ReaderBar(khatma = khatma, day = day, look = settings.look, now = now, textStep = settings.textStep, onTextStep = onTextStep, onLook = onLook, onSearch = onSearch, onIndex = onIndex, onHome = onBack)
             }
         }
     }
@@ -1292,7 +1293,8 @@ private fun Modifier.spine(p: Palette): Modifier = drawWithContent {
 /** One page with its printed furniture: surah and juz' above, page number below. */
 @Composable
 private fun PageFrame(
-    tall: Boolean = false,
+    /** The words' size on a page that scrolls, in pixels; null: the whole page within the screen. */
+    textSize: Float? = null,
     number: Int,
     index: QuranIndex,
     mushaf: MushafData,
@@ -1323,6 +1325,8 @@ private fun PageFrame(
         }
     }
 
+    // How tall the page is at a width, once it is loaded: worked out once for each.
+    val heights = remember(loaded, textSize) { HashMap<Int, Int>() }
     Column(
         modifier
             // Only the camera cut-out: the system bars come and go over the page, and the page
@@ -1344,9 +1348,11 @@ private fun PageFrame(
             Modifier
                 // One large page: as tall as its lines need at the full width, not the screen's height.
                 .then(
-                    if (tall) {
+                    if (textSize != null) {
                         Modifier.layout { measurable, constraints ->
-                            val h = mushafPageHeight(constraints.maxWidth.toFloat()).roundToInt() + 12.dp.roundToPx()
+                            val h = heights.getOrPut(constraints.maxWidth) {
+                                loaded?.getOrNull()?.let { mushafPageHeight(it, constraints.maxWidth.toFloat(), textSize).roundToInt() } ?: 0
+                            } + (PAGE_MARGIN_Y * 2).roundToPx()
                             val placeable = measurable.measure(constraints.copy(minHeight = h, maxHeight = h))
                             layout(placeable.width, h) { placeable.place(0, 0) }
                         }
@@ -1392,6 +1398,7 @@ private fun PageFrame(
                     onFirstLine = onFirstLine,
                     onLastLine = onLastLine,
                     quartersDone = quartersDone,
+                    textSize = textSize,
                 )
                 result != null -> Text(stringResource(R.string.reader_page_error), color = p.muted)
             }
@@ -1627,7 +1634,7 @@ private fun MarginMoment(moment: Closing.Sitting, words: TextDirection) {
 private fun Carrying(carry: Opening.Carry, target: Pair<Rect, Float>?, t: Float, mushaf: MushafData, page: Int, p: Palette) {
     val prepared by produceState<Pair<GlyphRun, List<String>>?>(null, page) {
         value = try {
-            GlyphRun(page, mushaf.typeface(page), carry.ink.toArgb()) to mushaf.firstLine(page)
+            GlyphRun(mushaf.typeface(), carry.ink.toArgb()) to mushaf.firstLine(page)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -1884,7 +1891,7 @@ private fun JuzClosing(juz: Int, of: Int) {
  * the thumb's reach, hairlines between. One height in every look and language ([BAR_HEIGHT]).
  */
 @Composable
-private fun ReaderBar(khatma: Khatma?, day: Long, look: Look, now: Prayer, onLook: (Look) -> Unit, onSearch: () -> Unit, onIndex: () -> Unit, onHome: () -> Unit) {
+private fun ReaderBar(khatma: Khatma?, day: Long, look: Look, now: Prayer, textStep: Int, onTextStep: (Int) -> Unit, onLook: (Look) -> Unit, onSearch: () -> Unit, onIndex: () -> Unit, onHome: () -> Unit) {
     val p = LocalPalette.current
     // The bar's parts keep their places in both languages, but the count reads in the UI's own
     // direction: «وِرد اليوم» to the right of its figure in Arabic, its track filling from there.
@@ -1898,14 +1905,20 @@ private fun ReaderBar(khatma: Khatma?, day: Long, look: Look, now: Prayer, onLoo
             .padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
             .testTag("reader-bar"),
     ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .then(if (p.eink) Modifier else Modifier.shadow(10.dp, shape, spotColor = Color.Black.copy(alpha = 0.25f)))
+                .clip(shape)
+                .background(p.surface)
+                .border(1.dp, p.line, shape),
+        ) {
+        TextSizeRow(textStep, onTextStep, Modifier.padding(horizontal = 4.dp))
+        HorizontalDivider(color = p.line)
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .then(if (p.eink) Modifier else Modifier.shadow(10.dp, shape, spotColor = Color.Black.copy(alpha = 0.25f)))
-                    .clip(shape)
-                    .background(p.surface)
-                    .border(1.dp, p.line, shape)
                     .padding(horizontal = 4.dp, vertical = 4.dp)
                     .height(BAR_HEIGHT)
                     .testTag("reader-bar-row"),
@@ -2014,6 +2027,7 @@ private fun ReaderBar(khatma: Khatma?, day: Long, look: Look, now: Prayer, onLoo
                     }
                 }
             }
+        }
         }
     }
 }

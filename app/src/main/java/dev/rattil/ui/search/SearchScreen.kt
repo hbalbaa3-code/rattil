@@ -70,11 +70,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.rattil.R
 import dev.rattil.data.MushafData
-import dev.rattil.data.PageWords
+import dev.rattil.data.MushafDocument
 import dev.rattil.data.QuranIndex
 import dev.rattil.model.AyahIndex
 import dev.rattil.model.QuranSearch
 import dev.rattil.ui.TopBar
+import dev.rattil.ui.reader.PageFlow
 import dev.rattil.ui.theme.LocalPalette
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -83,7 +84,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * Search the Quran: what the reader types is matched against Tanzil's plain text, and each
- * ayah found is shown from the Mushaf, in its own page's glyphs (never typed Arabic). A tap
+ * ayah found is shown from the Mushaf itself (never from that text). A tap
  * opens its page with the ayah lit.
  */
 @Composable
@@ -173,8 +174,7 @@ fun SearchScreen(
             found.isEmpty() && query.none { it in '\u0600'..'\u06FF' } && query.any { it.isLetter() } -> stringResource(R.string.search_needs_arabic)
             found.isEmpty() -> stringResource(R.string.search_none)
             else -> pluralStringResource(R.plurals.search_found, found.size, found.size) +
-                (if (found.size > MAX_SHOWN) stringResource(R.string.list_separator) + stringResource(R.string.search_first, MAX_SHOWN) else "") +
-                if (!ready) "\n" + stringResource(R.string.search_needs_mushaf) else ""
+                (if (found.size > MAX_SHOWN) stringResource(R.string.list_separator) + stringResource(R.string.search_first, MAX_SHOWN) else "")
         }
         if (note != null) {
             Text(
@@ -225,65 +225,66 @@ private fun ResultRow(
         Column(Modifier.padding(horizontal = 24.dp, vertical = 12.dp)) {
             SurahText(label, surah, style = MaterialTheme.typography.labelLarge, color = p.accent, modifier = Modifier.clearAndSetSemantics {})
             if (ready) {
-                val runs by produceState<List<PageWords>?>(null, result) {
+                val run by produceState<AyahWords?>(null, result) {
                     value = try {
-                        mushaf.ayah(spans)
+                        AyahWords(mushaf.ayah(spans), mushaf.typeface())
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: Exception) {
-                        emptyList()
+                        null
                     }
                 }
                 Spacer(Modifier.height(6.dp))
-                AyahGlyphs(runs.orEmpty(), p.ink, 24.dp, maxLines = 3, lines = (spans.size).coerceIn(1, 3))
+                AyahGlyphs(run, p.ink, 24.dp, maxLines = 3, lines = (spans.size).coerceIn(1, 3))
             }
         }
         HorizontalDivider(color = p.line, modifier = Modifier.padding(horizontal = 16.dp))
     }
 }
 
+/** An ayah's words and the Mushaf's font. */
+class AyahWords(val words: List<String>, val font: android.graphics.Typeface)
+
 /**
- * An ayah's glyphs, each word in its own page's font, wrapped right to left onto at most
+ * An ayah's words in the Mushaf's font, wrapped right to left onto at most
  * [maxLines] lines (an ellipsis if it runs on). Keeps the room of [lines] lines until loaded.
  */
 @Composable
-fun AyahGlyphs(runs: List<PageWords>, color: Color, textSize: Dp, maxLines: Int, lines: Int = 1) {
+fun AyahGlyphs(run: AyahWords?, color: Color, textSize: Dp, maxLines: Int, lines: Int = 1) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val density = LocalDensity.current
         val width = constraints.maxWidth.toFloat()
         val textPx = with(density) { textSize.toPx() }
-        val lineHeight = textPx * 1.75f
+        // Room for every mark of the font, above and below.
+        val lineHeight = textPx * PageFlow.READING_PITCH
         val argb = color.toArgb()
-        val layout = remember(runs, width, textPx, argb) { GlyphWrap(runs, width, textPx, maxLines, argb) }
-        val shown = if (runs.isEmpty()) lines else layout.lines.size.coerceAtLeast(1)
+        val layout = remember(run, width, textPx, argb) { run?.let { GlyphWrap(it, width, textPx, maxLines, argb) } }
+        val shown = layout?.lines?.size?.coerceAtLeast(1) ?: lines
         Canvas(
             Modifier
                 .fillMaxWidth()
                 .height(with(density) { (lineHeight * shown).toDp() }),
         ) {
-            drawIntoCanvas { layout.draw(it.nativeCanvas, size.width, lineHeight) }
+            drawIntoCanvas { layout?.draw(it.nativeCanvas, size.width, lineHeight) }
         }
     }
 }
 
 /** The words laid into lines: greedy, right to left, the first word on the right. */
-private class GlyphWrap(runs: List<PageWords>, width: Float, textSize: Float, maxLines: Int, color: Int) {
-    class Word(val text: String, val pen: MushafPen, val width: Float)
+private class GlyphWrap(run: AyahWords, width: Float, textSize: Float, maxLines: Int, color: Int) {
+    class Word(val text: String, val width: Float)
 
-    private val pens = HashMap<Int, MushafPen>()
+    private val pen = MushafPen(run.font, color).also { it.textSize = textSize }
     private val ellipsis = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         this.textSize = textSize * 0.8f
         this.color = (((color ushr 24) * 3 / 5) shl 24) or (color and 0xFFFFFF)
     }
-    private val gap = textSize * 0.14f
+    private val gap = pen.space
     val lines = mutableListOf<MutableList<Word>>()
     private var cut = false
 
     init {
-        val words = runs.flatMap { run ->
-            val pen = pens.getOrPut(run.page) { MushafPen(run.page, run.font, color).also { it.textSize = textSize } }
-            run.tokens.map { Word(it, pen, pen.width(it)) }
-        }
+        val words = MushafDocument.units(run.words).map { Word(it, pen.width(it)) }
         var line = mutableListOf<Word>()
         var used = 0f
         for (w in words) {
@@ -311,12 +312,11 @@ private class GlyphWrap(runs: List<PageWords>, width: Float, textSize: Float, ma
 
     fun draw(canvas: android.graphics.Canvas, width: Float, lineHeight: Float) {
         lines.forEachIndexed { i, line ->
-            val any = line.firstOrNull() ?: return@forEachIndexed
-            val baseline = any.pen.baseline(lineHeight * (i + 0.5f))
+            val baseline = pen.baseline(lineHeight * (i + 0.5f))
             var x = width
             for (w in line) {
                 x -= w.width
-                w.pen.draw(canvas, w.text, x, baseline)
+                pen.draw(canvas, w.text, x, baseline)
                 x -= gap
             }
             if (cut && i == lines.lastIndex) {

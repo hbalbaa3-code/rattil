@@ -116,7 +116,7 @@ for m in re.finditer(r"<node [^>]*>", t):
     for text in re.findall(r"(?:text|content-desc)=\"([^\"]*)\"", n):
         # The verse of the moment ("Al-Isra 78") changes with the hour, not with the data.
         if re.fullmatch(r"[^\d·]+ \d+", text.strip()): continue
-        # The progress of the Mushaf download moves by itself.
+        # The progress of the Mushaf download (builds up to 220) moves by itself.
         if re.search(r"MB|%|[Dd]ownload", text): continue
         for d in re.findall(r"\d+", text): print(d)
         # The juz is told in words from build 197 ("Second juz"): its number is that word.
@@ -127,7 +127,7 @@ for m in re.finditer(r"<node [^>]*>", t):
 
 # 1. The update, from the build published before this one.
 if curl -fsSL "https://github.com/hbalbaa3-code/rattil/releases/latest/download/rattil.apk" -o "$OUT/previous.apk"; then
-  # Offline, so the Mushaf download does not move the figures between the two looks.
+  # Offline, so the Mushaf download of a build up to 220 does not move the figures between the two looks.
   adb shell svc wifi disable || true; adb shell svc data disable || true
   adb install "$OUT/previous.apk" || fail "the previous build does not install"
   adb shell am start -W -n "$APP/dev.rattil.MainActivity" > /dev/null
@@ -168,9 +168,8 @@ fi
 adb install -r apks/rattil.apk || fail "the release APK does not install"
 adb shell pm grant "$APP" android.permission.POST_NOTIFICATIONS || true
 
-# 1. First launch, offline (so the download cannot finish under it): the language first, then
-# page 1 at once from the pages shipped inside, "Read now, plan later", page 2, and no further
-# (owner, 7 and 8 Dec 2026).
+# 1. First launch, offline: the language first, then page 1 at once, "Read now, plan later", page 2
+# and page 3 (the whole Mushaf is inside).
 adb shell svc wifi disable || true; adb shell svc data disable || true
 adb shell am start -W -n "$APP/dev.rattil.MainActivity" > /dev/null
 if ! await "English" 45; then
@@ -187,14 +186,13 @@ tap "Continue"
 await "Make it a Khatma" 30 || fail "after the language, the first page and its question did not show"
 shot 1a-first-page
 tap "Read now"
-desc "Mushaf page 1" 15 || fail "Read now did not open page 1 before the download"
+desc "Mushaf page 1" 15 || fail "Read now did not open page 1"
 shot 1b-page-1
 adb shell input tap 108 1200
-desc "Mushaf page 2" 15 || fail "page 2, shipped inside, did not open before the download"
+desc "Mushaf page 2" 15 || fail "page 2 did not open offline"
 shot 1c-page-2
 adb shell input tap 108 1200
-sleep 3
-desc "Mushaf page 2" 5 || fail "the reader went past the pages shipped inside before the download"
+desc "Mushaf page 3" 15 || fail "page 3 did not open offline"
 alive || fail "the app closed reading the first pages"
 adb shell am force-stop "$APP"
 adb shell am start -W -n "$APP/dev.rattil.MainActivity" > /dev/null
@@ -202,7 +200,7 @@ sleep 6
 screen | grep -q 'text="Make it a Khatma\|text="Continue"' && fail "after Read now and a cold start, the first launch came back: the saved state did not read"
 shot 1d-home-no-khatma
 alive || fail "the app closed after Read now and a cold start"
-echo "::notice title=First launch::page 1 at once from the pages shipped inside, page 2, no further before the download"
+echo "::notice title=First launch::pages 1 to 3 at once, offline"
 
 # Again from a fresh install, online: Yes leads into the intro.
 adb shell pm clear "$APP" > /dev/null
@@ -255,9 +253,8 @@ fi
 grep -E "// (CRASH|NOT RESPONDING): " "$OUT/monkey.txt" | grep -v "$APP " | head -2 | while read -r l; do echo "::notice title=Random taps::another app failed, not Rattil: $l"; done
 grep -q "Events injected: 4000" "$OUT/monkey.txt" || echo "::warning title=Random taps::stopped early: $(tail -3 "$OUT/monkey.txt" | tr '\n' ' ')"
 
-# 5. The Play install (owner, 7 Dec 2026): the bundle's base with its Mushaf pack, on a phone
-# without Rattil and offline. The first page, then page 3, open at once: read from the pack,
-# nothing downloaded (a GitHub install stops at page 2 until its download is done).
+# 5. The Play install (owner, 7 Dec 2026): what the bundle installs, on a phone without Rattil and
+# offline. The first page, then page 3, open at once.
 # The random taps can leave the quick-settings panel pulled down over everything (build 172's
 # first run): close it, and start from the home screen.
 adb shell cmd statusbar collapse || true
@@ -271,18 +268,17 @@ adb shell cmd statusbar collapse || true
 await "English" 45 || fail "the Play install did not open on the language"
 tap "Continue"
 await "Make it a Khatma" 30 || fail "the Play install did not show page 1 with its question"
-screen | grep -q 'text="The Mushaf is downloading' && fail "the Play install started downloading the Mushaf it carries"
 shot 7a-play-first-page
 tap "Read now"
 desc "Mushaf page 1" 15 || fail "the Play install: Read now did not open page 1"
 adb shell input tap 108 1200
 desc "Mushaf page 2" 15 || fail "the Play install: page 2 did not open"
 adb shell input tap 108 1200
-desc "Mushaf page 3" 15 || fail "the Play install: page 3 did not open offline, so the Mushaf was not read from its pack"
+desc "Mushaf page 3" 15 || fail "the Play install: page 3 did not open offline"
 shot 7b-play-page-3
 alive || fail "the Play install closed while reading"
 adb shell svc wifi enable || true; adb shell svc data enable || true
-echo "::notice title=Play install::the bundle's Mushaf pack read offline: page 1 at once, page 3 with nothing downloaded"
+echo "::notice title=Play install::pages 1 to 3 read offline"
 
 kill "$LOGCAT" 2>/dev/null || true
 echo "::notice title=Release smoke test::the published build opens, saves and reads its state, opens the reader, and took $(grep -oE 'Events injected: [0-9]+' "$OUT/monkey.txt" | grep -oE '[0-9]+' || echo 0) random taps (seed $SEED) without a crash"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs one part of the test bot (app/src/androidTest) on the booted emulator, then pulls its
 # screenshots. CI runs the parts side by side, each on its own emulator (ui-test.yml):
-#   MODE=journey       the journey (first launch, the Mushaf download, a Khatma, reading, every
+#   MODE=journey       the journey (first launch, a Khatma, reading, every
 #                      look, Arabic), then page-turn timing
 #   MODE=journey-only  the journey alone (the oldest Android Rattil supports)
 #   MODE=tour PASS=en  one pass of the tour (en, ar, ar200, en200, ar130 or en130)
@@ -19,30 +19,8 @@ adb logcat -c || true
 adb logcat -v time > "$OUT/logcat.txt" 2>&1 &
 LOGCAT=$!
 
-# The emulator's Wi-Fi sometimes comes up with no DNS server ("DnsAddresses: [ ]"): nothing
-# resolves, the Mushaf cannot download and the journey fails though the app is fine (run of
-# 11 Dec 2026 on Android 15). Wait for a DNS server; if none comes, Wi-Fi off and on once; if
-# still none, stop before booted.txt, so the workflow tries again on a fresh emulator.
-has_dns() { adb shell dumpsys connectivity 2>/dev/null | grep -q 'DnsAddresses: \[ /'; }
-wait_dns() { # seconds
-  local waited=0
-  while [ "$waited" -lt "$1" ]; do has_dns && return 0; sleep 5; waited=$((waited + 5)); done
-  has_dns
-}
-if ! wait_dns 120; then
-  echo "No DNS server after 2 minutes; Wi-Fi off and on once"
-  adb shell svc wifi disable || true; sleep 5; adb shell svc wifi enable || true
-  if ! wait_dns 90; then
-    echo "::warning title=Test bot::the emulator never got a DNS server (no network); trying a fresh emulator"
-    echo "no DNS server on the emulator's network" > "$OUT/no-network.txt"
-    kill "$LOGCAT" 2>/dev/null || true
-    exit 1
-  fi
-fi
-echo "Network: $(adb shell dumpsys connectivity | grep -o 'DnsAddresses: \[[^]]*\]' | head -1)"
-
-# The emulator is up and online: a failure from here on is the bot's, not a boot or a network
-# that went wrong (the workflow retries only those).
+# The emulator is up: a failure from here on is the bot's, not a boot that went wrong (the workflow
+# retries only that). Rattil uses no network.
 touch "$OUT/booted.txt"
 
 # Each run of the bot has a time limit, so the screenshots are pulled even if one hangs;
@@ -100,10 +78,9 @@ case "$MODE" in
     # Every page as a phone draws it: no stroke cut at the page's edge (edges.txt).
     run edges 20 dev.rattil.PageEdgesTest
     passed edges || ok=1
-    # Updates read single files out of the release's zip by byte range: the phone's own HTTP stack
-    # must really do it, through GitHub's redirect (Android 10's too: this part runs there as well).
-    run rangefetch 5 dev.rattil.RangeFetchTest
-    passed rangefetch || ok=1
+    # Every word of the Mushaf as this Android measures and draws it, against the font itself.
+    run words 10 "dev.rattil.ProofTest#everyWord"
+    passed words || ok=1
     if [ "$MODE" = journey ]; then
       # How smoothly pages turn (frames.txt), after a passing journey. Measured, never gating.
       [ "$ok" -eq 0 ] && { run smoothness 5 dev.rattil.SmoothnessTest || true; }
@@ -111,7 +88,6 @@ case "$MODE" in
     pull shots ""
     ;;
   tour)
-    # The tour downloads the Mushaf once as a reader would (TourTest waits for it), then looks.
     fresh
     # The pass's language and text size before the app opens (the tour then leaves them).
     case "$PASS" in ar*) adb shell cmd locale set-app-locales "$APP" --locales ar || true ;; esac

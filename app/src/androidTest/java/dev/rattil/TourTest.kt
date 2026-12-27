@@ -70,7 +70,7 @@ import java.time.LocalDate
  * The tour: every screen of the app (never the Mushaf pages themselves, which the proof
  * covers) in every state worth seeing, in English and then in Arabic, photographed into
  * `shots/tour/` for a careful look. States are set straight in the store, so each one is the
- * same on every run. Runs after the journey (the Mushaf is here); never decides the build.
+ * same on every run. Runs after the journey; never decides the build.
  */
 @RunWith(AndroidJUnit4::class)
 class TourTest {
@@ -104,15 +104,6 @@ class TourTest {
         // CI runs each pass on its own emulator at once ("passes" argument: en, ar, ar200, en200, ar130, en130, arbig).
         val only = InstrumentationRegistry.getArguments().getString("passes")
             ?.takeIf { it.isNotBlank() && it != "all" }?.split(',')?.map { it.trim() }?.toSet()
-        // The Mushaf, downloaded once as a reader would (every install downloads it in the app).
-        val mushaf = app.container.mushaf
-        if (mushaf.status.value != MushafData.Status.Ready) {
-            mushaf.download()
-            runBlocking {
-                withTimeoutOrNull(8 * 60_000L) { mushaf.status.first { it == MushafData.Status.Ready || it is MushafData.Status.Failed } }
-            }
-            check(mushaf.status.value == MushafData.Status.Ready) { "the Mushaf did not download: ${mushaf.status.value}" }
-        }
         try {
             // "arbig": Arabic at the phone's largest Display size (CI sets the screen's density so
             // it is 320 dp wide, Android's own limit for it), the usual text size (accessibility
@@ -168,11 +159,7 @@ class TourTest {
             introNext()
             waitFor(30_000) { has("first-page-mushaf") }
             shot("first-page")
-            // While the rest of the Mushaf comes down, its share under the question.
-            compose.runOnUiThread { app.container.mushaf.showForTour(MushafData.Status.Downloading(46_000_000, 110_000_000)) }
-            compose.waitForIdle()
-            shot("first-page-downloading")
-            // Read now, plan later: page 1, page 2 (its foot says the rest is coming), no further.
+            // Read now, plan later: page 1, page 2.
             // The reader's first page, the first time ever: its foot says once that a tap in the
             // middle shows the controls (polish, 13 Dec 2026), then gives the foot back.
             // Each pass sees it as a first reader would (passes can share an emulator).
@@ -199,11 +186,8 @@ class TourTest {
             turn(1)
             waitFor { has("mushaf-page-2") }
             shot("first-read-page-2")
-            turn(2)
-            check(!has("mushaf-page-3")) { "$prefix: the reader went past the first pages before the download" }
             val after = runBlocking { app.container.store.state.first() }
             check(after.khatma == null && after.settings.introSeen) { "$prefix: read now made a Khatma, or the first launch was not over" }
-            compose.runOnUiThread { app.container.mushaf.showForTour(MushafData.Status.Ready) }
             home()
             shot("first-read-home")
 
@@ -305,21 +289,17 @@ class TourTest {
             home()
         }
 
-        // The Mushaf panel in each state (the files stay; only the panel is shown).
+        // The Mushaf closed, for each reason (only the panel is shown).
         step("section 2", "home") {
             for ((name, status) in listOf(
-                "download-missing" to MushafData.Status.Missing,
-                "download-progress" to MushafData.Status.Downloading(46_000_000, 110_000_000),
-                "download-installing" to MushafData.Status.Installing,
-                "download-failed-network" to MushafData.Status.Failed(MushafData.Reason.Network),
-                "download-failed-storage" to MushafData.Status.Failed(MushafData.Reason.Storage),
-                "download-failed-corrupt" to MushafData.Status.Failed(MushafData.Reason.Corrupt),
+                "closed-files" to MushafData.Status.Failed(MushafData.Reason.Files),
+                "closed-drawing" to MushafData.Status.Failed(MushafData.Reason.Drawing),
             )) {
                 compose.runOnUiThread { app.container.mushaf.showForTour(status) }
                 shot(name)
             }
             compose.runOnUiThread { vm.openReader(1) }
-            shot("download-screen-from-reader")
+            shot("closed-from-reader")
             compose.runOnUiThread { app.container.mushaf.showForTour(MushafData.Status.Ready) }
             home()
         }
@@ -662,7 +642,7 @@ class TourTest {
             compose.runOnUiThread { vm.remindersHeld = false }
 
 
-            // Larger words: the phone on its side, said once to a reader who keeps enlarging pages.
+            // Larger words: where their size is chosen, said once to a reader who keeps enlarging pages.
             compose.runOnUiThread { vm.largePrint = true }
             home()
             waitFor { has("large-print") }
@@ -813,6 +793,28 @@ class TourTest {
             check(sooner.targetDay == readingDay + 27) { "$prefix: finishing sooner left the finish ${sooner.targetDay - readingDay} days off" }
             check(sooner.portion(readingDay).goal == 19 && sooner.portion(readingDay).done) { "$prefix: finishing sooner changed today's portion" }
             shot("home-ahead-answered")
+        }
+
+        // The Mushaf's words at each size, a surah opening on the page (106) and one of verses (76),
+        // the top and the foot of the page, and the controls with the size's own row.
+        step("text sizes", "reader") {
+            set { it.copy(khatma = fresh()) }
+            for (step in 0 until dev.rattil.model.TextSteps.COUNT) {
+                set { it.copy(settings = it.settings.copy(textStep = step)) }
+                for (page in listOf(1, 76, 106)) {
+                    reader(page)
+                    shot("size-$step-page-$page")
+                    if (step > 0) {
+                        repeat(3) { compose.onNodeWithTag("large-page-$page").performTouchInput { swipeUp() } }
+                        shot("size-$step-page-$page-foot")
+                    }
+                }
+                compose.onNodeWithTag("reader-page-106").performTouchInput { click(center) }
+                waitFor { has("text-size") }
+                shot("size-$step-controls")
+                home()
+            }
+            set { it.copy(settings = it.settings.copy(textStep = 0)) }
         }
 
         // Search: empty, words, a reference, nothing found; an ayah opened and lit on its page;

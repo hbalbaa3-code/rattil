@@ -156,8 +156,7 @@ import dev.rattil.ui.QuranLine
 import dev.rattil.ui.QuranLineView
 import dev.rattil.ui.QuranLines
 import dev.rattil.ui.SurahText
-import dev.rattil.ui.download.MushafDownloadPanel
-import dev.rattil.ui.download.MushafUpdateLine
+import dev.rattil.ui.MushafClosedPanel
 import dev.rattil.ui.paperGrain
 import dev.rattil.ui.currentDayClock
 import dev.rattil.ui.rememberDayFormat
@@ -204,7 +203,6 @@ fun HomeScreen(
     mushaf: MushafData,
     day: Long,
     mushafStatus: MushafData.Status,
-    onDownload: () -> Unit,
     onRead: (page: Int) -> Unit,
     onIndex: () -> Unit,
     onPlan: () -> Unit,
@@ -232,7 +230,7 @@ fun HomeScreen(
     /** "Read now, plan later" skipped the introduction's question about reminders: asked here once. */
     remindAsk: Boolean = false,
     onRemindAnswer: (Boolean) -> Unit = {},
-    /** Larger words: say once that the phone on its side shows one large page (model/LargePrint.kt). */
+    /** Larger words: say once where their size is chosen (model/LargePrint.kt). */
     largePrint: Boolean = false,
     onLargePrintSeen: () -> Unit = {},
     onResume: () -> Unit = {},
@@ -240,7 +238,7 @@ fun HomeScreen(
     onPause: (days: Int) -> Unit = {},
     /** The year's letter offered in Muharram: opened (true) or put off till the record (false). */
     onYearLetter: (year: Int, open: Boolean) -> Unit = { _, _ -> },
-    /** A Play install (the Mushaf came inside it): the invitation also offers writing on Google Play. */
+    /** Installed from Google Play: the invitation also offers writing on Google Play. */
     playInstall: Boolean = false,
     /** The invitation after a sealed Khatma: answered with a button (true) or put off with "Not now". */
     onInvite: (answered: Boolean) -> Unit = {},
@@ -363,10 +361,7 @@ fun HomeScreen(
                     },
                 verticalArrangement = Arrangement.spacedBy(24.dp),
             ) {
-                if (!ready) MushafDownloadPanel(mushafStatus, onDownload)
-                // A large update of the pages: one quiet line while it comes down, nothing otherwise.
-                val updating by mushaf.updating.collectAsState()
-                updating?.let { MushafUpdateLine(it) }
+                if (!ready) MushafClosedPanel(mushafStatus)
                 // Above everything, once: the saved state had to be repaired.
                 if (recovery != null) RecoveryNotice(recovery, onRecovery)
                 // A phone zone with no city of its own: the nearest by the clock, asked about once.
@@ -452,9 +447,6 @@ fun HomeScreen(
                         mushaf = mushaf,
                         ready = ready,
                         onPlan = onPlan,
-                        // The download asks for a tap (start or retry): its button is the one
-                        // solid one on the screen (design audit P5).
-                        quiet = mushafStatus == MushafData.Status.Missing || mushafStatus is MushafData.Status.Failed,
                     )
                 } else if (khatma.pausedOn(day)) {
                     PausedCard(khatma, mushaf, ready, onRead, onResume)
@@ -672,12 +664,10 @@ private fun Header(
                 Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings), tint = soft)
             }
         }
-        // From page 574, which ships with the app: drawn even before the download. On the right,
-        // as an ayah's word is written; the sky to its left is the sun's and the moon's.
-        MushafGlyphs(
+        // On the right, as an ayah's word is written; the sky to its left is the sun's and the moon's.
+        QuranLineView(
             mushaf = mushaf,
-            page = QuranLines.wordmark.page,
-            glyphs = QuranLines.wordmark.glyphs,
+            line = QuranLines.wordmark,
             color = ink,
             textSize = 70.dp,
             modifier = Modifier
@@ -845,9 +835,7 @@ private fun PausedCard(khatma: Khatma, mushaf: MushafData, ready: Boolean, onRea
         // A break for illness or travel: what the reader used to do is written for them
         // (al-Bukhari 2996).
         HadithView(Hadith.Excused, h.ink, h.muted, Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag("paused-hadith"))
-        if (!ready) {
-            ReadingAfterDownload()
-        } else OutlinedButton(
+        if (ready) OutlinedButton(
             onClick = { onRead(khatma.nextPage) },
             modifier = Modifier
                 .fillMaxWidth()
@@ -997,7 +985,6 @@ private fun ReadingContent(
         val wordSize = with(LocalDensity.current) { 30.dp.toPx() }
         MushafGlyphs(
             mushaf = mushaf,
-            page = khatma.nextPage,
             glyphs = words,
             color = h.ink,
             textSize = 30.dp,
@@ -1039,11 +1026,9 @@ private fun ReadingContent(
         // While Home asks about the missed days, the card does not answer for the reader.
         portion.catchUp && !asking -> Text(stringResource(R.string.catch_up), style = MaterialTheme.typography.bodyMedium, color = h.muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
-    // Before the pages are in, nothing to open yet: the button says when it will be (owner,
-    // 1 Dec 2026: «تابع القراءة» opened an empty page on a phone still downloading).
     // Nothing read of this Khatma yet: reading starts, it does not go on (tester, build 218).
     val begun = khatma.log.isNotEmpty() || khatma.pagesDone > khatma.planStartDone
-    if (ready) GoldButton(stringResource(if (begun) R.string.continue_reading else R.string.start_reading)) { onRead(khatma.nextPage) } else ReadingAfterDownload()
+    if (ready) GoldButton(stringResource(if (begun) R.string.continue_reading else R.string.start_reading)) { onRead(khatma.nextPage) }
     // The two quiet ways under the button, side by side in one voice, split by a hairline (owner,
     // 8 Dec 2026: two styles stacked read as clutter). One page only on a day behind or late, and
     // not while Home asks about the missed days; alone, the paper takes the whole row.
@@ -1131,10 +1116,11 @@ private fun RecoveryNotice(recovery: AppStore.Recovery, onRecovery: (restore: Bo
             AppStore.Recovery.Partial -> R.string.recovery_partial
             AppStore.Recovery.Yesterday -> R.string.recovery_yesterday
             AppStore.Recovery.Lost -> R.string.recovery_lost
+            AppStore.Recovery.Unsaved -> R.string.recovery_unsaved
         },
     )
     val ok = stringResource(R.string.recovery_ok) to { onRecovery(false) }
-    val answers = if (recovery == AppStore.Recovery.Partial) {
+    val answers = if (recovery == AppStore.Recovery.Partial || recovery == AppStore.Recovery.Unsaved) {
         listOf(ok)
     } else {
         listOf(stringResource(R.string.recovery_restore) to { onRecovery(true) }, ok)
@@ -1573,30 +1559,6 @@ private fun HeroCard(modifier: Modifier = Modifier, content: @Composable () -> U
             .padding(horizontal = 16.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) { content() }
-}
-
-/** In place of «تابع القراءة» until the Mushaf is downloaded: not a button, a promise. */
-@Composable
-private fun ReadingAfterDownload() {
-    val h = LocalPalette.current.hero
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(h.gold.copy(alpha = 0.14f))
-            .border(1.dp, h.gold.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-            .testTag("reading-after-download"),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            stringResource(R.string.reading_after_download),
-            color = h.gold.copy(alpha = 0.9f),
-            style = MaterialTheme.typography.titleSmall,
-            textAlign = TextAlign.Center,
-        )
-    }
 }
 
 @Composable

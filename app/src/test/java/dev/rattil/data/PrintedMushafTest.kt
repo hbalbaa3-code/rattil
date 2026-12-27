@@ -1,7 +1,6 @@
 package dev.rattil.data
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -54,18 +53,5 @@ class PrintedMushafTest {
             assertNull(SurahSpan.of(s.en, s.ar))
         }
         assertNull(SurahSpan.of("صفحة ٥٠", "ص"))
-    }
-
-    @Test
-    fun `the glyphs placed by the print are on the pages named, once each`() {
-        val moved = PrintPlaces.all
-        assertEquals(21, moved.size)
-        assertEquals(moved.size, moved.toSet().size)
-        for ((page, glyph) in moved) {
-            assertTrue(page in 1..604 && glyph.code in 0xFC00..0xFEFF)
-        }
-        // Only the sign after its word moves; every other glyph stays where the font has it.
-        assertEquals(0, PrintPlaces.signShift(3, "\uFC57"))
-        assertFalse(PrintPlaces.signShift(14, "\uFC56\uFC57") == 0)
     }
 }

@@ -11,7 +11,7 @@ import java.time.LocalDate
 
 /**
  * A backup file the user keeps or moves by hand: the Khatma, the completed ones and the
- * settings, as readable JSON. The Mushaf data is not in it; a new phone downloads that again.
+ * settings, as readable JSON. The Mushaf is not in it: the app carries it.
  */
 object KhatmaFile {
     private const val APP = "rattil"

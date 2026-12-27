@@ -9,7 +9,7 @@ import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.dataStoreFile
 import dev.rattil.model.AppState
 import dev.rattil.model.Ramadan
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -19,7 +19,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 
@@ -27,15 +30,22 @@ import java.io.OutputStream
  * Persists [AppState] as one JSON file in the app's private storage, and never lets it be lost
  * quietly. A file that reads only in part keeps what it can (StateCodec); one that does not
  * read at all is kept aside as rattil.json.bad and yesterday's copy (rattil.prev.json, made
- * once a day) is used instead. Either way Home says what happened ([recovery]).
+ * once a day) is used instead. A phone with no room left to write keeps the newest state in memory
+ * and tries again until there is. Each time Home says what happened ([recovery]).
  */
 class AppStore(context: Context) {
     private val file = context.dataStoreFile(FILE)
     private val previous = File(file.parentFile, PREVIOUS)
     private val notes = context.getSharedPreferences("session", Context.MODE_PRIVATE)
 
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** The newest state, when it could not be written: what the app goes on with until it is. */
+    private val unsaved = MutableStateFlow<AppState?>(null)
+    private val writing = Mutex()
+
     /** What had to be done to open the saved state, until Home has said so. */
-    enum class Recovery { Partial, Yesterday, Lost }
+    enum class Recovery { Partial, Yesterday, Lost, Unsaved }
 
     private val recovered = MutableStateFlow(notes.getString(KEY_RECOVERY, null)?.let { runCatching { Recovery.valueOf(it) }.getOrNull() })
     val recovery: StateFlow<Recovery?> = recovered.asStateFlow()
@@ -84,10 +94,36 @@ class AppStore(context: Context) {
      * (Ramadan.settle), whoever reads it first (Home, a reminder, a widget), and is written
      * with the next change.
      */
-    val state: Flow<AppState> = store.data.map(::settled)
+    val state: Flow<AppState> = combine(store.data, unsaved) { saved, newer -> settled(newer ?: saved) }
 
     suspend fun update(transform: (AppState) -> AppState) {
-        store.updateData { transform(settled(it)) }
+        writing.withLock {
+            var next: AppState? = null
+            try {
+                store.updateData { transform(settled(unsaved.value ?: it)).also { s -> next = s } }
+                if (unsaved.value != null) {
+                    unsaved.value = null
+                    if (recovered.value == Recovery.Unsaved) recovered.value = null
+                }
+            } catch (e: IOException) {
+                val first = unsaved.value == null
+                unsaved.value = next ?: throw e
+                if (first) {
+                    recovered.value = Recovery.Unsaved
+                    keepTrying()
+                }
+            }
+        }
+    }
+
+    /** The phone was full: written as soon as there is room, whether or not the reader does anything more. */
+    private fun keepTrying() {
+        scope.launch {
+            while (unsaved.value != null) {
+                delay(5_000)
+                if (unsaved.value != null) runCatching { update { it } }
+            }
+        }
     }
 
     private fun settled(s: AppState): AppState =
@@ -105,7 +141,7 @@ class AppStore(context: Context) {
 
     init {
         // Once a day, a copy of a state that reads: what a damaged file falls back to.
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+        scope.launch {
             delay(10_000)
             runCatching {
                 val stale = !previous.exists() || System.currentTimeMillis() - previous.lastModified() > 20 * 3_600_000L

@@ -29,7 +29,7 @@ Play Console → Grow → Store presence → **Main store listing**.
 
 اختر كيف تختم: في شهر، أو في تاريخ تختاره، أو بعدد صفحات يوميًا، أو أكثر من ختمة إلى يوم تحدده؛ وفي رمضان تختار عدد الختمات، فتكون آخرها مع آخر الشهر. ويسألك رتّل «أين وصلت؟» فتبدأ من حيث أنت: من البداية، أو من جزء أو سورة أو صفحة بعينها. يحفظ رتّل موضعك، وإن فاتتك أيام سألك مرة واحدة: توزّعها على الأيام الباقية أم تضيفها إلى آخر الختمة، دون عتاب. وإن كان سفر أو مرض أو عذر شرعي، فخذ استراحة: يسكت التذكير، ويتأخر موعد الختم بقدر أيامها. وإن طال غيابك، ذكّرك رتّل برفق لتعود ولو بصفحة واحدة.
 
-مصحف المدينة النبوية كما هو مطبوع: بخطوط مجمع الملك فهد لطباعة المصحف الشريف، صفحةً بصفحة وسطرًا بسطر، بعلامات أرباع الأحزاب في الهامش.
+مصحف المدينة النبوية بنصّ مجمع الملك فهد لطباعة المصحف الشريف وخطّه: صفحاته الـ٦٠٤، وأسطره على قدر شاشتك، وكلماته بخمسة أحجام تختار منها ما يريح عينك.
 
 قراءة مريحة للعين: ملء الشاشة، وتقليب الصفحات من طرفيها أو بأزرار الصوت، وصفحة يدفأ لونها مع حلول المساء، وتخفيف للإضاءة ليلًا. وله مظاهر: الورقي والعاجي والليلي، ومظهر تلقائي يتبع النهار والليل، ومظهر للحبر الإلكتروني. وإذا أدرت هاتفك أو جهازك اللوحي إلى الوضع الأفقي، ظهرت الصفحة كبيرة بعرض الشاشة تنزل فيها بإصبعك؛ وفي الوضع الرأسي تكبّر الصفحة بإصبعين.
 
@@ -41,7 +41,7 @@ Play Console → Grow → Store presence → **Main store listing**.
 
 المصحف كاملًا داخل التطبيق، فلا تنزيل بعد التثبيت، ويعمل رتّل دون إنترنت.
 
-رتّل تطبيق مستقل، وليس تابعًا لمجمع الملك فهد لطباعة المصحف الشريف؛ وخطوط المصحف المستخدمة فيه من إصدارات المجمع، تُستخدم بإذنه، وحروفها وعلاماتها كما رسمها دون تغيير، وجميع حقوقها له. و«التفسير الميسر» من إصدارات المجمع كذلك، يُعرض بإذنه دون تعديل، وجميع حقوقه له.
+رتّل تطبيق مستقل، وليس تابعًا لمجمع الملك فهد لطباعة المصحف الشريف؛ ونصّ المصحف وخطّه من إصدارات المجمع، يُستخدمان بإذنه كما نشرهما دون تغيير، وجميع حقوقهما له. و«التفسير الميسر» من إصدارات المجمع كذلك، يُعرض بإذنه دون تعديل، وجميع حقوقه له.
 ```
 
 ---
@@ -69,7 +69,7 @@ Your reading, through the day: Rattil splits today's portion into sittings after
 
 Choose how you finish: in a month, by a date you pick, a number of pages a day, or two or more Khatmas by a day you set; in Ramadan, choose how many Khatmas, the last one finishing on the month's last day. Rattil asks "Where are you now?" so you can start from where you actually are: the beginning, a juz', a surah or a page. It keeps your place, and if you miss days it asks once: share them over the days left, or add them to the end. No guilt. Travelling, unwell or on your monthly ʿudhr? Take a break: the reminders go quiet and the finish date waits for you. And if you stay away a while, Rattil sends a gentle reminder to bring you back, even for a single page.
 
-The Madinah Mushaf as printed: in the King Fahd Complex's own page fonts, page for page and line for line, with the quarter-hizb marks in the margin.
+The Madinah Mushaf in the King Fahd Complex's own text and font: its 604 pages, with lines that fit your screen and words in five sizes.
 
 Easy on the eyes: full screen, pages turned at the edges or with the volume keys, a page that warms as the evening comes, and a night dimmer. Paper, Sepia, Night, an Auto look that follows the day, and a true E-Ink look. Turn your phone or tablet on its side and the page fills the width as one large page you scroll down; upright, two fingers enlarge it.
 
@@ -81,7 +81,7 @@ Rattil is for reading the Mushaf itself: it has no audio recitation and no trans
 
 The whole Mushaf comes inside the app: nothing to download after installing, and Rattil works offline.
 
-Rattil is an independent app, not affiliated with the King Fahd Glorious Quran Printing Complex; the Mushaf fonts it uses are published by the Complex, used with its permission, their letters and marks unchanged, and all rights to them are the Complex's. Al-Tafsir al-Muyassar is also the Complex's, shown unmodified with its permission; all rights to it are the Complex's.
+Rattil is an independent app, not affiliated with the King Fahd Glorious Quran Printing Complex; the Mushaf's text and font are published by the Complex, used with its permission, their letters and marks unchanged, and all rights to them are the Complex's. Al-Tafsir al-Muyassar is also the Complex's, shown unmodified with its permission; all rights to it are the Complex's.
 ```
 
 ---

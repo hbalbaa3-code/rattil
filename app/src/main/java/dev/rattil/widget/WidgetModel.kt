@@ -155,8 +155,8 @@ class WidgetModel(
             if (portion.done) {
                 val pages = res.getQuantityString(R.plurals.pages_in_portion, portion.goal, portion.goal)
                 val seal = if (ready) runCatching {
-                    GlyphRun(QuranLines.seal.page, container.mushaf.typeface(QuranLines.seal.page), hero.ink.toArgb())
-                        .bitmap(QuranLines.seal.glyphs, px(WIDTH_DP, density), px(44, density), 28 * density, GlyphFit.Scale)
+                    GlyphRun(container.mushaf.typeface(), hero.ink.toArgb())
+                        .bitmap(container.mushaf.words(QuranLines.seal), px(WIDTH_DP, density), px(44, density), 28 * density, GlyphFit.Scale)
                 }.getOrNull() else {
                     null
                 }
@@ -188,7 +188,7 @@ class WidgetModel(
             val resumes = khatma.resumeSurah?.let(container.index::surah) ?: container.index.surahOfPage(khatma.nextPage)
             val surah = if (arabic) resumes.ar else resumes.en
             val words = if (ready) runCatching {
-                GlyphRun(khatma.nextPage, container.mushaf.typeface(khatma.nextPage), hero.ink.toArgb())
+                GlyphRun(container.mushaf.typeface(), hero.ink.toArgb())
                     // Room above and below for the ayah's marks (tester, build 218: their tops were cut).
                     .bitmap(container.mushaf.firstLine(khatma.nextPage), px(WIDTH_DP, density), px(52, density), 26 * density, GlyphFit.Truncate)
             }.getOrNull() else {

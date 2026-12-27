@@ -154,9 +154,7 @@ private enum class Finish { Month, Date, Pages, Ramadan }
  * they would like to finish and after which prayers they read (today's portion shared out as
  * they choose), and is shown the letter that waits at the end, written to them and sealed.
  * «ابدأ» makes the Khatma ([onFinish] with the answers); «تخطَّ» on any frame makes the plain one
- * (null: a month from the first page). The Mushaf download starts at the first frame, unless the
- * phone is on mobile data (then Home offers it, MushafData.download). E-Ink:
- * still frames.
+ * (null: a month from the first page). E-Ink: still frames.
  */
 @Composable
 fun IntroScreen(
@@ -165,7 +163,6 @@ fun IntroScreen(
     icon: AppIcon,
     day: Long,
     hijriShift: Int,
-    onDownload: () -> Unit,
     onFinish: (IntroChoice?) -> Unit,
     onReadNow: () -> Unit = {},
 ) {
@@ -196,14 +193,6 @@ fun IntroScreen(
     }
     val status by mushaf.status.collectAsState()
     val ready = status == MushafData.Status.Ready
-    LaunchedEffect(Unit) { onDownload() }
-    // No network yet (a phone just set up): try again quietly while the questions are answered.
-    LaunchedEffect(status) {
-        if ((status as? MushafData.Status.Failed)?.reason == MushafData.Reason.Network) {
-            delay(10_000)
-            onDownload()
-        }
-    }
 
     val month = remember(day, hijriShift) { Ramadan.of(day, hijriShift) }
     val ramadanNow = month.isNow(day)
@@ -265,7 +254,7 @@ fun IntroScreen(
 
     // The Mushaf's first page fills the screen, the question under it: no dots, no skip.
     if (frame == Frame.First) {
-        FirstPageScreen(mushaf, index, status, onPlan = ::next, onRead = onReadNow)
+        FirstPageScreen(mushaf, index, onPlan = ::next, onRead = onReadNow)
         return
     }
 
@@ -460,7 +449,8 @@ fun IntroScreen(
                         modifier = Modifier.heightIn(min = 48.dp).testTag("intro-later"),
                     ) { Text(stringResource(R.string.intro_later), color = p.muted) }
                 } else {
-                    Downloading(status)
+                    // The room «لاحقًا» has under the name, so the button stands in one place throughout.
+                    Spacer(Modifier.height(48.dp))
                 }
             }
         }
@@ -476,21 +466,6 @@ private fun Question(text: String) {
         color = LocalPalette.current.ink,
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 24.dp).semantics { heading() },
-    )
-}
-
-/** While the Mushaf comes down, a quiet line says so (it is a large download). */
-@Composable
-private fun Downloading(status: MushafData.Status) {
-    val digits = rememberNumberFormat()
-    val line = (status as? MushafData.Status.Downloading)?.takeIf { it.total > 0 && it.done > 0 }?.let {
-        stringResource(R.string.intro_mushaf_coming, digits((it.done * 100 / it.total).toInt()))
-    }
-    Text(
-        line ?: "",
-        style = MaterialTheme.typography.bodySmall,
-        color = LocalPalette.current.muted,
-        modifier = Modifier.heightIn(min = 48.dp).padding(top = 16.dp),
     )
 }
 
@@ -709,10 +684,9 @@ private fun LanguageFrame(mushaf: MushafData) {
         written = true
     }
     val arabic = isArabicUi()
-    MushafGlyphs(
+    QuranLineView(
         mushaf = mushaf,
-        page = QuranLines.wordmark.page,
-        glyphs = QuranLines.wordmark.glyphs,
+        line = QuranLines.wordmark,
         color = p.ink,
         textSize = 104.dp,
         modifier = Modifier

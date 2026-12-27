@@ -641,8 +641,7 @@ private fun LetterSheet(
             )
         }
         Spacer(Modifier.weight(1f))
-        // Page 455's font ships with the app: the verse is there before the download too.
-        if (ready || mushaf.canDraw(QuranLines.blessed.page)) {
+        if (ready) {
             QuranLineView(mushaf, QuranLines.blessed, p.ink, Modifier.fillMaxWidth().height(44.dp), textSize = 22.dp)
             Text(
                 stringResource(R.string.letter_verse_ref),

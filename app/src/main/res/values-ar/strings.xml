@@ -27,8 +27,6 @@
     <string name="first_body">نرتّب لك وِرد كل يوم، وتكمل من حيث أنت.</string>
     <string name="first_plan">نعم، رتّبها لي</string>
     <string name="first_read">أقرأ الآن، وأرتّبها لاحقًا</string>
-    <string name="reader_rest_coming">جارٍ تنزيل البقية: %1$s٪</string>
-    <string name="reader_rest_later">تظهر البقية بعد التنزيل</string>
     <string name="year_letter_notice_title">رسالة عامكم</string>
     <string name="year_letter_notice_body">انقضى عام %1$s هـ، وكتبنا لكم رسالة عن عامكم مع القرآن.</string>
     <string name="year_letter_open">افتح الرسالة</string>
@@ -68,7 +66,6 @@
     <string name="catch_up">يشمل ما فاتك من أيام</string>
     <string name="overdue">مضى موعد الختم. حدّد موعدًا جديدًا من الخطة.</string>
     <string name="continue_reading">تابع القراءة</string>
-    <string name="reading_after_download">تقرأ حين يكتمل تنزيل المصحف</string>
     <string name="keep_reading">تابع القراءة</string>
     <string name="khatma_title">ختمتك</string>
     <string name="finish_on">الختم يوم %1$s</string>
@@ -179,24 +176,9 @@
     <string name="settings_reading">القراءة</string>
     <string name="settings_volume_keys">تقليب الصفحات بأزرار الصوت</string>
     <string name="about_title">عن التطبيق</string>
-    <string name="about_body">مصحف المدينة النبوية بخطوط مجمع الملك فهد لطباعة المصحف الشريف، وترتيب صفحاته كما في المصحف المطبوع. بلا إعلانات ولا تتبّع، ويعمل دون إنترنت بعد تنزيل المصحف.</string>
-    <string name="about_body_inside">مصحف المدينة النبوية بخطوط مجمع الملك فهد لطباعة المصحف الشريف، وترتيب صفحاته كما في المصحف المطبوع. بلا إعلانات ولا تتبّع.</string>
+    <string name="about_body">مصحف المدينة النبوية بنصّه وخطّه كما أصدرهما مجمع الملك فهد لطباعة المصحف الشريف (⁨KFGQPC Hafs 3.0⁩)، محفوظ داخل التطبيق دون أي تغيير. بلا إعلانات ولا تتبّع، ولا يحتاج إلى إنترنت.</string>
 
 
-    <!-- Mushaf download -->
-    <string name="download_title">تنزيل المصحف</string>
-    <string name="download_body">ننزّل صفحات المصحف الـ٦٠٤ مرة واحدة (نحو ١١٠ ميغابايت)، وتبقى في التطبيق. والأفضل عبر الواي فاي.</string>
-    <string name="download_button">تنزيل</string>
-    <string name="download_progress">%1$d من %2$d ميغابايت</string>
-    <string name="download_connecting">جارٍ الاتصال…</string>
-    <string name="download_installing">جارٍ تجهيز الصفحات…</string>
-    <string name="mushaf_updating">جارٍ تحديث صفحات المصحف: %1$d من %2$d ميغابايت</string>
-    <string name="download_keep_open">يمكنك الخروج من «رتّل»، فالتنزيل يستمر.</string>
-    <string name="download_failed_network">توقّف التنزيل. تحقّق من الاتصال وحاول مجددًا.</string>
-    <string name="download_failed_storage">لا توجد مساحة كافية. يلزم نحو ٣٠٠ ميغابايت.</string>
-    <string name="download_failed_corrupt">وصل الملف تالفًا. حاول مجددًا لتنزيل نسخة جديدة.</string>
-    <string name="download_retry">حاول مجددًا</string>
-    <string name="mushaf_ready">اكتمل التنزيل، وصار جاهزًا للقراءة دون إنترنت</string>
     <string name="home">الرئيسية</string>
 
     <!-- The day -->
@@ -287,7 +269,6 @@
         <item quantity="other">قبل موعدك بـ%d\u00A0يوم</item>
     </plurals>
     <string name="reader_look">المظهر: %1$s</string>
-    <string name="download_notification">تنزيل المصحف</string>
     <string name="completion_title">تمّت الختمة</string>
     <string name="completion_dates">من %1$s إلى %2$s</string>
     <plurals name="completion_days">
@@ -346,7 +327,6 @@
     <string name="intro_letter">وفي آخرها، رسالة مختومة</string>
     <string name="intro_letter_named">وفي آخرها، رسالة باسمك</string>
     <string name="intro_free">بلا حساب ولا إعلانات، ولا يصلنا منك شيء.</string>
-    <string name="intro_mushaf_coming">جارٍ تنزيل المصحف: %1$s٪</string>
     <string name="settings_reminders">التذكير بالجلسات</string>
     <string name="settings_reminders_refused">إشعارات «رتّل» موقوفة في إعدادات الهاتف. فعّلها هناك، ثم شغّل هذا الخيار.</string>
     <string name="reminder_today">وِرد اليوم، بقي %1$s</string>
@@ -368,13 +348,11 @@
     <string name="licence_show">عرض الترخيص</string>
     <string name="licence_hide">إخفاء الترخيص</string>
     <string name="credit_fonts_title">المصحف</string>
-    <string name="credit_fonts_body">مصحف المدينة النبوية بخطوط صفحات ⁨QPC V2⁩ من إصدارات مجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة، وجميع حقوقها له. تُستخدم بإذنٍ منه، وكل حرف وعلامة فيها كما رسمها المجمع تمامًا، ولم تُحوَّل إلا صيغة الملفات. وفي المواضع القليلة التي تختلف فيها المطبوعة عن الخطوط في مكان علامة وقف أو كلمة، يتبع «رتّل» المطبوعة. وأسماء السور رسوم المجمع نفسه، من مطبوعته للمصحف ذاته. و«رتّل» تطبيق مستقل غير تابع للمجمع، مجانيّ لا يدرّ أي دخل.</string>
-    <string name="credit_layout_title">تخطيط الصفحات</string>
-    <string name="credit_layout_body">الصفحات مرتّبة سطرًا بسطر كما في المصحف المطبوع، من بيانات ⁨Quran.com⁩ عبر مجموعة ⁨mushaf-layout⁩ من ⁨zonetecde⁩، وشيفرتها برخصة ⁨ISC⁩. وقد قوبلت بالمصحف المطبوع وصُحّح ما خالفه منها.</string>
+    <string name="credit_fonts_body">مصحف المدينة النبوية، بنصّه وخطّه الصادرين عن مجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة (⁨KFGQPC Hafs 3.0⁩). يستخدمهما «رتّل» بإذن المجمع، كما نشرهما، دون أي تغيير، وجميع حقوقهما محفوظة له. ويتحقّق التطبيق من سلامة ملفّي النص والخط كلما فُتح. فالكلمات وعلاماتها والصفحات الـ٦٠٤ كما أصدرها المجمع، أما الأسطر فتتوزّع بحسب عرض شاشتك. وأسماء السور مأخوذة برسمها من طبعة المجمع للمصحف نفسه عام ١٤٤١هـ. و«رتّل» تطبيق مجاني مستقل، لا يتبع المجمع، ولا يدرّ أي دخل.</string>
     <string name="credit_amiri_title">خط أميري</string>
     <string name="credit_amiri_body">خط العناوين والأرقام، من تصميم فريق مشروع أميري، برخصة ⁨SIL Open Font License 1.1⁩.</string>
     <string name="credit_icon_title">أيقونة التطبيق</string>
-    <string name="credit_icon_body">رُسمت أختام الشمع رسمًا ثلاثيّ الأبعاد ببرنامج ⁨Blender⁩. والكلمة البارزة عليها اسم التطبيق، بخط المصحف نفسه من الصفحة ٥٧٤.</string>
+    <string name="credit_icon_body">رُسمت أختام الشمع رسمًا ثلاثيّ الأبعاد ببرنامج ⁨Blender⁩. والكلمة البارزة عليها اسم التطبيق، كما كُتبت في مصحف المدينة في سورة المزمل.</string>
     <string name="credit_libraries_title">البرمجيات</string>
     <string name="credit_libraries_body">⁨Kotlin⁩ و⁨Jetpack Compose⁩ ومكتبات ⁨AndroidX⁩: ⁨Glance⁩ و⁨WorkManager⁩ و⁨DataStore⁩، و⁨kotlinx.serialization⁩، كلها برخصة ⁨Apache 2.0⁩. ومواقيت الصلاة، التي يُقسَّم بها الوِرد وتتلوّن بها السماء، تُحسب داخل التطبيق دون إنترنت.</string>
     <plurals name="a11y_sittings">
@@ -622,7 +600,6 @@
     <string name="search_hint">كلمات من آية</string>
     <string name="search_none">لا توجد آية تجمع هذه الكلمات.</string>
     <string name="search_where">%1$s: %2$d، صفحة %3$d</string>
-    <string name="search_needs_mushaf">تظهر الآيات بخطّ المصحف بعد تنزيله.</string>
     <plurals name="search_found">
         <item quantity="zero">لا آيات</item>
         <item quantity="one">آية واحدة</item>
@@ -632,7 +609,7 @@
         <item quantity="other">%d\u00A0آية</item>
     </plurals>
     <string name="credit_quarters_title">الأرباع</string>
-    <string name="credit_quarters_body">مواضع بدايات الأرباع من مكتبة ⁨quran-meta⁩ لمشروع ⁨Quran-Center⁩، برخصة ⁨MIT⁩، وقد قوبلت بعلامات الأرباع في المصحف نفسه.</string>
+    <string name="credit_quarters_body">مواضع بدايات الأرباع من مكتبة ⁨quran-meta⁩ لمشروع ⁨Quran-Center⁩، برخصة ⁨MIT⁩، وقد قوبلت بعلامات الأرباع (۞) في المصحف نفسه.</string>
     <string name="credit_hadith_title">الأحاديث</string>
     <string name="credit_hadith_body">الأحاديث منقولة بنصّها من كتبها مع أرقامها: صحيح البخاري، وصحيح مسلم، وسنن الترمذي وأبي داود وابن ماجه، وما كان منها خارج الصحيحين فمعه حكم الشيخ الألباني عليه. أما ما يظهر منها في الواجهة الإنجليزية فبصياغة «رتّل»، رُوجعت جملةً جملةً على ترجمة محمد محسن خان للبخاري، وترجمة عبد الحميد صديقي لمسلم، والترجمة الإنجليزية للسنن في موقع ⁨sunnah.com⁩.</string>
     <!-- معنى الآية (التفسير الميسر)، في النسخ التي فيها rattil.meaning فقط -->
@@ -719,6 +696,7 @@
     <string name="recovery_partial">تعذّرت قراءة جزء من بياناتك المحفوظة، فبقيت ختمتك ورسائلها، وعادت بعض الإعدادات إلى أصلها.</string>
     <string name="recovery_yesterday">تعذّرت قراءة بياناتك المحفوظة، فأعدناها من نسخة الأمس. وقد تحتاج إلى تسجيل قراءة اليوم من جديد.</string>
     <string name="recovery_lost">تعذّرت قراءة بياناتك المحفوظة. إن كانت لديك نسخة في ملف، فاستعِدها من الإعدادات.</string>
+    <string name="recovery_unsaved">امتلأت ذاكرة الهاتف، فلم تُحفظ قراءتك الأخيرة بعد. أفسِح مساحة قبل أن تغلق «رتّل».</string>
     <string name="recovery_ok">حسنًا</string>
     <string name="recovery_restore">استعادة من ملف</string>
     <string name="city_guess">نحسب المواقيت على %1$s، أقرب مدينة إلى توقيت هاتفك. أهناك مدينة أقرب إليك؟</string>
@@ -763,7 +741,7 @@
     <string name="feedback">أرسل ملاحظة</string>
     <string name="feedback_subject">«رتّل» %1$s: ملاحظة</string>
     <string name="whats_new_title">ما الجديد</string>
-    <string name="whats_new_body">صار «رتّل» يقف معك بعد كل جلسة تقرؤها فوق وِردك، فتختار: تكتفي أم تواصل. وإذا انتهيت سألك: أنُبقي موعد الختم ونخفّف الوِرد، أم نُبقي وِردك ونختم قبل الموعد؟</string>
+    <string name="whats_new_body">صار المصحف في «رتّل» بنصّ مجمع الملك فهد وخطّه كما نشرهما، دون أي تغيير. وأسطره الآن على قدر شاشتك، ولك أن تكبّر كلماته من الإعدادات. وصفحاته ما زالت ٦٠٤، وختمتك باقية من حيث وقفت.</string>
     <string name="plan_end_keep">إبقاء الختمة</string>
     <string name="reading_fig_days">أيام القراءة\nهذا الشهر</string>
     <string name="pause_title">استراحة</string>
@@ -840,7 +818,7 @@
     <string name="ramadan_ahead_cancel">إلغاء خطة رمضان</string>
     <string name="ramadan_ahead_home">تبدأ خطة رمضان يوم %1$s</string>
     <string name="large_print_title">كلمات أكبر</string>
-    <string name="large_print_body">اقرأ وهاتفك في الوضع الأفقي: تملأ الصفحةُ عرض الشاشة بخطٍّ أكبر، وتمرّرها نزولًا دون أن تكبّرها بإصبعين.</string>
+    <string name="large_print_body">يمكنك تكبير كلمات المصحف: المس الصفحة وأنت تقرأ واختر الحجم، أو اختره من الإعدادات في صفحة القراءة.</string>
     <string name="home_break">استراحة لبضعة أيام</string>
     <!-- The invitation after a sealed Khatma, and in Settings (model/Invite.kt), written in Arabic. -->
     <string name="invite_title">ختمةٌ لمن تحبّ</string>
@@ -940,12 +918,11 @@
     </plurals>
     <string name="ramadan_shift_hint">تتبع الأيام تقويم أم القرى، فإن ثبتت رؤية الهلال عندك قبله أو بعده بيوم، فحرّكها يومًا.</string>
     <string name="year_letter_colophon">تمّ بحمد الله</string>
-    <string name="download_offline">في انتظار الاتصال بالإنترنت، ويُكمل التنزيل وحده متى عاد الاتصال.</string>
     <string name="search_clear">مسح</string>
     <string name="search_needs_arabic">يُبحث في القرآن بحروفه العربية، فاكتب كلمات الآية بالعربية.</string>
     <string name="index_none">لا سورة بهذا الاسم.</string>
     <string name="a11y_ayah">الآية %1$d</string>
-    <string name="split_quarters_hint">الربع ربع حزب، وعليه علامة في هامش المصحف، وفيه مئتان وأربعون ربعًا، وتنتهي كل جلسة عند نهاية ربع.</string>
+    <string name="split_quarters_hint">الربع ربع حزب، وعلامته في المصحف ۞، وفيه مئتان وأربعون ربعًا، وتنتهي كل جلسة عند نهاية ربع.</string>
     <plurals name="reader_count_pages">
         <item quantity="zero">%1$d من %2$d صفحة</item>
         <item quantity="one">%1$d من صفحة</item>
@@ -973,4 +950,12 @@
     <string name="completion_next_tomorrow">وتبدأ الختمة %1$s من %2$s غدًا، بإذن الله.</string>
     <string name="completion_next_today">وتبدأ الختمة %1$s من %2$s اليوم، بإذن الله.</string>
     <string name="settings_reminders_once">التذكير اليومي</string>
+    <string name="closed_title">المصحف مغلق</string>
+    <string name="closed_files">ملفات المصحف على هذا الهاتف تالفة، فلا يعرضها «رتّل». حدّث التطبيق أو ثبّته من جديد. واحفظ نسخة احتياطية من الإعدادات أولًا، حتى تبقى ختمتك معك.</string>
+    <string name="closed_drawing">سيرسم هذا الهاتف بعض كلمات المصحف على غير ما هي عليه في خط مجمع الملك فهد، فلا يعرضها «رتّل». قد يحلّ ذلك تحديثُ أندرويد و«رتّل».</string>
+    <string name="text_size">حجم كلمات المصحف</string>
+    <string name="text_size_hint">في أصغر حجم تظهر الصفحة كاملة على الشاشة، وفي الأحجام الأكبر تمرّر الصفحة نزولًا.</string>
+    <string name="text_size_smaller">كلمات أصغر</string>
+    <string name="text_size_larger">كلمات أكبر</string>
+    <string name="text_size_now">الحجم %1$d من %2$d</string>
 </resources>

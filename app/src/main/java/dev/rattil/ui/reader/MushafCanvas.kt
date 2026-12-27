@@ -1,12 +1,9 @@
 package dev.rattil.ui.reader
 
-import dev.rattil.model.Quarters
 import android.graphics.Canvas as NativeCanvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
-import android.graphics.Typeface
-import android.text.TextPaint
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -14,26 +11,26 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.rattil.data.LoadedPage
-import dev.rattil.data.MushafLine
+import dev.rattil.data.MushafDocument
 import dev.rattil.model.AyahSpan
+import dev.rattil.model.Quarters
 import dev.rattil.ui.MushafPen
 import dev.rattil.ui.StarGeometry
 import dev.rattil.ui.SurahName
 import dev.rattil.ui.theme.Palette
-import kotlin.math.floor
 import kotlin.math.min
 
 /**
@@ -48,22 +45,11 @@ internal class PageHits {
 
 internal val LocalPageHits = compositionLocalOf<PageHits?> { null }
 
-// The QPC V2 fonts use 2,500 units per em; the widest printed line is ~39,950 units.
-private const val UNITS_PER_EM = 2_500f
-private const val LINE_UNITS = 40_000f
-
-// Height one line needs, in ems, before the page is limited by height instead of width.
-private const val LINE_EMS = 1.5f
-private const val LINES_PER_PAGE = 15
-
-/** How tall a page drawn [width] wide is, every line at the full width (one large page). */
-internal fun mushafPageHeight(width: Float): Float = LINES_PER_PAGE * LINE_EMS * width * UNITS_PER_EM / LINE_UNITS
-
 /**
- * One Mushaf page, drawn line by line in its own QPC V2 font, coloured by the look. [margin] is
- * the page's margin, inside the canvas: the canvas is its own layer, which cuts whatever is drawn
- * past its edge, and a letter's stroke may reach past the line's end, as the quarter stars sit
- * past it (owner, build 153: first letters cut on pages 12, 14, 15).
+ * One Mushaf page, its words set in lines of the screen's width ([PageFlow]), coloured by the
+ * look. [margin] is the page's margin, inside the canvas: the canvas is its own layer, which cuts
+ * whatever is drawn past its edge, and a letter's stroke may reach past the line's end (owner,
+ * build 153: first letters cut on pages 12, 14, 15).
  */
 @Composable
 fun MushafCanvas(
@@ -76,17 +62,19 @@ fun MushafCanvas(
     onFirstLine: ((bounds: Rect, textSize: Float) -> Unit)? = null,
     onLastLine: ((bounds: Rect) -> Unit)? = null,
     /**
-     * Read in quarters: how many are wholly read in this Khatma. Their margin stars are filled,
-     * the ones still ahead drawn in outline. Null: every star filled, as in print.
+     * Read in quarters: how many are wholly read in this Khatma. The signs (۞) of those still
+     * ahead are paler. Null: every sign alike, as in print.
      */
     quartersDone: Int? = null,
+    /** The words' size when the page scrolls, in pixels; null: the whole page within the canvas. */
+    textSize: Float? = null,
 ) {
     val density = LocalDensity.current.density
     val assets = LocalContext.current.assets
     val inset = margin.value * density
     val insetY = marginY.value * density
-    val painter = remember(loaded, palette, density, inset, insetY, quartersDone) {
-        PagePainter(loaded, palette, { SurahName.of(assets, it) }, density, inset, insetY, quartersDone)
+    val painter = remember(loaded, palette, density, inset, insetY, quartersDone, textSize) {
+        PagePainter(loaded, palette, { SurahName.of(assets, it) }, density, inset, insetY, quartersDone, textSize)
     }
     val report = onFirstLine?.let { callback ->
         Modifier.onGloballyPositioned { coordinates ->
@@ -111,33 +99,51 @@ fun MushafCanvas(
     }
     val register = hits?.let { Modifier.onGloballyPositioned { c -> it.pages[number] = PageHits.Hit(c, painter) } } ?: Modifier
     // Own layer, kept as a picture once drawn (offscreen): swiping between pages moves the
-    // picture instead of drawing the page's glyphs again on every frame of the turn.
+    // picture instead of drawing the page's words again on every frame of the turn.
     Canvas(modifier.then(report).then(reportLast).then(register).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
         val lit = mark?.alpha?.invoke() ?: 0f
         drawIntoCanvas { painter.draw(it.nativeCanvas, size.width, size.height, mark?.spans, lit) }
     }
 }
 
+/** How tall [loaded] is with its words at [textSize], lines [width] wide, before the margins. */
+internal fun mushafPageHeight(loaded: LoadedPage, width: Float, textSize: Float): Float =
+    PageFlow.of(loaded.page, width, null, textSize, emsOf(loaded)).height
+
+/** How tall [loaded]'s lines are where the whole page is fitted into [width] by [height]. */
+internal fun mushafLinesHeight(loaded: LoadedPage, width: Float, height: Float): Float =
+    PageFlow.of(loaded.page, width, height, PageFlow.usualSize(width, height), emsOf(loaded)).height
+
+/** A text's width in ems, as the phone's text engine measures it in the Mushaf's font. */
+private fun emsOf(loaded: LoadedPage): (String) -> Float {
+    val pen = MushafPen(loaded.font, 0).apply { textSize = EM }
+    return { pen.width(it) / EM }
+}
+
+private const val EM = 2048f
+
 /** Draws a page onto any canvas: the reader, and the proof renders of all 604 pages. */
 internal class PagePainter(
     private val loaded: LoadedPage,
-    palette: Palette,
+    private val palette: Palette,
     /** A surah's name as the print draws it, for the heading over the surah. */
     private val surahName: (Int) -> SurahName,
     private val density: Float,
-    /** The margin on either side, inside the canvas, where strokes and the quarter stars may go. */
+    /** The margin on either side, inside the canvas, where strokes may go. */
     private val inset: Float = 0f,
-    /** The same above and below: the marks over the top line reach above its slot. */
+    /** The same above and below. */
     private val insetY: Float = 0f,
-    /** Quarters wholly read (stars filled up to their end, outlined beyond); null: all filled. */
+    /** Quarters wholly read (their signs in the accent, those ahead paler); null: all alike. */
     private val quartersDone: Int? = null,
+    /** The size of the words on a page that scrolls; null: the whole page fitted to the canvas. */
+    private val textSize: Float? = null,
 ) {
     private val ink = palette.ink.toArgb()
     private val accent = palette.accent.toArgb()
+    private val ahead = palette.muted.toArgb()
     private val paper = palette.background.toArgb()
 
-    private val text = MushafPen(loaded.page.number, loaded.font, ink)
-    private val basmala = textPaint(loaded.basmala, ink).apply { textAlign = Paint.Align.CENTER }
+    private val text = MushafPen(loaded.font, ink)
     private val title = SurahName.ink(ink)
     private val frame = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -151,131 +157,122 @@ internal class PagePainter(
         style = Paint.Style.FILL
         color = paper
     }
-    private val outline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        color = accent
-        strokeWidth = 1f * density
-        strokeJoin = Paint.Join.ROUND
-    }
     private val rect = RectF()
     private val path = Path()
     private val markColor = (if (palette.eink) palette.ink else palette.accent).toArgb()
     private val markPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
 
+    private val ems = emsOf(loaded)
+    private var laid: PageFlow? = null
+    private var laidFor = 0f to 0f
+
+    /** The page's lines on a canvas [width] by [height]; worked out once for a size. */
+    fun flow(width: Float, height: Float): PageFlow {
+        laid?.let { if (laidFor == width to height) return it }
+        val w = width - 2 * inset
+        val h = height - 2 * insetY
+        return PageFlow.of(loaded.page, w, if (textSize == null) h else null, textSize ?: PageFlow.usualSize(w, h), ems).also {
+            laid = it
+            laidFor = width to height
+        }
+    }
+
     /** The box of the page's first line of verses and its text size, for the opening. */
     fun firstLine(width: Float, height: Float): Pair<Rect, Float>? {
-        val slot = (height - 2 * insetY) / LINES_PER_PAGE
-        val size = min((width - 2 * inset) * UNITS_PER_EM / LINE_UNITS, slot / LINE_EMS)
-        val lineWidth = size * LINE_UNITS / UNITS_PER_EM
-        val lines = loaded.page.lines
-        val i = lines.indexOfFirst { it is MushafLine.Text }
-        if (i < 0) return null
-        val top = insetY + ((LINES_PER_PAGE - lines.size) / 2f + i) * slot
-        val left = (width - lineWidth) / 2f
-        return Rect(left, top, left + lineWidth, top + slot) to size
+        val flow = flow(width, height)
+        val i = flow.rows.indexOfFirst { it is PageFlow.Row.Words }
+        return if (i < 0) null else box(flow, i, width) to flow.textSize
     }
 
     /** The box of the page's last line of verses: where the Khatma ends, on its last page. */
     fun lastLine(width: Float, height: Float): Rect? {
-        val slot = (height - 2 * insetY) / LINES_PER_PAGE
-        val size = min((width - 2 * inset) * UNITS_PER_EM / LINE_UNITS, slot / LINE_EMS)
-        val lineWidth = size * LINE_UNITS / UNITS_PER_EM
-        val lines = loaded.page.lines
-        val i = lines.indexOfLast { it is MushafLine.Text }
-        if (i < 0) return null
-        val top = insetY + ((LINES_PER_PAGE - lines.size) / 2f + i) * slot
-        val left = (width - lineWidth) / 2f
-        return Rect(left, top, left + lineWidth, top + slot)
+        val flow = flow(width, height)
+        val i = flow.rows.indexOfLast { it is PageFlow.Row.Words }
+        return if (i < 0) null else box(flow, i, width)
+    }
+
+    private fun box(flow: PageFlow, row: Int, width: Float): Rect {
+        val top = insetY + flow.rowTop(row)
+        return Rect(inset, top, width - inset, top + flow.pitch)
     }
 
     /**
-     * The word under ([x], [y]) on a page drawn [width] by [height]: its line (index among the
-     * page's lines, as in ayat.txt) and its place in that line. Null off the lines of verses.
+     * The word under ([x], [y]) on a page drawn [width] by [height], by its place in the
+     * document's page: its line and its number in that line (AyahSpan). Null off the lines of verses.
      */
     fun tokenAt(width: Float, height: Float, x: Float, y: Float): Pair<Int, Int>? {
-        val slot = (height - 2 * insetY) / LINES_PER_PAGE
-        val size = min((width - 2 * inset) * UNITS_PER_EM / LINE_UNITS, slot / LINE_EMS)
-        val lineWidth = size * LINE_UNITS / UNITS_PER_EM
-        val left = (width - lineWidth) / 2f
-        val lines = loaded.page.lines
-        val firstSlot = (LINES_PER_PAGE - lines.size) / 2f
-        val i = floor((y - insetY) / slot - firstSlot).toInt()
-        val line = lines.getOrNull(i) as? MushafLine.Text ?: return null
-        text.textSize = size
-        val widths = text.widths(line.tokens)
-        val gap = size * 0.06f
-        val justify = LineLayout.shouldJustify(widths, lineWidth, gap, loaded.page.number <= 2)
-        val xs = LineLayout.place(widths, left, left + lineWidth, gap, justify)
-        val k = LineLayout.indexAt(xs, widths, x, reach = size * 0.6f) ?: return null
-        return i to k
+        val flow = flow(width, height)
+        val row = flow.rowAt(y - insetY)?.let { flow.rows[it] } as? PageFlow.Row.Words ?: return null
+        val piece = PageFlow.nearest(row.pieces, x - inset, reach = flow.textSize * 0.6f) ?: return null
+        return piece.words.first().let { it.line to it.token }
     }
 
     fun draw(canvas: NativeCanvas, width: Float, height: Float, mark: List<AyahSpan>? = null, lit: Float = 0f) {
-        val slot = (height - 2 * insetY) / LINES_PER_PAGE
-        val size = min((width - 2 * inset) * UNITS_PER_EM / LINE_UNITS, slot / LINE_EMS)
-        val lineWidth = size * LINE_UNITS / UNITS_PER_EM
-        val left = (width - lineWidth) / 2f
-        val right = left + lineWidth
-        text.textSize = size
-        basmala.textSize = size
+        val flow = flow(width, height)
+        val spans = if (lit > 0f) mark?.filter { it.page == loaded.page.number }.orEmpty() else emptyList()
         frame.strokeWidth = density
-
-        val lines = loaded.page.lines
-        // The two opening pages have 8 lines, set in the middle of the page as in print.
-        val firstSlot = (LINES_PER_PAGE - lines.size) / 2f
-        val opening = loaded.page.number <= 2
-        lines.forEachIndexed { i, line ->
-            val top = insetY + (firstSlot + i) * slot
-            val centerY = top + slot / 2f
-            when (line) {
-                is MushafLine.SurahHeader -> drawHeader(canvas, line.surah, left, right, top, slot)
-                is MushafLine.Basmala -> canvas.drawText(line.glyphs, width / 2f, baseline(basmala, centerY), basmala)
-                is MushafLine.Text -> {
-                    val marked = if (lit > 0f) mark?.firstOrNull { it.page == loaded.page.number && it.line == i } else null
-                    drawLine(canvas, line.tokens, left, right, centerY, size, opening, marked?.let { it.first..it.last }, slot, lit)
+        // The signs on the page are its quarters, in order.
+        val signs = if (quartersDone != null && !palette.eink) Quarters.signsOn(loaded.page.number).iterator() else null
+        flow.rows.forEachIndexed { i, row ->
+            val top = insetY + flow.rowTop(i)
+            val centerY = top + flow.pitch / 2f
+            when (row) {
+                is PageFlow.Row.Header -> {
+                    // No taller than the frame's width allows the longest name.
+                    val tall = min(flow.pitch, (width - 2 * inset) * HEADER_SHARE)
+                    drawHeader(canvas, row.surah, inset, width - inset, centerY - tall / 2f, tall)
+                }
+                is PageFlow.Row.Basmala -> {
+                    text.color = ink
+                    text.textSize = flow.textSize
+                    val natural = text.width(row.text)
+                    if (natural > width - 2 * inset) text.textSize = flow.textSize * (width - 2 * inset) / natural
+                    text.draw(canvas, row.text, (width - text.width(row.text)) / 2f, text.baseline(centerY))
+                }
+                is PageFlow.Row.Words -> {
+                    text.textSize = flow.textSize
+                    val y = text.baseline(centerY)
+                    if (spans.isNotEmpty()) wash(canvas, row, spans, centerY, flow, lit)
+                    for (piece in row.pieces) drawPiece(canvas, piece, y, signs)
                 }
             }
         }
-        // A quarter of a hizb begins: the star in the margin beside its line, as in print.
-        for (n in QuarterMarks.on(loaded.page.number)) {
-            val i = n - 1
-            if (i !in lines.indices) continue
-            // In quarters, the star closes the quarter before it: filled once that one is read.
-            val read = quartersDone?.let { done -> Quarters.at(loaded.page.number, n)?.let { it - 1 <= done } ?: true } ?: true
-            star(canvas, right + 9f * density, insetY + (firstSlot + i + 0.5f) * slot, 5.6f * density, read)
-        }
     }
 
-    private fun drawLine(
-        canvas: NativeCanvas,
-        tokens: List<String>,
-        left: Float,
-        right: Float,
-        centerY: Float,
-        size: Float,
-        opening: Boolean,
-        marked: IntRange? = null,
-        slot: Float = 0f,
-        lit: Float = 0f,
-    ) {
-        val widths = text.widths(tokens)
-        val gap = size * 0.06f
-        val justify = LineLayout.shouldJustify(widths, right - left, gap, opening)
-        val xs = LineLayout.place(widths, left, right, gap, justify)
-        val y = text.baseline(centerY)
-        if (marked != null && !marked.isEmpty() && marked.last < tokens.size) {
-            // Behind the ayah's words, a soft wash of the accent (grey ink on E-Ink).
-            val from = marked.minOf { xs[it] }
-            val to = marked.maxOf { xs[it] + widths[it] }
-            val pad = gap * 2f
-            rect.set(from - pad, centerY - slot * 0.46f, to + pad, centerY + slot * 0.46f)
-            markPaint.color = markColor
-            markPaint.alpha = (lit * 0.17f * 255).toInt().coerceIn(0, 255)
-            canvas.drawRoundRect(rect, slot * 0.22f, slot * 0.22f, markPaint)
+    /** Behind the lit ayah's words, a soft wash of the accent (grey ink on E-Ink). */
+    private fun wash(canvas: NativeCanvas, row: PageFlow.Row.Words, spans: List<AyahSpan>, centerY: Float, flow: PageFlow, lit: Float) {
+        val marked = row.pieces.filter { p -> p.words.any { w -> spans.any { it.line == w.line && w.token in it.first..it.last } } }
+        if (marked.isEmpty()) return
+        val pad = flow.textSize * 0.12f
+        val half = min(flow.pitch, flow.textSize * PageFlow.READING_PITCH) * 0.47f
+        rect.set(inset + marked.minOf { it.x } - pad, centerY - half, inset + marked.maxOf { it.x + it.width } + pad, centerY + half)
+        markPaint.color = markColor
+        markPaint.alpha = (lit * 0.17f * 255).toInt().coerceIn(0, 255)
+        canvas.drawRoundRect(rect, half * 0.48f, half * 0.48f, markPaint)
+    }
+
+    /**
+     * A word, or words never parted, as the font draws them. Where a quarter of a hizb begins, its
+     * sign (۞) is in the accent, or paler while the quarter before it is still to be read: the
+     * same glyph in the same place, in another ink (E-Ink: the same ink).
+     */
+    private fun drawPiece(canvas: NativeCanvas, piece: PageFlow.Piece, y: Float, signs: Iterator<Int>?) {
+        val x = inset + piece.x
+        text.color = ink
+        if (piece.text[0] != MushafDocument.QUARTER) {
+            text.draw(canvas, piece.text, x, y)
+            return
         }
-        tokens.forEachIndexed { k, token ->
-            text.draw(canvas, token, xs[k], y)
+        val rest = piece.text.substring(1)
+        text.draw(canvas, rest, x, y)
+        val opens = if (signs?.hasNext() == true) signs.next() else null
+        text.color = when {
+            palette.eink -> ink
+            opens != null && quartersDone != null && opens - 1 > quartersDone -> ahead
+            else -> accent
         }
+        text.draw(canvas, MushafDocument.QUARTER.toString(), x + text.width(rest), y)
+        text.color = ink
     }
 
     private fun drawHeader(canvas: NativeCanvas, surah: Int, left: Float, right: Float, top: Float, slot: Float) {
@@ -298,36 +295,18 @@ internal class PagePainter(
     }
 
     /** The hizb star (۞), as everywhere else in Rattil. */
-    private fun star(canvas: NativeCanvas, cx: Float, cy: Float, r: Float, filled: Boolean = true) {
+    private fun star(canvas: NativeCanvas, cx: Float, cy: Float, r: Float) {
         val points = StarGeometry.points(cx, cy, r)
         path.reset()
         path.moveTo(points[0], points[1])
         for (k in 1 until StarGeometry.CORNERS) path.lineTo(points[2 * k], points[2 * k + 1])
         path.close()
-        if (filled) {
-            canvas.drawPath(path, ornament)
-            canvas.drawCircle(cx, cy, r * 0.3f, hole)
-        } else {
-            // Still ahead: the same star in outline, inside its own edge so it reaches no further.
-            canvas.save()
-            val k = (r - outline.strokeWidth / 2f) / r
-            canvas.scale(k, k, cx, cy)
-            canvas.drawPath(path, outline)
-            canvas.restore()
-        }
+        canvas.drawPath(path, ornament)
+        canvas.drawCircle(cx, cy, r * 0.3f, hole)
     }
 
-    private fun baseline(paint: Paint, centerY: Float): Float {
-        val metrics = paint.fontMetrics
-        return centerY - (metrics.ascent + metrics.descent) / 2f
+    private companion object {
+        /** A surah's heading, at most this share of its width tall. */
+        const val HEADER_SHARE = 0.11f
     }
-
-    private fun textPaint(typeface: Typeface, color: Int) =
-        TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-            this.typeface = typeface
-            this.color = color
-            // The QPC fonts' hint programs were made for low-resolution screens and blot
-            // glyphs at phone sizes; draw the outlines as designed instead.
-            hinting = Paint.HINTING_OFF
-        }
 }

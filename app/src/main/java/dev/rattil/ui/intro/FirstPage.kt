@@ -53,7 +53,7 @@ import dev.rattil.ui.paperGrain
 import dev.rattil.ui.reader.MushafCanvas
 import dev.rattil.ui.reader.PAGE_MARGIN
 import dev.rattil.ui.reader.PAGE_MARGIN_Y
-import dev.rattil.ui.reader.overMargins
+import dev.rattil.ui.reader.mushafLinesHeight
 import dev.rattil.ui.rememberGrain
 import dev.rattil.ui.rememberNumberFormat
 import dev.rattil.ui.theme.LocalPalette
@@ -62,16 +62,14 @@ import kotlinx.coroutines.CancellationException
 
 /**
  * The Mushaf's first page, the second step of the very first launch (owner, 7 Dec 2026, "read at
- * once, plan after"), after the language: page 1 as the reader draws it, at the reader's own size
- * (a Play install has it from its pack, a GitHub one from the pages shipped inside), and under
- * it, never over its words, «أتجعلها ختمة؟». Yes: the introduction's questions. Read now: the
+ * once, plan after"), after the language: page 1 as the reader draws it, at the reader's own size,
+ * and under it, never over its words, «أتجعلها ختمة؟». Yes: the introduction's questions. Read now: the
  * reader on page 1, the plan left for later (Home offers it).
  */
 @Composable
 fun FirstPageScreen(
     mushaf: MushafData,
     index: QuranIndex,
-    status: MushafData.Status,
     onPlan: () -> Unit,
     onRead: () -> Unit,
 ) {
@@ -118,7 +116,7 @@ fun FirstPageScreen(
             }
         }
         // The page as the reader draws it, width and height. Its lines sit in the middle of the page
-        // as in print (half its height, measured on the bot's shots); they are brought up under
+        // as in print; they are brought up under
         // the furniture, so only the empty paper above and below them passes out of sight. Only
         // when the room is shorter than the lines (large text) is the page drawn smaller.
         BoxWithConstraints(
@@ -126,7 +124,12 @@ fun FirstPageScreen(
         ) {
             val fullW = maxWidth
             val fullH = readerH
-            val linesH = fullH * LINES_SHARE
+            val linesH = page?.let {
+                with(density) {
+                    val lines = mushafLinesHeight(it, (fullW - PAGE_MARGIN * 2).toPx(), (fullH - PAGE_MARGIN_Y * 2).toPx())
+                    lines.toDp() + PAGE_MARGIN_Y * 2
+                }
+            } ?: fullH
             val scale = (maxHeight / linesH).coerceAtMost(1f)
             val w = fullW * scale
             val h = fullH * scale
@@ -169,38 +172,9 @@ fun FirstPageScreen(
                 modifier = Modifier.semantics { heading() },
             )
             Text(stringResource(R.string.first_body), style = MaterialTheme.typography.bodyLarge, color = p.ink)
-            DownloadLine(status)
             PrimaryButton(stringResource(R.string.first_plan), onPlan, Modifier.fillMaxWidth().testTag("first-plan"))
             SecondaryButton(stringResource(R.string.first_read), onRead, Modifier.fillMaxWidth().testTag("first-read"))
         }
     }
-    }
-}
-
-/**
- * How much of the reader's page height page 1's lines take, frame to last line, with a little
- * paper for the strokes: 0.50 measured (build 174's shots: 1,035 of 2,072 px), 0.52 kept.
- */
-private const val LINES_SHARE = 0.52f
-
-/** While the rest of the Mushaf comes down: a thin bar and its share, quietly. */
-@Composable
-private fun DownloadLine(status: MushafData.Status) {
-    val p = LocalPalette.current
-    val digits = rememberNumberFormat()
-    val d = (status as? MushafData.Status.Downloading)?.takeIf { it.total > 0 } ?: return
-    // From the first whole percent: «0%» says nothing.
-    val share = (d.done * 100 / d.total).toInt().coerceIn(0, 99)
-    if (share < 1) return
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("first-download")) {
-        Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(2.dp)).background(p.track)) {
-            Box(Modifier.fillMaxWidth(share / 100f).fillMaxHeight().background(if (p.eink) p.ink else p.accent))
-        }
-        Text(
-            stringResource(R.string.intro_mushaf_coming, digits(share)),
-            style = MaterialTheme.typography.bodySmall,
-            color = p.muted,
-            modifier = Modifier.padding(start = 8.dp),
-        )
     }
 }

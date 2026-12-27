@@ -319,9 +319,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * Larger words (model/LargePrint.kt): Home says once that the phone on its side shows one
-     * large page, to a reader who keeps enlarging pages or reads at large text and has not
-     * turned the phone yet. Checked on coming to the front.
+     * Larger words (model/LargePrint.kt): Home says once where the size of the words is chosen, to
+     * a reader who keeps enlarging pages or reads at large text and has not found it yet. Checked
+     * on coming to the front.
      */
     var largePrint by mutableStateOf(false)
         internal set
@@ -330,7 +330,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         largePrint = LargePrint.offer(
             zooms = session.getInt(dev.rattil.ui.reader.ZOOMS, 0),
             fontScale = getApplication<Application>().resources.configuration.fontScale,
-            sideways = session.getBoolean(dev.rattil.ui.reader.SIDEWAYS, false),
+            known = session.getBoolean(dev.rattil.ui.reader.SIDEWAYS, false) || (state.value?.settings?.textStep ?: 0) > 0,
             answered = session.getBoolean(LARGE_PRINT_ANSWERED, false),
         )
     }
@@ -411,7 +411,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun recoveryShown() = container.store.recoveryShown()
 
     val search get() = container.search
-    val ayat get() = container.ayat
+    val ayat get() = mushaf.ayat
 
     /** From search: the reader at the ayah's page, the ayah lit, in place of the search (and the reader under it). */
     fun openAyah(surah: Int, ayah: Int) {
@@ -426,16 +426,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         open(Screen.Reader(page, AyahRef(surah, ayah)))
     }
 
-    /** From a widget or a reminder: straight to the reader, with Home underneath. Home if the Mushaf is missing. */
+    /** From a widget or a reminder: straight to the reader, with Home underneath. Home if the Mushaf is closed. */
     fun openFromWidget(page: Int, onePage: Boolean = false, greet: dev.rattil.ui.reader.Greeting? = null) {
         home()
         if (mushaf.status.value == MushafData.Status.Ready) openReader(page, onePage, greet)
     }
-
-    fun downloadMushaf() = mushaf.download()
-
-    /** The intro's own start of the download: not over mobile data ([MushafData.download]). */
-    fun downloadMushafOnWifi() = mushaf.download(automatic = true)
 
     // ---- Page turns from the volume keys (see MainActivity).
 
@@ -443,7 +438,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val turns: SharedFlow<Int> = pageTurns.asSharedFlow()
 
     fun handlesVolumeKeys(): Boolean =
-        (current as? Screen.Reader)?.let { mushaf.canRead(it.page) } == true &&
+        current is Screen.Reader && mushaf.status.value == MushafData.Status.Ready &&
             state.value?.settings?.volumeKeys == true
 
     fun turnPage(direction: Int) {
@@ -642,6 +637,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setPageSound(on: Boolean) = updateSettings { it.copy(pageSound = on) }
 
+    /** How large the Mushaf's words are (TextSteps). */
+    fun setTextStep(step: Int) = updateSettings { it.copy(textStep = step.coerceIn(0, dev.rattil.model.TextSteps.COUNT - 1)) }
+
 
     fun setIcon(icon: AppIcon) = updateSettings { it.copy(icon = icon, iconFramed = it.iconFramedNow) }
 
@@ -787,7 +785,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // cloud and to a new phone): its work stops and the folder's grant is given back.
         viewModelScope.launch { runCatching { dev.rattil.data.AutoBackup.retire(getApplication(), container.store) } }
         viewModelScope.launch {
-            mushaf.status.first { it == MushafData.Status.Ready }
+            mushaf.open()
             refreshWidgets()
         }
         // The next reminder follows today's times and reading, whenever the app is opened.
@@ -879,5 +877,5 @@ private const val HELD_QUIET_DAYS = 30
 private const val LARGE_PRINT_ANSWERED = "largePrintAnswered"
 
 /** Change with each release whose news should be told (and the whats_new strings with it). */
-private const val WHATS_NEW_ID = "r12"
+private const val WHATS_NEW_ID = "r13"
 

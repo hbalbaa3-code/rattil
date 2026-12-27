@@ -23,8 +23,6 @@
     <string name="first_body">We\'ll set out a portion for each day, and you carry on from where you are.</string>
     <string name="first_plan">Yes, plan it for me</string>
     <string name="first_read">Read now, plan later</string>
-    <string name="reader_rest_coming">The rest is on its way: %1$s%%</string>
-    <string name="reader_rest_later">The rest comes once downloaded</string>
     <string name="year_letter_notice_title">Your year\'s letter</string>
     <string name="year_letter_notice_body">The year %1$s AH has ended, and we\'ve written you a letter about your year with the Quran.</string>
     <string name="year_letter_open">Open the letter</string>
@@ -60,7 +58,6 @@
     <string name="catch_up">Includes pages from missed days</string>
     <string name="overdue">The finish date has passed. Set a new one in the plan.</string>
     <string name="continue_reading">Keep reading</string>
-    <string name="reading_after_download">You can read once the Mushaf has downloaded</string>
     <string name="keep_reading">Keep reading</string>
     <string name="khatma_title">Your Khatma</string>
     <string name="finish_on">Finishes %1$s</string>
@@ -145,24 +142,9 @@
     <string name="settings_reading">Reading</string>
     <string name="settings_volume_keys">Turn pages with the volume keys</string>
     <string name="about_title">About</string>
-    <string name="about_body">Rattil reads from the Madinah Mushaf, in the fonts of the King Fahd Glorious Quran Printing Complex (QPC V2), its pages laid out as on Quran.com. No ads and nothing tracked. Once the Mushaf is downloaded, it needs no internet.</string>
-    <string name="about_body_inside">Rattil reads from the Madinah Mushaf, in the fonts of the King Fahd Glorious Quran Printing Complex (QPC V2), its pages laid out as on Quran.com. No ads, nothing tracked, and no internet needed.</string>
+    <string name="about_body">Rattil reads from the Madinah Mushaf, in the text and font published by the King Fahd Glorious Quran Printing Complex (KFGQPC Hafs 3.0), kept inside the app unaltered. No ads, nothing tracked, and no internet needed.</string>
 
 
-    <!-- Mushaf download -->
-    <string name="download_title">Download the Mushaf</string>
-    <string name="download_body">The 604 pages are downloaded once (about 110 MB) and kept inside the app. Wi-Fi is best.</string>
-    <string name="download_button">Download</string>
-    <string name="download_progress">%1$d of %2$d MB</string>
-    <string name="download_connecting">Connecting…</string>
-    <string name="download_installing">Preparing the pages…</string>
-    <string name="mushaf_updating">Updating the Mushaf pages: %1$d of %2$d MB</string>
-    <string name="download_keep_open">You can leave Rattil. The download carries on.</string>
-    <string name="download_failed_network">The download stopped. Check the connection and try again.</string>
-    <string name="download_failed_storage">Not enough free space. About 300 MB is needed.</string>
-    <string name="download_failed_corrupt">The download arrived damaged. Try again for a fresh copy.</string>
-    <string name="download_retry">Try again</string>
-    <string name="mushaf_ready">Downloaded, ready to read offline</string>
     <string name="home">Home</string>
 
     <!-- The day -->
@@ -233,7 +215,6 @@
         <item quantity="other">%d\u00A0days sooner</item>
     </plurals>
     <string name="reader_look">Look: %1$s</string>
-    <string name="download_notification">Downloading the Mushaf</string>
     <string name="completion_title">Your Khatma is complete</string>
     <string name="completion_dates">%1$s to %2$s</string>
     <plurals name="completion_days">
@@ -282,7 +263,6 @@
     <string name="intro_letter">And at its end, a sealed letter</string>
     <string name="intro_letter_named">And at its end, a letter with your name</string>
     <string name="intro_free">No account, no ads, and nothing is sent to us.</string>
-    <string name="intro_mushaf_coming">The Mushaf is downloading: %1$s%%</string>
     <string name="settings_reminders">Sitting reminders</string>
     <string name="settings_reminders_refused">Notifications are not allowed for Rattil. Allow them in the phone\'s settings, then turn this on.</string>
     <string name="reminder_today">Today\'s portion · %1$s left</string>
@@ -304,13 +284,11 @@
     <string name="licence_show">Show the licence</string>
     <string name="licence_hide">Hide the licence</string>
     <string name="credit_fonts_title">The Mushaf</string>
-    <string name="credit_fonts_body">The Madinah Mushaf in the QPC V2 page fonts, published by the King Fahd Glorious Quran Printing Complex, Madinah, which holds all rights to them. They are used with the Complex\'s permission. Every letter and mark is exactly as the Complex drew it; only the file format was converted. In the few places where the Complex\'s print sets a stop sign or a word otherwise than the fonts do, Rattil draws it where the print has it. The surah names are the Complex\'s own drawings, from its print of the same Mushaf. Rattil is independent of the Complex, free, and earns nothing.</string>
-    <string name="credit_layout_title">The page layouts</string>
-    <string name="credit_layout_body">Line by line as printed, from Quran.com\'s layout data, through the mushaf-layout dataset by zonetecde, whose code is under the ISC licence. Checked against the printed Mushaf and corrected where it differed.</string>
+    <string name="credit_fonts_body">The Madinah Mushaf in the King Fahd Glorious Quran Printing Complex\'s own text and font, KFGQPC Hafs 3.0. The Complex, in Madinah, holds all rights to them. They are used with the Complex\'s permission. Rattil carries both files exactly as the Complex published them and checks them each time it opens. The words, their marks and the 604 pages are the Complex\'s; the lines are set to the width of your screen. The surah names are the Complex\'s own drawings, from its 1441H print of the same Mushaf. Rattil is independent of the Complex, free, and earns nothing.</string>
     <string name="credit_amiri_title">Amiri</string>
     <string name="credit_amiri_body">The typeface of the headings and numbers, by the Amiri Project Authors, under the SIL Open Font License 1.1.</string>
     <string name="credit_icon_title">The app icon</string>
-    <string name="credit_icon_body">The wax seals were rendered in 3D with Blender. The word stamped into them is the app\'s name, taken from the Mushaf\'s own font for page 574.</string>
+    <string name="credit_icon_body">The wax seals were rendered in 3D with Blender. The word stamped into them is the app\'s name, as the Madinah Mushaf writes it in Surah al-Muzzammil.</string>
     <string name="credit_libraries_title">Software</string>
     <string name="credit_libraries_body">Kotlin, Jetpack Compose, AndroidX (Glance, WorkManager, DataStore) and kotlinx.serialization, under the Apache License 2.0. Prayer times, which share out the portion and colour the sky, are worked out on the phone, with no internet.</string>
     <plurals name="a11y_sittings">
@@ -510,13 +488,12 @@
     <string name="search_hint">Words of an ayah</string>
     <string name="search_none">No ayah has all of these words.</string>
     <string name="search_where">%1$s %2$d · page %3$d</string>
-    <string name="search_needs_mushaf">The ayat are shown in the Mushaf\'s script once it is downloaded.</string>
     <plurals name="search_found">
         <item quantity="one">%d\u00A0ayah</item>
         <item quantity="other">%d\u00A0ayat</item>
     </plurals>
     <string name="credit_quarters_title">Quarters</string>
-    <string name="credit_quarters_body">Where each quarter of a hizb begins, from quran-meta by Quran-Center, under the MIT licence, matched to the Mushaf\'s own quarter signs.</string>
+    <string name="credit_quarters_body">Where each quarter of a hizb begins, from quran-meta by Quran-Center, under the MIT licence, matched to the Mushaf\'s own quarter signs (۞).</string>
     <string name="credit_hadith_title">Hadith</string>
     <string name="credit_hadith_body">Each hadith is taken from the collection it is cited from, with its number: Sahih al-Bukhari, Sahih Muslim, or the Sunan of al-Tirmidhi, Abu Dawud and Ibn Majah, those outside the two Sahihs with al-Albani\'s grading. The English wording is Rattil\'s own, checked line by line against the published translations of Muhammad Muhsin Khan (al-Bukhari) and Abdul Hamid Siddiqui (Muslim), and against sunnah.com\'s English of the Sunan.</string>
     <!-- The ayah meaning (al-Tafsir al-Muyassar), only in builds with rattil.meaning on -->
@@ -579,6 +556,7 @@
     <string name="recovery_partial">Part of your saved data could not be read. Your Khatma and its letters are kept; some settings are back to their defaults.</string>
     <string name="recovery_yesterday">Your saved data could not be read, so we used yesterday\'s copy. You may need to mark today\'s reading again.</string>
     <string name="recovery_lost">Your saved data could not be read. If you have a backup file, restore it from Settings.</string>
+    <string name="recovery_unsaved">Your phone\'s storage is full, so your latest reading isn\'t saved yet. Free some space before you close Rattil.</string>
     <string name="recovery_ok">OK</string>
     <string name="recovery_restore">Restore from a file</string>
     <string name="city_guess">We use prayer times for %1$s, the city nearest your phone\'s time zone. Is there one closer to you?</string>
@@ -615,7 +593,7 @@
     <string name="feedback_subject">Rattil %1$s: a note</string>
     <string name="feedback_email" translatable="false">h.balbaa3.dev@gmail.com</string>
     <string name="whats_new_title">What\'s new</string>
-    <string name="whats_new_body">Reading past your day\'s portion? Rattil now checks in after every extra sitting, and when you stop it asks: keep your finish date with lighter days ahead, or keep your daily portion and finish sooner.</string>
+    <string name="whats_new_body">The Mushaf is now in the King Fahd Complex\'s own text and font, exactly as the Complex published them. Its lines fit your screen, and you can make the words larger in Settings. It still has its 604 pages, and your Khatma carries on from where you stopped.</string>
     <string name="plan_end_keep">Keep it</string>
     <string name="reading_fig_days">Reading days\nthis month</string>
     <string name="pause_title">Take a break</string>
@@ -680,7 +658,7 @@
     <string name="ramadan_ahead_cancel">Cancel Ramadan\'s plan</string>
     <string name="ramadan_ahead_home">Ramadan\'s plan begins on %1$s</string>
     <string name="large_print_title">Larger words</string>
-    <string name="large_print_body">Turn your phone sideways as you read: one large page fills the width, and you scroll down through it, with no pinching.</string>
+    <string name="large_print_body">You can make the Mushaf\'s words larger: tap the page as you read and choose their size, or choose it in Settings under Reading.</string>
     <string name="home_break">A break for a few days</string>
     <!-- The invitation after a sealed Khatma, and in Settings (model/Invite.kt), written in English. -->
     <string name="invite_title">For someone you love</string>
@@ -752,12 +730,11 @@
     </plurals>
     <string name="ramadan_shift_hint">The days follow the Umm al-Qura calendar. Where the new moon is sighted a day apart, move them by a day.</string>
     <string name="year_letter_colophon">The year is done, praise be to Allah</string>
-    <string name="download_offline">Waiting for the internet. The download carries on by itself once you\'re online.</string>
     <string name="search_clear">Clear</string>
     <string name="search_needs_arabic">The Quran is searched in its own Arabic words. Type the words of an ayah in Arabic letters.</string>
     <string name="index_none">No surah by that name.</string>
     <string name="a11y_ayah">ayah %1$d</string>
-    <string name="split_quarters_hint">A quarter is a quarter of a hizb, marked in the Mushaf\'s margin. There are 240 of them, and each sitting ends where one ends.</string>
+    <string name="split_quarters_hint">A quarter is a quarter of a hizb, marked ۞ in the Mushaf. There are 240 of them, and each sitting ends where one ends.</string>
     <plurals name="reader_count_pages">
         <item quantity="one">%1$d of %2$d page</item>
         <item quantity="other">%1$d of %2$d pages</item>
@@ -777,4 +754,12 @@
     <string name="completion_next_tomorrow">Khatma %1$s of %2$s begins tomorrow, in sha Allah.</string>
     <string name="completion_next_today">Khatma %1$s of %2$s begins today, in sha Allah.</string>
     <string name="settings_reminders_once">Daily reminder</string>
+    <string name="closed_title">The Mushaf is closed</string>
+    <string name="closed_files">The Mushaf\'s files on this phone are damaged, so Rattil doesn\'t show them. Update Rattil or install it again. Save a backup from Settings first, so your Khatma stays with you.</string>
+    <string name="closed_drawing">This phone would draw some of the Mushaf\'s words differently from the King Fahd Complex\'s font, so Rattil doesn\'t show them. Updating Android and Rattil may solve it.</string>
+    <string name="text_size">Size of the Mushaf\'s words</string>
+    <string name="text_size_hint">At the smallest size the whole page fits the screen. At larger sizes you scroll down the page.</string>
+    <string name="text_size_smaller">Smaller words</string>
+    <string name="text_size_larger">Larger words</string>
+    <string name="text_size_now">Size %1$d of %2$d</string>
 </resources>

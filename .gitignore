@@ -6,10 +6,7 @@ local.properties
 captures/
 *.iml
 .DS_Store
-# Mushaf dataset checkout used by tools/build_mushaf.py (CI only).
-dataset/
-
-# The Mushaf for the bundle's base module, filled by ci/fill-mushaf-pack.sh.
+# Up to build 220: the Mushaf for the bundle's base module.
 mushaf-bundle/
 
 # Signing keys never go in this repository (the owner keeps them; CI reads Actions secrets).

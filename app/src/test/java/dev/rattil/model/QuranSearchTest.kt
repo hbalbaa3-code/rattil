@@ -1,5 +1,6 @@
 package dev.rattil.model
 
+import dev.rattil.data.Hafs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -8,7 +9,7 @@ import java.io.File
 class QuranSearchTest {
     private val assets = listOf("src/main/assets", "app/src/main/assets").map(::File).first { it.exists() }
     private val search by lazy { QuranSearch.load(File(assets, "search/quran-simple-clean.txt").readLines().asSequence()) }
-    private val index by lazy { AyahIndex.load(File(assets, "ayat.txt").readLines().asSequence()) }
+    private val index by lazy { Hafs.ayat }
 
     private fun refs(text: String) = search.search(text).map { "${it.surah}:${it.ayah}" }
 
@@ -45,7 +46,7 @@ class QuranSearchTest {
     fun everyAyahIsInTheMushafIndex() {
         assertEquals(6236, index.size)
         assertEquals(42, index.page(2, 255))
-        assertEquals(AyahSpan(1, 1, 0, 4), index.of(1, 1).single())
+        assertEquals(AyahSpan(1, 1, 0, 3), index.of(1, 1).single())
         assertEquals(604, index.page(114, 6))
         assertTrue(search.search("الصلاة").all { index.page(it.surah, it.ayah) != null })
     }
@@ -59,11 +60,12 @@ class QuranSearchTest {
 
     @Test
     fun aWordOnThePageLeadsBackToItsAyah() {
-        // Ayat al-Kursi runs from line 7 to line 12 of page 42.
-        assertEquals(2 to 255, index.at(42, 7, 5))
-        assertEquals(2 to 255, index.at(42, 10, 4))
-        assertEquals(2 to 255, index.at(42, 12, 3))
-        assertEquals(2 to 254, index.at(42, 7, 4)) // the ayah before, ending on the same line
+        // Ayat al-Kursi, and the ayah before it, on page 42.
+        val kursi = index.of(2, 255)
+        assertTrue(kursi.size in 4..7 && kursi.all { it.page == 42 })
+        for (s in kursi) for (t in s.first..s.last) assertEquals(2 to 255, index.at(42, s.line, t))
+        val before = index.of(2, 254).last()
+        assertEquals(2 to 254, index.at(42, before.line, before.last))
         assertEquals(1 to 1, index.at(1, 1, 0))
         assertEquals(null, index.at(42, 99, 0))
         // Every piece of every ayah leads back to it.

@@ -127,9 +127,9 @@ fun SettingsScreen(
     part: SettingsPart? = null,
     onPart: (SettingsPart) -> Unit = {},
     settings: Settings,
-    mushafStatus: MushafData.Status,
-    /** The Mushaf came inside the app (a Play install's pack), not downloaded. */
-    mushafBundled: Boolean = false,
+    /** Installed from Google Play: a few words can be written there. */
+    playInstall: Boolean = false,
+    onTextStep: (Int) -> Unit = {},
     onLook: (Look) -> Unit,
     onVolumeKeys: (Boolean) -> Unit,
     onReadingMode: (ReadingMode) -> Unit,
@@ -173,7 +173,7 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             when (part) {
-                null -> FirstPage(settings, lastBackup, InviteActions.testPlayCopy ?: mushafBundled, onPart)
+                null -> FirstPage(settings, lastBackup, playInstall, onPart)
                 SettingsPart.Day -> {
                     Spacer(Modifier.height(8.dp))
                     // How the day's portion is read: after the prayers, once a day, or at set times.
@@ -205,6 +205,14 @@ fun SettingsScreen(
                     }
                 }
                 SettingsPart.Reading -> Column {
+                    Text(stringResource(R.string.text_size), style = MaterialTheme.typography.bodyLarge, color = p.ink, modifier = Modifier.padding(top = 8.dp))
+                    dev.rattil.ui.TextSizeRow(settings.textStep, onTextStep)
+                    Text(
+                        stringResource(R.string.text_size_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = p.muted,
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
                     // Ramadan with the imam (owner, 7 Dec 2026): offered only in the month, as Ramadan is.
                     if (imamSeason) {
                         ToggleRow(stringResource(R.string.settings_imam), settings.imam, onImam)
@@ -311,20 +319,11 @@ fun SettingsScreen(
                 SettingsPart.Backup -> BackupPanel(onExport, onCheckRestore, onRestore, lastBackup)
                 SettingsPart.About -> {
                     Column(Modifier.padding(top = 8.dp)) {
-                        // A Play install has the Mushaf inside: nothing to say about downloading it.
                         Text(
-                            stringResource(if (mushafBundled) R.string.about_body_inside else R.string.about_body),
+                            stringResource(R.string.about_body),
                             style = MaterialTheme.typography.bodyMedium,
                             color = p.muted,
                         )
-                        if (!mushafBundled) {
-                            Text(
-                                stringResource(if (mushafStatus == MushafData.Status.Ready) R.string.mushaf_ready else R.string.download_body),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = p.muted,
-                                modifier = Modifier.padding(top = 8.dp),
-                            )
-                        }
                         Text(
                             versionLine(),
                             style = MaterialTheme.typography.bodySmall,

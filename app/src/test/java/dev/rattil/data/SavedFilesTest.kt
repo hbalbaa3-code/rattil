@@ -123,6 +123,9 @@ class SavedFilesTest {
     /** Build 210 (20 Dec 2026): reading past the day's portion, the day kept and the answer (model/Ahead.kt). */
     private val b210 = b207.copy(khatma = b207.khatma!!.copy(kept = KeptDay(20405, 5, 2), aheadAnswered = DayMark(20405, 75)))
 
+    /** Build 221 (25 Dec 2026): the size of the Mushaf's words (Settings.textStep). */
+    private val b221 = b210.copy(settings = b210.settings.copy(textStep = 2))
+
     /** Build 100 (29 Nov 2026): before the large page and the weekly copy. */
     private val b100 = b133.copy(settings = b133.settings.copy(sideways = Sideways.TwoPages, autoBackupFolder = null))
 
@@ -135,6 +138,8 @@ class SavedFilesTest {
         assertFalse("$name read only in part", read!!.lost)
         assertEquals(name, expected, read.state)
     }
+
+    @Test fun build221() = readsWhole("state-b221.json", b221)
 
     @Test fun build210() = readsWhole("state-b210.json", b210)
 
@@ -172,6 +177,9 @@ class SavedFilesTest {
     }
 
     @Test
+    fun backupFromBuild221() = assertEquals(b221, KhatmaFile.read(text("backup-b221.json")))
+
+    @Test
     fun backupFromBuild210() = assertEquals(b210, KhatmaFile.read(text("backup-b210.json")))
 
     @Test
@@ -201,8 +209,8 @@ class SavedFilesTest {
     /** Written and read again by this build, nothing changes. */
     @Test
     fun thisBuildReadsWhatItWrites() {
-        assertEquals(b210, StateCodec.decode(StateCodec.encode(b210))!!.state)
-        assertEquals(b210, KhatmaFile.read(KhatmaFile.write(b210)))
+        assertEquals(b221, StateCodec.decode(StateCodec.encode(b221))!!.state)
+        assertEquals(b221, KhatmaFile.read(KhatmaFile.write(b221)))
     }
 
     /**
@@ -211,8 +219,8 @@ class SavedFilesTest {
      */
     @Test
     fun theNewestSavedFileHasEveryFieldThisBuildWrites() {
-        val written = paths(Json.parseToJsonElement(StateCodec.encode(b210)))
-        val newest = paths(Json.parseToJsonElement(text("state-b210.json")))
+        val written = paths(Json.parseToJsonElement(StateCodec.encode(b221)))
+        val newest = paths(Json.parseToJsonElement(text("state-b221.json")))
         assertEquals(
             "The saved format changed: add saved/state-b<build>.json of the new format (keep the old ones) and its test",
             newest.sorted(),

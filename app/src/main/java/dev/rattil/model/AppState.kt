@@ -124,6 +124,8 @@ data class Settings(
     val imam: Boolean = false,
     /** The reader's masjid runs this many nights ahead of night n reading juz' n (-1, 0 or 1). */
     val imamShift: Int = 0,
+    /** How large the Mushaf's words are: 0, the usual size, each page whole; more, larger (TextSteps). */
+    val textStep: Int = 0,
 ) {
     /** How the day's portion is read: after prayers, once a day, or at set times. */
     val mode: ReadingMode

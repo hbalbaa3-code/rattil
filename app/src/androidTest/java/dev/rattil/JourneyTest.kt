@@ -44,7 +44,7 @@ import dev.rattil.model.AppIcon
 import dev.rattil.model.CompletedKhatma
 import dev.rattil.ui.today
 import dev.rattil.model.Look
-import dev.rattil.ui.download.TAG_PANEL
+import dev.rattil.ui.TAG_CLOSED
 import dev.rattil.ui.settings.label
 import dev.rattil.widget.WidgetModel
 import kotlinx.coroutines.flow.first
@@ -79,8 +79,7 @@ class JourneyTest {
     @Test
     fun firstLaunchToReading() {
         // 0. The introduction, once: the name written in with its verse and what Rattil is, over
-        // the language; then the Mushaf's first page (drawn from the pages shipped inside while
-        // the rest comes down) with «أتجعلها ختمة؟» under it; yes leads into the questions.
+        // the language; then the Mushaf's first page with «أتجعلها ختمة؟» under it; yes leads into the questions.
         waitFor(30_000) { has("intro-lang-en") }
         // Its pauses are coroutine delays on the test's clock, which idling does not move.
         compose.mainClock.advanceTimeBy(6_000)
@@ -120,15 +119,13 @@ class JourneyTest {
         shot("00e-intro-letter")
         compose.onNodeWithTag("intro-begin").performClick()
 
-        // 1. Home, the Khatma made, while the Mushaf comes down.
-        waitFor { has(TAG_PANEL) || readShown() }
+        // 1. Home, the Khatma made, the Mushaf inside from the first moment.
+        waitFor { readShown() }
         compose.mainClock.advanceTimeBy(1_000)
         compose.waitForIdle()
         shot("01-first-launch")
-        val status = waitForMushaf()
-        shot("03-mushaf-ready")
-        assertTrue("the Mushaf download ended as $status", status == MushafData.Status.Ready)
-        assertFalse(has(TAG_PANEL))
+        assertTrue("the Mushaf is closed", (compose.activity.application as RattilApp).container.mushaf.status.value == MushafData.Status.Ready)
+        assertFalse(has(TAG_CLOSED))
         // 21 pages a day over five sittings: the first sitting is 5 pages.
         compose.onAllNodesWithText(compose.activity.resources.getQuantityString(R.plurals.pages_in_portion, 5, 5), substring = true).onFirst().performScrollTo().assertIsDisplayed()
         shot("05-khatma-started")
@@ -153,7 +150,17 @@ class JourneyTest {
         tapMiddle(3)
         waitFor { has("reader-bar") }
         shot("07a-controls")
-        tapMiddle(3)
+        // Larger words, from the controls: the same page, taller than the screen, and back.
+        compose.onNodeWithTag("text-larger").performClick()
+        waitFor { has("large-page-3") }
+        waitForPage(3)
+        shot("07a2-larger")
+        if (!has("text-smaller")) tapMiddle(3)
+        waitFor { has("text-smaller") }
+        compose.onNodeWithTag("text-smaller").performClick()
+        waitFor { !has("large-page-3") }
+        waitForPage(3)
+        if (has("reader-bar")) tapMiddle(3)
         waitFor { !has("reader-bar") }
         // Two fingers enlarge the page; enlarged, its edge does not turn; a double tap gives it back.
         compose.onNodeWithTag("reader-page-3").performTouchInput {
@@ -686,24 +693,6 @@ class JourneyTest {
     }
 
     private fun shown(id: Int) = compose.onAllNodesWithText(text(id)).fetchSemanticsNodes().isNotEmpty()
-
-    /**
-     * Waits for the download by reading its status directly. Polling the screen instead would
-     * query Compose many times a second while the progress bar redraws.
-     */
-    private fun waitForMushaf(): MushafData.Status {
-        val mushaf = (compose.activity.application as RattilApp).container.mushaf
-        val deadline = System.currentTimeMillis() + 10 * 60_000
-        while (System.currentTimeMillis() < deadline) {
-            val status = mushaf.status.value
-            if (status == MushafData.Status.Ready || status is MushafData.Status.Failed) {
-                compose.waitForIdle()
-                return status
-            }
-            Thread.sleep(1_000)
-        }
-        return mushaf.status.value
-    }
 
     private fun waitFor(timeout: Long = 15_000, condition: () -> Boolean) = compose.waitUntil(timeout, condition)
 

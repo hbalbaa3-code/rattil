@@ -1,27 +1,27 @@
 package dev.rattil.ui
 
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.text.TextPaint
-import dev.rattil.data.PrintPlaces
+import java.nio.IntBuffer
+import kotlin.math.ceil
 
 /**
- * Measures and draws the words of one Mushaf page in its own font, as the page is printed. Every
- * place that draws them goes through it: the reader, Home, search and the widgets.
+ * Measures and draws the words of the Mushaf in the Complex's own font, exactly as the font has
+ * them: joining and kerning on, nothing moved, stretched or drawn by hand. Every place that draws
+ * them goes through it: the reader, Home, search and the widgets.
  *
- * - Hinting off: the fonts' hint programs were made for low-resolution screens and blot glyphs at
- *   phone sizes; the outlines are drawn as designed instead.
- * - Kerning off: on seven pages (208, 249, 262, 377, 453, 518, 569) the fonts carry a kerning pair
- *   that pulls a stop sign off its word; the print has none.
- * - The few glyphs the print places otherwise than the font: [PrintPlaces].
+ * A word is always one run from right to left, whatever the phone's language. Hinting is off: at a
+ * phone's sizes it bends the outlines, which are drawn as designed instead.
  */
-internal class MushafPen(private val page: Int, typeface: Typeface, color: Int) {
-    private val paint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
+internal class MushafPen(typeface: Typeface, color: Int) {
+    private val paint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG).apply {
         this.typeface = typeface
         this.color = color
         hinting = Paint.HINTING_OFF
-        fontFeatureSettings = "'kern' 0"
     }
 
     var textSize: Float
@@ -32,30 +32,78 @@ internal class MushafPen(private val page: Int, typeface: Typeface, color: Int) 
         get() = paint.color
         set(value) { paint.color = value }
 
-    private fun px(units: Int) = units * paint.textSize / PrintPlaces.UNITS_PER_EM
+    /** The font's own space, between words. */
+    val space: Float get() = width(" ")
 
-    fun width(token: String): Float = paint.measureText(token) + px(PrintPlaces.extraWidth(page, token))
+    fun width(text: String): Float = paint.getRunAdvance(text, 0, text.length, 0, text.length, true, text.length)
 
-    fun widths(tokens: List<String>) = FloatArray(tokens.size) { width(tokens[it]) }
+    fun widths(words: List<String>) = FloatArray(words.size) { width(words[it]) }
 
-    /** The baseline that centres a line of words on [centerY]. */
-    fun baseline(centerY: Float): Float {
-        val metrics = paint.fontMetrics
-        return centerY - (metrics.ascent + metrics.descent) / 2f
-    }
+    /** The ink's box about the word's left end on the baseline. */
+    fun bounds(text: String, box: Rect) = paint.getTextBounds(text, 0, text.length, box)
 
-    /** Draws [token] with its left edge at [x]. */
-    fun draw(canvas: Canvas, token: String, x: Float, y: Float) {
-        val shift = PrintPlaces.signShift(page, token)
-        if (shift == 0) {
-            run(canvas, token, x, y)
-        } else {
-            // The sign has no width: the word before it keeps its place, the sign takes the print's.
-            run(canvas, token.dropLast(1), x, y)
-            run(canvas, token.takeLast(1), x + px(shift), y)
-        }
-    }
+    /** The baseline that centres a line of words on [centerY], room above and below for every mark of the font. */
+    fun baseline(centerY: Float): Float = centerY + (HIGHEST - LOWEST) / 2f * paint.textSize
 
-    private fun run(canvas: Canvas, text: String, x: Float, y: Float) =
+    /** Draws [text] with its left edge at [x]. */
+    fun draw(canvas: Canvas, text: String, x: Float, y: Float) =
         canvas.drawTextRun(text, 0, text.length, 0, text.length, x, y, true, paint)
+
+    companion object {
+        /** How far any word's marks reach above the baseline and below it, in ems (MushafDocumentTest): together, just under one PageFlow.MIN_PITCH. */
+        const val HIGHEST = 1.2183f
+        const val LOWEST = 0.6215f
+    }
+}
+
+/**
+ * How far the ink of a word reaches, from the word as [pen] draws it, pixel by pixel. The phone's own
+ * answer ([MushafPen.bounds]) is not of that drawing: Android 10 and 11 round it coarsely, and lay a
+ * word with its ayah's number out in another order than the one drawn. Not for two threads at once.
+ */
+internal class InkRuler(private val pen: MushafPen) {
+    private var picture: Bitmap? = null
+    private var pixels = IntArray(0)
+
+    /** The ink's box about the word's left end on the baseline, in whole pixels; empty if nothing is drawn. */
+    fun measure(text: String, box: Rect) {
+        // Room all round, so that ink out of its place is still in the picture: an em at the sides, as
+        // the line over the words of a prostration passes its own word by nearly one.
+        val side = ceil(pen.textSize).toInt()
+        val room = side / 8
+        // Four pixels to a number: a whole number of numbers to a row.
+        val across = (ceil(pen.width(text)).toInt() + 2 * side) / 4 + 1
+        val width = across * 4
+        val up = ceil(pen.textSize * MushafPen.HIGHEST).toInt() + room
+        val height = up + ceil(pen.textSize * MushafPen.LOWEST).toInt() + room
+        val bitmap = picture?.takeIf { it.allocationByteCount >= width * height }
+            ?.apply { reconfigure(width, height, Bitmap.Config.ALPHA_8) }
+            ?: Bitmap.createBitmap(width, height, Bitmap.Config.ALPHA_8).also { picture = it }
+        check(bitmap.rowBytes == width)
+        bitmap.eraseColor(0)
+        pen.draw(Canvas(bitmap), text, side.toFloat(), up.toFloat())
+        if (pixels.size < across * height) pixels = IntArray(across * height)
+        val ink = pixels
+        bitmap.copyPixelsToBuffer(IntBuffer.wrap(ink))
+
+        var left = width
+        var right = -1
+        var top = -1
+        var bottom = -1
+        for (y in 0 until height) {
+            val start = y * across
+            val end = start + across - 1
+            var a = start
+            while (a <= end && ink[a] == 0) a++
+            if (a > end) continue
+            var b = end
+            while (ink[b] == 0) b--
+            // The leftmost pixel of the four is the number's lowest byte.
+            left = minOf(left, (a - start) * 4 + ink[a].countTrailingZeroBits() / 8)
+            right = maxOf(right, (b - start) * 4 + 3 - ink[b].countLeadingZeroBits() / 8)
+            if (top < 0) top = y
+            bottom = y
+        }
+        if (top < 0) box.setEmpty() else box.set(left - side, top - up, right + 1 - side, bottom + 1 - up)
+    }
 }
