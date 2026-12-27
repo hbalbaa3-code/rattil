@@ -142,6 +142,12 @@ internal class PrintedPainter(
         return Rect(right - layout.column * scale, m - half, right, m + half)
     }
 
+    /** Where [g] of [line] stands drawn on a canvas [width] by [height]: its middle across, and the line's middle. */
+    fun middleOf(width: Float, height: Float, line: PrintedLayout.Line, g: PrintedLayout.Glyph): Pair<Float, Float> {
+        fit(width, height)
+        return left(g) + span(line, g) / 2f to middle(line)
+    }
+
     override fun firstLine(width: Float, height: Float): Pair<Rect, Float>? {
         fit(width, height)
         val line = page.lines.firstOrNull { it.kind == PrintedLayout.Kind.Words } ?: return null

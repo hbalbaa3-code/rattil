@@ -61,13 +61,10 @@ class PrintedProofTest {
             File(dir, "p%03d.png".format(Locale.ROOT, number)).outputStream().buffered(1 shl 16).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
             bitmap.recycle()
             // Every word, pressed in its middle, opens its own ayah.
-            val right = MARGIN + layout.column * SCALE
             printed.page.lines.forEachIndexed { i, line ->
                 if (line.kind != PrintedLayout.Kind.Words) return@forEachIndexed
-                val size = PrintedLayout.UNITS_PER_EM * SCALE * line.em / 1000f
-                val middle = MARGIN + (line.baseline - PrintedPainter.BELOW_MIDDLE * line.em / 1000f) * SCALE
                 for (g in line.glyphs) {
-                    val x = right - g.x * SCALE + g.advance * size / PrintedLayout.UNITS_PER_EM / 2f
+                    val (x, middle) = painter.middleOf(w, h, line, g)
                     val at = painter.tokenAt(w, h, x, middle)?.let { ayat.at(number, it.first, it.second) }
                     presses++
                     if (at != g.surah to g.ayah) wrong += "page $number line ${i + 1}: a glyph of ${g.surah}:${g.ayah} opens $at"

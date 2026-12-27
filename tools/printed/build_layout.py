@@ -135,6 +135,25 @@ for k in (1, 2):
     v = [baseline[(p, ln)] - (FIRST_LINE + (ln - 1) * PITCH) for (p, ln), ws in by_line.items()
          if p > 2 and baseline.get((p, ln)) is not None and {r["Type"] for r in ws} == {"4" if k == 1 else "5"}]
     heading_drop[k] = sorted(v)[len(v) // 2]
+def drift(p, ln):
+    """How far the print's lines stand off the grid about line [ln] of page [p] (a page may sit a few
+    pixels high or low, or lean): from the nearest measured lines of words above and below it."""
+    if p <= 2:
+        return 0.0
+    off = {l: baseline[(p, l)] - (FIRST_LINE + (l - 1) * PITCH + BASELINE_BELOW_CENTRE)
+           for (pp, l) in measured if pp == p and baseline.get((p, l)) is not None
+           and not ({r["Type"] for r in by_line[(p, l)]} & {"4", "5"})}
+    above = max((l for l in off if l < ln), default=None)
+    below = min((l for l in off if l > ln), default=None)
+    if above is None and below is None:
+        return 0.0
+    if above is None:
+        return off[below]
+    if below is None:
+        return off[above]
+    return off[above] + (off[below] - off[above]) * (ln - above) / (below - above)
+
+
 for p in range(1, 605):
     lines = sorted(ln for (pp, ln) in by_line if pp == p)
     out += struct.pack(">B", len(lines))
@@ -165,7 +184,7 @@ for p in range(1, 605):
             b = None
         if b is None:
             grid = FIRST_LINE + (ln - 1) * PITCH
-            b = grid + (heading_drop[kind] if kind else BASELINE_BELOW_CENTRE)
+            b = grid + (heading_drop[kind] if kind else BASELINE_BELOW_CENTRE) + drift(p, ln)
         out += struct.pack(">BBHiH", kind, 1 if centred else 0, len(ws), units(b - 300.0), em * 1000 // 64)
         for r, x in zip(ws, xs):
             out += struct.pack(">BBHHBHi", int(r["Type"]), font_names.index(r["FontName"]), int(r["FontCode"]),

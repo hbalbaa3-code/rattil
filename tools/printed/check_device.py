@@ -41,6 +41,17 @@ for p in range(1, 605):
     y0 = int(round(TOP - MARGIN))
     near = dil(ink, iterations=2)
     best = None
+    # The two opening pages stand in the middle of the app's page, not where the print's ornament
+    # holds them: found first by a coarse search down the page.
+    if p <= 2:
+        coarse = None
+        for dy in range(-300, 301, 4):
+            win = near[y0 + dy:y0 + dy + d.shape[0], x0:x0 + d.shape[1]]
+            if win.shape == d.shape:
+                a = (d & win).sum() / max(1, d.sum())
+                if coarse is None or a > coarse[0]:
+                    coarse = (a, dy)
+        y0 += coarse[1]
     for dy in range(-4, 5):
         for dx in range(-4, 5):
             ys, xs = y0 + dy, x0 + dx
