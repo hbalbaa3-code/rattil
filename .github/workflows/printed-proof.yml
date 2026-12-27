@@ -33,7 +33,7 @@ jobs:
       - name: Fetch and check them
         run: tools/printed/fetch_complex.sh complex
       - name: Read the Publisher
-        run: python3 -I tools/printed/export_publisher.py complex/publisher work/export
+        run: python3 tools/printed/export_publisher.py complex/publisher work/export
       - name: The print's pages as pictures
         run: |
           mkdir -p work/print300
