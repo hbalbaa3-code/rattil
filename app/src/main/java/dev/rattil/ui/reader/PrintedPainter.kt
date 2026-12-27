@@ -95,7 +95,17 @@ internal class PrintedPainter(
     private val matrix = Matrix()
     private val bandPath = Path()
 
-    /** The two opening pages stand in the middle of the page, as their lines do in print. */
+    /**
+     * The two opening pages stand in the middle of the page, across and down, as their lines do in
+     * the print's ornament (there, the ornament is not where the other pages' column is).
+     */
+    private val across: Int = if (number > 2) 0 else {
+        val glyphs = page.lines.flatMap { l -> l.glyphs.map { l to it } }
+        val right = glyphs.minOf { (l, g) -> g.x - g.advance * l.em / 1000 }
+        val left = glyphs.maxOf { (_, g) -> g.x }
+        layout.column / 2 - (left + right) / 2
+    }
+
     private val shift: Int = if (number > 2) 0 else {
         val top = page.lines.first().let { it.baseline - it.em * UNITS_PER_EM / 1000 }
         val bottom = page.lines.last().let { it.baseline + it.em * UNITS_PER_EM / 2000 }
@@ -132,7 +142,7 @@ internal class PrintedPainter(
 
     private fun size(line: PrintedLayout.Line) = UNITS_PER_EM * scale * line.em / 1000f
 
-    private fun left(g: PrintedLayout.Glyph) = right - g.x * scale
+    private fun left(g: PrintedLayout.Glyph) = right - (g.x + across) * scale
 
     private fun span(line: PrintedLayout.Line, g: PrintedLayout.Glyph) = g.advance * size(line) / UNITS_PER_EM
 

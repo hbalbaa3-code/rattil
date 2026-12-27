@@ -45,13 +45,15 @@ for p in range(1, 605):
     # holds them: found first by a coarse search down the page.
     if p <= 2:
         coarse = None
-        for dy in range(-300, 301, 4):
-            win = near[y0 + dy:y0 + dy + d.shape[0], x0:x0 + d.shape[1]]
-            if win.shape == d.shape:
-                a = (d & win).sum() / max(1, d.sum())
-                if coarse is None or a > coarse[0]:
-                    coarse = (a, dy)
+        for dy in range(-296, 297, 8):
+            for dx in range(-120, 121, 8):
+                win = near[y0 + dy:y0 + dy + d.shape[0], x0 + dx:x0 + dx + d.shape[1]]
+                if win.shape == d.shape:
+                    a = (d & win).sum() / max(1, d.sum())
+                    if coarse is None or a > coarse[0]:
+                        coarse = (a, dy, dx)
         y0 += coarse[1]
+        x0 += coarse[2]
     for dy in range(-4, 5):
         for dx in range(-4, 5):
             ys, xs = y0 + dy, x0 + dx
