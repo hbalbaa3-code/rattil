@@ -423,13 +423,25 @@ private fun Reader(
     val large = configuration.screenWidthDp > configuration.screenHeightDp
     // The same page, scrolled down, holds words larger than a whole page has room for. The
     // printed page is the print's own: whole on the screen, or across a screen on its side.
-    val printed = settings.mushafView == MushafView.Printed
+    val printed = settings.mushafViewNow == MushafView.Printed
     val scrolling = large || (!printed && settings.textStep > 0)
     val place = rememberSaveable { mutableIntStateOf(startPage) }
+    // A choice in the controls' bar that rebuilds the reader (the first step past the whole page, or
+    // the printed page and the flowing words) leaves the bar open for the next one (owner, 27 Dec 2026).
+    val barStays = remember { booleanArrayOf(false) }
+    LaunchedEffect(large, scrolling, printed) { barStays[0] = false }
+    val chooseSize: (Int) -> Unit = { step ->
+        barStays[0] = !large && (step > 0) != scrolling
+        onTextStep(step)
+    }
+    val chooseView: (MushafView) -> Unit = { view ->
+        barStays[0] = view != settings.mushafViewNow
+        onMushafView(view)
+    }
     key(large, scrolling, printed) {
         ReaderBody(
-            startPage, place, 1, large, scrolling, index, mushaf, settings, khatma, day, now, turns,
-            onPageSettled, onCompleteKhatma, onLook, onDim, onTextStep, onMushafView, onIndex, onSearch, onBack, onMark,
+            startPage, place, barStays[0], 1, large, scrolling, index, mushaf, settings, khatma, day, now, turns,
+            onPageSettled, onCompleteKhatma, onLook, onDim, chooseSize, chooseView, onIndex, onSearch, onBack, onMark,
         )
     }
 }
@@ -442,6 +454,7 @@ private fun Reader(
 private fun ReaderBody(
     startPage: Int,
     place: MutableIntState,
+    barOpen: Boolean,
     leaves: Int,
     sideways: Boolean,
     scrolling: Boolean,
@@ -474,7 +487,7 @@ private fun ReaderBody(
     val scope = rememberCoroutineScope()
     val settled by rememberUpdatedState(onPageSettled)
     val instant by rememberUpdatedState(p.eink)
-    var controls by remember { mutableStateOf(false) }
+    var controls by remember { mutableStateOf(barOpen) }
     var closing by remember { mutableStateOf<Closing?>(null) }
     // The last card shown, kept while it slides away after `closing` is cleared.
     var lastClosing by remember { mutableStateOf<Closing?>(null) }
@@ -1007,7 +1020,7 @@ private fun ReaderBody(
                     val leaf: @Composable (Int, Modifier, Float?) -> Unit = { number, modifier, textSize ->
                         PageFrame(
                             textSize = textSize,
-                            printed = settings.mushafView == MushafView.Printed,
+                            printed = settings.mushafViewNow == MushafView.Printed,
                             number = number,
                             index = index,
                             mushaf = mushaf,
@@ -1211,7 +1224,7 @@ private fun ReaderBody(
             exit = if (p.eink) ExitTransition.None else slideOutVertically(tween(220)) { it } + fadeOut(tween(180)),
         ) {
             Box(Modifier.onSizeChanged { if (it.height > 0) barHeight = it.height }) {
-                ReaderBar(khatma = khatma, day = day, look = settings.look, now = now, textStep = settings.textStep, onTextStep = onTextStep, view = settings.mushafView, onView = onMushafView, onLook = onLook, onSearch = onSearch, onIndex = onIndex, onHome = onBack)
+                ReaderBar(khatma = khatma, day = day, look = settings.look, now = now, textStep = settings.textStep, onTextStep = onTextStep, view = settings.mushafViewNow, onView = onMushafView, onLook = onLook, onSearch = onSearch, onIndex = onIndex, onHome = onBack)
             }
         }
     }

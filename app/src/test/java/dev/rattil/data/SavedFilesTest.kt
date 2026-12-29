@@ -143,6 +143,17 @@ class SavedFilesTest {
         assertEquals(name, expected, read.state)
     }
 
+    /** Larger words chosen before build 222 stay on the screen after the update; all others open the printed page. */
+    @Test
+    fun largerWordsStayAfterTheUpdate() {
+        fun shown(name: String) = StateCodec.decode(text(name))!!.state.settings.mushafViewNow
+        assertEquals(MushafView.Flowing, shown("state-b221.json"))
+        assertEquals(MushafView.Printed, shown("state-b210.json"))
+        assertEquals(MushafView.Printed, Settings().mushafViewNow)
+        assertEquals(MushafView.Printed, Settings(textStep = 2, mushafView = MushafView.Printed).mushafViewNow)
+        assertEquals(MushafView.Flowing, Settings(textStep = 0, mushafView = MushafView.Flowing).mushafViewNow)
+    }
+
     @Test fun build222() = readsWhole("state-b222.json", b222)
 
     @Test fun build221() = readsWhole("state-b221.json", b221)

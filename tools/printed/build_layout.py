@@ -190,6 +190,9 @@ for p in range(1, 605):
             out += struct.pack(">BBHHBHi", int(r["Type"]), font_names.index(r["FontName"]), int(r["FontCode"]),
                                glyph(r)[0], int(r["Sura"]), int(r["Verse"]), x)
 print("lines set with equal room or centred (a glyph not found on the print):", fallback)
+# Those of them measured on the print afterwards.
+from corrections import apply
+out = apply(bytes(out))
 if "--check" in sys.argv:
     assert OUT.read_bytes() == bytes(out), "pages.bin is not of these files"
     print("pages.bin checked")

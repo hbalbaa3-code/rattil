@@ -150,16 +150,27 @@ class JourneyTest {
         tapMiddle(3)
         waitFor { has("reader-bar") }
         shot("07a-controls")
+        // The printed page first; the flowing words from the controls, the bar still open for their
+        // size (owner, 28 Dec 2026).
+        assertFalse("the printed page has a size of words", has("text-larger"))
+        compose.onNodeWithTag("view-flowing").performClick()
+        waitFor { has("text-larger") }
+        waitForPage(3)
+        assertTrue("choosing the flowing words closed the reader's bar", has("reader-bar"))
         // Larger words, from the controls: the same page, taller than the screen, and back.
         compose.onNodeWithTag("text-larger").performClick()
         waitFor { has("large-page-3") }
         waitForPage(3)
         shot("07a2-larger")
-        if (!has("text-smaller")) tapMiddle(3)
-        waitFor { has("text-smaller") }
+        // The bar stays open, so the next size is one more tap (owner, 27 Dec 2026).
+        assertTrue("the first larger size closed the reader's bar", has("reader-bar"))
         compose.onNodeWithTag("text-smaller").performClick()
         waitFor { !has("large-page-3") }
         waitForPage(3)
+        compose.onNodeWithTag("view-printed").performClick()
+        waitFor { !has("text-larger") }
+        waitForPage(3)
+        assertTrue("choosing the printed page closed the reader's bar", has("reader-bar"))
         if (has("reader-bar")) tapMiddle(3)
         waitFor { !has("reader-bar") }
         // Two fingers enlarge the page; enlarged, its edge does not turn; a double tap gives it back.

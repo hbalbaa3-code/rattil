@@ -741,7 +741,7 @@
     <string name="feedback">أرسل ملاحظة</string>
     <string name="feedback_subject">«رتّل» %1$s: ملاحظة</string>
     <string name="whats_new_title">ما الجديد</string>
-    <string name="whats_new_body">صار المصحف في «رتّل» بنصّ مجمع الملك فهد وخطّه كما نشرهما، دون أي تغيير. وأسطره الآن على قدر شاشتك، ولك أن تكبّر كلماته من الإعدادات. وصفحاته ما زالت ٦٠٤، وختمتك باقية من حيث وقفت.</string>
+    <string name="whats_new_body">صار بإمكانك أن تقرأ المصحف بصفحته المطبوعة، سطرًا بسطر كما طُبع مصحف المدينة، أو بالنص المرن الذي تختار حجم كلماته. وإن كنت قد كبّرت الكلمات من قبل، فهي باقية كما اخترتها. وللتنقّل بينهما المس وسط الصفحة وأنت تقرأ، أو افتح الإعدادات ثم «القراءة». وختمتك باقية من حيث وقفت.</string>
     <string name="plan_end_keep">إبقاء الختمة</string>
     <string name="reading_fig_days">أيام القراءة\nهذا الشهر</string>
     <string name="pause_title">استراحة</string>
@@ -839,10 +839,7 @@
     <string name="settings_summary_two">%1$s، %2$s</string>
     <string name="list_join">%1$s و%2$s</string>
     <string name="list_join_last">%1$s و%2$s</string>
-    <string name="settings_reading_keys_sound">التقليب بأزرار الصوت، مع صوت التقليب</string>
-    <string name="settings_reading_keys">التقليب بأزرار الصوت</string>
-    <string name="settings_reading_sound">صوت تقليب الصفحات مفعّل</string>
-    <string name="settings_reading_plain">التقليب بالسحب</string>
+    <string name="settings_reading_summary">طريقة عرض المصحف، وحجم كلماته، والتقليب وصوته</string>
     <string name="invite_message">السلام عليكم، أقرأ وِردي من القرآن مع «رتّل»، يقسم الختمة على يومي وبعد الصلوات، في مصحف المدينة، مجانًا وبلا إعلانات. أحببت أن يكون عندك أيضًا: https://play.google.com/store/apps/details?id=dev.rattil.app</string>
     <string name="restore_saved_on">حُفظت هذه النسخة يوم %1$s.</string>
     <string name="restore_saved_unknown">لا يُعرف متى حُفظت هذه النسخة.</string>

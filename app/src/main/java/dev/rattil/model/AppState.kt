@@ -134,9 +134,16 @@ data class Settings(
     val imamShift: Int = 0,
     /** How large the Mushaf's words are: 0, the usual size, each page whole; more, larger (TextSteps). */
     val textStep: Int = 0,
-    /** The printed page or the flowing words; the size of the words ([textStep]) is the flowing one's. */
-    val mushafView: MushafView = MushafView.Printed,
+    /** The printed page or the flowing words, as chosen; null: not chosen yet ([mushafViewNow]). */
+    val mushafView: MushafView? = null,
 ) {
+    /**
+     * How the Mushaf is shown now. A reader who never chose keeps larger words picked before build 222,
+     * which only the flowing words can show (owner, 28 Dec 2026); anyone else has the printed page.
+     */
+    val mushafViewNow: MushafView
+        get() = mushafView ?: if (textStep > 0) MushafView.Flowing else MushafView.Printed
+
     /** How the day's portion is read: after prayers, once a day, or at set times. */
     val mode: ReadingMode
         get() = when {

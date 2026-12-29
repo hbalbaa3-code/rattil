@@ -131,7 +131,7 @@ internal class PrintedPainter(
     private fun baseline(line: PrintedLayout.Line) = top + (line.baseline + shift) * scale
 
     /**
-     * A line's middle, where its band and its wash are centred: on the print's grid of lines, or
+     * A line's middle, where its wash is centred: on the print's grid of lines, or
      * on the two opening pages, as far over the baseline as the print's lines stand over theirs.
      */
     private fun middle(line: PrintedLayout.Line): Float {
@@ -220,9 +220,31 @@ internal class PrintedPainter(
                         if (opens != null && quartersDone != null && opens - 1 > quartersDone) ahead else accent
                     }
                 }
-                pen.draw(canvas, g.text, left(g), y)
+                if (twice(g)) {
+                    pen.draw(canvas, outline(g), size / UNITS_PER_EM, left(g), y)
+                } else {
+                    pen.draw(canvas, g.text, left(g), y)
+                }
             }
         }
+    }
+
+    /** Whether the font stores [g]'s outlines twice, one on the other: drawn as text, its edges come out heavy. */
+    private fun twice(g: PrintedLayout.Glyph) = (layout.fonts[g.font].name to g.code) in TWICE
+
+    private val outlines = HashMap<Pair<Int, Int>, Path>()
+
+    /** The outlines of [g] at [UNITS_PER_EM], as its font has them, each once. */
+    private fun outline(g: PrintedLayout.Glyph) =
+        outlines.getOrPut(g.font to g.code) { pen(g.font).outline(g.text, UNITS_PER_EM.toFloat()) }
+
+    /**
+     * The middle of a surah's name, from its highest stroke to its lowest: its frame is centred
+     * there, so the name stands in the middle of it wherever the print's line has it.
+     */
+    private fun nameMiddle(line: PrintedLayout.Line, name: PrintedLayout.Glyph): Float {
+        outline(name).computeBounds(rect, true)
+        return baseline(line) + rect.centerY() * size(line) / UNITS_PER_EM
     }
 
     /** The print's band across the column, its cartouche open for the name, in a soft tone of the accent. */
@@ -232,7 +254,7 @@ internal class PrintedPainter(
         // Its right edge is the column's; the name's glyph stands centred in it, as in print.
         val name = line.glyphs.first()
         val centre = left(name) + span(line, name) / 2f
-        matrix.postTranslate(centre + heading.width * k / 2f, middle(line))
+        matrix.postTranslate(centre + heading.width * k / 2f, nameMiddle(line, name))
         heading.path.transform(matrix, bandPath)
         canvas.drawPath(bandPath, band)
     }
@@ -252,6 +274,15 @@ internal class PrintedPainter(
     }
 
     companion object {
+        /** The glyphs whose outlines their font stores twice (all 48 fonts were searched, 28 Dec 2026). */
+        private val TWICE = setOf(
+            "QCF4_QBSML" to 0xf100, // the name of al-Fatihah
+            "QCF4_Hafs_09_W" to 0xf3cd, // 5:33, two words
+            "QCF4_Hafs_09_W" to 0xf3cf,
+            "QCF4_Hafs_19_W" to 0xf5dc,
+            "QCF4_Hafs_36_W" to 0xf65b, // 39:75, its stop sign
+        )
+
         /** How far a line's baseline stands below its middle on the print, in font units (22.4 print pixels). */
         const val BELOW_MIDDLE = 875
 

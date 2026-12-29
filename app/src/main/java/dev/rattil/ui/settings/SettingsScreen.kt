@@ -208,15 +208,15 @@ fun SettingsScreen(
                 SettingsPart.Reading -> Column {
                     // The printed page or the flowing words (owner, 27 Dec 2026: both, the reader's choice).
                     Text(stringResource(R.string.mushaf_view), style = MaterialTheme.typography.bodyLarge, color = p.ink, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
-                    dev.rattil.ui.MushafViewChoice(settings.mushafView, onMushafView)
+                    dev.rattil.ui.MushafViewChoice(settings.mushafViewNow, onMushafView)
                     Text(
-                        stringResource(if (settings.mushafView == dev.rattil.model.MushafView.Printed) R.string.mushaf_view_printed_hint else R.string.mushaf_view_flowing_hint),
+                        stringResource(if (settings.mushafViewNow == dev.rattil.model.MushafView.Printed) R.string.mushaf_view_printed_hint else R.string.mushaf_view_flowing_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = p.muted,
                         modifier = Modifier.padding(top = 6.dp, bottom = 8.dp),
                     )
                     // The size of the words is the flowing text's: the printed page is the print's own.
-                    if (settings.mushafView == dev.rattil.model.MushafView.Flowing) {
+                    if (settings.mushafViewNow == dev.rattil.model.MushafView.Flowing) {
                         Text(stringResource(R.string.text_size), style = MaterialTheme.typography.bodyLarge, color = p.ink, modifier = Modifier.padding(top = 8.dp))
                         dev.rattil.ui.TextSizeRow(settings.textStep, onTextStep)
                         Text(
@@ -401,7 +401,7 @@ private fun FirstPage(settings: Settings, lastBackup: Long?, playCopy: Boolean, 
     HorizontalDivider(Modifier.padding(top = 16.dp), thickness = 1.dp, color = p.line)
     Column {
         PageRow(stringResource(R.string.settings_day), daySummary(settings), "settings-row-day") { onPart(SettingsPart.Day) }
-        PageRow(stringResource(R.string.settings_reading), readingSummary(settings), "settings-row-reading") { onPart(SettingsPart.Reading) }
+        PageRow(stringResource(R.string.settings_reading), stringResource(R.string.settings_reading_summary), "settings-row-reading") { onPart(SettingsPart.Reading) }
         PageRow(
             stringResource(R.string.settings_page_look),
             stringResource(R.string.settings_look_summary, stringResource(settings.look.label()), stringResource(settings.icon.current.label())),
@@ -464,16 +464,6 @@ private fun listed(names: List<String>): String {
     for (i in 1 until names.size - 1) joined = stringResource(R.string.list_join, joined, names[i])
     return stringResource(R.string.list_join_last, joined, names.last())
 }
-
-@Composable
-private fun readingSummary(settings: Settings): String = stringResource(
-    when {
-        settings.volumeKeys && settings.pageSound -> R.string.settings_reading_keys_sound
-        settings.volumeKeys -> R.string.settings_reading_keys
-        settings.pageSound -> R.string.settings_reading_sound
-        else -> R.string.settings_reading_plain
-    },
-)
 
 /** «حسين · العربية»: the name for the letter, if any, and the app's language. */
 @Composable

@@ -800,7 +800,7 @@ class TourTest {
         step("text sizes", "reader") {
             set { it.copy(khatma = fresh()) }
             for (step in 0 until dev.rattil.model.TextSteps.COUNT) {
-                set { it.copy(settings = it.settings.copy(textStep = step)) }
+                set { it.copy(settings = it.settings.copy(textStep = step, mushafView = dev.rattil.model.MushafView.Flowing)) }
                 for (page in listOf(1, 76, 106)) {
                     reader(page)
                     shot("size-$step-page-$page")
@@ -814,7 +814,7 @@ class TourTest {
                 shot("size-$step-controls")
                 home()
             }
-            set { it.copy(settings = it.settings.copy(textStep = 0)) }
+            set { it.copy(settings = it.settings.copy(textStep = 0, mushafView = null)) }
         }
 
         // Search: empty, words, a reference, nothing found; an ayah opened and lit on its page;

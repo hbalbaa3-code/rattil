@@ -638,7 +638,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setPageSound(on: Boolean) = updateSettings { it.copy(pageSound = on) }
 
     /** How large the Mushaf's words are (TextSteps). */
-    fun setTextStep(step: Int) = updateSettings { it.copy(textStep = step.coerceIn(0, dev.rattil.model.TextSteps.COUNT - 1)) }
+    fun setTextStep(step: Int) = updateSettings {
+        // The way of showing the Mushaf stays as it is, whichever size is chosen (Settings.mushafViewNow).
+        it.copy(textStep = step.coerceIn(0, dev.rattil.model.TextSteps.COUNT - 1), mushafView = it.mushafViewNow)
+    }
 
     /** The printed page or the flowing words. */
     fun setMushafView(view: dev.rattil.model.MushafView) = updateSettings { it.copy(mushafView = view) }
@@ -880,5 +883,5 @@ private const val HELD_QUIET_DAYS = 30
 private const val LARGE_PRINT_ANSWERED = "largePrintAnswered"
 
 /** Change with each release whose news should be told (and the whats_new strings with it). */
-private const val WHATS_NEW_ID = "r13"
+private const val WHATS_NEW_ID = "r14"
 

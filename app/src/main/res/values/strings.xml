@@ -593,7 +593,7 @@
     <string name="feedback_subject">Rattil %1$s: a note</string>
     <string name="feedback_email" translatable="false">h.balbaa3.dev@gmail.com</string>
     <string name="whats_new_title">What\'s new</string>
-    <string name="whats_new_body">The Mushaf is now in the King Fahd Complex\'s own text and font, exactly as the Complex published them. Its lines fit your screen, and you can make the words larger in Settings. It still has its 604 pages, and your Khatma carries on from where you stopped.</string>
+    <string name="whats_new_body">You can now read the Mushaf as the printed page, line for line as the Madinah Mushaf is printed, or as resizable text with the word size you like. If you had already made the words larger, they stay that way. To switch, tap the middle of the page as you read, or open Settings, then Reading. Your Khatma carries on from where you stopped.</string>
     <string name="plan_end_keep">Keep it</string>
     <string name="reading_fig_days">Reading days\nthis month</string>
     <string name="pause_title">Take a break</string>
@@ -679,10 +679,7 @@
     <string name="settings_summary_two">%1$s · %2$s</string>
     <string name="list_join">%1$s, %2$s</string>
     <string name="list_join_last">%1$s and %2$s</string>
-    <string name="settings_reading_keys_sound">Volume keys turn the pages, with a sound</string>
-    <string name="settings_reading_keys">Volume keys turn the pages</string>
-    <string name="settings_reading_sound">Page-turn sound on</string>
-    <string name="settings_reading_plain">Swipe to turn the pages</string>
+    <string name="settings_reading_summary">Printed page or resizable text, page turning, sound</string>
     <string name="invite_message">Assalamu alaikum, I\'ve been reading my daily portion of the Quran with Rattil. It shares a Khatma out across your days, a sitting after each prayer you choose, in the Madinah Mushaf. It\'s free and has no ads. I thought you\'d like it too: https://play.google.com/store/apps/details?id=dev.rattil.app</string>
     <string name="restore_saved_on">This copy was saved on %1$s.</string>
     <string name="restore_saved_unknown">The day this copy was saved isn\'t known.</string>

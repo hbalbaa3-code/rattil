@@ -36,12 +36,12 @@
       commercial use or income of any kind. The owner confirmed all of it the same day. The credit
       (app and listing) says: the Complex's release, used with its permission unmodified, all
       rights the Complex's, Rattil independent, free, earning nothing.
-- [x] Check that the 604 page fonts we ship are the ones the Complex publishes (owner, 6 Dec
-      2026). Done 11 Dec 2026: they are the QPC V2 set that the Nov request named and the Complex
-      approved on 6 Dec. Its site publishes no page fonts and no longer offers its Windows
-      program, and taking the fonts out of that program would mean changing them. Ours come from
-      Quran.com's WOFF2 copies, converted to TTF with no change to any glyph; all 604 pages
-      render complete, and page starts and sajdah marks match the printed Mushaf (owner, 11 Dec).
+- [x] Check that the Mushaf we ship is the one the Complex publishes. From build 221 (27 Dec 2026)
+      it is the Complex's "KFGQPC Hafs" 3.0, its document and its font, from
+      https://qurancomplex.gov.sa/fonts/hafs, both byte for byte as published: the app checks
+      their SHA-256 at every start, and CI checks them in the APK and the Play bundle. (Up to build
+      220: the QPC V2 page fonts, converted from Quran.com's WOFF2 copies.)
+- [ ] A hafiz with no part in the work reads the whole Mushaf in the app before production.
 
 ## Quality
 - [x] Look through the 604-page proof once (Actions → Test bot → Run workflow → "proof";

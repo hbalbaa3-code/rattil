@@ -2,12 +2,18 @@ package dev.rattil.ui
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PathMeasure
 import android.graphics.Rect
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.text.TextPaint
+import dev.rattil.data.PrintedLayout
 import java.nio.IntBuffer
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 /**
  * Measures and draws the words of the Mushaf in the Complex's own font, exactly as the font has
@@ -51,6 +57,43 @@ internal class MushafPen(typeface: Typeface, color: Int) {
     /** Draws [text] with its left edge at [x]. */
     fun draw(canvas: Canvas, text: String, x: Float, y: Float) =
         canvas.drawTextRun(text, 0, text.length, 0, text.length, x, y, true, paint)
+
+    /**
+     * The outlines of [text]'s glyph as the font has them, at [size], from its left end on the
+     * baseline; an outline the font stores twice over is there once.
+     */
+    fun outline(text: String, size: Float): Path {
+        val whole = Path()
+        val before = paint.textSize
+        paint.textSize = size
+        paint.getTextPath(text, 0, text.length, 0f, 0f, whole)
+        paint.textSize = before
+        val seen = HashSet<List<Int>>()
+        val once = Path()
+        val box = RectF()
+        val measure = PathMeasure(whole, false)
+        do {
+            val one = Path()
+            if (!measure.getSegment(0f, measure.length, one, true)) continue
+            one.close()
+            one.computeBounds(box, true)
+            // A twin lies on the very same points: the same box and the same length round.
+            val key = listOf(box.left, box.top, box.right, box.bottom, measure.length).map { (it * 8f / size * PrintedLayout.UNITS_PER_EM).roundToInt() }
+            if (seen.add(key)) once.addPath(one)
+        } while (measure.nextContour())
+        return once
+    }
+
+    /** Draws [outline], scaled by [scale], with its left end at [x] on the baseline [y], in this pen's colour. */
+    fun draw(canvas: Canvas, outline: Path, scale: Float, x: Float, y: Float) {
+        matrix.setScale(scale, scale)
+        matrix.postTranslate(x, y)
+        outline.transform(matrix, placed)
+        canvas.drawPath(placed, paint)
+    }
+
+    private val matrix = Matrix()
+    private val placed = Path()
 
     companion object {
         /** How far any word's marks reach above the baseline and below it, in ems (MushafDocumentTest): together, just under one PageFlow.MIN_PITCH. */
