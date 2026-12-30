@@ -19,6 +19,7 @@ import dev.rattil.model.Prayer
 import dev.rattil.model.Sitting
 import dev.rattil.model.skyAt
 import dev.rattil.model.sunAt
+import dev.rattil.model.windowAt
 import dev.rattil.model.nextPage
 import dev.rattil.model.resumeSurah
 import dev.rattil.model.nextShare
@@ -101,6 +102,7 @@ class WidgetModel(
                 WidgetArt.skyFront(
                     palette, phase, sun, title, line, sittings, sittings?.slotNow(now, clock.dayMinute), progress, amiri, arabic, density, sp, separator, sunUp,
                     surah?.let { it.ar to SurahName.of(context.assets, it.n) },
+                    window = clock.times.windowAt(clock.minute),
                 )
 
             val khatma = state.khatma

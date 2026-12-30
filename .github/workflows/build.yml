@@ -73,10 +73,10 @@ jobs:
         run: |
           chmod +x gradlew
           set -o pipefail
-          # + 101 from 27 Dec 2026: build 222 was the printed-mushaf branch's own signed build.
+          # + 102 from 30 Dec 2026: builds 222 and 223 were the printed-mushaf branch's own signed builds.
           ./gradlew --no-daemon \
             :app:testReleaseUnitTest :app:lintRelease :app:assembleRelease :app:bundleRelease \
-            -PbuildNumber=$((${{ github.run_number }} + 101)) 2>&1 | tee build.log
+            -PbuildNumber=$((${{ github.run_number }} + 102)) 2>&1 | tee build.log
 
       # Compiler, test and lint errors as one annotation, readable without the raw log.
       - name: Report build errors
@@ -261,7 +261,7 @@ jobs:
           cp apk/release/app-release.apk rattil.apk
           # The bundle is what Google Play takes; the APK is for installing directly.
           cp bundle/release/app-release.aab rattil.aab
-          n=$((${{ github.run_number }} + 101))
+          n=$((${{ github.run_number }} + 102))
           gh release create "build-$n" rattil.apk rattil.aab \
             --title "Rattil 1.0.$n" \
             --notes "$(git log -1 --pretty=%s)" \

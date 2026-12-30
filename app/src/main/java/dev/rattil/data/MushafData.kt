@@ -17,6 +17,8 @@ import java.io.IOException
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -210,14 +212,20 @@ class MushafData(private val context: Context) {
 
     private val measured = ConcurrentHashMap.newKeySet<String>()
 
-    /** Throws, and closes the Mushaf, unless this phone draws every one of [words] as the font has it. */
-    private fun check(book: Book, words: List<String>) {
+    /**
+     * Throws, and closes the Mushaf, unless this phone draws every one of [words] as the font has it.
+     * Stops at the next word once its page is left, so that the page now asked for does not wait
+     * behind it; each word that passed is not measured again.
+     */
+    private suspend fun check(book: Book, words: List<String>) {
         val new = words.filter { it !in measured }
         if (new.isEmpty()) return
         val pen = MushafPen(book.font, Color.BLACK).apply { textSize = WordShapes.MEASURE_SIZE }
         val ruler = InkRuler(pen)
         val box = Rect()
+        val asked = currentCoroutineContext()
         for (word in new) {
+            asked.ensureActive()
             val shape = book.shapes.of(word) ?: throw IOException("a word that is not in the document")
             ruler.measure(word, box)
             if (!WordShapes.same(shape, pen.width(word), box.left, box.top, box.right, box.bottom)) {
@@ -225,8 +233,8 @@ class MushafData(private val context: Context) {
                 close(Reason.Drawing, e)
                 throw e
             }
+            measured += word
         }
-        measured += new
     }
 
     /**

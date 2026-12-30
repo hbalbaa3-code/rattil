@@ -185,6 +185,25 @@ class DayTest {
     }
 
     @Test
+    fun theWindowShowsTheSunByDayAndTheStarsByNight() {
+        // Owner, 30 Dec 2026: stars in the window when there are stars outside.
+        for (minute in 0 until 24 * 60) {
+            val w = day.windowAt(minute)
+            assertEquals("minute $minute", minute in day.sunrise until day.maghrib, w.sunUp)
+            if (w.sunUp) assertEquals(0f, w.stars, 0f)
+            assertTrue(w.stars in 0f..1f && w.light in 0f..1f && w.position in 0f..1f)
+            if (minute >= day.isha || minute < day.fajr) assertEquals("minute $minute", 1f, w.stars, 0f)
+        }
+        // They come out from Maghrib to Isha, never going back in, and go from Fajr to sunrise.
+        for (minute in day.maghrib + 1 until day.isha) assertTrue(day.windowAt(minute).stars >= day.windowAt(minute - 1).stars)
+        for (minute in day.fajr + 1 until day.sunrise) assertTrue(day.windowAt(minute).stars <= day.windowAt(minute - 1).stars)
+        assertEquals(0f, day.windowAt(day.maghrib).stars, 0f)
+        // The moon does not jump back to the east at Fajr.
+        assertTrue(day.windowAt(day.fajr - 1).position > 0.99f)
+        assertEquals(1f, day.windowAt(day.fajr).position, 0f)
+    }
+
+    @Test
     fun theSunRisesOnTheRightTheEastAndSetsOnTheLeft() {
         // Owner, 14 Dec 2026: "the sun must always rise from east", in every language. Angle 0
         // is the arc's right end (cos > 0), PI its left; nothing takes the layout's direction.

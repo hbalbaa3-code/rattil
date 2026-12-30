@@ -132,6 +132,25 @@ fun DayTimes.sunAt(minute: Int): Float {
 }
 
 /**
+ * What stands in the E-Ink window: the sun while it is up, else the moon, at [position] along its
+ * way (0 rising in the east, 1 setting in the west); how many of the [stars] are out, 0 to 1; and
+ * how much of the day's [light] is left, or already come, at the horizon.
+ */
+data class WindowSky(val sunUp: Boolean, val position: Float, val stars: Float, val light: Float)
+
+/**
+ * The window follows the sky outside (owner, 30 Dec 2026): the stars come out one by one from
+ * Maghrib, all are out from Isha until Fajr, and they go as the light comes until sunrise. The moon
+ * crosses from Maghrib to Fajr and stays low in the west until the sun is up.
+ */
+fun DayTimes.windowAt(minute: Int): WindowSky = when {
+    minute in sunrise until maghrib -> WindowSky(true, sunAt(minute), 0f, 0f)
+    minute in maghrib until isha -> ((minute - maghrib) / (isha - maghrib).coerceAtLeast(1).toFloat()).let { WindowSky(false, sunAt(minute), it, 1f - it) }
+    minute in fajr until sunrise -> ((minute - fajr) / (sunrise - fajr).coerceAtLeast(1).toFloat()).let { WindowSky(false, 1f, 1f - it, it) }
+    else -> WindowSky(false, sunAt(minute), 1f, 0f)
+}
+
+/**
  * Where the sun (or the moon) at [position] stands on a drawn arc, as an angle: 0 at the arc's
  * right end, the east, where it rises; PI at its left end, the west, where it sets. The same in
  * every language, never mirrored with the layout (owner, 14 Dec 2026: "the sun must always rise

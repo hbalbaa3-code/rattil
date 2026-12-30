@@ -12,7 +12,9 @@ import androidx.compose.ui.graphics.toArgb
 import dev.rattil.model.Prayer
 import dev.rattil.model.Sitting
 import dev.rattil.model.SkyPhase
+import dev.rattil.model.WindowSky
 import dev.rattil.model.arcAngle
+import dev.rattil.ui.home.InkWindow
 import dev.rattil.ui.home.glowOf
 import dev.rattil.ui.home.skyColors
 import dev.rattil.ui.home.skyIsDark
@@ -186,6 +188,8 @@ object WidgetArt {
         sunUp: Boolean = phase == SkyPhase.Day,
         /** The surah [line] names in Arabic, as typed there and as the Mushaf draws it. */
         surah: Pair<String, SurahName>? = null,
+        /** What the E-Ink window shows, as on Home. */
+        window: WindowSky,
     ): Bitmap {
         val size = (SKY_DP * density).toInt()
         val s = size.toFloat()
@@ -194,60 +198,57 @@ object WidgetArt {
         val c = skyInk(palette, phase)
         val fill = Paint(Paint.ANTI_ALIAS_FLAG)
         val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-        if (!palette.eink) {
-            // The sky's glow around the sun or the moon, fading out before the face's edge.
-            val glow = glowOf(if (sunUp) phase else SkyPhase.Night, palette.dark)
-            val a = arcAngle(sun)
-            val gx = s * (ARC_X + ARC_R * cos(a).toFloat())
-            val gy = s * (ARC_HORIZON - ARC_R * sin(a).toFloat())
-            val edge = minOf(gx, s - gx, gy, s - gy)
-            val gr = minOf(s * glow.radius * 1.4f, edge).coerceAtLeast(s * 0.08f)
-            val gp = Paint(Paint.ANTI_ALIAS_FLAG)
-            gp.shader = RadialGradient(gx, gy, gr, glow.color.toArgb(), glow.color.copy(alpha = 0f).toArgb(), Shader.TileMode.CLAMP)
-            canvas.drawCircle(gx, gy, gr, gp)
-        }
-
-        // The arc of the day, a hairline horizon under it, and the sun where it is now.
         val cx = s * ARC_X
         val horizon = s * ARC_HORIZON
         val radius = s * ARC_R
-        stroke.color = c.line
-        stroke.strokeWidth = density
-        canvas.drawLine(cx - radius * 1.3f, horizon, cx + radius * 1.3f, horizon, stroke)
-        stroke.pathEffect = DashPathEffect(floatArrayOf(1.5f * density, 4.5f * density), 0f)
-        canvas.drawArc(RectF(cx - radius, horizon - radius, cx + radius, horizon + radius), 180f, 180f, false, stroke)
-        stroke.pathEffect = null
+        val r = 7.5f * density
         // Rising on the right, the east, and setting on the left in both languages ([arcAngle]).
-        val angle = arcAngle(sun)
+        // The moon stays above the horizon, resting on it at Maghrib and at Fajr: it hung below the
+        // line and wiped its end (owner, 30 Dec 2026).
+        val low = if (sunUp) 0.0 else kotlin.math.asin(((r + 2 * density) / radius).toDouble())
+        val angle = low + (Math.PI - 2 * low) / Math.PI * arcAngle(sun)
         val bx = cx + radius * cos(angle).toFloat()
         val by = horizon - radius * sin(angle).toFloat()
-        val r = 7.5f * density
-        val body = when {
-            palette.eink -> c.ink
-            !sunUp -> 0xFFECE8D6.toInt()
-            phase == SkyPhase.Day -> 0xFFFFF6DF.toInt()
-            else -> 0xFFFFD49C.toInt()
-        }
-        when {
-            !sunUp -> {
-                fill.color = body
-                canvas.drawCircle(bx, by, r, fill)
-                // The crescent: a disc of the sky's own colour bites into the moon.
-                fill.xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
-                canvas.drawCircle(bx + r * 0.42f, by - r * 0.18f, r * 0.86f, fill) // opening right, both languages
-                fill.xfermode = null
-            }
-            else -> {
-                fill.color = body
-                canvas.drawCircle(bx, by, r, fill)
-                if (!palette.eink) {
-                    stroke.color = c.gold
-                    stroke.strokeWidth = 1.2f * density
-                    canvas.drawCircle(bx, by, r, stroke)
-                }
-            }
+        if (!palette.eink) {
+            // The sky's glow around the sun or the moon, fading out before the face's edge.
+            val glow = glowOf(if (sunUp) phase else SkyPhase.Night, palette.dark)
+            val edge = minOf(bx, s - bx, by, s - by)
+            val gr = minOf(s * glow.radius * 1.4f, edge).coerceAtLeast(s * 0.08f)
+            val gp = Paint(Paint.ANTI_ALIAS_FLAG)
+            gp.shader = RadialGradient(bx, by, gr, glow.color.toArgb(), glow.color.copy(alpha = 0f).toArgb(), Shader.TileMode.CLAMP)
+            canvas.drawCircle(bx, by, gr, gp)
         }
 
+        if (palette.eink) {
+            // Home's window, over the words.
+            val box = RectF(0f, 10 * density, 0f, horizon + r)
+            val half = box.height() * InkWindow.WIDTH / 2f
+            box.left = cx - half
+            box.right = cx + half
+            InkWindow.draw(canvas, box, window, c.ink, palette.background.toArgb(), 1.5f * density)
+        } else {
+            // The arc of the day, a hairline horizon under it, and the sun where it is now.
+            stroke.color = c.line
+            stroke.strokeWidth = density
+            canvas.drawLine(cx - radius * 1.3f, horizon, cx + radius * 1.3f, horizon, stroke)
+            canvas.save()
+            // No dots through the moon's opening.
+            if (!sunUp) canvas.clipOutPath(android.graphics.Path().apply { addCircle(bx, by, r + 2 * density, android.graphics.Path.Direction.CW) })
+            stroke.pathEffect = DashPathEffect(floatArrayOf(1.5f * density, 4.5f * density), 0f)
+            canvas.drawArc(RectF(cx - radius, horizon - radius, cx + radius, horizon + radius), 180f, 180f, false, stroke)
+            stroke.pathEffect = null
+            canvas.restore()
+            if (sunUp) {
+                fill.color = if (phase == SkyPhase.Day) 0xFFFFF6DF.toInt() else 0xFFFFD49C.toInt()
+                canvas.drawCircle(bx, by, r, fill)
+                stroke.color = c.gold
+                stroke.strokeWidth = 1.2f * density
+                canvas.drawCircle(bx, by, r, stroke)
+            } else {
+                fill.color = 0xFFECE8D6.toInt()
+                canvas.drawPath(InkWindow.crescent(bx, by, r), fill)
+            }
+        }
         // The words, in the band between the sun's lowest place and the beads: the title in Amiri,
         // then the line in the system font, both at the phone's text size (polish, 13 Dec 2026:
         // fixed 21 and 12 px before). The line keeps its size; the title steps down to fit.

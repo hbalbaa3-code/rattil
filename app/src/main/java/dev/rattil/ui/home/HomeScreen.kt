@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import androidx.compose.ui.graphics.graphicsLayer
 import dev.rattil.model.sunAt
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
@@ -174,7 +175,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.runtime.mutableFloatStateOf
 import dev.rattil.ui.reader.LocalOpening
 import dev.rattil.ui.nameRes
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -285,6 +290,13 @@ fun HomeScreen(
     // nothing above it (the status bar's height after the reader, the welcome) can move it onto
     // the button (bot, build 174: back from the reader the moon sat on search).
     var nameBox by remember { mutableStateOf(Rect.Zero) }
+    // The E-Ink window stands level with the words across from it (owner, 30 Dec 2026): from the top
+    // of the name's own letters to the line the tagline is written on.
+    var nameInk by remember { mutableStateOf(Rect.Zero) }
+    var nameAt by remember { mutableStateOf(Offset.Zero) }
+    var taglineFoot by remember { mutableFloatStateOf(0f) }
+    var taglineLeft by remember { mutableFloatStateOf(0f) }
+    var greetingLeft by remember { mutableFloatStateOf(0f) }
     val opening = LocalOpening.current
     DisposableEffect(opening) { onDispose { opening.clear() } }
 
@@ -319,7 +331,14 @@ fun HomeScreen(
         val skyHeight = with(density) { (headerHeight + WindowInsets.statusBars.getTop(this)).toDp() } + SkyOverlap
         // The name is on the right in both languages (owner, 7 Dec 2026); the sun rises on the
         // right, the east, in both too (owner, 14 Dec 2026).
-        Sky(clock, p, modifier = Modifier.fillMaxWidth().height(skyHeight), name = { nameBox })
+        Sky(clock, p, modifier = Modifier.fillMaxWidth().height(skyHeight), name = { nameBox }) {
+            if (nameInk == Rect.Zero || taglineFoot <= 0f) {
+                InkWords(Rect.Zero, 0f, 0f)
+            } else {
+                val letters = nameInk.translate(nameAt)
+                InkWords(letters, taglineFoot, if (words != null && !greetingLeaving) greetingLeft else taglineLeft)
+            }
+        }
         // On a tablet or an open foldable the sky spans the screen; the content keeps a
         // comfortable reading width in the middle.
         Column(
@@ -350,6 +369,11 @@ fun HomeScreen(
                 greetingLeaving = greetingLeaving,
                 settleMillis = if (p.eink) 0 else (WelcomeMillis * 0.17f).toInt(),
                 onName = { nameBox = it },
+                onNameAt = { nameAt = it },
+                onNameInk = { nameInk = it },
+                onTaglineFoot = { taglineFoot = it },
+                onTaglineLeft = { taglineLeft = it },
+                onGreetingLeft = { greetingLeft = it },
             )
             Column(
                 Modifier
@@ -616,6 +640,17 @@ private const val WelcomeEinkMillis = 3000L
 /** How far [t] is through the stretch from [from] to [to], 0 to 1. */
 private fun phase(t: Float, from: Float, to: Float) = ((t - from) / (to - from)).coerceIn(0f, 1f)
 
+/** The greeting's size on E-Ink, of its size on the other looks. */
+private const val INK_GREETING = 0.84f
+
+/** Moves words up or down so that their first line is written [baseline] px below their place. */
+private fun Modifier.onLine(baseline: () -> Float) = layout { measurable, constraints ->
+    val placed = measurable.measure(constraints)
+    val own = placed[FirstBaseline]
+    val move = if (own == AlignmentLine.Unspecified || baseline() <= 0f) 0 else kotlin.math.round(baseline()).toInt() - own
+    layout(placed.width, (placed.height + move).coerceAtLeast(0)) { placed.place(0, move) }
+}
+
 /** The name from the Mushaf, the tagline, and the line of the Quran for this moment. */
 @Composable
 private fun Header(
@@ -636,7 +671,17 @@ private fun Header(
     /** How long that easing takes; 0 on E-Ink, where it is one redraw. */
     settleMillis: Int = 0,
     onName: (Rect) -> Unit = {},
+    /** The name's place in the window, not cut where Home is scrolled, and its letters within it. */
+    onNameAt: (Offset) -> Unit = {},
+    onNameInk: (Rect) -> Unit = {},
+    /** The line the tagline's first line is written on, in the window. */
+    onTaglineFoot: (Float) -> Unit = {},
+    /** How far left the first line under the name reaches, in the window: the tagline's, and the greeting's. */
+    onTaglineLeft: (Float) -> Unit = {},
+    onGreetingLeft: (Float) -> Unit = {},
 ) {
+    val lineLeft = remember { FloatArray(2) }
+    var taglineBase by remember { mutableFloatStateOf(0f) }
     val p = LocalPalette.current
     val ink = if (onSky) Color(0xFFF2EDE1) else p.ink
     val soft = ink.copy(alpha = 0.72f)
@@ -673,9 +718,13 @@ private fun Header(
             modifier = Modifier
                 .fillMaxWidth(0.62f)
                 .height(100.dp)
-                .onGloballyPositioned { onName(it.boundsInRoot()) }
+                .onGloballyPositioned {
+                    onName(it.boundsInRoot())
+                    onNameAt(it.positionInRoot())
+                }
                 .semantics { contentDescription = appName },
             alignStart = true,
+            onInk = { onNameInk(Rect(it.left, it.top, it.right, it.bottom)) },
         )
         // The greeting lies over the tagline and the verse. When a taller greeting gives way, the
         // sky eases back to the verse's height during the same fade, one movement and not a slide
@@ -690,7 +739,13 @@ private fun Header(
                     .graphicsLayer { alpha = restingAlpha() }
                     .then(if (greeting != null && !greetingLeaving) Modifier.clearAndSetSemantics {} else Modifier),
             ) {
-                Text(stringResource(R.string.tagline), style = MaterialTheme.typography.bodyLarge.copy(textDirection = words), color = soft, textAlign = TextAlign.Right, modifier = Modifier.fillMaxWidth())
+                Text(stringResource(R.string.tagline), style = MaterialTheme.typography.bodyLarge.copy(textDirection = words), color = soft, textAlign = TextAlign.Right, onTextLayout = {
+                    lineLeft[0] = it.getLineLeft(0)
+                    taglineBase = it.firstBaseline
+                }, modifier = Modifier.fillMaxWidth().onGloballyPositioned {
+                    onTaglineFoot(it.positionInRoot().y + it[FirstBaseline])
+                    onTaglineLeft(it.positionInRoot().x + lineLeft[0])
+                })
                 RestingVerse(mushaf, line, ink, words)
             }
             if (greeting != null) {
@@ -698,10 +753,15 @@ private fun Header(
                 Column(Modifier.fillMaxWidth().noRoomIf(greetingLeaving).padding(end = 12.dp).testTag("greeting")) {
                     Text(
                         greeting.first,
-                        style = MaterialTheme.typography.headlineSmall.copy(fontFamily = Naskh, textDirection = words),
+                        // On E-Ink it is written on the tagline's own line, where the window across from it
+                        // ends, a little smaller to stay clear of the name (owner, 30 Dec 2026).
+                        style = MaterialTheme.typography.headlineSmall.copy(fontFamily = Naskh, textDirection = words).let {
+                            if (p.eink) it.copy(fontSize = it.fontSize * INK_GREETING, lineHeight = it.lineHeight * INK_GREETING) else it
+                        },
                         color = ink,
                         textAlign = TextAlign.Right,
-                        modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = greetingAlpha() },
+                        onTextLayout = { lineLeft[1] = it.getLineLeft(0) },
+                        modifier = Modifier.fillMaxWidth().then(if (p.eink) Modifier.onLine { taglineBase } else Modifier).onGloballyPositioned { onGreetingLeft(it.positionInRoot().x + lineLeft[1]) }.graphicsLayer { alpha = greetingAlpha() },
                     )
                     if (greeting.second != null) {
                         Spacer(Modifier.height(6.dp))

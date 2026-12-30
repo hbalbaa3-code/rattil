@@ -17,8 +17,10 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.cos
 import kotlin.math.sin
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import dev.rattil.model.WindowSky
+import dev.rattil.model.windowAt
 import dev.rattil.model.sunAt
 import dev.rattil.model.arcAngle
 import dev.rattil.model.SkyPhase
@@ -39,13 +41,12 @@ import androidx.compose.runtime.setValue
  * The home screen's sky: a soft gradient that follows the light outside through the day (dawn
  * after Fajr, day, warmer towards Maghrib, night after it, deeper before Fajr) without steps,
  * and melts into the page. On E-Ink, where there
- * is no colour, a drawn horizon with the sun (or the crescent) along its arc instead.
+ * is no colour, an arched window with the sun, or the moon and its stars, instead.
  * The sun rises in the east, on the right, and sets on the left, in Arabic and English alike
  * ([arcAngle]; owner, 14 Dec 2026): nothing here follows the layout's direction.
  */
 @Composable
-fun Sky(clock: DayClock, palette: Palette, modifier: Modifier = Modifier, name: () -> Rect = { Rect.Zero }) {
-    val phase = clock.times.skyAt(clock.minute)
+fun Sky(clock: DayClock, palette: Palette, modifier: Modifier = Modifier, name: () -> Rect = { Rect.Zero }, words: () -> InkWords = { InkWords(Rect.Zero, 0f, 0f) }) {
     // The sky's own place in the window, so the name's (also in the window) can be told in the
     // sky's terms. Both are read only while drawing: placing them never recomposes Home.
     var origin by remember { mutableStateOf(Offset.Zero) }
@@ -53,9 +54,8 @@ fun Sky(clock: DayClock, palette: Palette, modifier: Modifier = Modifier, name: 
     // The name's box in the sky's own terms, or null before it is laid out.
     val nameHere = { val n = name(); if (n == Rect.Zero) null else n.translate(-origin.x, -origin.y) }
     if (palette.eink) {
-        val position = remember(clock.times, clock.minute) { clock.times.sunAt(clock.minute) }
-        val top = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
-        Box(modifier.then(placed).drawBehind { drawInkSky(position, phase, palette, top, nameHere()) })
+        val window = remember(clock.times, clock.minute) { clock.times.windowAt(clock.minute) }
+        Box(modifier.then(placed).drawBehind { words().let { if (it.name != Rect.Zero) drawInkSky(window, palette, it.from(origin)) } })
         return
     }
     // The coloured sky moves through the day without steps: its colours melt from one look into
@@ -202,49 +202,30 @@ internal fun glowOf(phase: SkyPhase, dark: Boolean): Glow = when (phase) {
 }
 
 /**
- * The E-Ink sky, in ink only: a hairline horizon and a dotted arc between the name and the
- * settings button, with a solid sun by day, a half-risen sun at dawn and dusk, and a crescent
- * by night. It rises on the right, the east, and sets on the left, in both languages ([arcAngle]).
+ * What the E-Ink window stands across from: the [name]'s letters, the line the words under them are
+ * written on ([foot]), and how far left those words reach ([under]).
  */
-private fun DrawScope.drawInkSky(position: Float, phase: SkyPhase, palette: Palette, top: Float, name: Rect?) {
-    // In the open sky left of the name, the horizon near the name's foot: the arc's top (the
-    // horizon less its radius, less the sun's) stays within the name's height, below the Settings
-    // button's row at every hour (owner, 8 Dec 2026: at noon it ran into the index button).
-    val cx = size.width * MOON_X
-    val horizon = name?.let { it.bottom - 14.dp.toPx() } ?: (top + 140.dp.toPx())
-    val room = name?.let { horizon - it.top - 10.dp.toPx() - 2.dp.toPx() } ?: Float.MAX_VALUE
-    val radius = minOf(size.width * 0.1f, room)
-    val line = 1.dp.toPx()
+class InkWords(val name: Rect, val foot: Float, val under: Float) {
+    fun from(origin: Offset) = InkWords(name.translate(-origin.x, -origin.y), foot - origin.y, under - origin.x)
+}
 
-    drawLine(palette.muted, Offset(cx - radius * 1.25f, horizon), Offset(cx + radius * 1.25f, horizon), strokeWidth = line)
-    drawArc(
-        palette.muted,
-        startAngle = 180f,
-        sweepAngle = 180f,
-        useCenter = false,
-        topLeft = Offset(cx - radius, horizon - radius),
-        size = Size(2 * radius, 2 * radius),
-        style = Stroke(width = line, pathEffect = PathEffect.dashPathEffect(floatArrayOf(line * 1.5f, line * 5f))),
-    )
-    // Angle 0 is the arc's right end (the east), PI its left end.
-    val angle = arcAngle(position)
-    val body = Offset(cx + radius * cos(angle).toFloat(), horizon - radius * sin(angle).toFloat())
-    val r = 10.dp.toPx()
-    val ink = palette.ink
-    when (phase) {
-        SkyPhase.Day -> drawCircle(ink, r, body)
-        SkyPhase.Dawn, SkyPhase.Dusk -> {
-            drawCircle(palette.background, r, body)
-            drawCircle(ink, r - line, body, style = Stroke(width = 2 * line))
-            // The lower half filled: a sun at the edge of the day.
-            drawArc(ink, 0f, 180f, true, Offset(body.x - r, body.y - r), Size(2 * r, 2 * r))
-        }
-        SkyPhase.Night -> {
-            drawCircle(ink, r, body)
-            // Opening to the right in both languages, as the coloured sky's crescent.
-            drawCircle(palette.background, r * 0.86f, Offset(body.x + r * 0.42f, body.y - r * 0.18f))
-        }
-    }
+/**
+ * The E-Ink sky: the window ([InkWindow]) across from the name and level with it: from the top of
+ * its letters to the line the tagline is written on, and as far from the left edge as the name is
+ * from the right. Where the words under the name reach the window (large text, a long greeting), it
+ * ends with the name's own letters instead.
+ */
+private fun DrawScope.drawInkSky(sky: WindowSky, palette: Palette, words: InkWords) {
+    val name = words.name
+    val left = size.width - name.right
+    val gap = 16.dp.toPx()
+    val clear = left + (words.foot - name.top) * InkWindow.WIDTH + gap <= words.under
+    val foot = if (clear) words.foot else name.bottom
+    // Never into the name, on a narrow screen.
+    val width = minOf((foot - name.top) * InkWindow.WIDTH, name.left - left - gap)
+    if (width <= 0f || left < 0f) return
+    val box = android.graphics.RectF(left, foot - width / InkWindow.WIDTH, left + width, foot)
+    InkWindow.draw(drawContext.canvas.nativeCanvas, box, sky, palette.ink.toArgb(), palette.background.toArgb(), 1.5.dp.toPx())
 }
 
 private val MOON = Color(0xFFECE8D6)

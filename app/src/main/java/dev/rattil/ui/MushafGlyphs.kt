@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.text.TextPaint
 import androidx.compose.runtime.Composable
@@ -64,6 +65,8 @@ class GlyphRun(typeface: Typeface, color: Int) {
         fit: GlyphFit,
         alignStart: Boolean,
         rtlLayout: Boolean,
+        /** Told where the ink of the words stands in the box, for what is lined up with the letters. */
+        onInk: ((RectF) -> Unit)? = null,
     ) {
         if (glyphs.isEmpty() || width <= 0f) return
         pen.textSize = textSize
@@ -101,15 +104,22 @@ class GlyphRun(typeface: Typeface, color: Int) {
             rtlLayout -> width
             else -> min(width, run)
         }
+        val ink = if (onInk != null) RectF() else null
+        val box = Rect()
         words.forEachIndexed { i, word ->
             x -= widths[i]
             pen.draw(canvas, word, x, baseline)
+            if (ink != null) {
+                pen.bounds(word, box)
+                ink.union(x + box.left, baseline + box.top, x + box.right, baseline + box.bottom)
+            }
             x -= gap
         }
         if (mark.isNotEmpty()) {
             x -= ellipsis.measureText(mark)
             canvas.drawText(mark, x, baseline, ellipsis)
         }
+        if (ink != null) onInk?.invoke(ink)
     }
 
     /** How far the ink of [words] goes above the baseline and below it, with a pixel to spare. */
@@ -148,6 +158,7 @@ fun MushafGlyphs(
     modifier: Modifier = Modifier,
     fit: GlyphFit = GlyphFit.Scale,
     alignStart: Boolean = false,
+    onInk: ((RectF) -> Unit)? = null,
 ) {
     val run by produceState<GlyphRun?>(null, color) {
         value = try {
@@ -162,7 +173,7 @@ fun MushafGlyphs(
     androidx.compose.foundation.Canvas(modifier) {
         val glyphRun = run ?: return@Canvas
         drawIntoCanvas {
-            glyphRun.draw(it.nativeCanvas, glyphs, size.width, size.height, textSize.toPx(), fit, alignStart, rtlLayout)
+            glyphRun.draw(it.nativeCanvas, glyphs, size.width, size.height, textSize.toPx(), fit, alignStart, rtlLayout, onInk)
         }
     }
 }
@@ -176,6 +187,7 @@ fun QuranLineView(
     modifier: Modifier = Modifier,
     textSize: Dp = 22.dp,
     alignStart: Boolean = false,
+    onInk: ((RectF) -> Unit)? = null,
 ) {
     val words by produceState(emptyList<String>(), line) {
         value = try {
@@ -186,5 +198,5 @@ fun QuranLineView(
             emptyList()
         }
     }
-    MushafGlyphs(mushaf, words, color, textSize, modifier, alignStart = alignStart)
+    MushafGlyphs(mushaf, words, color, textSize, modifier, alignStart = alignStart, onInk = onInk)
 }
