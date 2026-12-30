@@ -183,7 +183,7 @@ class ProofTest {
         val frames = arguments.getString("as")?.let { run ->
             File(app.getExternalFilesDir(null), "proof/$run/bounds.txt").readLines().associate { l -> l.split(' ').let { it[0].toInt() to it[4].toFloat() } }
         }
-        val margin = 16f * density
+        val margin = 10f * density
         val marginY = 6f * density
         val width = (dp * density).toInt()
         val palette = paletteOf(Look.Paper)
@@ -192,8 +192,8 @@ class ProofTest {
             val loaded = mushaf.load(number)
             val inner = width - 2 * margin
             val tallest = frames?.getValue(number) ?: (tall * density)
-            val size = if (step == 0) null else TextSteps.size(PageFlow.usualSize(inner, tallest - 2 * marginY), step, inner, margin)
-            val height = if (size == null) Math.round(tallest) else ceil(mushafPageHeight(loaded, inner, size) + 2 * marginY).toInt()
+            val size = if (step == 0) null else TextSteps.size(PageFlow.usualSize(inner, tallest - 2 * marginY), step, inner, 16f * density)
+            val height = if (size == null) Math.round(tallest) else ceil(mushafPageHeight(loaded, width.toFloat(), margin, size) + 2 * marginY).toInt()
             val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap).apply { drawColor(Color.WHITE) }
             val painter = PagePainter(loaded, palette, { SurahName.of(app.assets, it) }, density, margin, marginY, null, size)
@@ -233,10 +233,10 @@ class ProofTest {
             var ayah = 1
             for (number in 1..TOTAL_PAGES) {
                 val loaded = mushaf.load(number)
-                val margin = 16f * density
+                val margin = 10f * density
                 val marginY = 6f * density
-                val size = if (step == 0) null else TextSteps.size(PageFlow.usualSize(w - 2 * margin, h - 2 * marginY), step, w - 2 * margin, margin)
-                val tall = if (size == null) h else ceil(mushafPageHeight(loaded, w - 2 * margin, size) + 2 * marginY)
+                val size = if (step == 0) null else TextSteps.size(PageFlow.usualSize(w - 2 * margin, h - 2 * marginY), step, w - 2 * margin, 16f * density)
+                val tall = if (size == null) h else ceil(mushafPageHeight(loaded, w, margin, size) + 2 * marginY)
                 val painter = PagePainter(loaded, paletteOf(Look.Paper), { SurahName.of(app.assets, it) }, density, margin, marginY, null, size)
                 val flow = painter.flow(w, tall)
                 flow.rows.forEachIndexed { i, row ->
@@ -250,7 +250,7 @@ class ProofTest {
                         is PageFlow.Row.Basmala -> if (painter.tokenAt(w, tall, w / 2, top + flow.pitch / 2) != null) wrong += "page $number: the basmala over $surah opens an ayah"
                         is PageFlow.Row.Words -> for (piece in row.pieces) {
                             for (x in listOf(0.02f, 0.5f, 0.98f)) for (y in listOf(0.05f, 0.5f, 0.95f)) {
-                                val at = painter.tokenAt(w, tall, margin + piece.x + piece.width * x, top + flow.pitch * y)?.let { ayat.at(number, it.first, it.second) }
+                                val at = painter.tokenAt(w, tall, painter.inset + piece.x + piece.width * x, top + flow.pitch * y)?.let { ayat.at(number, it.first, it.second) }
                                 presses++
                                 if (at != surah to ayah) wrong += "page $number size $step: ${piece.text} opens $at, not $surah:$ayah"
                             }

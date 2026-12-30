@@ -17,6 +17,7 @@ import dev.rattil.model.Quarters
 import dev.rattil.ui.MushafPen
 import dev.rattil.ui.theme.Palette
 import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.min
 
 /** What the reader asks of a page as it is drawn, whichever way: in lines of the screen's width, or printed. */
@@ -58,7 +59,9 @@ internal class PrintedHeading(val width: Float, val height: Float, val path: Pat
 /**
  * A page as the Complex's print sets it ([LoadedPage.printed]): each glyph of its QCF4 fonts drawn
  * whole, at one size, where the print has it; nothing stretched, moved or drawn by hand. The page
- * is fitted to the canvas (or to its width, on a page that scrolls), its proportions kept.
+ * is fitted to the canvas (or to its width, on a page that scrolls), its proportions kept; where
+ * the screen is taller than the page, its fifteen lines stand further apart, evenly, so that they
+ * begin and end in the same places on every phone (owner, 30 Dec 2026). Only the lines move, whole.
  */
 internal class PrintedPainter(
     loaded: LoadedPage,
@@ -118,17 +121,23 @@ internal class PrintedPainter(
     private var right = 0f
     private var top = 0f
 
+    /** What each line stands further from the one before it than the print has it, in pixels. */
+    private var apart = 0f
+
     private fun fit(width: Float, height: Float) {
         if (fitFor == width to height && scale > 0f) return
         val w = width - 2 * inset
         val h = height - 2 * insetY
         scale = if (toWidth) w / layout.column else min(w / layout.column, h / PrintedLayout.HEIGHT)
         right = inset + (w + layout.column * scale) / 2f
-        top = if (toWidth) insetY else insetY + (h - PrintedLayout.HEIGHT * scale) / 2f
+        val spare = if (toWidth) 0f else max(0f, h - PrintedLayout.HEIGHT * scale)
+        // The two opening pages keep the print's lines, in the middle of the page.
+        apart = if (number > 2) spare / (LINES - 1) else 0f
+        top = if (number > 2) insetY else insetY + spare / 2f
         fitFor = width to height
     }
 
-    private fun baseline(line: PrintedLayout.Line) = top + (line.baseline + shift) * scale
+    private fun baseline(line: PrintedLayout.Line) = top + (line.baseline + shift) * scale + page.lines.indexOf(line) * apart
 
     /**
      * A line's middle, where its wash is centred: on the print's grid of lines, or
@@ -136,7 +145,7 @@ internal class PrintedPainter(
      */
     private fun middle(line: PrintedLayout.Line): Float {
         val i = page.lines.indexOf(line)
-        return if (number > 2) top + (PrintedLayout.TOP + FIRST_MIDDLE + i * layout.pitch) * scale
+        return if (number > 2) top + (PrintedLayout.TOP + FIRST_MIDDLE + i * layout.pitch) * scale + i * apart
         else baseline(line) - BELOW_MIDDLE * line.em / 1000f * scale
     }
 
@@ -173,7 +182,7 @@ internal class PrintedPainter(
         fit(width, height)
         val line = page.lines.filter { it.kind == PrintedLayout.Kind.Words }
             .minByOrNull { abs(middle(it) - y) }
-            ?.takeIf { abs(middle(it) - y) <= layout.pitch * scale * it.em / 1000f / 2f } ?: return null
+            ?.takeIf { abs(middle(it) - y) <= (layout.pitch * scale * it.em / 1000f + apart) / 2f } ?: return null
         val reach = size(line) * 0.6f
         // The glyph under the finger; where two overlap (the print sets some words into each
         // other), the one whose middle is nearer.
@@ -289,11 +298,15 @@ internal class PrintedPainter(
         /** The first line's middle on the print, in font units below the baselines' reference (57 print pixels). */
         const val FIRST_MIDDLE = 2227
 
+        /** The lines of every page but the two opening ones. */
+        const val LINES = 15
+
         /** A printed page's height for [width], fitted to the width, before the margins. */
         fun heightFor(loaded: LoadedPage, width: Float): Float =
             width * PrintedLayout.HEIGHT / checkNotNull(loaded.printed).layout.column
 
-        /** How tall a printed page is within [width] by [height]: fitted, its proportions kept. */
-        fun linesHeight(loaded: LoadedPage, width: Float, height: Float): Float = min(height, heightFor(loaded, width))
+        /** How tall a printed page is within [width] by [height]: all of it, but for the two opening pages. */
+        fun linesHeight(loaded: LoadedPage, width: Float, height: Float): Float =
+            if (loaded.page.number > 2) height else min(height, heightFor(loaded, width))
     }
 }

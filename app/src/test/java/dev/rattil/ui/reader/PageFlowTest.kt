@@ -25,8 +25,8 @@ class PageFlowTest {
 
     private fun PageFlow.laid() = Laid(rows, textSize, pitch, top)
 
-    /** What is wrong with [laid] as [page] on a screen [width] wide, the margins [MARGIN] outside it. */
-    private fun faults(page: MushafPage, laid: Laid, width: Float, height: Float?): String? {
+    /** What is wrong with [laid] as [page] with lines [width] wide, [margin] outside them. */
+    private fun faults(page: MushafPage, laid: Laid, width: Float, height: Float?, margin: Float): String? {
         val e = 0.01f + laid.size * 0.001f
         // Read back in reading order, every line of the document must come out as it stands there.
         val back = ArrayList<Pair<Int, String>>()
@@ -73,7 +73,7 @@ class PageFlowTest {
                     edge = piece.x
                     // The strokes that pass a word's own sides stay within the margin.
                     val ink = ink(piece.text)
-                    if (piece.x + ink.first * laid.size < -MARGIN || piece.x + ink.second * laid.size > width + MARGIN) return "row $r: ink past the margin"
+                    if (piece.x + ink.first * laid.size < -margin || piece.x + ink.second * laid.size > width + margin) return "row $r: ink past the margin"
                 }
                 if (edge < -e) return "row $r: past the left edge"
                 // Words under one line are never parted.
@@ -112,15 +112,26 @@ class PageFlowTest {
     private val known = java.util.concurrent.ConcurrentHashMap<String, Float>()
     private val ems = { text: String -> known.getOrPut(text) { Hafs.ems(text) } }
 
-    /** All pages at every [widths], by [lay]; what is wrong, and how many layouts were held to the document. */
-    private fun prove(widths: List<Float>, lay: (MushafPage, Float) -> List<Pair<PageFlow, Float?>>): Pair<List<String>, Long> {
+    /** A page as the app sets it on a screen [screen] dp wide: whole within [height], or at [step] of the words' size, scrolled. */
+    private class Set(val flow: PageFlow, val width: Float, val height: Float?, val margin: Float)
+
+    private fun set(page: MushafPage, screen: Float, height: Float?, step: Int = 0): Set {
+        val w = screen - 2 * THIN
+        val size = if (height != null) PageFlow.widestSize(w) else TextSteps.size(PageFlow.widestSize(w), step, w, MARGIN)
+        val margin = PageFlow.side(THIN, size)
+        val width = screen - 2 * margin
+        return Set(PageFlow.of(page, width, height, if (height != null) PageFlow.usualSize(width, height) else size, ems), width, height, margin)
+    }
+
+    /** All pages on every screen of [widths], by [lay]; what is wrong, and how many layouts were held to the document. */
+    private fun prove(widths: List<Float>, lay: (MushafPage, Float) -> List<Set>): Pair<List<String>, Long> {
         val wrong = ConcurrentLinkedQueue<String>()
         val count = AtomicLong()
         IntStream.range(0, 604).parallel().forEach { p ->
             val page = Hafs.pages[p]
-            for (w in widths) for ((flow, height) in lay(page, w)) {
+            for (w in widths) for (s in lay(page, w)) {
                 count.incrementAndGet()
-                faults(page, flow.laid(), w, height)?.let { wrong += "page ${p + 1}, $w wide, ${flow.textSize}: $it" }
+                faults(page, s.flow.laid(), s.width, s.height, s.margin)?.let { wrong += "page ${p + 1}, $w wide, ${s.flow.textSize}: $it" }
             }
         }
         return wrong.toList() to count.get()
@@ -130,10 +141,8 @@ class PageFlowTest {
     fun `every page at every width and size, scrolled`() {
         Hafs.shapes
         // From a 240 dp split screen to a 1,400 dp tablet on its side, every whole width, all sizes.
-        val (wrong, count) = prove((240..1400).map { it - 32f }) { page, w ->
-            (0 until TextSteps.COUNT).map { step ->
-                PageFlow.of(page, w, null, TextSteps.size(PageFlow.widestSize(w), step, w, MARGIN), ems) to null
-            }
+        val (wrong, count) = prove((240..1400).map { it.toFloat() }) { page, w ->
+            (0 until TextSteps.COUNT).map { step -> set(page, w, null, step) }
         }
         println("$count layouts, ${wrong.size} wrong")
         assertEquals("${wrong.size} of $count: ${wrong.take(12)}", 0, wrong.size)
@@ -142,12 +151,9 @@ class PageFlowTest {
     @Test
     fun `every page whole on every screen`() {
         Hafs.shapes
-        val widths = (240..900 step 6).map { it - 32f }
+        val widths = (240..900 step 6).map { it.toFloat() }
         val (wrong, count) = prove(widths) { page, w ->
-            listOf(0.6f, 1f, 1.3f, 1.6f, 1.78f, 2f, 2.2f, 2.5f).map { tall ->
-                val h = (w + 32f) * tall - 80f
-                PageFlow.of(page, w, h, PageFlow.usualSize(w, h), ems) to h
-            }
+            listOf(0.6f, 1f, 1.3f, 1.6f, 1.78f, 2f, 2.2f, 2.5f).map { tall -> set(page, w, w * tall - 80f) }
         }
         println("$count layouts, ${wrong.size} wrong")
         assertEquals("${wrong.size} of $count: ${wrong.take(12)}", 0, wrong.size)
@@ -155,12 +161,31 @@ class PageFlowTest {
 
     @Test
     fun `an ordinary phone shows every page whole at its usual size`() {
-        val w = 412f - 32f
+        val w = 412f - 2 * THIN
         val h = 892f - 40f - 74f - 12f
         val usual = PageFlow.usualSize(w, h)
         val sizes = Hafs.pages.map { PageFlow.of(it, w, h, usual, ems).textSize }
         println("usual $usual, smallest ${sizes.min()}, pages below usual ${sizes.count { it < usual - 0.01f }}")
-        assertTrue("${sizes.min()} of $usual", sizes.min() > usual * 0.93f)
+        assertTrue("${sizes.min()} of $usual", sizes.min() > usual * 0.9199f)
+        assertTrue("${sizes.max()} of $usual", sizes.max() < usual * 1.0401f)
+    }
+
+    /** The spaces a page's lines were opened to, in ems. */
+    private fun gaps(flow: PageFlow) = flow.rows.filterIsInstance<PageFlow.Row.Words>().filter { it.justified }
+        .map { (it.pieces[0].x - it.pieces[1].x - it.pieces[1].width) / flow.textSize }
+
+    @Test
+    fun `few spaces are wide, and a whole page reaches its foot`() {
+        val pages = Hafs.pages.drop(2)
+        val h = 726f
+        for ((step, most) in listOf(0 to 0.05, 1 to 0.13, 2 to 0.23, 3 to 0.33, 4 to 0.39)) {
+            val laid = pages.map { set(it, 384f, if (step == 0) h else null, step).flow }
+            val all = laid.flatMap(::gaps)
+            val wide = all.count { it > 0.45f }.toDouble() / all.size
+            println("step $step: typical ${all.sorted()[all.size / 2]}, wide %.3f, widest ${all.max()}, sizes ${laid.minOf { it.textSize }}..${laid.maxOf { it.textSize }}, line gap ${laid.minOf { it.pitch / it.textSize }}..${laid.maxOf { it.pitch / it.textSize }}".format(wide))
+            assertTrue("step $step: $wide", wide <= most)
+            if (step == 0) laid.forEach { assertEquals(h, it.height, 0.1f) }
+        }
     }
 
     /** One mistake planted in a page's lines. */
@@ -222,12 +247,12 @@ class PageFlowTest {
         while (planted.sum() < 2600) {
             val kind = planted.indices.minBy { planted[it] }
             val page = Hafs.pages[random.nextInt(2, 604)]
-            val w = random.nextInt(240, 900) - 32f
-            val laid = PageFlow.of(page, w, null, TextSteps.size(PageFlow.widestSize(w), random.nextInt(TextSteps.COUNT), w, MARGIN), ems).laid()
-            check(faults(page, laid, w, null) == null)
+            val s = set(page, random.nextInt(240, 900).toFloat(), null, random.nextInt(TextSteps.COUNT))
+            val laid = s.flow.laid()
+            check(faults(page, laid, s.width, null, s.margin) == null)
             val bad = plant(kind, laid, random) ?: continue
             planted[kind]++
-            if (faults(page, bad, w, null) == null) missed += "kind $kind, page ${page.number}"
+            if (faults(page, bad, s.width, null, s.margin) == null) missed += "kind $kind, page ${page.number}"
         }
         println("planted ${planted.sum()}, missed ${missed.size}")
         assertEquals(emptyList<String>(), missed)
@@ -251,7 +276,8 @@ class PageFlowTest {
     }
 
     private companion object {
-        /** The reader's margin beside the lines, in dp. */
+        /** The reader's margins beside the lines, in dp: the least and the most. */
+        const val THIN = 10f
         const val MARGIN = 16f
     }
 }

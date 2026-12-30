@@ -110,15 +110,20 @@ fun MushafCanvas(
     }
 }
 
-/** How tall [loaded] is with its words at [textSize], lines [width] wide, before the margins (printed: fitted to the width). */
-internal fun mushafPageHeight(loaded: LoadedPage, width: Float, textSize: Float): Float =
-    if (loaded.printed != null) PrintedPainter.heightFor(loaded, width)
-    else PageFlow.of(loaded.page, width, null, textSize, emsOf(loaded)).height
+/** How tall [loaded]'s lines are with its words at [textSize] on a page [width] wide, [margin] or more of it on either side (printed: fitted to the width). */
+internal fun mushafPageHeight(loaded: LoadedPage, width: Float, margin: Float, textSize: Float): Float =
+    if (loaded.printed != null) PrintedPainter.heightFor(loaded, width - 2 * margin)
+    else PageFlow.of(loaded.page, width - 2 * PageFlow.side(margin, textSize), null, textSize, emsOf(loaded)).height
 
-/** How tall [loaded]'s lines are where the whole page is fitted into [width] by [height]. */
-internal fun mushafLinesHeight(loaded: LoadedPage, width: Float, height: Float): Float =
-    if (loaded.printed != null) PrintedPainter.linesHeight(loaded, width, height)
-    else PageFlow.of(loaded.page, width, height, PageFlow.usualSize(width, height), emsOf(loaded)).height
+/** How tall [loaded]'s lines are where the whole page is fitted into [width] by [height], [margin] or more of the width on either side. */
+internal fun mushafLinesHeight(loaded: LoadedPage, width: Float, margin: Float, height: Float): Float {
+    if (loaded.printed != null) return PrintedPainter.linesHeight(loaded, width - 2 * margin, height)
+    val w = width - 2 * wholeSide(margin, width)
+    return PageFlow.of(loaded.page, w, height, PageFlow.usualSize(w, height), emsOf(loaded)).height
+}
+
+/** The margin beside a page shown whole, [width] wide: [least], more on a wide tablet, where the letters are large. */
+private fun wholeSide(least: Float, width: Float): Float = PageFlow.side(least, PageFlow.widestSize(width - 2 * least))
 
 /** A text's width in ems, as the phone's text engine measures it in the Mushaf's font. */
 private fun emsOf(loaded: LoadedPage): (String) -> Float {
@@ -135,8 +140,8 @@ internal class PagePainter(
     /** A surah's name as the print draws it, for the heading over the surah. */
     private val surahName: (Int) -> SurahName,
     private val density: Float,
-    /** The margin on either side, inside the canvas, where strokes may go. */
-    private val inset: Float = 0f,
+    /** The least margin on either side, inside the canvas, where strokes may go: larger letters have more. */
+    private val least: Float = 0f,
     /** The same above and below. */
     private val insetY: Float = 0f,
     /** Quarters wholly read (their signs in the accent, those ahead paler); null: all alike. */
@@ -172,9 +177,14 @@ internal class PagePainter(
     private var laid: PageFlow? = null
     private var laidFor = 0f to 0f
 
+    /** The margin on either side of the lines last laid. */
+    var inset = least
+        private set
+
     /** The page's lines on a canvas [width] by [height]; worked out once for a size. */
     fun flow(width: Float, height: Float): PageFlow {
         laid?.let { if (laidFor == width to height) return it }
+        inset = if (textSize == null) wholeSide(least, width) else PageFlow.side(least, textSize)
         val w = width - 2 * inset
         val h = height - 2 * insetY
         return PageFlow.of(loaded.page, w, if (textSize == null) h else null, textSize ?: PageFlow.usualSize(w, h), ems).also {

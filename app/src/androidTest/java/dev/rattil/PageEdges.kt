@@ -23,7 +23,7 @@ object PageEdges {
 
     private val PHONES = listOf(Phone("360dp", 360, 740), Phone("412dp", 412, 915))
     private const val DENSITY = 2.625f
-    private const val MARGIN_DP = 16f
+    private const val MARGIN_DP = 10f
     private const val MARGIN_Y_DP = 6f
 
     // What the reader takes from the screen's height around the page: its margins, the surah
@@ -38,17 +38,17 @@ object PageEdges {
             val width = (phone.widthDp * DENSITY).toInt()
             val height = ((phone.heightDp - FURNITURE_DP + 2 * MARGIN_Y_DP) * DENSITY).toInt()
             val inner = width - 2 * MARGIN_DP * DENSITY
-            val largest = TextSteps.size(PageFlow.usualSize(inner, height - 2 * MARGIN_Y_DP * DENSITY), TextSteps.COUNT - 1, inner, MARGIN_DP * DENSITY)
+            val largest = TextSteps.size(PageFlow.usualSize(inner, height - 2 * MARGIN_Y_DP * DENSITY), TextSteps.COUNT - 1, inner, 16f * DENSITY)
             for (size in listOf(null, largest)) for (page in 1..TOTAL_PAGES) {
                 val loaded = mushaf.load(page)
-                val tall = if (size == null) height else (mushafPageHeight(loaded, inner, size) + 2 * MARGIN_Y_DP * DENSITY).toInt()
+                val tall = if (size == null) height else (mushafPageHeight(loaded, width.toFloat(), MARGIN_DP * DENSITY, size) + 2 * MARGIN_Y_DP * DENSITY).toInt()
                 val bitmap = Bitmap.createBitmap(width, tall, Bitmap.Config.ALPHA_8)
                 val canvas = Canvas(bitmap)
                 val column = IntArray(tall)
                 val row = IntArray(width)
                 PagePainter(loaded = loaded, palette = palette,
                     surahName = { SurahName.of(app.assets, it) }, density = DENSITY,
-                    inset = MARGIN_DP * DENSITY, insetY = MARGIN_Y_DP * DENSITY, textSize = size,
+                    least = MARGIN_DP * DENSITY, insetY = MARGIN_Y_DP * DENSITY, textSize = size,
                 ).draw(canvas, width.toFloat(), tall.toFloat())
                 val sides = mutableListOf<String>()
                 fun inked(pixels: IntArray) = pixels.any { (it ushr 24) > 24 }

@@ -17,7 +17,11 @@ object TextSteps {
     /** How far a letter's stroke may pass its line's end, in ems: it must stay within the page's margin. */
     const val OVERHANG = 0.27f
 
-    /** The words' size at [step] where the [usual] size is known, on a line [width] wide with [margin] beside it. */
+    /** A page's words may be this much smaller or larger than their step, where its lines then sit better (PageFlow). */
+    const val LEAST = 0.92f
+    const val MOST = 1.04f
+
+    /** The words' size at [step] where the [usual] size is known, on a line [width] wide with at most [margin] beside it. */
     fun size(usual: Float, step: Int, width: Float, margin: Float): Float =
-        minOf(usual * factors[step.coerceIn(0, COUNT - 1)], width / NARROWEST_LINE, margin / OVERHANG)
+        minOf(usual * factors[step.coerceIn(0, COUNT - 1)], width / NARROWEST_LINE, margin / (OVERHANG * MOST))
 }

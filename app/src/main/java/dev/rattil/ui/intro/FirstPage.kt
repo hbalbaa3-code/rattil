@@ -53,6 +53,7 @@ import dev.rattil.ui.paperGrain
 import dev.rattil.ui.reader.MushafCanvas
 import dev.rattil.ui.reader.PAGE_MARGIN
 import dev.rattil.ui.reader.PAGE_MARGIN_Y
+import dev.rattil.ui.reader.THIN_MARGIN
 import dev.rattil.ui.reader.mushafLinesHeight
 import dev.rattil.ui.rememberGrain
 import dev.rattil.ui.rememberNumberFormat
@@ -128,7 +129,7 @@ fun FirstPageScreen(
             val fullH = readerH
             val linesH = page?.let {
                 with(density) {
-                    val lines = mushafLinesHeight(it, (fullW - PAGE_MARGIN * 2).toPx(), (fullH - PAGE_MARGIN_Y * 2).toPx())
+                    val lines = mushafLinesHeight(it, fullW.toPx(), THIN_MARGIN.toPx(), (fullH - PAGE_MARGIN_Y * 2).toPx())
                     lines.toDp() + PAGE_MARGIN_Y * 2
                 }
             } ?: fullH
@@ -140,7 +141,7 @@ fun FirstPageScreen(
                 MushafCanvas(
                     loaded = it,
                     palette = p,
-                    margin = PAGE_MARGIN,
+                    margin = THIN_MARGIN,
                     marginY = PAGE_MARGIN_Y,
                     modifier = Modifier
                         .layout { measurable, constraints ->

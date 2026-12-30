@@ -14,7 +14,9 @@ import kotlin.math.sqrt
  * order, broken only where the document has a space, never inside a word, between an ayah's last
  * word and its number, or inside the words that share a line drawn over them (the places of
  * prostration). Nothing is stretched, squeezed or moved: only the spaces between words widen, to
- * bring the lines straight at both edges.
+ * bring the lines straight at both edges. How far they must widen depends on where the lines
+ * happen to break, so each page is set at the size, near the one asked for, that needs it least
+ * (owner, 30 Dec 2026: "massive spacing specially between words").
  *
  * Pure arithmetic on the words' widths, so every page can be tested at every size.
  */
@@ -61,8 +63,21 @@ class PageFlow private constructor(
         /** Lines read at a chosen larger size, down a page that scrolls. */
         const val READING_PITCH = 1.95f
 
-        /** A short page's lines are not spread further apart than this. */
+        /** The opening pages' lines, in the middle of theirs, are not spread further apart than this. */
         private const val MAX_PITCH = 2.35f
+
+        /** The other pages' lines are spread to the foot of the screen, but on a sliver of one. */
+        private const val WIDEST_PITCH = 3.4f
+
+        /** The sizes tried for a page, from the largest: this many, evenly from MOST to LEAST. */
+        private const val TRIES = 25
+
+        /** Lines further apart than this weigh against a size, by the square of what is over. */
+        private const val EASY_PITCH = 2.4f
+        private const val APART = 0.03
+
+        /** What a line too bare to reach both edges weighs, against the cube of the spaces' width. */
+        private const val BARE = 0.05
 
         /**
          * The line's width in ems at the usual size: every page then fits an ordinary phone, the
@@ -83,43 +98,82 @@ class PageFlow private constructor(
         /** The size that fills a line [width] wide, whatever the height (one large page, scrolled). */
         fun widestSize(width: Float): Float = width / LINE_EMS
 
+        /** The margin beside lines at [size]: [least], or what the strokes that pass a line's end need. */
+        fun side(least: Float, size: Float): Float = max(least, size * TextSteps.MOST * TextSteps.OVERHANG)
+
         /** The usual size for a page [width] by [height]. */
         fun usualSize(width: Float, height: Float): Float = min(widestSize(width), sqrt(width * height / PAGE_EMS))
 
         /**
-         * [page] set [width] wide. [measure] gives a text's width in ems. [height]: the whole page
-         * within it, the letters a little smaller where its lines need it; null: at [size], as
-         * tall as its lines are.
+         * [page] set [width] wide, at [size] or a little beside it ([TextSteps.LEAST] to
+         * [TextSteps.MOST]), whichever leaves its spaces narrowest. [measure] gives a text's width
+         * in ems. [height]: the whole page within it, its lines spread over all of it, the letters
+         * smaller still where they need to be; null: as tall as its lines are.
          */
         fun of(page: MushafPage, width: Float, height: Float?, size: Float, measure: (String) -> Float): PageFlow {
-            val blocks = blocks(page)
+            val blocks = blocks(page, measure)
+            val space = measure(" ")
             val largest = min(size, width / WIDEST_EMS)
             val centred = page.number <= 2
-            if (height == null) {
-                val rows = rows(blocks, width, largest, centred, measure)
-                val pitch = largest * READING_PITCH
-                return PageFlow(rows, largest, pitch, 0f, pitch * rows.size)
-            }
+            fun fits(rows: List<Row>, s: Float) = height == null || rows.size * s * MIN_PITCH <= height
             var s = largest
-            while (true) {
-                val rows = rows(blocks, width, s, centred, measure)
-                if (rows.size * s * MIN_PITCH <= height || s < 1f) {
-                    val pitch = (height / max(1, rows.size)).coerceIn(s * MIN_PITCH, s * MAX_PITCH)
-                    val tall = pitch * rows.size
-                    return PageFlow(rows, s, pitch, max(0f, (height - tall) / 2f), tall)
+            var rows: List<Row>? = null
+            if (centred) {
+                rows = rows(blocks, width, s, true, space).takeIf { fits(it, s) }
+            } else {
+                var least = Double.MAX_VALUE
+                for (k in 0 until TRIES) {
+                    val t = min(size * (TextSteps.MOST - (TextSteps.MOST - TextSteps.LEAST) * k / (TRIES - 1)), width / WIDEST_EMS)
+                    val set = rows(blocks, width, t, false, space)
+                    // A page of few lines, spread over the height: rather one line more than wider ones.
+                    val apart = if (height == null) 0f else max(0f, height / max(1, set.size) / t - EASY_PITCH)
+                    val weight = looseness(set, t, space) + APART * apart * apart
+                    if (weight < least && fits(set, t)) {
+                        least = weight
+                        s = t
+                        rows = set
+                    }
                 }
-                s *= 0.985f
+                if (rows == null) s *= TextSteps.LEAST
             }
+            while (rows == null) {
+                s *= 0.985f
+                rows = rows(blocks, width, s, centred, space).takeIf { fits(it, s) || s < 1f }
+            }
+            if (height == null) {
+                val pitch = s * READING_PITCH
+                return PageFlow(rows, s, pitch, 0f, pitch * rows.size)
+            }
+            val pitch = (height / max(1, rows.size)).coerceIn(s * MIN_PITCH, s * if (centred) MAX_PITCH else WIDEST_PITCH)
+            val tall = pitch * rows.size
+            return PageFlow(rows, s, pitch, max(0f, (height - tall) / 2f), tall)
+        }
+
+        /** How wide the spaces of [rows] stand open: the wide ones weigh far more than the many. */
+        private fun looseness(rows: List<Row>, size: Float, space: Float): Double {
+            var sum = 0.0
+            var lines = 0
+            rows.forEachIndexed { i, row ->
+                if (row !is Row.Words) return@forEachIndexed
+                lines++
+                val gap = if (row.justified) (row.pieces[0].x - row.pieces[1].x - row.pieces[1].width) / size else space
+                sum += (gap * gap * gap).toDouble()
+                if (!row.justified && rows.getOrNull(i + 1) is Row.Words) sum += BARE
+            }
+            return if (lines == 0) 0.0 else sum / lines
         }
 
         private sealed interface Block {
             class Header(val surah: Int) : Block
             class Basmala(val text: String) : Block
-            class Paragraph(val units: MutableList<MutableList<Word>>) : Block
+            class Paragraph(val units: MutableList<MutableList<Word>>) : Block {
+                /** Each unit's width in ems, once the paragraph is whole. */
+                var ems = FloatArray(0)
+            }
         }
 
         /** The page's lines joined into paragraphs, a surah's name and basmala between them. */
-        private fun blocks(page: MushafPage): List<Block> {
+        private fun blocks(page: MushafPage, measure: (String) -> Float): List<Block> {
             val out = ArrayList<Block>()
             page.lines.forEachIndexed { l, line ->
                 when (line) {
@@ -139,18 +193,18 @@ class PageFlow private constructor(
                     }
                 }
             }
+            for (b in out) if (b is Block.Paragraph) b.ems = FloatArray(b.units.size) { i -> measure(b.units[i].joinToString(" ") { it.text }) }
             return out
         }
 
-        private fun rows(blocks: List<Block>, width: Float, size: Float, centred: Boolean, measure: (String) -> Float): List<Row> {
+        private fun rows(blocks: List<Block>, width: Float, size: Float, centred: Boolean, spaceEms: Float): List<Row> {
             val rows = ArrayList<Row>()
-            val space = measure(" ") * size
+            val space = spaceEms * size
             for (b in blocks) when (b) {
                 is Block.Header -> rows += Row.Header(b.surah)
                 is Block.Basmala -> rows += Row.Basmala(b.text)
                 is Block.Paragraph -> {
-                    val texts = b.units.map { u -> u.joinToString(" ") { it.text } }
-                    val widths = FloatArray(texts.size) { measure(texts[it]) * size }
+                    val widths = FloatArray(b.ems.size) { b.ems[it] * size }
                     val ends = breaks(widths, space, width, size)
                     var from = 0
                     ends.forEachIndexed { k, to ->

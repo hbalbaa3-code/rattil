@@ -1066,7 +1066,7 @@ private fun ReaderBody(
                         LaunchedEffect(pager.settledPage) { if (i != pager.settledPage) vs.scrollTo(0) }
                         BoxWithConstraints(Modifier.fillMaxSize()) {
                             val words = with(LocalDensity.current) {
-                                val width = (maxWidth - PAGE_MARGIN * 2).toPx()
+                                val width = (maxWidth - THIN_MARGIN * 2).toPx()
                                 // What the page's furniture leaves of the height, where a whole page is the measure.
                                 val height = (maxHeight - 10.dp - 12.dp - PAGE_MARGIN_Y * 2).toPx() - 52.sp.toPx()
                                 TextSteps.size(if (sideways) PageFlow.widestSize(width) else PageFlow.usualSize(width, height), settings.textStep, width, PAGE_MARGIN.toPx())
@@ -1351,6 +1351,9 @@ private fun PageFrame(
 
     // How tall the page is at a width, once it is loaded: worked out once for each.
     val heights = remember(loaded, textSize) { HashMap<Int, Int>() }
+    // Thin sides: the words a little larger, or more of them on a line. A printed page scrolled
+    // sideways keeps the wider ones.
+    val side = if (printed && textSize != null) PAGE_MARGIN else THIN_MARGIN
     Column(
         modifier
             // Only the camera cut-out: the system bars come and go over the page, and the page
@@ -1375,7 +1378,7 @@ private fun PageFrame(
                     if (textSize != null) {
                         Modifier.layout { measurable, constraints ->
                             val h = heights.getOrPut(constraints.maxWidth) {
-                                loaded?.getOrNull()?.let { mushafPageHeight(it, constraints.maxWidth.toFloat(), textSize).roundToInt() } ?: 0
+                                loaded?.getOrNull()?.let { mushafPageHeight(it, (constraints.maxWidth + 2 * PAGE_MARGIN.roundToPx()).toFloat(), side.toPx(), textSize).roundToInt() } ?: 0
                             } + (PAGE_MARGIN_Y * 2).roundToPx()
                             val placeable = measurable.measure(constraints.copy(minHeight = h, maxHeight = h))
                             layout(placeable.width, h) { placeable.place(0, 0) }
@@ -1412,7 +1415,7 @@ private fun PageFrame(
                     palette = p,
                     mark = mark,
                     // The canvas reaches over the page's margins and keeps them inside itself.
-                    margin = PAGE_MARGIN,
+                    margin = side,
                     marginY = PAGE_MARGIN_Y,
                     modifier = Modifier
                         .fillMaxSize()
@@ -2234,8 +2237,13 @@ private fun Modifier.pinchZoom(zoom: PageZoom): Modifier = pointerInput(zoom) {
     }
 }
 
-/** The page's margin on either side, as in print, and the room above and below its lines. */
+/** The margin on either side of the words over and under a page, and the most its lines have. */
 internal val PAGE_MARGIN = 16.dp
+
+/** The least margin beside a page's lines. */
+internal val THIN_MARGIN = 10.dp
+
+/** The room above and below a page's lines. */
 internal val PAGE_MARGIN_Y = 6.dp
 
 /** The layout's room plus [margin] on either side and [marginY] above and below: over the margins. */

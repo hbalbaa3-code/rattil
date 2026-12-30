@@ -79,7 +79,52 @@ class PrintedProofTest {
         assertEquals("presses that open another ayah: ${wrong.take(20)}", 0, wrong.size)
     }
 
+    /**
+     * The page as the reader shows it whole, on small, middle and large phones and tablets: its
+     * lines apart as far as the screen allows. A finger on every word opens that word's own ayah,
+     * no stroke reaches the canvas's edge, and the lines begin and end in the page's own places.
+     */
+    @Test
+    fun everySize() = runBlocking {
+        check(mushaf.open())
+        val ayat = mushaf.ayat
+        val palette = paletteOf(Look.Paper)
+        val heading = PrintedHeading.of(app.assets)
+        val wrong = ArrayList<String>()
+        for (number in 1..TOTAL_PAGES) {
+            val loaded = mushaf.load(number, printed = true)
+            val printed = checkNotNull(loaded.printed)
+            for ((name, w, h) in SIZES) {
+                val painter = PrintedPainter(loaded, palette, heading, 10f, 6f)
+                val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                painter.draw(Canvas(bitmap).apply { drawColor(Color.WHITE) }, w.toFloat(), h.toFloat(), null, 0f)
+                val px = IntArray(w * h).also { bitmap.getPixels(it, 0, w, 0, 0, w, h) }
+                bitmap.recycle()
+                for (y in 0 until h) if (px[y * w] != Color.WHITE || px[y * w + w - 1] != Color.WHITE) { wrong += "$name page $number: ink at the side, row $y"; break }
+                for (x in 0 until w) if (px[x] != Color.WHITE || px[(h - 1) * w + x] != Color.WHITE) { wrong += "$name page $number: ink at the top or foot, column $x"; break }
+                printed.page.lines.forEachIndexed { i, line ->
+                    if (line.kind != PrintedLayout.Kind.Words) return@forEachIndexed
+                    for (g in line.glyphs) {
+                        val (x, middle) = painter.middleOf(w.toFloat(), h.toFloat(), line, g)
+                        val at = painter.tokenAt(w.toFloat(), h.toFloat(), x, middle)?.let { ayat.at(number, it.first, it.second) }
+                        if (at != g.surah to g.ayah) wrong += "$name page $number line ${i + 1}: ${g.surah}:${g.ayah} opens $at"
+                    }
+                }
+            }
+        }
+        assertEquals("${wrong.size}: ${wrong.take(20)}", 0, wrong.size)
+    }
+
     private companion object {
+        /** The page's canvas in dp, between the furniture above and below it. */
+        val SIZES = listOf(
+            Triple("small phone", 360, 566),
+            Triple("middle phone", 384, 726),
+            Triple("large phone", 411, 785),
+            Triple("small tablet", 600, 886),
+            Triple("middle tablet", 800, 1206),
+            Triple("large tablet", 924, 1406),
+        )
         /** The print's own scale at 300 dpi: an em of the page fonts is 64 pixels. */
         const val SCALE = 64f / PrintedLayout.UNITS_PER_EM
         const val MARGIN = 40f
