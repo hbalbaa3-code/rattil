@@ -585,6 +585,8 @@ class TourTest {
             back()
             // At times of the reader's own: the beads carry the times, Settings lists them.
             set { it.copy(settings = it.settings.withMode(dev.rattil.model.ReadingMode.Times).copy(sittingTimes = listOf(7 * 60, 14 * 60, 21 * 60), reminders = false, reminderMinute = null)) }
+            // For the store's art: the question about reminders answered ("Not now"), so Home is itself.
+            compose.runOnUiThread { vm.answerRemind(false) }
             home()
             shot("home-times")
             open(Screen.SettingsPage(dev.rattil.ui.settings.SettingsPart.Day))

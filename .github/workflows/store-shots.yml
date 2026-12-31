@@ -103,12 +103,15 @@ jobs:
             ( i=0; while true; do adb shell screenrecord --bit-rate 16000000 "/sdcard/rec-$(printf %02d $i).mp4" || break; i=$((i+1)); done ) &
             RECPID=$!
           fi
+          # The clock's change and adb's restart can bring mobile data back (the 7-inch showed 3G): held off for the first minutes.
+          ( for i in $(seq 1 20); do sleep 6; adb shell svc data disable; adb shell svc wifi enable; done ) > /dev/null 2>&1 &
           CLOCK=21:30 MODE=tour PASS=$PASS bash ci/ui-test.sh; code=$?
           if [ "$REC" = "1" ]; then
             kill $RECPID 2>/dev/null; adb shell pkill -INT screenrecord || true; sleep 4
             adb shell ls /sdcard/ | grep rec- | while read f; do adb pull "/sdcard/$(echo $f | tr -d '\r')" ui-shots/rec/; done
           fi
           adb shell wm size > ui-shots/screen.txt; adb shell wm density >> ui-shots/screen.txt
+          adb shell dumpsys connectivity | grep -m1 -i 'active default network' || true
           # Red when a shot the listing needs is missing; what the tour found wrong is printed either way.
           cat ui-shots/tour/errors.txt 2>/dev/null || true
           for s in home-reading plan-new home-times first-read-page-1 home-gap plan-ramadan letter-sealed home-eink home-night; do
