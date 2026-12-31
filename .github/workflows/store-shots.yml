@@ -25,6 +25,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
         with:
           cache-read-only: true
+      # The Complex's page fonts: without them Rattil keeps the Mushaf closed (31 Dec 2026).
+      - uses: ./.github/actions/complex-fonts
       - name: Signing key
         env:
           KEYSTORE: ${{ secrets.RATTIL_KEYSTORE }}
@@ -107,7 +109,12 @@ jobs:
             adb shell ls /sdcard/ | grep rec- | while read f; do adb pull "/sdcard/$(echo $f | tr -d '\r')" ui-shots/rec/; done
           fi
           adb shell wm size > ui-shots/screen.txt; adb shell wm density >> ui-shots/screen.txt
-          exit 0
+          # Red when a shot the listing needs is missing; what the tour found wrong is printed either way.
+          cat ui-shots/tour/errors.txt 2>/dev/null || true
+          for s in home-reading plan-new home-times first-read-page-1 home-gap plan-ramadan letter-sealed home-eink home-night; do
+            ls ui-shots/tour/$PASS-*-$s.jpg > /dev/null 2>&1 || { echo "MISSING: $s"; missing=1; }
+          done
+          exit ${missing:-0}
           SH
       - name: Run the tour
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
