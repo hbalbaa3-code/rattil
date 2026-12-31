@@ -6,7 +6,7 @@ name: Store captures
 on:
   push:
     branches: [store-captures]
-    paths: ['.github/workflows/store-shots.yml']
+    paths: ['.github/workflows/store-shots.yml', 'app/src/androidTest/**']
   workflow_dispatch:
 
 permissions:

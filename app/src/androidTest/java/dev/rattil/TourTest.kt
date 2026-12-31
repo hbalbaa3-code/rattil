@@ -380,6 +380,12 @@ class TourTest {
         step("section 4", "home") {
                 set { it.copy(khatma = fresh(), completed = emptyList(), settings = it.settings.copy(readerName = if (lang == "ar") "عبد الله" else "Abdullah")) }
             home()
+            // For the store's art: no keyboard left over from the page before.
+            if (keyboardShown()) compose.runOnUiThread {
+                androidx.core.view.WindowCompat.getInsetsController(compose.activity.window, compose.activity.window.decorView)
+                    .hide(androidx.core.view.WindowInsetsCompat.Type.ime())
+            }
+            waitFor(10_000) { !keyboardShown() }
             shot("home-reading")
             scrollTo(R.string.place_label)
             shot("home-reading-bottom")
