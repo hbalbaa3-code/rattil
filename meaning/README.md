@@ -12,17 +12,22 @@ Approved and staying (owner, 13 Dec 2026). The Complex's letter of 6 Dec 2026 le
 electronic releases unmodified, under its usage policy, with its rights kept and credit given, and
 never for any income; its reply of 13 Dec 2026 to the tafsir request points back to that letter.
 
-The text is the copy the Tanzil Project publishes from the Complex's edition (`ar.muyassar`,
-`surah|ayah|text`, 6,236 ayat, SHA-256 184e6204…9c67), kept unchanged. On 13 Dec 2026 the
-Complex's own site (qurancomplex.gov.sa) listed its tafsir books and developer platform as coming
-soon, with no Muyassar file yet. When it publishes one, compare it with this text; if they differ,
-put the Complex's in `assets/meaning/muyassar.txt` in the same form and update the credit strings
-(`credit_meaning_body`, `meaning_credit`).
+The text is the Complex's own data file, byte for byte (owner, 31 Dec 2026): `tafseerMouaser_v03.txt`
+from [simplified-tafsir-data-3.0.zip](https://qurancomplex.gov.sa/files/simplified-tafsir-data-3.0.zip)
+(SHA-256 443a6927…9c86, as the Complex publishes it), with the font it gives for the ayat the tafsir
+quotes, `uthmanic_hafs_v20.ttf`. `MeaningFileTest` holds both to their SHA-256. Neither may ever be
+edited: a slip in the text is the Complex's to correct, in a new version of the file. Until build 225
+Rattil carried the Tanzil Project's copy of an older edition, which lacked the meaning of ten ayat
+and had over fifty misprints.
+
+The Complex often carries one sentence over several ayat. Holding any of them shows the whole
+passage, with the Complex's own ayah numbers (`MeaningText.passage`: up to a full stop, question or
+exclamation mark). Only the display joins them.
 
 ## Where it lives
 
 - `gradle.properties`: `rattil.meaning=true`, the one switch.
-- `meaning/assets/meaning/muyassar.txt`: the text. Added to the app's assets only when the switch is on.
+- `meaning/assets/meaning/`: the text and its Quran font. Added to the app's assets only when the switch is on.
 - `app/src/main/java/dev/rattil/meaning/`: reading the text (`Meaning`, `MeaningText`) and the sheet.
 - Hooks, each doing nothing unless `Meaning.enabled`: the long press and the sheet in
   `ui/reader/ReaderScreen.kt`, the word hit test in `ui/reader/MushafCanvas.kt` (`PageHits`,

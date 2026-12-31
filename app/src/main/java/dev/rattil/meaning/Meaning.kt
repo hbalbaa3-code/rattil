@@ -11,11 +11,14 @@ import dev.rattil.BuildConfig
  */
 object Meaning {
     /** The text's place among the assets; only builds with the switch on carry it. */
-    const val ASSET = "meaning/muyassar.txt"
+    const val ASSET = "meaning/tafseerMouaser_v03.txt"
+
+    /** The font the Complex gives with it, for the ayat it quotes. */
+    const val QURAN_FONT = "meaning/uthmanic_hafs_v20.ttf"
 
     /** On in this build: the switch is on and the text is in it. */
     fun enabled(assets: AssetManager): Boolean = BuildConfig.MEANING && runCatching {
-        assets.list("meaning")?.contains("muyassar.txt") == true
+        assets.list("meaning")?.contains(ASSET.substringAfter('/')) == true
     }.getOrDefault(false)
 
     @Volatile private var cached: MeaningText? = null

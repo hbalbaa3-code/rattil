@@ -1139,6 +1139,13 @@ class TourTest {
             shot("letter-flap")
             compose.mainClock.advanceTimeBy(4_000)
             shot("letter-sealed")
+            // Every line under the envelope is above the buttons (English on a phone lost the dates'
+            // second line, 31 Dec 2026). Large text scrolls.
+            if (compose.activity.resources.configuration.fontScale <= 1f) {
+                val days = compose.onNodeWithTag("completion-days").fetchSemanticsNode()
+                val read = compose.onNodeWithTag("letter-read").fetchSemanticsNode()
+                check(days.positionInRoot.y + days.size.height <= read.positionInRoot.y) { "$prefix: the finish screen's last line is cut by the buttons" }
+            }
             set { it.copy(settings = it.settings.copy(sittings = true)) }
             home()
             open(Screen.History)

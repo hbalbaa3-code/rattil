@@ -60,6 +60,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -83,6 +84,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -248,6 +251,8 @@ fun CompletionScreen(
         Column(Modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
         val space = maxHeight
+        // What stands under the letter, measured: the envelope makes room for all of it.
+        var words by remember { mutableIntStateOf(0) }
         Column(
             Modifier
                 .fillMaxWidth()
@@ -257,9 +262,30 @@ fun CompletionScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            SealingLetter(record, number, icon, mushaf, ready, rise.value, write.value, fold.value, tuck.value, close.value, press.value)
+            Box(
+                // Folded away, the letter eases down to the room the words leave it, so the dates are
+                // never cut by the buttons (English on a phone, 31 Dec 2026). Open, it keeps its size.
+                Modifier.layout { measurable, constraints ->
+                    val letter = measurable.measure(constraints)
+                    val envelope = envelopeHeight(letterWidth(constraints.maxWidth.toDp())).toPx()
+                    val size = 1f + (sealedSize(space.roundToPx(), envelope, words) - 1f) * tuck.value
+                    val full = letter.height * size
+                    // The flap closed, the empty space around the envelope gives way too, if it must.
+                    val tall = full + (sealedHeight(space.roundToPx(), full, envelope * size, words) - full) * close.value
+                    layout(letter.width, tall.toInt()) {
+                        letter.placeWithLayer(0, ((tall - full) / 2).toInt()) {
+                            scaleX = size
+                            scaleY = size
+                            transformOrigin = TransformOrigin(0.5f, 0f)
+                        }
+                    }
+                },
+            ) {
+                SealingLetter(record, number, icon, mushaf, ready, rise.value, write.value, fold.value, tuck.value, close.value, press.value)
+            }
             Column(
                 Modifier
+                    .onSizeChanged { words = it.height }
                     .padding(top = 18.dp)
                     .graphicsLayer {
                         alpha = after.value
@@ -267,7 +293,7 @@ fun CompletionScreen(
                     },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(stringResource(R.string.completion_title), style = MaterialTheme.typography.headlineMedium, color = p.ink)
+                Text(stringResource(R.string.completion_title), style = MaterialTheme.typography.headlineMedium, color = p.ink, textAlign = TextAlign.Center)
                 Text(stringResource(R.string.completion_blessing), style = MaterialTheme.typography.bodyLarge, color = p.ink, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(6.dp))
                 Text(
@@ -282,6 +308,7 @@ fun CompletionScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = p.muted,
                     textAlign = TextAlign.Center,
+                    modifier = Modifier.testTag("completion-days"),
                 )
             }
         }
@@ -334,6 +361,32 @@ private suspend fun Animatable<Float, *>.frames(count: Int, frameMs: Long = 170)
     }
 }
 
+/**
+ * The sealed envelope's size, 1 its own: smaller only when the [words] under it and the [envelope]
+ * with a little air do not both fit in [space], and never under [SEALED_LEAST] (then the screen
+ * scrolls, as with the largest text). In pixels.
+ */
+internal fun sealedSize(space: Int, envelope: Float, words: Int): Float =
+    if (envelope <= 0f) 1f else ((space - words) / (envelope * AIR)).coerceIn(SEALED_LEAST, 1f)
+
+/**
+ * The height kept for the sealed letter, [letter] tall in all: what the [words] leave of [space],
+ * down to the [envelope] and a little air around it.
+ */
+internal fun sealedHeight(space: Int, letter: Float, envelope: Float, words: Int): Float =
+    (space - words).toFloat().coerceIn(minOf(envelope * AIR, letter), letter)
+
+private const val SEALED_LEAST = 0.5f
+
+/** The envelope and the least air above and below it. */
+private const val AIR = 1.14f
+
+/** The letter's width on a screen [room] wide. */
+private fun letterWidth(room: Dp): Dp = min(room * 0.84f, 380.dp)
+
+/** The envelope's height for a letter [width] wide: a little more than the usual letter folded. */
+private fun envelopeHeight(width: Dp): Dp = width * LETTER_RATIO / 2 * 1.14f
+
 /** A letter is this much taller than it is wide. */
 private const val LETTER_RATIO = 1.3f
 
@@ -373,15 +426,18 @@ private fun SealingLetter(
     var need by remember(record, number) { mutableStateOf(0.dp) }
     val onNeed: (Dp) -> Unit = { d -> need = d }
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-        val width = min(maxWidth * 0.84f, 380.dp)
+        val width = letterWidth(maxWidth)
         val height = letterHeight(width, need)
         val half = height / 2
         val angle = 180f * fold
         // Once folded, the letter is half as tall: it settles to stay centred.
         val settle = (half / 2) * fold
-        // The envelope: a little wider than the letter, a little taller than it folded.
+        // The envelope: a little wider than the letter, a little taller than the usual letter folded.
+        // It keeps its shape whatever the text size; a taller letter (large text), its blank back
+        // up by now, is folded down to the envelope's height as it lifts to go in.
         val envW = width * 1.1f
-        val envH = half * 1.14f
+        val envH = envelopeHeight(width)
+        val folded = (width * LETTER_RATIO / 2) / half
         val envTop = (height - envH) / 2
         val apex = envH * 0.56f
         // The envelope comes while the folded letter lifts out of its way, then the letter goes in.
@@ -413,6 +469,9 @@ private fun SealingLetter(
                     .graphicsLayer {
                         alpha = rise
                         translationY = (1f - rise) * 40.dp.toPx() + settle.toPx() - lift * envH.toPx() * 0.8f
+                        // About the middle of the folded half, which is where the envelope waits.
+                        scaleY = 1f + (folded - 1f) * come
+                        transformOrigin = TransformOrigin(0.5f, 0.25f)
                     },
             ) {
                 // Upper half: always the written side, laid out at full size and cut at the fold.
