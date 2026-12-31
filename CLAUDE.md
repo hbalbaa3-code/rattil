@@ -358,7 +358,11 @@ a release with `rattil.apk` exists for it.
   the blessing, and the Hijri date under it, no Gregorian, owner 1 Dec 2026, after a Ruq'ah
   mock-up; English: the closing with both dates; a thin rule above, no box: one ornament only), a tick; the sheet folds, slides into an envelope, the flap closes
   and the seal, in the wax of the chosen icon, is pressed on the flap with a second tick
-  (`SealingLetter`). The seal is never on the paper. The record shows each Khatma as a small sealed
+  (`SealingLetter`). The seal is never on the paper. On the finish screen every line under the
+  envelope stays above the buttons (31 Dec 2026): the air around it gives
+  way first, then the envelope shrinks, to half at the least (`sealedSize`, `sealedHeight`; checked
+  by the tour). The envelope keeps one shape at every text size (`envelopeHeight`; owner, 31 Dec
+  2026: a taller letter made it narrow): a taller letter is folded down to it. The record shows each Khatma as a small sealed
   envelope; opened (`LetterScreen`), its seal breaks in two, the flap opens and the letter comes
   out and unfolds. E-Ink: the sealed envelope still (the letter open when read). The
   name is optional, asked once in the intro (and used once there, in the question right after it:

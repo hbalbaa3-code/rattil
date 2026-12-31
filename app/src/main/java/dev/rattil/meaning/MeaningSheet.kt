@@ -36,7 +36,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,6 +48,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -56,9 +61,16 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -67,6 +79,8 @@ import dev.rattil.data.QuranIndex
 import dev.rattil.ui.FitText
 import dev.rattil.ui.theme.LocalPalette
 import dev.rattil.ui.theme.Naskh
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 
 /** The ayah whose meaning is open, and whether the sheet sits at the top (the ayah is below). */
 data class MeaningAt(val surah: Int, val ayah: Int, val atTop: Boolean)
@@ -109,7 +123,7 @@ fun MeaningSheet(
     val closeLabel = stringResource(R.string.meaning_close)
     val shape = RoundedCornerShape(if (p.eink) 4.dp else 20.dp)
     val scroll = rememberScrollState()
-    LaunchedEffect(at.surah, at.ayah) { scroll.scrollTo(0) }
+    var laid by remember { mutableStateOf<TextLayoutResult?>(null) }
 
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         // On its side the sheet is short: the ribbon's button goes beside the ayah's name, so the
@@ -184,11 +198,31 @@ fun MeaningSheet(
             // The tafsir itself, as the Complex wrote it: Arabic, right to left, in Naskh. Where an
             // ayah's is missing, the app's own line says so in the app's direction (in English its
             // full stop at the end; ui/Direction.kt).
-            val tafsir = text.of(at.surah, at.ayah)
+            // The whole passage where one sentence runs over several ayat; the ayat it quotes in the
+            // Complex's own Quran font.
+            val assets = LocalContext.current.assets
+            val quran = remember(assets) { FontFamily(Font(Meaning.QURAN_FONT, assets)) }
+            val tafsir = remember(text, at.surah, at.ayah) {
+                text.pieces(at.surah, at.ayah)?.let { pieces ->
+                    buildAnnotatedString {
+                        for (piece in pieces) {
+                            if (piece.quran) withStyle(SpanStyle(fontFamily = quran)) { append(piece.text) } else append(piece.text)
+                        }
+                    }
+                }
+            }
+            // From the passage's start; an ayah too far down it to be seen from there is brought up.
+            LaunchedEffect(at.surah, at.ayah) {
+                val (start, end) = text.place(at.surah, at.ayah)
+                val lines = snapshotFlow { laid.takeIf { scroll.viewportSize > 0 && (tafsir == null || it?.layoutInput?.text == tafsir) } }
+                    .filterNotNull().first()
+                val far = tafsir != null && start > 0 && lines.getLineBottom(lines.getLineForOffset(end - 1)) > scroll.viewportSize
+                scroll.scrollTo(if (far) lines.getLineTop(lines.getLineForOffset(start)).toInt() else 0)
+            }
             val words = wordsDirection(LocalLayoutDirection.current)
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 Text(
-                    tafsir ?: stringResource(R.string.meaning_none),
+                    tafsir ?: AnnotatedString(stringResource(R.string.meaning_none)),
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontFamily = Naskh,
                         fontWeight = FontWeight.Normal,
@@ -198,6 +232,7 @@ fun MeaningSheet(
                     ),
                     color = p.ink,
                     textAlign = TextAlign.Start,
+                    onTextLayout = { laid = it },
                     modifier = Modifier
                         .weight(1f, fill = false)
                         .verticalScroll(scroll)

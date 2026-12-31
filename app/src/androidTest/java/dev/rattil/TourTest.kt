@@ -76,8 +76,12 @@ import java.time.LocalDate
  */
 @RunWith(AndroidJUnit4::class)
 class TourTest {
-    @get:Rule
-    val compose = createAndroidComposeRule<MainActivity>()
+    private val effects = MainEffects()
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    @get:Rule(order = 0)
+    val compose = createAndroidComposeRule<MainActivity>(effects.dispatcher)
+    @get:Rule(order = 2)
+    val effectsOnMain = effects.rule(compose)
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val app get() = compose.activity.application as RattilApp
@@ -1137,6 +1141,13 @@ class TourTest {
             shot("letter-flap")
             compose.mainClock.advanceTimeBy(4_000)
             shot("letter-sealed")
+            // Every line under the envelope is above the buttons (English on a phone lost the dates'
+            // second line, 31 Dec 2026). Large text scrolls.
+            if (compose.activity.resources.configuration.fontScale <= 1f) {
+                val days = compose.onNodeWithTag("completion-days").fetchSemanticsNode()
+                val read = compose.onNodeWithTag("letter-read").fetchSemanticsNode()
+                check(days.positionInRoot.y + days.size.height <= read.positionInRoot.y) { "$prefix: the finish screen's last line is cut by the buttons" }
+            }
             set { it.copy(settings = it.settings.copy(sittings = true)) }
             home()
             open(Screen.History)
