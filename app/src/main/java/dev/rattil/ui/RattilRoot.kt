@@ -30,7 +30,6 @@ import androidx.compose.ui.res.stringResource
 import dev.rattil.Screen
 import dev.rattil.data.MushafData
 import dev.rattil.model.prayerAt
-import dev.rattil.ui.download.DownloadScreen
 import dev.rattil.ui.home.HomeScreen
 import dev.rattil.ui.index.IndexScreen
 import dev.rattil.ui.intro.IntroScreen
@@ -38,7 +37,6 @@ import dev.rattil.ui.khatma.CompletionScreen
 import dev.rattil.ui.khatma.HistoryScreen
 import dev.rattil.ui.khatma.LetterScreen
 import dev.rattil.ui.khatma.YearLetterScreen
-import dev.rattil.data.MUSHAF_START_PAGES
 import dev.rattil.ui.plan.PlanScreen
 import dev.rattil.ui.reader.LocalOpening
 import dev.rattil.ui.reader.Opening
@@ -60,6 +58,7 @@ fun RattilRoot(vm: MainViewModel) {
     val day = clock.day
 
     val opening = remember { Opening() }
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     RattilTheme(state.settings.look.at(clock.times.prayerAt(clock.minute))) {
         Surface(Modifier.fillMaxSize(), color = LocalPalette.current.background) {
@@ -94,7 +93,6 @@ fun RattilRoot(vm: MainViewModel) {
                             icon = state.settings.icon,
                             day = day,
                             hijriShift = state.settings.hijriShift,
-                            onDownload = vm::downloadMushafOnWifi,
                             onFinish = vm::finishIntro,
                             onReadNow = vm::readFirst,
                         )
@@ -105,8 +103,9 @@ fun RattilRoot(vm: MainViewModel) {
                             mushaf = vm.mushaf,
                             day = day,
                             mushafStatus = mushafStatus,
-                            onDownload = vm::downloadMushaf,
                             onRead = { vm.openReader(it) },
+                            ribbon = vm.ribbon,
+                            onGoOn = { vm.openReader(it, goingOn = true) },
                             onIndex = { vm.open(Screen.Index) },
                             onSearch = { vm.open(Screen.Search) },
                             onPlan = { vm.open(Screen.Plan) },
@@ -124,12 +123,14 @@ fun RattilRoot(vm: MainViewModel) {
                             onResume = vm::resumePlan,
                             onPause = vm::pausePlan,
                             onYearLetter = vm::yearLetterSeen,
-                            playInstall = vm.mushaf.bundled,
+                            playInstall = remember { InviteActions.fromPlay(context) },
                             onInvite = { answered -> if (answered) vm.inviteAnswered() else vm.inviteLater() },
                             whatsNew = vm.whatsNew,
                             onWhatsNewSeen = vm::whatsNewShown,
                             remindersHeld = vm.remindersHeld,
                             onRemindersHeld = vm::answerHeld,
+                            remindAsk = vm.remindAsk,
+                            onRemindAnswer = vm::answerRemind,
                             largePrint = vm.largePrint,
                             onLargePrintSeen = vm::largePrintSeen,
                             onUndoPaper = vm.paperUndo?.takeIf { it.first == day }?.let { { vm.undoPaper() } },
@@ -144,13 +145,15 @@ fun RattilRoot(vm: MainViewModel) {
                             },
                         )
 
-                        // Before the download, the first pages (shipped inside) can be read already.
-                        is Screen.Reader -> if (mushafStatus == MushafData.Status.Ready || screen.page in MUSHAF_START_PAGES) {
+                        is Screen.Reader -> if (mushafStatus == MushafData.Status.Ready) {
                             ReaderScreen(
                                 startPage = screen.page,
                                 mark = screen.mark?.let { vm.ayat.of(it.surah, it.ayah) },
                                 onePage = screen.onePage,
                                 greet = screen.greet,
+                                ribbon = vm.ribbon,
+                                toRibbon = screen.toRibbon,
+                                onRibbon = vm::toggleRibbon,
                                 index = vm.index,
                                 mushaf = vm.mushaf,
                                 settings = state.settings,
@@ -161,15 +164,15 @@ fun RattilRoot(vm: MainViewModel) {
                                 onCompleteKhatma = vm::finishKhatma,
                                 onLook = vm::setLook,
                                 onDim = vm::setDim,
-                                onIndex = { vm.open(Screen.Index) },
-                                onSearch = { vm.open(Screen.Search) },
+                                onTextStep = vm::setTextStep,
+                                onMushafView = vm::setMushafView,
+                                onIndex = { vm.openOverReader(Screen.Index) },
+                                onSearch = { vm.openOverReader(Screen.Search) },
                                 onBack = vm::back,
                                 ayat = { vm.ayat },
-                                readable = if (mushafStatus == MushafData.Status.Ready) dev.rattil.model.TOTAL_PAGES else MUSHAF_START_PAGES.last,
-                                restNote = restNote(mushafStatus),
                             )
                         } else {
-                            DownloadScreen(status = mushafStatus, onDownload = vm::downloadMushaf, onBack = vm::back)
+                            MushafClosedScreen(mushafStatus, onBack = vm::back)
                         }
 
                         Screen.Search -> SearchScreen(
@@ -230,8 +233,9 @@ fun RattilRoot(vm: MainViewModel) {
                             part = (screen as? Screen.SettingsPage)?.part,
                             onPart = { vm.open(Screen.SettingsPage(it)) },
                             settings = state.settings,
-                            mushafStatus = mushafStatus,
-                            mushafBundled = vm.mushaf.bundled,
+                            playInstall = remember { InviteActions.fromPlay(context) },
+                            onTextStep = vm::setTextStep,
+                            onMushafView = vm::setMushafView,
                             onLook = vm::setLook,
                             onVolumeKeys = vm::setVolumeKeys,
                             onReadingMode = vm::setReadingMode,
@@ -248,7 +252,8 @@ fun RattilRoot(vm: MainViewModel) {
                             onImamShift = vm::setImamShift,
                             imamSeason = dev.rattil.model.Ramadan.imamSeason(dev.rattil.model.Occasions.day(day), state.settings.hijriShift),
                             onExport = vm::exportTo,
-                            onImport = vm::importFrom,
+                            onCheckRestore = vm::checkRestore,
+                            onRestore = vm::restore,
                             onLicences = { vm.open(Screen.Licences) },
                             onBack = vm::back,
                             lastBackup = vm.lastBackup,
@@ -261,6 +266,8 @@ fun RattilRoot(vm: MainViewModel) {
                             ready = mushafStatus == MushafData.Status.Ready,
                             onNext = vm::planNext,
                             onHome = vm::home,
+                            next = state.khatma?.takeIf { it.series != null && it.pagesDone == 0 },
+                            day = day,
                         )
 
                         Screen.History -> HistoryScreen(
@@ -322,16 +329,3 @@ private fun ReadingWidth(enabled: Boolean, content: @Composable () -> Unit) {
 
 /** Rules §8: one easing in (emphasized decelerate), the standard one out. */
 internal val EmphasizedDecelerate = androidx.compose.animation.core.CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
-
-/** What the last page shipped inside says at its foot while the rest of the Mushaf comes. */
-@Composable
-private fun restNote(status: MushafData.Status): String? {
-    if (status == MushafData.Status.Ready) return null
-    val digits = rememberNumberFormat()
-    val d = (status as? MushafData.Status.Downloading)?.takeIf { it.total > 0 && it.done > 0 }
-    return if (d != null) {
-        stringResource(R.string.reader_rest_coming, digits((d.done * 100 / d.total).toInt().coerceIn(0, 99)))
-    } else {
-        stringResource(R.string.reader_rest_later)
-    }
-}

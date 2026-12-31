@@ -29,6 +29,7 @@ import androidx.lifecycle.viewModelScope
 import dev.rattil.data.KhatmaFile
 import dev.rattil.data.MushafData
 import dev.rattil.data.QuranIndex
+import dev.rattil.data.RibbonNote
 import dev.rattil.model.AppIcon
 import dev.rattil.model.AppState
 import dev.rattil.model.CompletedKhatma
@@ -42,11 +43,15 @@ import dev.rattil.model.markRead
 import dev.rattil.model.readToEnd
 import dev.rattil.model.Invite
 import dev.rattil.model.readOnPaper
+import dev.rattil.model.undoPaper
 import dev.rattil.model.resume
 import dev.rattil.model.pauseFor
 import dev.rattil.model.moveTo
 import dev.rattil.model.nextPage
 import dev.rattil.model.resumeAyah
+import dev.rattil.model.resumePage
+import dev.rattil.model.Ribbon
+import dev.rattil.model.portion
 import dev.rattil.model.replan
 import dev.rattil.model.isComplete
 import dev.rattil.notify.SittingReminders
@@ -78,6 +83,8 @@ sealed interface Screen {
         val onePage: Boolean = false,
         /** Opened from a reminder: a word of welcome at the first page's foot. */
         val greet: dev.rattil.ui.reader.Greeting? = null,
+        /** Opened on the ribbon's ayah: a page that scrolls comes to it. */
+        val toRibbon: Boolean = false,
     ) : Screen
     data object Index : Screen
     data object Search : Screen
@@ -111,7 +118,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val current: Screen get() = screens.last()
 
     fun open(screen: Screen) {
-        if (screen is Screen.Reader) settledAt = System.currentTimeMillis()
+        if (screen is Screen.Reader) {
+            settledAt = System.currentTimeMillis()
+            shownPage = null
+        }
         screens.add(screen)
     }
 
@@ -120,27 +130,66 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (screens.size <= 1) return
         // The page counted on the way out is saved a moment later (update), so the session's
         // line takes its count from here, not from the stored state (audit of build 205).
-        val counted = if (current is Screen.Reader) countLastPage() else null
+        val counted = if (current is Screen.Reader) countLastPage().also(::leftOn)?.pagesDone else null
         val leaving = screens.removeAt(screens.lastIndex)
+        // A search result opened only to look at: "Where you stopped" stays where it was (tester, build 218).
+        if (leaving is Screen.Reader) lookBack?.let { page -> update { it.copy(lastPage = page) } }
+        if (leaving is Screen.Reader) lookBack = null
         if (leaving is Screen.Reader && widgetsBehind) refreshWidgets()
         if (leaving is Screen.Reader && current == Screen.Home) endReading(doneAtLeast = counted)
     }
+
+    /**
+     * From the reader to the index or search: the reader under it keeps the page on screen, so
+     * Back comes to it, not to the page the sitting opened on (tester, build 218: page 9 came back as 5).
+     */
+    fun openOverReader(screen: Screen) {
+        val top = current
+        val page = shownPage
+        if (top is Screen.Reader && page != null && page != top.page) {
+            screens[screens.lastIndex] = top.copy(page = page, mark = null, greet = null, toRibbon = false)
+        }
+        open(screen)
+    }
+
+    /** The page the reader last settled on, while it is open. */
+    private var shownPage: Int? = null
+
+    /** The place before a search result was opened, while the reader has only looked at it (see [back]). */
+    private var lookBack: Int? = null
 
     /** The top screen taken away on the way to another (no line for it). */
     private fun dropTop() {
         if (screens.size > 1) screens.removeAt(screens.lastIndex)
     }
 
-    fun openReader(page: Int, onePage: Boolean = false, greet: dev.rattil.ui.reader.Greeting? = null) {
+    /**
+     * [goingOn]: opened to go on reading (Home's card and place row, a widget, a reminder, the
+     * launcher), so on the ribbon when there is one, the page all of them name (model/Ribbon.kt).
+     * Without it, [page] as asked: the index, a search, "one page now", the imam's juz'.
+     */
+    fun openReader(page: Int, onePage: Boolean = false, greet: dev.rattil.ui.reader.Greeting? = null, goingOn: Boolean = false) {
         arrival = null // a widget or a reminder went straight to the page: Home's greeting is not behind it
+        lookBack = null
+        val khatma = state.value?.khatma
+        val stop = if (goingOn && !onePage) Ribbon.leading(ribbon, khatma) else null
         // Read in quarters, going on where a quarter begins partway down the page last read
         // opens that page, the quarter's first ayah lit (Khatma.resumeAyah).
-        val khatma = state.value?.khatma?.takeIf { page == it.nextPage }
-        val resume = khatma?.resumeAyah()
-        val at = if (khatma != null && resume != null) khatma.pagesDone else page
+        val quarter = khatma?.takeIf { if (stop == null) page == it.nextPage else !stop.byHand && stop.page == it.resumePage }
+        val resume = quarter?.resumeAyah()
+        val at = stop?.page ?: if (quarter != null && resume != null) quarter.pagesDone else page
         update { it.copy(lastPage = at) }
         startReading()
-        open(Screen.Reader(at, resume?.let { AyahRef(it.first, it.second) }, onePage = onePage, greet = greet))
+        open(
+            Screen.Reader(
+                at,
+                resume?.let { AyahRef(it.first, it.second) },
+                onePage = onePage,
+                // A page marked by itself says so at its foot; an ayah's ribbon is seen under its words.
+                greet = greet ?: dev.rattil.ui.reader.Greeting.Stopped.takeIf { stop?.byHand == false },
+                toRibbon = stop?.byHand == true,
+            ),
+        )
     }
 
     // ---- A reading session: how long a page takes, when the reader reads, and one line on
@@ -160,9 +209,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * Leaving the reader without turning: the page on screen counts as read if the reader
      * stayed on it long enough (Pace.lastPageRead), as one does who stops at the star and goes
      * Home. The Khatma's last page is never counted so: it is sealed on its turn.
-     * Returns the Khatma's pages done with them counted, or null when none were.
+     * Returns the Khatma with them counted, or null when none were.
      */
-    private fun countLastPage(now: Long = System.currentTimeMillis()): Int? {
+    private fun countLastPage(now: Long = System.currentTimeMillis()): Khatma? {
         val since = settledAt ?: return null
         settledAt = null
         val s = state.value ?: return null
@@ -178,7 +227,34 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             for (p in page until page + count) k = k.markRead(p, today())
             st.copy(khatma = k)
         }
-        return counted.pagesDone
+        return counted
+    }
+
+    // ---- The ribbon of where the reader stopped (owner, 31 Dec 2026; model/Ribbon.kt).
+
+    private fun putRibbon(next: Ribbon?) {
+        if (next == ribbon) return
+        ribbon = next
+        RibbonNote.write(session, next)
+        // The widgets and the reminders name its page.
+        refreshWidgets()
+    }
+
+    /** «توقفتُ هنا» on ayah [surah]:[ayah], on [page]: the ribbon goes there, or comes off it. Reads nothing. */
+    fun toggleRibbon(page: Int, surah: Int, ayah: Int) = putRibbon(Ribbon.toggle(ribbon, page, surah, ayah))
+
+    /** No ribbon at all: its Khatma has moved, ended, or been replaced by a backup's. */
+    internal fun dropRibbon() = putRibbon(null)
+
+    /**
+     * The reader is being left: partway through a sitting, the page on screen is marked.
+     * [counted]: the Khatma once that page is counted, if it was; the saved state may not show it yet.
+     */
+    private fun leftOn(counted: Khatma?) {
+        val open = current as? Screen.Reader ?: return
+        val s = state.value ?: return
+        val portion = (counted ?: s.khatma)?.portion(today())
+        putRibbon(Ribbon.onLeave(ribbon, portion, s.settings.sittingsOf(portion), shownPage ?: open.page, looking = lookBack != null))
     }
 
     private fun startReading() {
@@ -207,7 +283,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val s = state.first { it != null }!!
             home()
-            if (mushaf.status.value == MushafData.Status.Ready) openReader(s.khatma?.nextPage ?: s.lastPage)
+            if (mushaf.status.value == MushafData.Status.Ready) openReader(s.khatma?.nextPage ?: s.lastPage, goingOn = true)
         }
     }
 
@@ -242,6 +318,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val session = app.getSharedPreferences("session", android.content.Context.MODE_PRIVATE)
 
+    /** Where the reader stopped, one ribbon only: an ayah marked by hand, or a page left partway through a sitting. */
+    var ribbon by mutableStateOf(RibbonNote.read(session))
+        private set
+
     /** The greeting Home is to play, if the reader has just come back to it. */
     var arrival by mutableStateOf<dev.rattil.ui.home.Arrival?>(null)
         private set
@@ -250,7 +330,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * What is new in this release, said once on Home after an update (never after a fresh
      * install: [LAST_SEEN] is only there once the app has been used).
      */
-    var whatsNew by mutableStateOf(session.contains(LAST_SEEN) && session.getString(WHATS_NEW, null) != WHATS_NEW_ID)
+    var whatsNew by mutableStateOf(
+        run {
+            // A fresh install has nothing new to hear: this release's news counts as told, so it
+            // does not come once the app has been used (tester, build 218: it came after a fresh install).
+            if (!session.contains(LAST_SEEN) && !session.contains(WHATS_NEW)) session.edit().putString(WHATS_NEW, WHATS_NEW_ID).apply()
+            session.contains(LAST_SEEN) && session.getString(WHATS_NEW, null) != WHATS_NEW_ID
+        },
+    )
         internal set
 
     fun whatsNewShown() {
@@ -285,9 +372,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * Larger words (model/LargePrint.kt): Home says once that the phone on its side shows one
-     * large page, to a reader who keeps enlarging pages or reads at large text and has not
-     * turned the phone yet. Checked on coming to the front.
+     * Larger words (model/LargePrint.kt): Home says once where the size of the words is chosen, to
+     * a reader who keeps enlarging pages or reads at large text and has not found it yet. Checked
+     * on coming to the front.
      */
     var largePrint by mutableStateOf(false)
         internal set
@@ -296,7 +383,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         largePrint = LargePrint.offer(
             zooms = session.getInt(dev.rattil.ui.reader.ZOOMS, 0),
             fontScale = getApplication<Application>().resources.configuration.fontScale,
-            sideways = session.getBoolean(dev.rattil.ui.reader.SIDEWAYS, false),
+            known = session.getBoolean(dev.rattil.ui.reader.SIDEWAYS, false) || (state.value?.settings?.textStep ?: 0) > 0,
             answered = session.getBoolean(LARGE_PRINT_ANSWERED, false),
         )
     }
@@ -321,6 +408,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) { runCatching { dev.rattil.notify.Notices.relabel(getApplication()) } }
         checkReminders()
         checkLargePrint()
+        // Back in Rattil: the widgets follow at once (tester, build 218: on a new day, or after the
+        // language was changed in the phone's settings, they kept the old day or language).
+        refreshWidgets()
         // A Ramadan plan set ahead whose day has come is written as it now stands (AppStore).
         if (state.value?.ramadanAhead != null) update { it }
         val last = session.getLong(LAST_SEEN, 0L).takeIf { it > 0 }
@@ -345,6 +435,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { runCatching { dev.rattil.notify.AwayReminder.schedule(getApplication(), now) } }
         arrival = null
         pausedAt = now
+        // Left from the reader, partway through a sitting: its page is marked, nothing is counted.
+        leftOn(null)
         // Leaving the app from the reader: the widgets show where reading stopped.
         if (widgetsBehind) {
             widgetsBehind = false
@@ -352,6 +444,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             widgetRefresh = viewModelScope.launch {
                 runCatching { Widgets.refresh(getApplication()) }
                 runCatching { SittingReminders.schedule(getApplication()) }
+                runCatching { SittingReminders.clearRead(getApplication()) }
             }
         }
     }
@@ -373,7 +466,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun recoveryShown() = container.store.recoveryShown()
 
     val search get() = container.search
-    val ayat get() = container.ayat
+    val ayat get() = mushaf.ayat
 
     /** From search: the reader at the ayah's page, the ayah lit, in place of the search (and the reader under it). */
     fun openAyah(surah: Int, ayah: Int) {
@@ -381,21 +474,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         dropTop()
         if (current is Screen.Reader) dropTop()
         arrival = null
+        val before = shownPage ?: state.value?.lastPage
         update { it.copy(lastPage = page) }
+        lookBack = before?.takeIf { it != page }
         startReading()
         open(Screen.Reader(page, AyahRef(surah, ayah)))
     }
 
-    /** From a widget or a reminder: straight to the reader, with Home underneath. Home if the Mushaf is missing. */
+    /** From a widget or a reminder: straight to the reader, with Home underneath. Home if the Mushaf is closed. */
     fun openFromWidget(page: Int, onePage: Boolean = false, greet: dev.rattil.ui.reader.Greeting? = null) {
         home()
-        if (mushaf.status.value == MushafData.Status.Ready) openReader(page, onePage, greet)
+        if (mushaf.status.value == MushafData.Status.Ready) openReader(page, onePage, greet, goingOn = true)
     }
-
-    fun downloadMushaf() = mushaf.download()
-
-    /** The intro's own start of the download: not over mobile data ([MushafData.download]). */
-    fun downloadMushafOnWifi() = mushaf.download(automatic = true)
 
     // ---- Page turns from the volume keys (see MainActivity).
 
@@ -403,7 +493,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val turns: SharedFlow<Int> = pageTurns.asSharedFlow()
 
     fun handlesVolumeKeys(): Boolean =
-        (current as? Screen.Reader)?.let { mushaf.canRead(it.page) } == true &&
+        current is Screen.Reader && mushaf.status.value == MushafData.Status.Ready &&
             state.value?.settings?.volumeKeys == true
 
     fun turnPage(direction: Int) {
@@ -418,6 +508,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun onPageSettled(from: Int, to: Int, leaves: Int = 1) {
         val now = System.currentTimeMillis()
+        shownPage = to
+        // Turned on from a search result: reading there now, so the place follows.
+        if (to != from) lookBack = null
         val previous = lastReadAt
         val shownSince = settledAt
         settledAt = now
@@ -427,6 +520,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // (Pace.turnCounts, owner 7 Dec 2026).
         val forward = to == from + leaves
         val reads = forward && Pace.turnCounts(shownSince?.let { now - it })
+        // Read past the ribbon, it has done its work.
+        putRibbon(Ribbon.afterTurn(ribbon, from, to, leaves, reads))
         update { s ->
             var khatma = s.khatma
             if (reads) for (p in from until to) khatma = khatma?.markRead(p, today())
@@ -452,6 +547,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     var paperUndo by mutableStateOf<Pair<Long, Khatma>?>(null)
         private set
 
+    /** The Khatma just after the paper tap, so Undo takes back only the paper's pages (Khatma.undoPaper). */
+    private var paperAfter: Khatma? = null
+
     /** A break of [days] from today: reminders rest, the finish date moves on (see [pauseFor]). */
     fun pausePlan(days: Int) {
         val day = today()
@@ -470,14 +568,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val read = k.readOnPaper(day)
         if (read == k) return
         paperUndo = day to k
-        update { s -> s.copy(khatma = s.khatma?.readOnPaper(day)) }
+        paperAfter = read
+        // Read on paper, the place moves on: Home's «Where you stopped» row follows it (tester 218 #74).
+        update { s -> s.begin(s.khatma, s.khatma?.readOnPaper(day)) }
     }
 
     fun undoPaper() {
         val (day, before) = paperUndo ?: return
+        val after = paperAfter
         paperUndo = null
-        if (day != today()) return
-        update { s -> if (s.khatma?.startedOn == before.startedOn) s.copy(khatma = before) else s }
+        paperAfter = null
+        if (day != today() || after == null) return
+        update { s ->
+            val k = s.khatma
+            if (k?.startedOn == before.startedOn) s.begin(k, k.undoPaper(before, after, day)) else s
+        }
     }
 
     /** By a date, [total] Khatmas may share the days (model/Spans.kt); a daily pace is one. */
@@ -524,12 +629,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      */
     private fun AppState.begin(before: Khatma?, next: Khatma?): AppState {
         val moved = next != null && next.nextPage != before?.nextPage
-        return copy(khatma = next, lastPage = if (moved) next!!.nextPage else lastPage)
+        // The place has moved, so the ribbon goes (on the main thread: this runs as the state is saved).
+        if (moved) viewModelScope.launch { dropRibbon() }
+        return copy(khatma = next, lastPage = if (moved) next!!.resumePage else lastPage)
     }
 
-    fun endKhatma() = update { it.copy(khatma = null) }
+    fun endKhatma() {
+        dropRibbon()
+        update { it.copy(khatma = null) }
+    }
 
-    fun completeKhatma() = update { sealKhatma(it, TOTAL_PAGES) }
+    fun completeKhatma() {
+        dropRibbon()
+        update { sealKhatma(it, TOTAL_PAGES) }
+    }
 
     /** Seals the Khatma, the pages from [passed] on counted with its last turn (Khatma.readToEnd). */
     private fun sealKhatma(s: AppState, passed: Int): AppState {
@@ -589,6 +702,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setPageSound(on: Boolean) = updateSettings { it.copy(pageSound = on) }
 
+    /** How large the Mushaf's words are (TextSteps). */
+    fun setTextStep(step: Int) = updateSettings {
+        // The way of showing the Mushaf stays as it is, whichever size is chosen (Settings.mushafViewNow).
+        it.copy(textStep = step.coerceIn(0, dev.rattil.model.TextSteps.COUNT - 1), mushafView = it.mushafViewNow)
+    }
+
+    /** The printed page or the flowing words. */
+    fun setMushafView(view: dev.rattil.model.MushafView) = updateSettings { it.copy(mushafView = view) }
+
 
     fun setIcon(icon: AppIcon) = updateSettings { it.copy(icon = icon, iconFramed = it.iconFramedNow) }
 
@@ -615,8 +737,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setReaderName(name: String) = updateSettings { it.copy(readerName = name.take(40)) }
 
+    /** "Read now, plan later" passed the introduction's question about reminders: Home asks it once (tester, build 218). */
+    var remindAsk by mutableStateOf(session.getBoolean(REMIND_UNASKED, false))
+        private set
+
+    fun answerRemind(yes: Boolean) {
+        session.edit().putBoolean(REMIND_UNASKED, false).apply()
+        remindAsk = false
+        if (yes) setReminders(true)
+    }
+
     /** "Read now, plan later": the first launch is over without a Khatma; the reader opens on page 1. */
     fun readFirst() {
+        session.edit().putBoolean(REMIND_UNASKED, true).apply()
+        remindAsk = true
         viewModelScope.launch {
             container.store.update { s -> s.copy(settings = s.settings.copy(introSeen = true)) }
             replace(Screen.Home)
@@ -663,6 +797,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             container.store.update { sealKhatma(it, passed) }
             refreshWidgets()
             replace(Screen.Completed)
+            dropRibbon()
         }
     }
 
@@ -670,7 +805,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun planNext() = replace(Screen.Plan)
 
     fun home() {
-        if (current is Screen.Reader) countLastPage()
+        if (current is Screen.Reader) countLastPage().also(::leftOn)
         while (screens.size > 1) screens.removeAt(screens.lastIndex)
         readingFrom = null
         if (widgetsBehind) refreshWidgets()
@@ -711,7 +846,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         widgetRefresh = viewModelScope.launch {
             delay(1_500)
             runCatching { Widgets.refresh(getApplication()) }
+            runCatching { dev.rattil.widget.WidgetTicks.arm(getApplication()) }
             runCatching { SittingReminders.schedule(getApplication()) }
+            runCatching { SittingReminders.clearRead(getApplication()) }
         }
     }
 
@@ -720,7 +857,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // cloud and to a new phone): its work stops and the folder's grant is given back.
         viewModelScope.launch { runCatching { dev.rattil.data.AutoBackup.retire(getApplication(), container.store) } }
         viewModelScope.launch {
-            mushaf.status.first { it == MushafData.Status.Ready }
+            mushaf.open()
             refreshWidgets()
         }
         // The next reminder follows today's times and reading, whenever the app is opened.
@@ -747,40 +884,71 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * Replaces everything with the backup in [uri]. [done] gets the message to show: restored,
-     * not a Rattil backup, or one made by a newer Rattil (update first).
+     * Reads the backup in [uri] and checks it against this phone before anything is replaced
+     * (tester, build 218: a restore erased a sealed Khatma and its letter without a word). [done]
+     * gets what restoring would take off the phone, or the message to show instead: not a Rattil
+     * backup, or one made by a newer Rattil (update first).
      */
-    fun importFrom(uri: Uri, done: (Int) -> Unit) {
+    fun checkRestore(uri: Uri, done: (RestorePreview?, Int?) -> Unit) {
         viewModelScope.launch {
+            val app = getApplication<Application>()
             val text = runCatching {
-                withContext(Dispatchers.IO) {
-                    getApplication<Application>().contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
-                }
+                withContext(Dispatchers.IO) { app.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() } }
             }.getOrNull()
-            val restored = text?.let { KhatmaFile.read(it) }
-            if (restored != null) {
-                // The weekly copy's folder belongs to this phone (its grant does not travel).
-                container.store.update { restored.copy(settings = restored.settings.copy(introSeen = true, autoBackupFolder = null)) }
-                refreshWidgets()
+            val copy = text?.let { KhatmaFile.read(it) }
+            if (copy == null) {
+                done(null, if (text != null && KhatmaFile.isNewer(text)) R.string.backup_newer else R.string.backup_bad)
+                return@launch
             }
-            done(
-                when {
-                    restored != null -> R.string.backup_restored
-                    text != null && KhatmaFile.isNewer(text) -> R.string.backup_newer
-                    else -> R.string.backup_bad
-                },
-            )
+            val savedOn = withContext(Dispatchers.IO) { runCatching { copyDay(app, uri) }.getOrNull() }
+            val here = container.store.state.first()
+            done(RestorePreview(copy, savedOn, dev.rattil.model.RestoreCheck.of(here, copy)), null)
         }
+    }
+
+    /** Replaces everything with the copy the reader looked at and chose. [done] gets the message to show. */
+    fun restore(preview: RestorePreview, done: (Int) -> Unit) {
+        viewModelScope.launch {
+            val restored = preview.state
+            // The weekly copy's folder belongs to this phone (its grant does not travel).
+            container.store.update { restored.copy(settings = restored.settings.copy(introSeen = true, autoBackupFolder = null)) }
+            paperUndo = null
+            paperAfter = null
+            dropRibbon()
+            refreshWidgets()
+            done(R.string.backup_restored)
+        }
+    }
+
+    /** The day the file at [uri] was saved: its last change, else the date in its name (rattil-2026-12-24.json). */
+    private fun copyDay(app: Application, uri: Uri): Long? {
+        var modified: Long? = null
+        var name: String? = null
+        app.contentResolver.query(uri, null, null, null, null)?.use { c ->
+            if (c.moveToFirst()) {
+                val m = c.getColumnIndex(android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED)
+                if (m >= 0 && !c.isNull(m)) modified = c.getLong(m).takeIf { it > 0 }
+                val n = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                if (n >= 0 && !c.isNull(n)) name = c.getString(n)
+            }
+        }
+        modified?.let { return java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toEpochDay() }
+        val iso = name?.let { Regex("""(\d{4}-\d{2}-\d{2})""").find(it)?.value } ?: return null
+        return runCatching { java.time.LocalDate.parse(iso).toEpochDay() }.getOrNull()
     }
 }
 
+/** A backup read and checked, waiting for the reader's choice: its state, the day it was saved (null: unknown), and what it would replace. */
+class RestorePreview(val state: AppState, val savedOn: Long?, val loss: dev.rattil.model.RestoreCheck.Loss)
+
 private const val LAST_SEEN = "lastSeen"
 private const val LAST_BACKUP = "lastBackup"
+private const val REMIND_UNASKED = "remindUnasked"
 private const val WHATS_NEW = "whatsNew"
 private const val HELD_ANSWERED = "heldAnswered"
 private const val HELD_QUIET_DAYS = 30
 private const val LARGE_PRINT_ANSWERED = "largePrintAnswered"
 
 /** Change with each release whose news should be told (and the whats_new strings with it). */
-private const val WHATS_NEW_ID = "r12"
+private const val WHATS_NEW_ID = "r15"
 

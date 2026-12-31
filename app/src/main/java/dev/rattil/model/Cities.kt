@@ -203,6 +203,23 @@ object Cities {
     /** The chosen city, or the time zone's when none is chosen. */
     fun resolve(id: String?, zone: String): City = byId(id) ?: defaultFor(zone)
 
+    /**
+     * The cities whose name, Arabic or English, has a word starting with [query] (tester 218
+     * #50: a list of a hundred cities wants a search). Arabic is matched plain, so «الاسكندرية»
+     * finds «الإسكندرية» and «مكه» finds «مكة»; «ال» at a word's start is optional. Empty: all.
+     */
+    fun matching(query: String): List<City> {
+        val q = fold(query)
+        if (q.isEmpty()) return all
+        return all.filter { c -> listOf(c.en, c.ar).any { name -> words(name).any { it.startsWith(q) || bare(it).startsWith(bare(q)) } || fold(name).startsWith(q) } }
+    }
+
+    private fun fold(text: String) = QuranSearch.plain(text).lowercase()
+
+    private fun words(name: String) = fold(name).split(' ', '-').filter { it.isNotEmpty() }
+
+    private fun bare(word: String) = if (word.startsWith("ال") && word.length > 3) word.drop(2) else word
+
     private fun standardOffset(zone: String): Int? = runCatching {
         java.time.ZoneId.of(zone).rules.getStandardOffset(java.time.Instant.parse("2026-01-15T12:00:00Z")).totalSeconds
     }.getOrNull()

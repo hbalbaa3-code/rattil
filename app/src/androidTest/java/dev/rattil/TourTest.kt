@@ -4,9 +4,17 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.style.ResolvedTextDirection
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.pinch
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasClickAction
@@ -43,6 +51,8 @@ import dev.rattil.model.DayMark
 import dev.rattil.model.Khatma
 import dev.rattil.model.Look
 import dev.rattil.model.PlanMode
+import dev.rattil.model.Settings
+import dev.rattil.model.nextPage
 import dev.rattil.model.isNow
 import dev.rattil.ui.nameRes
 import dev.rattil.notify.SittingReminders
@@ -62,7 +72,7 @@ import java.time.LocalDate
  * The tour: every screen of the app (never the Mushaf pages themselves, which the proof
  * covers) in every state worth seeing, in English and then in Arabic, photographed into
  * `shots/tour/` for a careful look. States are set straight in the store, so each one is the
- * same on every run. Runs after the journey (the Mushaf is here); never decides the build.
+ * same on every run. Runs after the journey; never decides the build.
  */
 @RunWith(AndroidJUnit4::class)
 class TourTest {
@@ -96,15 +106,6 @@ class TourTest {
         // CI runs each pass on its own emulator at once ("passes" argument: en, ar, ar200, en200, ar130, en130, arbig).
         val only = InstrumentationRegistry.getArguments().getString("passes")
             ?.takeIf { it.isNotBlank() && it != "all" }?.split(',')?.map { it.trim() }?.toSet()
-        // The Mushaf, downloaded once as a reader would (every install downloads it in the app).
-        val mushaf = app.container.mushaf
-        if (mushaf.status.value != MushafData.Status.Ready) {
-            mushaf.download()
-            runBlocking {
-                withTimeoutOrNull(8 * 60_000L) { mushaf.status.first { it == MushafData.Status.Ready || it is MushafData.Status.Failed } }
-            }
-            check(mushaf.status.value == MushafData.Status.Ready) { "the Mushaf did not download: ${mushaf.status.value}" }
-        }
         try {
             // "arbig": Arabic at the phone's largest Display size (CI sets the screen's density so
             // it is 320 dp wide, Android's own limit for it), the usual text size (accessibility
@@ -123,14 +124,14 @@ class TourTest {
                 val config = compose.activity.resources.configuration
                 if (kotlin.math.abs(config.fontScale - scale) > 0.01f) fontScale(scale)
                 if (config.locales[0]?.language != tag) {
-                    compose.runOnUiThread { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag)) }
+                    reopening(InstrumentationRegistry.getInstrumentation()) { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag)) }
                     compose.waitForIdle()
                 }
                 tour()
             }
         } finally {
             fontScale(1f)
-            compose.runOnUiThread { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("")) }
+            reopening(InstrumentationRegistry.getInstrumentation()) { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("")) }
         }
     }
 
@@ -160,11 +161,7 @@ class TourTest {
             introNext()
             waitFor(30_000) { has("first-page-mushaf") }
             shot("first-page")
-            // While the rest of the Mushaf comes down, its share under the question.
-            compose.runOnUiThread { app.container.mushaf.showForTour(MushafData.Status.Downloading(46_000_000, 110_000_000)) }
-            compose.waitForIdle()
-            shot("first-page-downloading")
-            // Read now, plan later: page 1, page 2 (its foot says the rest is coming), no further.
+            // Read now, plan later: page 1, page 2.
             // The reader's first page, the first time ever: its foot says once that a tap in the
             // middle shows the controls (polish, 13 Dec 2026), then gives the foot back.
             // Each pass sees it as a first reader would (passes can share an emulator).
@@ -191,11 +188,8 @@ class TourTest {
             turn(1)
             waitFor { has("mushaf-page-2") }
             shot("first-read-page-2")
-            turn(2)
-            check(!has("mushaf-page-3")) { "$prefix: the reader went past the first pages before the download" }
             val after = runBlocking { app.container.store.state.first() }
             check(after.khatma == null && after.settings.introSeen) { "$prefix: read now made a Khatma, or the first launch was not over" }
-            compose.runOnUiThread { app.container.mushaf.showForTour(MushafData.Status.Ready) }
             home()
             shot("first-read-home")
 
@@ -297,21 +291,17 @@ class TourTest {
             home()
         }
 
-        // The Mushaf panel in each state (the files stay; only the panel is shown).
+        // The Mushaf closed, for each reason (only the panel is shown).
         step("section 2", "home") {
             for ((name, status) in listOf(
-                "download-missing" to MushafData.Status.Missing,
-                "download-progress" to MushafData.Status.Downloading(46_000_000, 110_000_000),
-                "download-installing" to MushafData.Status.Installing,
-                "download-failed-network" to MushafData.Status.Failed(MushafData.Reason.Network),
-                "download-failed-storage" to MushafData.Status.Failed(MushafData.Reason.Storage),
-                "download-failed-corrupt" to MushafData.Status.Failed(MushafData.Reason.Corrupt),
+                "closed-files" to MushafData.Status.Failed(MushafData.Reason.Files),
+                "closed-drawing" to MushafData.Status.Failed(MushafData.Reason.Drawing),
             )) {
                 compose.runOnUiThread { app.container.mushaf.showForTour(status) }
                 shot(name)
             }
             compose.runOnUiThread { vm.openReader(1) }
-            shot("download-screen-from-reader")
+            shot("closed-from-reader")
             compose.runOnUiThread { app.container.mushaf.showForTour(MushafData.Status.Ready) }
             home()
         }
@@ -337,6 +327,12 @@ class TourTest {
             shot("plan-new-surah-chosen")
             compose.onNodeWithText(text(R.string.plan_by_page)).performClick()
             shot("plan-new-page")
+            // A page past the last is said, not quietly taken as another (tester 218 #56).
+            compose.onNodeWithTag("plan-page-field").performTextReplacement("700")
+            waitFor { compose.onAllNodesWithTag("plan-page-range", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+            shot("plan-new-page-range")
+            compose.onNodeWithTag("plan-page-field").performTextReplacement("2")
+            compose.waitForIdle()
             // Rattil's own calendar: this month, the next, a day chosen, then kept.
             compose.onNodeWithText(text(R.string.plan_pick_date)).performScrollTo().performClick()
             waitFor { has("calendar") }
@@ -367,6 +363,12 @@ class TourTest {
             shot("plan-new-bottom")
             compose.onNodeWithTag("plan-hadith").performScrollTo()
             shot("plan-hadith")
+            // Changes not saved: the way out asks first (tester 218 #48).
+            compose.onNodeWithTag("top-back").performClick()
+            waitFor { has("plan-leave-keep") }
+            shot("plan-leave-dialog")
+            compose.onNodeWithTag("plan-leave-keep").performClick()
+            compose.waitForIdle()
             back()
         }
 
@@ -428,6 +430,34 @@ class TourTest {
                 set(state)
                 val away = if (name.startsWith("welcome-back-long")) 12 else if (name.startsWith("welcome-back")) 4 else 0
                 welcome(listOf(2_400L to name), awayDays = away)
+            }
+            set { it.copy(khatma = fresh(), settings = it.settings.copy(readerName = if (lang == "ar") "عبد الله" else "Abdullah")) }
+        }
+
+        // The greeting stays on the right in both languages but reads in the app's own direction
+        // (owner, build 216: in English "pages · the Isha sitting is next 7"). Back from a sitting
+        // of seven pages, then after a while away with an Arabic name, in either language.
+        step("greeting-order", "home") {
+            val name = "عبد الله"
+            set { it.copy(khatma = fresh().copy(mode = PlanMode.DailyPortion, pace = 35, planStartDone = 44, pagesDone = 44), settings = it.settings.copy(sittings = true, readerName = name)) }
+            reader(45)
+            for (page in 45..51) {
+                turn(page)
+                if (page == 51 || has("closing-card")) break
+                waitFor(20_000) { has("mushaf-page-${page + 1}") }
+            }
+            greetingOrder({ compose.runOnUiThread { vm.back() } }, "greeting-order-reading") { line ->
+                // The line under «تقبّل الله»: what was read comes first, "7 pages" in English
+                // («٧ صفحات» in Arabic), its figure and its word.
+                if (line == text(R.string.after_reading)) return@greetingOrder null
+                val two = Regex("\\p{Nd}+|\\p{L}+").findAll(line).take(2).map { it.value }.toList()
+                if (two.size == 2) two[0] to two[1] else null
+            }
+            home()
+            val now = System.currentTimeMillis()
+            compose.activity.getSharedPreferences("session", android.content.Context.MODE_PRIVATE).edit().putLong("lastSeen", now - 5 * 60 * 60 * 1000L).commit()
+            greetingOrder({ compose.runOnUiThread { vm.arrive(now) } }, "greeting-order-name") { line ->
+                text(R.string.welcome_hello).takeIf { line.contains(it) && line.contains(name) }?.let { it to name }
             }
             set { it.copy(khatma = fresh(), settings = it.settings.copy(readerName = if (lang == "ar") "عبد الله" else "Abdullah")) }
         }
@@ -614,7 +644,7 @@ class TourTest {
             compose.runOnUiThread { vm.remindersHeld = false }
 
 
-            // Larger words: the phone on its side, said once to a reader who keeps enlarging pages.
+            // Larger words: where their size is chosen, said once to a reader who keeps enlarging pages.
             compose.runOnUiThread { vm.largePrint = true }
             home()
             waitFor { has("large-print") }
@@ -767,6 +797,28 @@ class TourTest {
             shot("home-ahead-answered")
         }
 
+        // The Mushaf's words at each size, a surah opening on the page (106) and one of verses (76),
+        // the top and the foot of the page, and the controls with the size's own row.
+        step("text sizes", "reader") {
+            set { it.copy(khatma = fresh()) }
+            for (step in 0 until dev.rattil.model.TextSteps.COUNT) {
+                set { it.copy(settings = it.settings.copy(textStep = step, mushafView = dev.rattil.model.MushafView.Flowing)) }
+                for (page in listOf(1, 76, 106)) {
+                    reader(page)
+                    shot("size-$step-page-$page")
+                    if (step > 0) {
+                        repeat(3) { compose.onNodeWithTag("large-page-$page").performTouchInput { swipeUp() } }
+                        shot("size-$step-page-$page-foot")
+                    }
+                }
+                compose.onNodeWithTag("reader-page-106").performTouchInput { click(center) }
+                waitFor { has("text-size") }
+                shot("size-$step-controls")
+                home()
+            }
+            set { it.copy(settings = it.settings.copy(textStep = 0, mushafView = null)) }
+        }
+
         // Search: empty, words, a reference, nothing found; an ayah opened and lit on its page;
         // and search from the reader's controls.
         step("search", "search") {
@@ -845,6 +897,111 @@ class TourTest {
             home()
         }
 
+        // «توقفتُ هنا»: the ribbon of where the reader stopped (owner, 31 Dec 2026), in both readers.
+        if (dev.rattil.BuildConfig.MEANING) step("section 8b", "ribbon") {
+            fun saved() = runBlocking { store().state.first() }
+            // Set straight in the store: the bot's own set() starts with no ribbon.
+            fun change(f: (Settings) -> Settings) {
+                runBlocking { store().update { s -> s.copy(settings = f(s.settings)) } }
+                val want = saved().settings
+                waitFor { vm.state.value?.settings == want }
+                compose.waitForIdle()
+                Thread.sleep(400)
+                compose.waitForIdle()
+            }
+            val before = saved().settings
+            try {
+                set { it.copy(khatma = fresh().copy(mode = PlanMode.DailyPortion, pace = 20, quarters = false, planStartDone = 41, pagesDone = 41)) }
+                val place = saved().khatma!!.nextPage
+                val done = saved().khatma!!.pagesDone
+                check(place != 50) { "$prefix: the ribbon step needs a Khatma whose place is not page 50" }
+                for ((view, step) in listOf(dev.rattil.model.MushafView.Printed to 0) + (0 until dev.rattil.model.TextSteps.COUNT).map { dev.rattil.model.MushafView.Flowing to it }) {
+                    val name = if (view == dev.rattil.model.MushafView.Printed) "printed" else "size-$step"
+                    change { it.copy(mushafView = view, textStep = step, look = Look.Paper) }
+                    reader(50)
+                    compose.onNodeWithTag("reader-page-50").performTouchInput { longClick(center) }
+                    waitFor { has("meaning-sheet") && has("ribbon-set") }
+                    compose.waitForIdle()
+                    shot("ribbon-$name-sheet")
+                    compose.onNodeWithTag("ribbon-set").performClick()
+                    waitFor { !has("meaning-sheet") }
+                    val set = vm.ribbon
+                    check(set != null && set.byHand && set.page == 50) { "$prefix $name: «I stopped here» put no ribbon on page 50 ($set)" }
+                    // TalkBack hears it on its page.
+                    val spoken = compose.onNodeWithTag("mushaf-page-50").fetchSemanticsNode().config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString().orEmpty()
+                    check(text(R.string.a11y_ribbon).substringBefore("%").trim() in spoken) { "$prefix $name: the page does not say its ribbon: $spoken" }
+                    shot("ribbon-$name")
+                    home()
+                    check(vm.ribbon == set) { "$prefix $name: leaving the page moved the ribbon (${vm.ribbon})" }
+                    if (step == 0) shot("ribbon-$name-home")
+                    // Home's card opens the page it names: the ribbon's, not the Khatma's next one.
+                    compose.runOnUiThread { vm.openReader(place, goingOn = true) }
+                    waitFor(30_000) { has("reader-page-50") && has("mushaf-page-50") }
+                    Thread.sleep(600)
+                    compose.waitForIdle()
+                    shot("ribbon-$name-opened")
+                    if (view == dev.rattil.model.MushafView.Printed || step == 2) {
+                        for (look in listOf(Look.Sepia, Look.Night, Look.EInk, Look.Auto)) {
+                            change { it.copy(look = look) }
+                            shot("ribbon-$name-${look.name.lowercase()}")
+                        }
+                        change { it.copy(look = Look.Paper) }
+                    }
+                    // The index and "one page now" open what they were asked for.
+                    home()
+                    compose.runOnUiThread { vm.openReader(place) }
+                    waitFor(30_000) { has("reader-page-$place") && has("mushaf-page-$place") }
+                    home()
+                    compose.runOnUiThread { vm.openReader(place, onePage = true, goingOn = true) }
+                    waitFor(30_000) { has("reader-page-$place") && has("mushaf-page-$place") }
+                    home()
+                    // The same ayah's button takes it off.
+                    check(vm.ribbon == set) { "$prefix $name: opening elsewhere lost the ribbon" }
+                    compose.runOnUiThread { vm.open(Screen.Search) }
+                    waitFor { has("search-field") }
+                    compose.runOnUiThread { vm.openAyah(set!!.surah, set.ayah) }
+                    waitFor(30_000) { has("mushaf-page-50") }
+                    home()
+                    compose.runOnUiThread { vm.toggleRibbon(50, set!!.surah, set.ayah) }
+                    compose.waitForIdle()
+                    check(vm.ribbon == null) { "$prefix $name: the ribbon did not come off" }
+                }
+                // Taken off by hand, from the sheet.
+                change { it.copy(mushafView = dev.rattil.model.MushafView.Printed, textStep = 0) }
+                reader(50)
+                compose.onNodeWithTag("reader-page-50").performTouchInput { longClick(center) }
+                waitFor { has("ribbon-set") }
+                compose.onNodeWithTag("ribbon-set").performClick()
+                waitFor { !has("meaning-sheet") }
+                compose.onNodeWithTag("reader-page-50").performTouchInput { longClick(center) }
+                waitFor { has("ribbon-remove") }
+                compose.waitForIdle()
+                shot("ribbon-remove")
+                compose.onNodeWithTag("ribbon-remove").performClick()
+                waitFor { has("ribbon-set") }
+                check(vm.ribbon == null) { "$prefix: the sheet did not take the ribbon off (${vm.ribbon})" }
+                compose.onNodeWithTag("meaning-close").performClick()
+                waitFor { !has("meaning-sheet") }
+                home()
+                check(saved().khatma?.pagesDone == done) { "$prefix: the ribbon counted as reading (${saved().khatma?.pagesDone}, was $done)" }
+                // Read past, it goes.
+                compose.runOnUiThread { vm.toggleRibbon(50, 2, 285) }
+                compose.runOnUiThread { vm.openReader(place, goingOn = true) }
+                waitFor(30_000) { has("mushaf-page-50") && has("reader-page-50") }
+                turn(50)
+                waitFor(20_000) { has("reader-page-51") }
+                check(vm.ribbon == null) { "$prefix: read past, the ribbon stayed (${vm.ribbon})" }
+                home()
+                // The Khatma's place moved: it goes.
+                compose.runOnUiThread { vm.toggleRibbon(50, 2, 285) }
+                compose.runOnUiThread { vm.moveKhatma(100) }
+                waitFor { vm.ribbon == null }
+            } finally {
+                home()
+                set { it.copy(settings = before) }
+            }
+        }
+
         // The quiet cards, each set up to land on one turn.
         step("section 9", "reader") {
             // A sitting done is a word in the margin, its star filling, not a card (design pass, 11 Dec 2026).
@@ -901,6 +1058,27 @@ class TourTest {
             waitFor(30_000) { has("mushaf-page-46") && has("step-star") }
             compose.mainClock.advanceTimeBy(900)
             shot("reader-sitting-step")
+            home()
+            // Left partway through that sitting: its page is marked by itself, and going on opens
+            // there with a word at the foot (owner, 31 Dec 2026).
+            check(vm.ribbon == dev.rattil.model.Ribbon(46)) { "$prefix: leaving mid-sitting did not mark page 46 (${vm.ribbon})" }
+            compose.mainClock.autoAdvance = false
+            try {
+                compose.runOnUiThread { vm.openReader(46, goingOn = true) }
+                var tries = 0
+                while (!(has("mushaf-page-46") && has("reader-greeting")) && tries++ < 300) {
+                    compose.mainClock.advanceTimeBy(50)
+                    Thread.sleep(20)
+                }
+                check(has("reader-greeting")) { "$prefix: no word at the foot of the page marked by itself" }
+                compose.mainClock.advanceTimeBy(900)
+                shot("ribbon-page-marked")
+                compose.mainClock.advanceTimeBy(8_000)
+                check(!has("reader-greeting")) { "$prefix: the word at the marked page's foot stayed" }
+            } finally {
+                compose.mainClock.autoAdvance = true
+                compose.waitForIdle()
+            }
             home()
             // A reminder's tap: a word of welcome at the foot of the page it opens, for a while.
             greeting("reader-greeting", 46, dev.rattil.ui.reader.Greeting.Sitting)
@@ -992,6 +1170,38 @@ class TourTest {
             back()
         }
 
+        // The reader's own words in the other language read in their own direction (owner, build
+        // 216): typed into the intention, and on the letter, where an Arabic intention's full stop
+        // stays at its end in the English app (and an English one's in the Arabic app).
+        step("direction-intention", "plan") {
+            val other = if (lang == "ar") "To finish it before Ramadan." else "أن أختمه قبل رمضان."
+            set { it.copy(khatma = fresh()) }
+            open(Screen.Plan)
+            waitFor { shown(R.string.plan_where) }
+            compose.onNodeWithTag("plan-intention-field").performScrollTo().performTextInput(other)
+            waitFor { layoutOf(compose.onNodeWithTag("plan-intention-field").fetchSemanticsNode())?.layoutInput?.text?.text == other }
+            shot("direction-intention-field")
+            val typed = TextAudit.drawn(compose.onNodeWithTag("plan-intention-field").fetchSemanticsNode())?.getParagraphDirection(0)
+            val want = if (lang == "ar") ResolvedTextDirection.Ltr else ResolvedTextDirection.Rtl
+            check(typed == want) { "$prefix: «$other» typed into the intention lies $typed, $want expected" }
+            back()
+        }
+        step("direction-letter", "record") {
+            val other = if (lang == "ar") "To finish it before Ramadan." else "أن أختمه قبل رمضان."
+            set { it.copy(completed = listOf(CompletedKhatma(today - 40, today - 1, it.settings.readerName, AppIcon.Gold, intention = other))) }
+            open(Screen.Letter(1))
+            waitFor(20_000) { compose.onAllNodesWithTag("letter-intention", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+            compose.waitForIdle()
+            shot("direction-letter")
+            val node = compose.onNodeWithTag("letter-intention", useUnmergedTree = true).fetchSemanticsNode()
+            val line = node.config[SemanticsProperties.Text].joinToString("") { it.text }
+            // Its first word, then its full stop: left to right for English, right to left for Arabic.
+            val first = Regex("\\p{L}+").find(line)?.value ?: error("$prefix: no words in «$line»")
+            readsInOrder(node, line, first, ".", ltr = lang == "ar", what = "the intention on the letter")
+            back()
+            set { it.copy(completed = emptyList()) }
+        }
+
         // The year's letter: offered once in Muharram, read on its paper, kept on the record.
         step("year letter", "record") {
             val year = java.time.chrono.HijrahDate.from(java.time.LocalDate.ofEpochDay(today)).get(java.time.temporal.ChronoField.YEAR)
@@ -1054,25 +1264,29 @@ class TourTest {
         // Settings: the first page, then each page behind it, its city list, reminders on, and the credits.
         step("section 11", "settings") {
             set { it.copy(khatma = fresh(), settings = it.settings.copy(reminders = false)) }
-            open(Screen.Settings)
-            waitFor { has("settings-first") }
-            shot("settings-1")
-            for ((i, part) in dev.rattil.ui.settings.SettingsPart.entries.withIndex()) {
-                compose.onNodeWithTag("settings-row-${part.name.lowercase()}").performScrollTo().performClick()
-                waitFor { has("settings-page-${part.name.lowercase()}") }
-                shot("settings-${i + 2}")
-                back()
+            // Settings as on a Play install, so the Google Play row is in the shots.
+            dev.rattil.ui.InviteActions.testPlayCopy = true
+            try {
+                open(Screen.Settings)
                 waitFor { has("settings-first") }
+                shot("settings-1")
+                for ((i, part) in dev.rattil.ui.settings.SettingsPart.entries.withIndex()) {
+                    compose.onNodeWithTag("settings-row-${part.name.lowercase()}").performScrollTo().performClick()
+                    waitFor { has("settings-page-${part.name.lowercase()}") }
+                    shot("settings-${i + 2}")
+                    back()
+                    waitFor { has("settings-first") }
+                }
+                // For someone you love, at the foot of the first page: the share, Google Play, and the
+                // hadith under them (owner, 22 Dec 2026).
+                compose.onNodeWithTag("settings-share").performScrollTo()
+                check(has("settings-rate")) { "$prefix: no Google Play row under the share on a Play install" }
+                shot("settings-share")
+                compose.onNodeWithTag("invite-hadith").performScrollTo()
+                shot("settings-invite")
+            } finally {
+                dev.rattil.ui.InviteActions.testPlayCopy = null
             }
-            // The share, a row of its own at the foot of the first page.
-            compose.onNodeWithTag("settings-share").performScrollTo()
-            shot("settings-share")
-            // For someone you love: the hadith at the end of About (and rate, on the Play copy).
-            open(Screen.SettingsPage(dev.rattil.ui.settings.SettingsPart.About))
-            waitFor { has("settings-page-about") }
-            compose.onNodeWithTag("invite-hadith").performScrollTo()
-            shot("settings-invite")
-            back()
             open(Screen.SettingsPage(dev.rattil.ui.settings.SettingsPart.Day))
             waitFor { has("settings-page-day") }
             compose.onNodeWithText(text(R.string.settings_city)).performScrollTo().performClick()
@@ -1091,6 +1305,13 @@ class TourTest {
             shot("licences-2")
             compose.onNodeWithTag("licences").performTouchInput { swipeUp() }
             shot("licences-3")
+            // A licence's own text, quoted in English, reads left to right in the Arabic app too
+            // (TextAudit's direction check looks at it; owner, build 216).
+            compose.onAllNodesWithText(text(R.string.licence_show))[0].performScrollTo().performClick()
+            // The credit is one tappable block, so its text's tag is in the unmerged tree only.
+            waitFor { compose.onAllNodesWithTag("licence-text", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithTag("licence-text", useUnmergedTree = true).performScrollTo()
+            shot("licence-text")
             back()
             back()
             back()
@@ -1191,6 +1412,53 @@ class TourTest {
         }
     }
 
+    /**
+     * Home's greeting as [arrive] brings it, held still a moment in and photographed as [name]: in
+     * the line where [words] finds two words, the first is drawn left of the second in English and
+     * right of it in Arabic, though the greeting sits on the right in both (owner, build 216).
+     */
+    private fun greetingOrder(arrive: () -> Unit, name: String, words: (String) -> Pair<String, String>?) {
+        compose.mainClock.autoAdvance = false
+        try {
+            arrive()
+            compose.mainClock.advanceTimeBy(1_400)
+            val lines = compose.onAllNodes(
+                hasAnyAncestor(hasTestTag("greeting")) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Text),
+                useUnmergedTree = true,
+            ).fetchSemanticsNodes().map { n -> n to n.config[SemanticsProperties.Text].joinToString("") { it.text } }
+            val (node, line, pair) = lines.firstNotNullOfOrNull { (n, l) -> words(l)?.let { Triple(n, l, it) } }
+                ?: error("$prefix: no greeting line for $name in ${lines.map { it.second }}")
+            shot(name)
+            readsInOrder(node, line, pair.first, pair.second, ltr = lang == "en", what = "Home's greeting")
+        } finally {
+            compose.mainClock.autoAdvance = true
+            compose.runOnUiThread { vm.welcomed() }
+            compose.waitForIdle()
+        }
+    }
+
+    /**
+     * In [line] as [node] draws it, [first] comes before [second] in reading order: left of it when
+     * [ltr], right of it otherwise; broken over two lines at large text, on the earlier line.
+     */
+    private fun readsInOrder(node: SemanticsNode, line: String, first: String, second: String, ltr: Boolean, what: String) {
+        val layout = TextAudit.drawn(node) ?: error("$prefix: $what is not laid out")
+        val a = line.indexOf(first)
+        val b = line.indexOf(second, a + first.length)
+        check(a >= 0 && b >= 0) { "$prefix: «$first» then «$second» not found in «$line»" }
+        val (lineA, lineB) = layout.getLineForOffset(a) to layout.getLineForOffset(b)
+        val (left, right) = layout.getBoundingBox(a).left to layout.getBoundingBox(b).left
+        check(if (lineA != lineB) lineA < lineB else if (ltr) left < right else left > right) {
+            "$prefix: $what «$line» drawn out of order: «$first» at $left (line $lineA), «$second» at $right (line $lineB), ${if (ltr) "left to right" else "right to left"} expected"
+        }
+    }
+
+    private fun layoutOf(node: SemanticsNode): TextLayoutResult? {
+        val results = mutableListOf<TextLayoutResult>()
+        runCatching { node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results) }
+        return results.firstOrNull()
+    }
+
     // ---- Moving about.
 
     private fun store() = app.container.store
@@ -1199,6 +1467,8 @@ class TourTest {
 
     private fun set(change: (AppState) -> AppState) {
         runBlocking { store().update(change) }
+        // A state set by hand starts with no ribbon, as a moved place does in the app.
+        compose.runOnUiThread { vm.dropRibbon() }
         compose.waitForIdle()
     }
 

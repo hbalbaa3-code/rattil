@@ -3,6 +3,8 @@ package dev.rattil.ui
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.text.TextPaint
 import androidx.compose.runtime.Composable
@@ -18,6 +20,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.rattil.data.MushafData
+import dev.rattil.data.MushafDocument
 import kotlinx.coroutines.CancellationException
 import kotlin.math.min
 
@@ -31,15 +34,11 @@ enum class GlyphFit {
 }
 
 /**
- * Draws words of the Quran in their own Mushaf page font, right to left, with hinting off (the
- * QPC hint programs blot glyphs at phone sizes). Shared by the app's screens and the widgets.
+ * Draws words of the Quran in the Mushaf's font, right to left, the font's own space between them
+ * ([MushafPen]). Shared by the app's screens and the widgets.
  */
 class GlyphRun(typeface: Typeface, color: Int) {
-    private val paint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-        this.typeface = typeface
-        this.color = color
-        hinting = Paint.HINTING_OFF
-    }
+    private val pen = MushafPen(typeface, color)
 
     private val ellipsis = TextPaint(Paint.ANTI_ALIAS_FLAG)
 
@@ -49,7 +48,7 @@ class GlyphRun(typeface: Typeface, color: Int) {
 
     /** Changes the colour of the words (the ellipsis keeps 60 % of its opacity). */
     fun tint(color: Int) {
-        paint.color = color
+        pen.color = color
         ellipsis.color = (((color ushr 24) * 3 / 5) shl 24) or (color and 0xFFFFFF)
     }
 
@@ -66,12 +65,14 @@ class GlyphRun(typeface: Typeface, color: Int) {
         fit: GlyphFit,
         alignStart: Boolean,
         rtlLayout: Boolean,
+        /** Told where the ink of the words stands in the box, for what is lined up with the letters. */
+        onInk: ((RectF) -> Unit)? = null,
     ) {
         if (glyphs.isEmpty() || width <= 0f) return
-        paint.textSize = textSize
-        val gap = textSize * 0.12f
-        var words = glyphs
-        var widths = FloatArray(words.size) { paint.measureText(words[it]) }
+        pen.textSize = textSize
+        var words = MushafDocument.units(glyphs)
+        var widths = pen.widths(words)
+        var gap = pen.space
         fun total() = widths.sum() + gap * (words.size - 1)
 
         var mark = ""
@@ -83,57 +84,85 @@ class GlyphRun(typeface: Typeface, color: Int) {
             while (n > 1 && widths.take(n).sum() + gap * (n - 1) > room) n--
             words = words.take(n)
             widths = widths.copyOf(n)
-        } else if (total() > width) {
-            paint.textSize = textSize * width / total()
-            widths = FloatArray(words.size) { paint.measureText(words[it]) }
         }
-        val scale = paint.textSize / textSize
-        val run = widths.sum() + gap * scale * (words.size - 1) +
-            if (mark.isEmpty()) 0f else gap + ellipsis.measureText(mark)
-        val metrics = paint.fontMetrics
-        val baseline = height / 2f - (metrics.ascent + metrics.descent) / 2f
+        // Smaller where the box is narrower than the words, or lower than their marks: never cut.
+        val across = width - if (mark.isEmpty()) 0f else gap + ellipsis.measureText(mark)
+        val (above, below) = reach(words)
+        val scale = minOf(1f, across / total(), height / (above + below))
+        if (scale < 1f) {
+            pen.textSize = textSize * scale
+            ellipsis.textSize *= scale
+            widths = pen.widths(words)
+            gap = pen.space
+        }
+        val run = total() + if (mark.isEmpty()) 0f else gap + ellipsis.measureText(mark)
+        // On the font's own middle, moved only as far as a mark would leave the box.
+        val baseline = pen.baseline(height / 2f).coerceAtMost(height - below * scale).coerceAtLeast(above * scale)
         // Right to left: the first word on the right.
         var x = when {
             !alignStart -> min(width, (width + run) / 2f)
             rtlLayout -> width
             else -> min(width, run)
         }
+        val ink = if (onInk != null) RectF() else null
+        val box = Rect()
         words.forEachIndexed { i, word ->
             x -= widths[i]
-            canvas.drawTextRun(word, 0, word.length, 0, word.length, x, baseline, true, paint)
-            x -= gap * scale
+            pen.draw(canvas, word, x, baseline)
+            if (ink != null) {
+                pen.bounds(word, box)
+                ink.union(x + box.left, baseline + box.top, x + box.right, baseline + box.bottom)
+            }
+            x -= gap
         }
         if (mark.isNotEmpty()) {
             x -= ellipsis.measureText(mark)
             canvas.drawText(mark, x, baseline, ellipsis)
         }
+        if (ink != null) onInk?.invoke(ink)
+    }
+
+    /** How far the ink of [words] goes above the baseline and below it, with a pixel to spare. */
+    private fun reach(words: List<String>): Pair<Float, Float> {
+        val box = Rect()
+        var above = 1f
+        var below = 1f
+        for (word in words) {
+            pen.bounds(word, box)
+            above = maxOf(above, 1f - box.top)
+            below = maxOf(below, 1f + box.bottom)
+        }
+        return above to below
     }
 
     /** The run as an image, for places that cannot draw text in a custom font (widgets). */
     fun bitmap(glyphs: List<String>, width: Int, height: Int, textSize: Float, fit: GlyphFit): Bitmap =
         Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also {
-            draw(Canvas(it), glyphs, width.toFloat(), height.toFloat(), textSize, fit, alignStart = false, rtlLayout = true)
+            // A picture is cut at its edge: room at either side for the strokes that pass a word's own.
+            val side = textSize * 0.2f
+            val canvas = Canvas(it).apply { translate(side, 0f) }
+            draw(canvas, glyphs, width - 2 * side, height.toFloat(), textSize, fit, alignStart = false, rtlLayout = true)
         }
 }
 
 /**
- * Words of the Quran drawn in their own Mushaf page font, centred in the box (or at the
+ * Words of the Quran drawn in the Mushaf's font, centred in the box (or at the
  * layout's start). Draws nothing until the font is loaded; the box keeps its size meanwhile.
  */
 @Composable
 fun MushafGlyphs(
     mushaf: MushafData,
-    page: Int,
     glyphs: List<String>,
     color: Color,
     textSize: Dp,
     modifier: Modifier = Modifier,
     fit: GlyphFit = GlyphFit.Scale,
     alignStart: Boolean = false,
+    onInk: ((RectF) -> Unit)? = null,
 ) {
-    val run by produceState<GlyphRun?>(null, page, color) {
+    val run by produceState<GlyphRun?>(null, color) {
         value = try {
-            GlyphRun(mushaf.typeface(page), color.toArgb())
+            GlyphRun(mushaf.typeface(), color.toArgb())
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -144,13 +173,30 @@ fun MushafGlyphs(
     androidx.compose.foundation.Canvas(modifier) {
         val glyphRun = run ?: return@Canvas
         drawIntoCanvas {
-            glyphRun.draw(it.nativeCanvas, glyphs, size.width, size.height, textSize.toPx(), fit, alignStart, rtlLayout)
+            glyphRun.draw(it.nativeCanvas, glyphs, size.width, size.height, textSize.toPx(), fit, alignStart, rtlLayout, onInk)
         }
     }
 }
 
-/** Convenience for one of [QuranLines]. */
+/** One of [QuranLines], its words taken from the Mushaf itself. */
 @Composable
-fun QuranLineView(mushaf: MushafData, line: QuranLine, color: Color, modifier: Modifier = Modifier, textSize: Dp = 22.dp) {
-    MushafGlyphs(mushaf, line.page, line.glyphs, color, textSize, modifier)
+fun QuranLineView(
+    mushaf: MushafData,
+    line: QuranLine,
+    color: Color,
+    modifier: Modifier = Modifier,
+    textSize: Dp = 22.dp,
+    alignStart: Boolean = false,
+    onInk: ((RectF) -> Unit)? = null,
+) {
+    val words by produceState(emptyList<String>(), line) {
+        value = try {
+            mushaf.words(line)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+    MushafGlyphs(mushaf, words, color, textSize, modifier, alignStart = alignStart, onInk = onInk)
 }

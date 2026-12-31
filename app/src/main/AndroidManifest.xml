@@ -2,11 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Only to download the Mushaf data, whole once and then only what changed (see data/MushafData.kt). Nothing else goes online. -->
-    <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Whether the phone is on mobile data before the intro starts the Mushaf's download (the
-         GitHub copy only). WorkManager declared it already; named here as Rattil uses it too. -->
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Rattil never goes online: the Mushaf is inside it, and no library may add the permission. -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
     <!-- Only for the sitting reminders, asked for when they are turned on (off by default). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- WorkManager adds this, and its service, for work that runs in the foreground. Rattil never does
@@ -184,19 +181,27 @@
                 android:resource="@xml/widget_ring" />
         </receiver>
 
-        <!-- The Mushaf download finished (sent to Rattil only, by Android's download service). -->
-        <receiver
-            android:name=".data.MushafDownloadDone"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.DOWNLOAD_COMPLETE" />
-            </intent-filter>
-        </receiver>
-
         <!-- A reminder's alarm (only Rattil's own alarms send it; inexact, so no permission). -->
         <receiver
             android:name=".notify.SittingReminders$Ring"
             android:exported="false" />
+
+        <!-- The widgets' own moments (Fajr, sunrise, Maghrib, Isha): only Rattil's own alarm sends it. -->
+        <receiver
+            android:name=".widget.WidgetTicks$Tick"
+            android:exported="false" />
+
+        <!-- The widgets redrawn after the phone starts, an update, or a change of the phone's language
+             (system broadcasts only; WorkManager already brings the start-up permission). -->
+        <receiver
+            android:name=".widget.WidgetTicks$Wake"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+        </receiver>
 
         <!-- «Later» on a reminder (only Rattil's own notification sends it). -->
         <receiver

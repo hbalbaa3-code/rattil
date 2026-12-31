@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit
 fun settle(instrumentation: Instrumentation, after: String, seconds: Long = 60, wait: () -> Unit) {
     val done = CountDownLatch(1)
     var error: Throwable? = null
-    Thread {
+    val waiting = Thread {
         try { wait() } catch (t: Throwable) { error = t } finally { done.countDown() }
     }.apply { isDaemon = true; start() }
     if (done.await(FREE_AFTER, TimeUnit.SECONDS)) {
@@ -31,6 +31,7 @@ fun settle(instrumentation: Instrumentation, after: String, seconds: Long = 60, 
     // resumed screens with a layout it will never do, being off the window, and the wait never
     // ends while the live screen is settled and drawn (bot, 11 Dec: in every version of Home,
     // the old one too). That closed screen is laid out once, where nobody sees it.
+    note(instrumentation, "$after: still waiting at ${waiting.stackTrace.take(30).joinToString(" < ") { "${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}" }}")
     val freed = freeClosedScreens()
     note(instrumentation, "$after: ${freed.ifEmpty { listOf("nothing closed to free") }}")
     if (done.await(seconds - FREE_AFTER, TimeUnit.SECONDS)) {
@@ -38,6 +39,31 @@ fun settle(instrumentation: Instrumentation, after: String, seconds: Long = 60, 
         return
     }
     throw AssertionError("the app never settled $after ($seconds s; freed: $freed): ${busy(instrumentation)}")
+}
+
+/**
+ * Makes [change] (a language switch) and waits until Android has closed the screen and opened it
+ * again. Asked too early, Compose's test library picks the old screen, still on its window, to tell it
+ * when a frame is done; closed in between, that screen never does, and waitForIdle never ends (found
+ * 31 Dec 2026 on Android 15; it had cut off one journey in four). A change that opens nothing
+ * again (the language it already had) goes on after [seconds].
+ */
+fun reopening(instrumentation: Instrumentation, seconds: Long = 5, change: () -> Unit) {
+    fun resumed(): Int? {
+        var id: Int? = null
+        instrumentation.runOnMainSync {
+            id = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).firstOrNull()?.let(System::identityHashCode)
+        }
+        return id
+    }
+    val before = resumed()
+    instrumentation.runOnMainSync(change)
+    val end = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds)
+    while (System.nanoTime() < end) {
+        val now = resumed()
+        if (now != null && now != before) return
+        Thread.sleep(50)
+    }
 }
 
 private const val FREE_AFTER = 20L
@@ -135,6 +161,13 @@ private fun busy(instrumentation: Instrumentation): String {
         listed.countDown()
     }
     val screensRead = listed.await(5, TimeUnit.SECONDS)
+    // What the main thread is at, and what is queued on it: Espresso waits for that queue to empty.
+    val main = Looper.getMainLooper()
+    val stack = main.thread.stackTrace.take(25).joinToString(" < ") { "${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}" }
+    val queue = mutableListOf<String>()
+    runCatching { main.dump({ queue += it.trim() }, "") }
+    note(instrumentation, "main thread: $stack")
+    note(instrumentation, "queued on it: ${queue.take(60).joinToString(" | ")}")
     return "Compose: ${infos.size} recomposer(s) [${recomposers.joinToString("; ")}]; " +
         "screens: " + (if (screensRead) screens.joinToString(", ").ifEmpty { "none" } else "the main thread did not answer in 5 s")
 }

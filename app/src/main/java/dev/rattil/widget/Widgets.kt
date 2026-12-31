@@ -41,6 +41,7 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
@@ -127,17 +128,30 @@ private fun TodayCard(context: Context, m: WidgetModel) {
     val res = context.resources
     val scale = res.configuration.fontScale.coerceAtLeast(1f)
     fun line(sp: Float) = sp * scale * LINE_HEIGHT
-    val reading = m.kind == WidgetModel.Kind.Reading
+    // The bar and the line under it: a sitting's count, or during a break where reading goes on.
+    val reading = m.kind == WidgetModel.Kind.Reading || m.detail.isNotEmpty()
     val threadDp = m.thread?.let { it.height / res.displayMetrics.density + 6f } ?: 0f
     val wordsDp = if (m.words != null) 4f + WORDS_DP else 0f
-    val core = 2 * PAD_V + line(TITLE_SP) + line(TEXT_SP) + if (reading) 8f + 4f + 4f + line(TEXT_SP) else 0f
+    val top = 2 * PAD_V + line(TITLE_SP) + (m.surah?.let { it.height / res.displayMetrics.density } ?: line(TEXT_SP))
     val room = if (size.height.value > 0f) size.height.value else Float.MAX_VALUE
+    // At a large text size the last line goes before anything is cut (tester, build 218: at 200 %
+    // it was sliced in half, in Arabic it went missing under the edge).
+    val showDetail = reading && top + 8f + 4f + 4f + line(TEXT_SP) <= room
+    val core = top + if (showDetail) 8f + 4f + 4f + line(TEXT_SP) else 0f
     val showThread = m.thread != null && core + threadDp <= room
     val showWords = m.words != null && core + (if (showThread) threadDp else 0f) + wordsDp <= room
     // The launcher lays the card out in the phone's direction; Rattil's language may run the
     // other way (Arabic in Rattil on a phone in English): its words then start from the other side.
     val phoneRtl = android.content.res.Resources.getSystem().configuration.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL
     val across = phoneRtl != m.rtl
+    // Each line is laid out the width of the card, on the side Rattil's language starts from, set
+    // by the absolute side rather than the phone's start (tester, build 218: Arabic sat on the left
+    // of an English phone), its words kept in their own order ([WidgetModel.inOrder]).
+    val side = if (m.rtl) androidx.glance.text.TextAlign.Right else androidx.glance.text.TextAlign.Left
+    // A line too long for the card at this text size keeps its words whole: the minutes go first
+    // (tester, build 218: "about 11 minut…" at 130 %).
+    val widthDp = if (size.width.value > 0f) size.width.value - 36f else Float.MAX_VALUE
+    val detail = if (m.detail.length * TEXT_SP * scale * CHAR_WIDTH > widthDp) m.detailShort else m.detail
     Column(
         GlanceModifier
             .fillMaxSize()
@@ -153,20 +167,29 @@ private fun TodayCard(context: Context, m: WidgetModel) {
             Spacer(GlanceModifier.height(6.dp))
         }
         Text(
-            m.title,
-            style = TextStyle(color = hero.gold.provider(), fontSize = TITLE_SP.sp, fontWeight = FontWeight.Medium),
+            WidgetModel.inOrder(m.title, m.rtl),
+            style = TextStyle(color = hero.gold.provider(), fontSize = TITLE_SP.sp, fontWeight = FontWeight.Medium, textAlign = side),
             maxLines = 1,
+            modifier = GlanceModifier.fillMaxWidth(),
         )
-        Text(
-            m.subtitle,
-            style = TextStyle(color = hero.muted.provider(), fontSize = TEXT_SP.sp),
-            maxLines = 1,
-        )
+        val surah = m.surah
+        if (surah != null) {
+            // The surah's name as the Mushaf draws it, on the side the lines start from.
+            val dp = res.displayMetrics.density
+            Image(ImageProvider(surah), m.subtitle, GlanceModifier.width((surah.width / dp).dp).height((surah.height / dp).dp), contentScale = ContentScale.Fit)
+        } else {
+            Text(
+                WidgetModel.inOrder(m.subtitle, m.rtl),
+                style = TextStyle(color = hero.muted.provider(), fontSize = TEXT_SP.sp, textAlign = side),
+                maxLines = 1,
+                modifier = GlanceModifier.fillMaxWidth(),
+            )
+        }
         if (showWords) m.words?.let {
             Spacer(GlanceModifier.height(4.dp))
             Image(ImageProvider(it), null, GlanceModifier.fillMaxWidth().height(WORDS_DP.dp), contentScale = ContentScale.Fit)
         }
-        if (reading) {
+        if (showDetail) {
             Spacer(GlanceModifier.height(8.dp))
             if (across) {
                 // A widget's own bar fills from the phone's side: drawn, from the language's own.
@@ -182,16 +205,24 @@ private fun TodayCard(context: Context, m: WidgetModel) {
                 )
             }
             Spacer(GlanceModifier.height(4.dp))
-            Text(m.detail, style = TextStyle(color = hero.muted.provider(), fontSize = TEXT_SP.sp), maxLines = 1)
+            Text(
+                WidgetModel.inOrder(detail, m.rtl),
+                style = TextStyle(color = hero.muted.provider(), fontSize = TEXT_SP.sp, textAlign = side),
+                maxLines = 1,
+                modifier = GlanceModifier.fillMaxWidth(),
+            )
         }
     }
 }
 
 /** Today's card: its words in sp (they follow the phone's text size), its padding and pictures in dp. */
 private const val TITLE_SP = 15f
-private const val TEXT_SP = 14f
+internal const val TEXT_SP = 14f
 private const val PAD_V = 14f
-private const val WORDS_DP = 38f
+private const val WORDS_DP = 44f
+
+/** A letter's width for its text size, on the generous side, to tell when a line will not fit. */
+private const val CHAR_WIDTH = 0.52f
 
 /** The drawn bar's width when the launcher has not said the card's size. */
 private const val BAR_WIDTH_DP = 264f
@@ -208,7 +239,7 @@ private const val LINE_HEIGHT = 1.45f
 private fun RingCard(context: Context, m: WidgetModel) {
     // Pictures only, so TalkBack is told in words what the face shows (accessibility review,
     // 11 Dec 2026: on the home screen it said nothing).
-    val spoken = listOfNotNull(m.title, m.subtitle, m.detail.takeIf { m.kind == WidgetModel.Kind.Reading })
+    val spoken = listOfNotNull(m.title, m.subtitle, m.detail.takeIf { it.isNotEmpty() })
         .filter { it.isNotBlank() }
         .joinToString(". ")
     Box(

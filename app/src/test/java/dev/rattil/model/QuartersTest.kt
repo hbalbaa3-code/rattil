@@ -1,6 +1,8 @@
 package dev.rattil.model
 
-import dev.rattil.ui.reader.QuarterMarks
+import dev.rattil.data.Hafs
+import dev.rattil.data.MushafDocument
+import dev.rattil.data.MushafLine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -24,33 +26,42 @@ class QuartersTest {
         assertEquals(2 to 142, Quarters.firstAyah(9))
     }
 
-    @Test
-    fun everyPrintedSignIsWhereAQuarterBegins() {
-        val signs = (1..TOTAL_PAGES).flatMap { page -> QuarterMarks.on(page).map { page to it } }.toSet()
-        // The quarters that open a surah carry no sign in print.
-        val marked = (1..Quarters.COUNT).filter { Quarters.firstAyah(it).second != 1 }
-            .map { Quarters.startPage(it) to Quarters.startLine(it) }.toSet()
-        assertEquals(199, marked.size)
-        assertEquals(signs, marked)
+    /** The quarters whose first word carries the sign (۞) in the Complex's document, page by page. */
+    private fun signs(page: Int) = Hafs.pages[page - 1].lines.flatMapIndexed { l, line ->
+        (line as? MushafLine.Text)?.tokens.orEmpty().mapIndexedNotNull { t, w -> if (w.startsWith(MushafDocument.QUARTER)) Hafs.ayat.at(page, l, t) else null }
     }
 
     @Test
-    fun eachMarginStarNamesItsQuarter() {
-        // Every printed sign opens a quarter after the first: the one before it ends at the star.
-        for (page in 1..TOTAL_PAGES) for (line in QuarterMarks.on(page)) {
-            val q = Quarters.at(page, line)
-            assertTrue("no quarter at page $page line $line", q != null && q >= 2)
-            assertEquals(page to line, Quarters.startPage(q!!) to Quarters.startLine(q))
+    fun everySignOfTheDocumentIsWhereAQuarterBegins() {
+        var all = 0
+        for (page in 1..TOTAL_PAGES) {
+            val signs = signs(page)
+            assertEquals("page $page", signs, Quarters.signsOn(page).map { Quarters.firstAyah(it) })
+            // The sign is on the ayah's first word.
+            for ((s, a) in signs) assertTrue(Hafs.words(s, a).first().startsWith(MushafDocument.QUARTER))
+            all += signs.size
         }
-        assertEquals(2, Quarters.at(5, 4))
-        assertEquals(9, Quarters.at(22, 1))
-        assertNull(Quarters.at(5, 5))
-        assertNull(Quarters.at(3, 1))
+        // The quarters that open a surah carry no sign.
+        assertEquals(199, all)
+        assertEquals(41, (1..Quarters.COUNT).count { Quarters.firstAyah(it).second == 1 })
+    }
+
+    @Test
+    fun aQuarterBeginsPartwayDownWhereWordsStandBeforeItOnThePage() {
+        for (q in 1..Quarters.COUNT) {
+            val (s, a) = Quarters.firstAyah(q)
+            val start = Hafs.ayat.of(s, a).first()
+            assertEquals("quarter $q", start.page, Quarters.startPage(q))
+            val before = Hafs.pages[start.page - 1].lines.take(start.line).any { it is MushafLine.Text } || start.first > 0
+            assertEquals("quarter $q, $s:$a", before, Quarters.beginsMidPage(q))
+        }
+        assertEquals(listOf(2), Quarters.signsOn(5))
+        assertEquals(listOf(9), Quarters.signsOn(22))
+        assertEquals(emptyList<Int>(), Quarters.signsOn(3))
         // Read to the end of page 46, the 18th quarter is read and the 19th's star (page 46) closes it.
-        val q = Quarters.at(46, 5)!!
-        assertEquals(19, q)
-        assertTrue(Quarters.doneBy(46) >= q - 1)
-        assertFalse(Quarters.doneBy(45) >= q - 1)
+        assertEquals(listOf(19), Quarters.signsOn(46))
+        assertTrue(Quarters.doneBy(46) >= 18)
+        assertFalse(Quarters.doneBy(45) >= 18)
     }
 
     @Test
@@ -127,7 +138,9 @@ class QuartersTest {
 
     @Test
     fun aMissedDayIsSharedOutInQuarters() {
-        val k = Plans.finishBy(day, day + 29).copy(quarters = true)
+        // A plan made again on a Khatma begun earlier: its first day left unread is missed (the
+        // day a Khatma itself begins, left unread, is not: HabitsTest).
+        val k = Plans.finishBy(day, day + 29).copy(quarters = true, startedOn = day - 10)
         val next = k.portion(day + 1)
         assertEquals(9, next.quarters) // 240 over the 29 days left
         assertTrue(next.catchUp)

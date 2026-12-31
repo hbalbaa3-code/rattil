@@ -2,6 +2,7 @@
 
 package dev.rattil.ui.intro
 
+import dev.rattil.ui.ReaderTyping
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.border
@@ -123,6 +124,7 @@ import androidx.compose.ui.text.style.LineBreak
 import dev.rattil.ui.PrimaryButton
 import dev.rattil.ui.QuranLineView
 import dev.rattil.ui.QuranLines
+import dev.rattil.ui.SurahText
 import dev.rattil.ui.isArabicUi
 import dev.rattil.ui.khatma.LetterPreview
 import dev.rattil.ui.nameRes
@@ -152,9 +154,7 @@ private enum class Finish { Month, Date, Pages, Ramadan }
  * they would like to finish and after which prayers they read (today's portion shared out as
  * they choose), and is shown the letter that waits at the end, written to them and sealed.
  * «ابدأ» makes the Khatma ([onFinish] with the answers); «تخطَّ» on any frame makes the plain one
- * (null: a month from the first page). The Mushaf download starts at the first frame, unless the
- * phone is on mobile data (then Home offers it, MushafData.download). E-Ink:
- * still frames.
+ * (null: a month from the first page). E-Ink: still frames.
  */
 @Composable
 fun IntroScreen(
@@ -163,7 +163,6 @@ fun IntroScreen(
     icon: AppIcon,
     day: Long,
     hijriShift: Int,
-    onDownload: () -> Unit,
     onFinish: (IntroChoice?) -> Unit,
     onReadNow: () -> Unit = {},
 ) {
@@ -194,14 +193,6 @@ fun IntroScreen(
     }
     val status by mushaf.status.collectAsState()
     val ready = status == MushafData.Status.Ready
-    LaunchedEffect(Unit) { onDownload() }
-    // No network yet (a phone just set up): try again quietly while the questions are answered.
-    LaunchedEffect(status) {
-        if ((status as? MushafData.Status.Failed)?.reason == MushafData.Reason.Network) {
-            delay(10_000)
-            onDownload()
-        }
-    }
 
     val month = remember(day, hijriShift) { Ramadan.of(day, hijriShift) }
     val ramadanNow = month.isNow(day)
@@ -263,7 +254,7 @@ fun IntroScreen(
 
     // The Mushaf's first page fills the screen, the question under it: no dots, no skip.
     if (frame == Frame.First) {
-        FirstPageScreen(mushaf, index, status, onPlan = ::next, onRead = onReadNow)
+        FirstPageScreen(mushaf, index, onPlan = ::next, onRead = onReadNow)
         return
     }
 
@@ -458,7 +449,8 @@ fun IntroScreen(
                         modifier = Modifier.heightIn(min = 48.dp).testTag("intro-later"),
                     ) { Text(stringResource(R.string.intro_later), color = p.muted) }
                 } else {
-                    Downloading(status)
+                    // The room «لاحقًا» has under the name, so the button stands in one place throughout.
+                    Spacer(Modifier.height(48.dp))
                 }
             }
         }
@@ -477,21 +469,6 @@ private fun Question(text: String) {
     )
 }
 
-/** While the Mushaf comes down, a quiet line says so (it is a large download). */
-@Composable
-private fun Downloading(status: MushafData.Status) {
-    val digits = rememberNumberFormat()
-    val line = (status as? MushafData.Status.Downloading)?.takeIf { it.total > 0 && it.done > 0 }?.let {
-        stringResource(R.string.intro_mushaf_coming, digits((it.done * 100 / it.total).toInt()))
-    }
-    Text(
-        line ?: "",
-        style = MaterialTheme.typography.bodySmall,
-        color = LocalPalette.current.muted,
-        modifier = Modifier.heightIn(min = 48.dp).padding(top = 16.dp),
-    )
-}
-
 /** «بماذا نناديك؟»: one quiet line to write on, and why it is asked. */
 @Composable
 private fun NameFrame(name: String, onName: (String) -> Unit, onDone: () -> Unit) {
@@ -504,7 +481,7 @@ private fun NameFrame(name: String, onName: (String) -> Unit, onDone: () -> Unit
         value = name,
         onValueChange = onName,
         singleLine = true,
-        textStyle = TextStyle(fontFamily = Naskh, fontSize = 30.sp, color = p.ink, textAlign = TextAlign.Center),
+        textStyle = TextStyle(fontFamily = Naskh, fontSize = 30.sp, color = p.ink, textAlign = TextAlign.Center, textDirection = ReaderTyping),
         cursorBrush = SolidColor(p.accent),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
         keyboardActions = KeyboardActions(onNext = {
@@ -707,10 +684,9 @@ private fun LanguageFrame(mushaf: MushafData) {
         written = true
     }
     val arabic = isArabicUi()
-    MushafGlyphs(
+    QuranLineView(
         mushaf = mushaf,
-        page = QuranLines.wordmark.page,
-        glyphs = QuranLines.wordmark.glyphs,
+        line = QuranLines.wordmark,
         color = p.ink,
         textSize = 104.dp,
         modifier = Modifier
@@ -729,8 +705,10 @@ private fun LanguageFrame(mushaf: MushafData) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         QuranLineView(mushaf, QuranLines.seal, p.ink, Modifier.fillMaxWidth().height(54.dp), textSize = 32.dp)
-        Text(
+        SurahText(
             stringResource(R.string.quran_ref, if (arabic) QuranLines.seal.surahAr else QuranLines.seal.surahEn, QuranLines.seal.ayah),
+            QuranLines.seal.surah,
+            QuranLines.seal.surahAr,
             style = MaterialTheme.typography.bodySmall,
             color = p.muted,
         )
@@ -746,12 +724,21 @@ private fun LanguageFrame(mushaf: MushafData) {
             .graphicsLayer { alpha = rest.value },
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        LanguageChoice("العربية", selected = arabic, tag = "intro-lang-ar") {
-            if (!arabic) UiLanguage.choose(context, "ar")
+        // A language tapped is chosen, even the phone's own: Settings then names it, not "Phone's
+        // language" (tester, build 218).
+        // The phone's own language tapped is noted, not set: setting it would draw the page again
+        // for nothing. Settings then names it while the phone keeps it (tester, build 218).
+        val following = AppCompatDelegate.getApplicationLocales().isEmpty
+        fun pick(language: String) {
+            val phone = android.os.LocaleList.getDefault()
+            if (following && phone.size() > 0 && phone[0].language == language) {
+                UiLanguage.notePicked(context, language)
+            } else if (following || (language == "ar") != arabic) {
+                UiLanguage.choose(context, language)
+            }
         }
-        LanguageChoice("English", selected = !arabic, tag = "intro-lang-en") {
-            if (arabic) UiLanguage.choose(context, "en")
-        }
+        LanguageChoice("العربية", selected = arabic, tag = "intro-lang-ar") { pick("ar") }
+        LanguageChoice("English", selected = !arabic, tag = "intro-lang-en") { pick("en") }
     }
 }
 
@@ -781,3 +768,9 @@ private fun LanguageChoice(label: String, selected: Boolean, tag: String, onClic
 
 /** A date that may break before its weekday or day, but keeps its month and year together. */
 internal fun String.yearWithMonth(): String = replace(Regex(" (?=[0-9\u0660-\u0669]{4}$)"), "\u00A0")
+
+/**
+ * A date kept whole on its line, weekday to year (tester 218 #67: the plan's finish date broke
+ * after its weekday). For a date with a line of its own room, as the plan's answer gives it.
+ */
+internal fun String.wholeDate(): String = replace(' ', '\u00A0')

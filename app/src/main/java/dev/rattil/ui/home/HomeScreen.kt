@@ -1,5 +1,7 @@
 package dev.rattil.ui.home
 
+import dev.rattil.ui.aboutTime
+import dev.rattil.ui.wordsDirection
 import dev.rattil.ui.FitText
 import dev.rattil.ui.SharedFit
 import androidx.compose.runtime.CompositionLocalProvider
@@ -18,6 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import androidx.compose.ui.graphics.graphicsLayer
 import dev.rattil.model.sunAt
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
@@ -102,6 +105,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.platform.LocalContext
 import dev.rattil.ui.InviteActions
 import androidx.compose.ui.unit.LayoutDirection
@@ -136,6 +140,8 @@ import dev.rattil.model.juzFractions
 import dev.rattil.model.juzOf
 import dev.rattil.model.momentAt
 import dev.rattil.model.nextPage
+import dev.rattil.model.resumeSurah
+import dev.rattil.model.Ribbon
 import dev.rattil.model.nextShare
 import dev.rattil.model.portion
 import dev.rattil.model.pausedOn
@@ -151,8 +157,8 @@ import dev.rattil.ui.MushafGlyphs
 import dev.rattil.ui.QuranLine
 import dev.rattil.ui.QuranLineView
 import dev.rattil.ui.QuranLines
-import dev.rattil.ui.download.MushafDownloadPanel
-import dev.rattil.ui.download.MushafUpdateLine
+import dev.rattil.ui.SurahText
+import dev.rattil.ui.MushafClosedPanel
 import dev.rattil.ui.paperGrain
 import dev.rattil.ui.currentDayClock
 import dev.rattil.ui.rememberDayFormat
@@ -170,7 +176,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.runtime.mutableFloatStateOf
 import dev.rattil.ui.reader.LocalOpening
 import dev.rattil.ui.nameRes
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -199,7 +209,7 @@ fun HomeScreen(
     mushaf: MushafData,
     day: Long,
     mushafStatus: MushafData.Status,
-    onDownload: () -> Unit,
+    /** Opens exactly this page (the imam's juz'). */
     onRead: (page: Int) -> Unit,
     onIndex: () -> Unit,
     onPlan: () -> Unit,
@@ -224,7 +234,10 @@ fun HomeScreen(
     /** The phone has been holding reminders back: say once how to let them through. */
     remindersHeld: Boolean = false,
     onRemindersHeld: (open: Boolean) -> Unit = {},
-    /** Larger words: say once that the phone on its side shows one large page (model/LargePrint.kt). */
+    /** "Read now, plan later" skipped the introduction's question about reminders: asked here once. */
+    remindAsk: Boolean = false,
+    onRemindAnswer: (Boolean) -> Unit = {},
+    /** Larger words: say once where their size is chosen (model/LargePrint.kt). */
     largePrint: Boolean = false,
     onLargePrintSeen: () -> Unit = {},
     onResume: () -> Unit = {},
@@ -232,10 +245,14 @@ fun HomeScreen(
     onPause: (days: Int) -> Unit = {},
     /** The year's letter offered in Muharram: opened (true) or put off till the record (false). */
     onYearLetter: (year: Int, open: Boolean) -> Unit = { _, _ -> },
-    /** A Play install (the Mushaf came inside it): the invitation also offers writing on Google Play. */
+    /** Installed from Google Play: the invitation also offers writing on Google Play. */
     playInstall: Boolean = false,
     /** The invitation after a sealed Khatma: answered with a button (true) or put off with "Not now". */
     onInvite: (answered: Boolean) -> Unit = {},
+    /** Where the reader stopped, if marked (model/Ribbon.kt). */
+    ribbon: Ribbon? = null,
+    /** Goes on reading: on the ribbon when there is one, else at this page. */
+    onGoOn: (page: Int) -> Unit = onRead,
 ) {
     val p = LocalPalette.current
     val clock = currentDayClock(state.settings)
@@ -279,6 +296,13 @@ fun HomeScreen(
     // nothing above it (the status bar's height after the reader, the welcome) can move it onto
     // the button (bot, build 174: back from the reader the moon sat on search).
     var nameBox by remember { mutableStateOf(Rect.Zero) }
+    // The E-Ink window stands level with the words across from it (owner, 30 Dec 2026): from the top
+    // of the name's own letters to the line the tagline is written on.
+    var nameInk by remember { mutableStateOf(Rect.Zero) }
+    var nameAt by remember { mutableStateOf(Offset.Zero) }
+    var taglineFoot by remember { mutableFloatStateOf(0f) }
+    var taglineLeft by remember { mutableFloatStateOf(0f) }
+    var greetingLeft by remember { mutableFloatStateOf(0f) }
     val opening = LocalOpening.current
     DisposableEffect(opening) { onDispose { opening.clear() } }
 
@@ -313,7 +337,14 @@ fun HomeScreen(
         val skyHeight = with(density) { (headerHeight + WindowInsets.statusBars.getTop(this)).toDp() } + SkyOverlap
         // The name is on the right in both languages (owner, 7 Dec 2026); the sun rises on the
         // right, the east, in both too (owner, 14 Dec 2026).
-        Sky(clock, p, modifier = Modifier.fillMaxWidth().height(skyHeight), name = { nameBox })
+        Sky(clock, p, modifier = Modifier.fillMaxWidth().height(skyHeight), name = { nameBox }) {
+            if (nameInk == Rect.Zero || taglineFoot <= 0f) {
+                InkWords(Rect.Zero, 0f, 0f)
+            } else {
+                val letters = nameInk.translate(nameAt)
+                InkWords(letters, taglineFoot, if (words != null && !greetingLeaving) greetingLeft else taglineLeft)
+            }
+        }
         // On a tablet or an open foldable the sky spans the screen; the content keeps a
         // comfortable reading width in the middle.
         Column(
@@ -344,6 +375,11 @@ fun HomeScreen(
                 greetingLeaving = greetingLeaving,
                 settleMillis = if (p.eink) 0 else (WelcomeMillis * 0.17f).toInt(),
                 onName = { nameBox = it },
+                onNameAt = { nameAt = it },
+                onNameInk = { nameInk = it },
+                onTaglineFoot = { taglineFoot = it },
+                onTaglineLeft = { taglineLeft = it },
+                onGreetingLeft = { greetingLeft = it },
             )
             Column(
                 Modifier
@@ -355,10 +391,7 @@ fun HomeScreen(
                     },
                 verticalArrangement = Arrangement.spacedBy(24.dp),
             ) {
-                if (!ready) MushafDownloadPanel(mushafStatus, onDownload)
-                // A large update of the pages: one quiet line while it comes down, nothing otherwise.
-                val updating by mushaf.updating.collectAsState()
-                updating?.let { MushafUpdateLine(it) }
+                if (!ready) MushafClosedPanel(mushafStatus)
                 // Above everything, once: the saved state had to be repaired.
                 if (recovery != null) RecoveryNotice(recovery, onRecovery)
                 // A phone zone with no city of its own: the nearest by the clock, asked about once.
@@ -413,6 +446,12 @@ fun HomeScreen(
                 }
 
 
+                // Reading began with "Read now, plan later", which never came to the introduction's
+                // question about reminders (tester, build 218): asked here once, when a Khatma is made.
+                if (remindAsk && state.khatma != null && !state.settings.reminders && recovery == null && !askCity && !whatsNew && yearDue == null && !remindersHeld) {
+                    RemindNotice(onRemindAnswer)
+                }
+
                 // Larger words, once, for a reader who keeps enlarging pages or reads at large text.
                 if (largePrint && !remindersHeld && recovery == null && !askCity && !whatsNew && yearDue == null) {
                     Notice(
@@ -428,24 +467,6 @@ fun HomeScreen(
                 // words there. One card at a time: any other notice first.
                 val inviting = state.invite?.showing == true && recovery == null && !askCity && !whatsNew &&
                     yearDue == null && !remindersHeld && !largePrint
-                if (inviting) {
-                    val context = LocalContext.current
-                    val message = stringResource(R.string.invite_message)
-                    val shareTitle = stringResource(R.string.invite_share)
-                    val answers = buildList<Pair<String, () -> Unit>> {
-                        add(shareTitle to { InviteActions.share(context, message, shareTitle); onInvite(true) })
-                        if (playInstall) add(stringResource(R.string.invite_rate) to { InviteActions.rate(context); onInvite(true) })
-                    }
-                    Notice(
-                        stringResource(R.string.invite_title),
-                        stringResource(if (playInstall) R.string.invite_body else R.string.invite_body_github),
-                        answers,
-                        Modifier.testTag("invite-notice"),
-                        hadith = Hadith.Guide,
-                        later = stringResource(R.string.invite_later) to { onInvite(false) },
-                    )
-                }
-
                 val khatma = state.khatma
                 var askBreak by remember { mutableStateOf(false) }
                 // A Ramadan plan set ahead while this Khatma goes on: the day it begins, under it.
@@ -456,12 +477,9 @@ fun HomeScreen(
                         mushaf = mushaf,
                         ready = ready,
                         onPlan = onPlan,
-                        // The download asks for a tap (start or retry): its button is the one
-                        // solid one on the screen (design audit P5).
-                        quiet = mushafStatus == MushafData.Status.Missing || mushafStatus is MushafData.Status.Failed,
                     )
                 } else if (khatma.pausedOn(day)) {
-                    PausedCard(khatma, mushaf, ready, onRead, onResume)
+                    PausedCard(khatma, mushaf, ready, { onGoOn(khatma.nextPage) }, onResume)
                     KhatmaSection(khatma, index, day, onPlan, ramadanFrom)
                 } else if (khatma.portion(day).waiting) {
                     WaitingCard(khatma, day, mushaf, ready)
@@ -482,12 +500,15 @@ fun HomeScreen(
                         mushaf = mushaf,
                         ready = ready,
                         secondsPerPage = state.secondsPerPage,
-                        onRead = onRead,
+                        onGoOn = { onGoOn(khatma.nextPage) },
+                        ribbon = Ribbon.leading(ribbon, khatma),
                         onOnePage = if (onePage) onOnePage else null,
                         onPaper = onPaper,
                         onUndoPaper = onUndoPaper,
                         asking = gap != null,
                         onBreak = if (khatma.breakOffered(day)) { { askBreak = true } } else null,
+                        onPlan = onPlan,
+                        ramadanFrom = ramadanFrom,
                     )
                     // One question at most, quietly, under the card: missed days first, then what to
                     // do with pages read past the day (Ahead), then a suggestion from when they read.
@@ -503,6 +524,26 @@ fun HomeScreen(
                     if (askBreak) BreakDialog(onPause = { n -> askBreak = false; onPause(n) }, onDismiss = { askBreak = false })
                 }
 
+                // Under today's card and the Khatma, so reading stays first on the screen (tester,
+                // build 218: the invitation pushed the reading below the first screen).
+                if (inviting) {
+                    val context = LocalContext.current
+                    val message = stringResource(R.string.invite_message)
+                    val shareTitle = stringResource(R.string.invite_share)
+                    val answers = buildList<Pair<String, () -> Unit>> {
+                        add(shareTitle to { InviteActions.share(context, message, shareTitle); onInvite(true) })
+                        if (playInstall) add(stringResource(R.string.invite_rate) to { InviteActions.rate(context); onInvite(true) })
+                    }
+                    Notice(
+                        stringResource(R.string.invite_title),
+                        stringResource(if (playInstall) R.string.invite_body else R.string.invite_body_github),
+                        answers,
+                        Modifier.testTag("invite-notice"),
+                        hadith = Hadith.Guide,
+                        later = stringResource(R.string.invite_later) to { onInvite(false) },
+                    )
+                }
+
                 // Ramadan with the imam (Settings): tonight's juz' in Taraweeh, its own quiet card.
                 if (state.settings.imam) {
                     Ramadan.imamJuz(Occasions.day(day), state.settings.hijriShift, state.settings.imamShift)?.let { juz ->
@@ -514,7 +555,8 @@ fun HomeScreen(
                 // index lives in the reader (design pass: two list rows read like Settings).
                 Column {
                     HorizontalDivider(color = p.line)
-                    PlaceRow(index, state.lastPage) { onRead(state.lastPage) }
+                    val stop = Ribbon.leading(ribbon, khatma)
+                    PlaceRow(index, stop?.page ?: state.lastPage, stop?.surahIn(khatma)) { onGoOn(state.lastPage) }
                 }
 
                 if (state.completed.isNotEmpty()) {
@@ -606,6 +648,17 @@ private const val WelcomeEinkMillis = 3000L
 /** How far [t] is through the stretch from [from] to [to], 0 to 1. */
 private fun phase(t: Float, from: Float, to: Float) = ((t - from) / (to - from)).coerceIn(0f, 1f)
 
+/** The greeting's size on E-Ink, of its size on the other looks. */
+private const val INK_GREETING = 0.84f
+
+/** Moves words up or down so that their first line is written [baseline] px below their place. */
+private fun Modifier.onLine(baseline: () -> Float) = layout { measurable, constraints ->
+    val placed = measurable.measure(constraints)
+    val own = placed[FirstBaseline]
+    val move = if (own == AlignmentLine.Unspecified || baseline() <= 0f) 0 else kotlin.math.round(baseline()).toInt() - own
+    layout(placed.width, (placed.height + move).coerceAtLeast(0)) { placed.place(0, move) }
+}
+
 /** The name from the Mushaf, the tagline, and the line of the Quran for this moment. */
 @Composable
 private fun Header(
@@ -626,11 +679,25 @@ private fun Header(
     /** How long that easing takes; 0 on E-Ink, where it is one redraw. */
     settleMillis: Int = 0,
     onName: (Rect) -> Unit = {},
+    /** The name's place in the window, not cut where Home is scrolled, and its letters within it. */
+    onNameAt: (Offset) -> Unit = {},
+    onNameInk: (Rect) -> Unit = {},
+    /** The line the tagline's first line is written on, in the window. */
+    onTaglineFoot: (Float) -> Unit = {},
+    /** How far left the first line under the name reaches, in the window: the tagline's, and the greeting's. */
+    onTaglineLeft: (Float) -> Unit = {},
+    onGreetingLeft: (Float) -> Unit = {},
 ) {
+    val lineLeft = remember { FloatArray(2) }
+    var taglineBase by remember { mutableFloatStateOf(0f) }
     val p = LocalPalette.current
     val ink = if (onSky) Color(0xFFF2EDE1) else p.ink
     val soft = ink.copy(alpha = 0.72f)
     val appName = stringResource(R.string.app_name)
+    // The words keep the app's own direction inside the block below, though they sit on the
+    // right: English is read left to right ("7 pages · …", not "pages · … 7"; owner, build 216).
+    // Read before the block forces right to left (ui/Direction.kt).
+    val words = wordsDirection(LocalLayoutDirection.current)
     // «وَرَتِّلِ» is a word of an ayah, written right to left: it stays on the right in English
     // too, the tagline and greeting under it (owner, 7 Dec 2026). The verse below is centred.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -650,20 +717,22 @@ private fun Header(
                 Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings), tint = soft)
             }
         }
-        // From page 574, which ships with the app: drawn even before the download. On the right,
-        // as an ayah's word is written; the sky to its left is the sun's and the moon's.
-        MushafGlyphs(
+        // On the right, as an ayah's word is written; the sky to its left is the sun's and the moon's.
+        QuranLineView(
             mushaf = mushaf,
-            page = QuranLines.wordmark.page,
-            glyphs = QuranLines.wordmark.glyphs,
+            line = QuranLines.wordmark,
             color = ink,
             textSize = 70.dp,
             modifier = Modifier
                 .fillMaxWidth(0.62f)
                 .height(100.dp)
-                .onGloballyPositioned { onName(it.boundsInRoot()) }
+                .onGloballyPositioned {
+                    onName(it.boundsInRoot())
+                    onNameAt(it.positionInRoot())
+                }
                 .semantics { contentDescription = appName },
             alignStart = true,
+            onInk = { onNameInk(Rect(it.left, it.top, it.right, it.bottom)) },
         )
         // The greeting lies over the tagline and the verse. When a taller greeting gives way, the
         // sky eases back to the verse's height during the same fade, one movement and not a slide
@@ -678,24 +747,35 @@ private fun Header(
                     .graphicsLayer { alpha = restingAlpha() }
                     .then(if (greeting != null && !greetingLeaving) Modifier.clearAndSetSemantics {} else Modifier),
             ) {
-                Text(stringResource(R.string.tagline), style = MaterialTheme.typography.bodyLarge, color = soft, textAlign = TextAlign.Right, modifier = Modifier.fillMaxWidth())
-                RestingVerse(mushaf, line, ink)
+                Text(stringResource(R.string.tagline), style = MaterialTheme.typography.bodyLarge.copy(textDirection = words), color = soft, textAlign = TextAlign.Right, onTextLayout = {
+                    lineLeft[0] = it.getLineLeft(0)
+                    taglineBase = it.firstBaseline
+                }, modifier = Modifier.fillMaxWidth().onGloballyPositioned {
+                    onTaglineFoot(it.positionInRoot().y + it[FirstBaseline])
+                    onTaglineLeft(it.positionInRoot().x + lineLeft[0])
+                })
+                RestingVerse(mushaf, line, ink, words)
             }
             if (greeting != null) {
                 // Laid over the tagline and verse on purpose (one fades as the other comes).
                 Column(Modifier.fillMaxWidth().noRoomIf(greetingLeaving).padding(end = 12.dp).testTag("greeting")) {
                     Text(
                         greeting.first,
-                        style = MaterialTheme.typography.headlineSmall.copy(fontFamily = Naskh),
+                        // On E-Ink it is written on the tagline's own line, where the window across from it
+                        // ends, a little smaller to stay clear of the name (owner, 30 Dec 2026).
+                        style = MaterialTheme.typography.headlineSmall.copy(fontFamily = Naskh, textDirection = words).let {
+                            if (p.eink) it.copy(fontSize = it.fontSize * INK_GREETING, lineHeight = it.lineHeight * INK_GREETING) else it
+                        },
                         color = ink,
                         textAlign = TextAlign.Right,
-                        modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = greetingAlpha() },
+                        onTextLayout = { lineLeft[1] = it.getLineLeft(0) },
+                        modifier = Modifier.fillMaxWidth().then(if (p.eink) Modifier.onLine { taglineBase } else Modifier).onGloballyPositioned { onGreetingLeft(it.positionInRoot().x + lineLeft[1]) }.graphicsLayer { alpha = greetingAlpha() },
                     )
                     if (greeting.second != null) {
                         Spacer(Modifier.height(6.dp))
                         Text(
                             greeting.second!!,
-                            style = MaterialTheme.typography.bodyLarge,
+                            style = MaterialTheme.typography.bodyLarge.copy(textDirection = words),
                             color = soft,
                             textAlign = TextAlign.Right,
                             modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = greetingLineAlpha() },
@@ -708,8 +788,9 @@ private fun Header(
     }
 }
 
+/** The line of the Quran for this moment, and its reference read in the app's [words] direction. */
 @Composable
-private fun RestingVerse(mushaf: MushafData, line: QuranLine?, ink: Color) {
+private fun RestingVerse(mushaf: MushafData, line: QuranLine?, ink: Color, words: TextDirection) {
     if (line != null) {
         run {
             Spacer(Modifier.height(16.dp))
@@ -722,10 +803,13 @@ private fun RestingVerse(mushaf: MushafData, line: QuranLine?, ink: Color) {
                     .padding(end = 12.dp)
                     .height(46.dp),
             )
-            Text(
+            SurahText(
                 stringResource(R.string.quran_ref, quranSurah(line), line.ayah),
+                line.surah,
+                line.surahAr,
                 // A reference is read: 14 sp, and strong enough on the light sky (about 5.9:1).
-                style = MaterialTheme.typography.bodySmall,
+                // English «Al-Muzzammil 4», not «4 Al-Muzzammil».
+                style = MaterialTheme.typography.bodySmall.copy(textDirection = words),
                 color = ink.copy(alpha = 0.7f),
                 textAlign = TextAlign.Center,
                 modifier = Modifier
@@ -751,7 +835,7 @@ private fun StartCard(finishedToday: Boolean, mushaf: MushafData, ready: Boolean
         if (quiet) {
             OutlinedButton(
                 onClick = onPlan,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = h.gold),
                 border = BorderStroke(1.dp, h.gold),
@@ -806,7 +890,7 @@ private fun WaitingCard(khatma: Khatma, day: Long, mushaf: MushafData, ready: Bo
  * the plan before the break is over.
  */
 @Composable
-private fun PausedCard(khatma: Khatma, mushaf: MushafData, ready: Boolean, onRead: (Int) -> Unit, onResume: () -> Unit) {
+private fun PausedCard(khatma: Khatma, mushaf: MushafData, ready: Boolean, onGoOn: () -> Unit, onResume: () -> Unit) {
     val h = LocalPalette.current.hero
     val formatDay = rememberDayFormat()
     HeroCard(Modifier.testTag("paused-card")) {
@@ -819,10 +903,8 @@ private fun PausedCard(khatma: Khatma, mushaf: MushafData, ready: Boolean, onRea
         // A break for illness or travel: what the reader used to do is written for them
         // (al-Bukhari 2996).
         HadithView(Hadith.Excused, h.ink, h.muted, Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag("paused-hadith"))
-        if (!ready) {
-            ReadingAfterDownload()
-        } else OutlinedButton(
-            onClick = { onRead(khatma.nextPage) },
+        if (ready) OutlinedButton(
+            onClick = onGoOn,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp),
@@ -861,12 +943,15 @@ private fun TodayCard(
     mushaf: MushafData,
     ready: Boolean,
     secondsPerPage: Float?,
-    onRead: (Int) -> Unit,
+    onGoOn: () -> Unit,
+    ribbon: Ribbon?,
     onOnePage: ((Int) -> Unit)?,
     onPaper: () -> Unit = {},
     onUndoPaper: (() -> Unit)? = null,
     asking: Boolean = false,
     onBreak: (() -> Unit)? = null,
+    onPlan: () -> Unit = {},
+    ramadanFrom: Long? = null,
 ) {
     val h = LocalPalette.current.hero
     val opening = LocalOpening.current
@@ -883,10 +968,10 @@ private fun TodayCard(
                 if (sittings != null) sittingsDone(sittings.size, pages) else stringResource(R.string.khatma_done_body),
             )
             OutlinedButton(
-                onClick = { onRead(khatma.nextPage) },
+                onClick = onGoOn,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
+                    .heightIn(min = 52.dp),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = h.gold),
                 border = BorderStroke(1.dp, h.gold),
@@ -900,7 +985,7 @@ private fun TodayCard(
                 }
             }
         } else {
-            ReadingContent(khatma, portion, sittings, now, index, mushaf, ready, h, secondsPerPage, onRead, onOnePage, onPaper, asking, onBreak)
+            ReadingContent(khatma, portion, sittings, now, index, mushaf, ready, h, secondsPerPage, onGoOn, ribbon, onOnePage, onPaper, asking, onBreak, onPlan, ramadanFrom)
         }
     }
 }
@@ -916,17 +1001,20 @@ private fun ReadingContent(
     ready: Boolean,
     h: Hero,
     secondsPerPage: Float?,
-    onRead: (Int) -> Unit,
+    onGoOn: () -> Unit,
+    ribbon: Ribbon?,
     onOnePage: ((Int) -> Unit)?,
     onPaper: () -> Unit,
     asking: Boolean,
     onBreak: (() -> Unit)?,
+    onPlan: () -> Unit = {},
+    ramadanFrom: Long? = null,
 ) {
     val p = LocalPalette.current
+    // The page the button opens, whose words and surah the card shows: the ribbon's, if there is one.
+    val opens = ribbon?.page ?: khatma.nextPage
     val share = sittings?.nextShare(now, LocalDayClock.current?.dayMinute ?: 0)
     val next = share?.sitting
-    val first = next?.firstPage ?: portion.firstPage
-    val last = next?.lastPage ?: portion.lastPage
     val read = next?.read ?: portion.read
     val goal = next?.pages ?: portion.goal
     // One unit for the share, above and below the bar: quarters when read in them (owner,
@@ -944,17 +1032,21 @@ private fun ReadingContent(
             color = h.gold,
             modifier = Modifier.weight(1f),
         )
-        Text(
-            surahName(index, first),
+        // The surah where reading goes on, over the words of its page (tester, build 218: «الفاتحة»
+        // above an ayah of al-Baqarah, the share's first page already read).
+        val resumes = (if (ribbon != null) ribbon.surahIn(khatma) else khatma.resumeSurah)?.let(index::surah) ?: index.surahOfPage(opens)
+        SurahText(
+            if (LocalConfiguration.current.locales[0]?.language == "ar") resumes.ar else resumes.en,
+            resumes,
             style = MaterialTheme.typography.titleMedium.copy(fontFamily = Naskh, fontSize = 18.sp),
             color = h.muted,
         )
     }
 
     if (ready) {
-        val words by produceState(emptyList<String>(), khatma.nextPage) {
+        val words by produceState(emptyList<String>(), opens) {
             value = try {
-                mushaf.firstLine(khatma.nextPage)
+                mushaf.firstLine(opens)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -965,7 +1057,6 @@ private fun ReadingContent(
         val wordSize = with(LocalDensity.current) { 30.dp.toPx() }
         MushafGlyphs(
             mushaf = mushaf,
-            page = khatma.nextPage,
             glyphs = words,
             color = h.ink,
             textSize = 30.dp,
@@ -973,7 +1064,7 @@ private fun ReadingContent(
                 .fillMaxWidth()
                 .height(64.dp)
                 // Opening the reader carries these words to their line on the page.
-                .onGloballyPositioned { opening.words(khatma.nextPage, it.boundsInRoot(), wordSize, h.ink) },
+                .onGloballyPositioned { opening.words(opens, it.boundsInRoot(), wordSize, h.ink) },
             fit = GlyphFit.Truncate,
         )
     }
@@ -986,20 +1077,30 @@ private fun ReadingContent(
     // (design audit P3: the page range made it three things at 12 sp).
     Text(
         readOfCount(count) +
-            if (minutes > 0) sep + pluralStringResource(R.plurals.minutes_about, minutes, minutes) else "",
+            if (minutes > 0) sep + LocalContext.current.resources.aboutTime(minutes) else "",
         style = MaterialTheme.typography.bodyMedium,
         color = h.muted,
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().testTag("today-minutes"),
     )
     when {
-        portion.overdue -> Text(stringResource(R.string.overdue), style = MaterialTheme.typography.bodyMedium, color = h.muted)
+        // A Ramadan plan saved ahead: the day it begins, not the passed date (tester, build 218).
+        portion.overdue && ramadanFrom != null -> Text(
+            stringResource(R.string.ramadan_ahead_home, rememberDayFormat()(ramadanFrom)),
+            style = MaterialTheme.typography.bodyMedium,
+            color = h.muted,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().testTag("today-ramadan-ahead"),
+        )
+        // The passed date opens the plan where a new one is set (tester, build 218: it looked like
+        // a link and did nothing), centred in the card like the line above it.
+        portion.overdue -> CardLink(stringResource(R.string.overdue), h.muted, MaterialTheme.typography.bodyMedium, Modifier.fillMaxWidth().testTag("today-overdue"), onPlan)
         // While Home asks about the missed days, the card does not answer for the reader.
-        portion.catchUp && !asking -> Text(stringResource(R.string.catch_up), style = MaterialTheme.typography.bodyMedium, color = h.muted)
+        portion.catchUp && !asking -> Text(stringResource(R.string.catch_up), style = MaterialTheme.typography.bodyMedium, color = h.muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
-    // Before the pages are in, nothing to open yet: the button says when it will be (owner,
-    // 1 Dec 2026: «تابع القراءة» opened an empty page on a phone still downloading).
-    if (ready) GoldButton(stringResource(R.string.continue_reading)) { onRead(khatma.nextPage) } else ReadingAfterDownload()
+    // Nothing read of this Khatma yet: reading starts, it does not go on (tester, build 218).
+    val begun = khatma.log.isNotEmpty() || khatma.pagesDone > khatma.planStartDone
+    if (ready) GoldButton(stringResource(if (begun) R.string.continue_reading else R.string.start_reading), onClick = onGoOn)
     // The two quiet ways under the button, side by side in one voice, split by a hairline (owner,
     // 8 Dec 2026: two styles stacked read as clutter). One page only on a day behind or late, and
     // not while Home asks about the missed days; alone, the paper takes the whole row.
@@ -1009,8 +1110,20 @@ private fun ReadingContent(
             CardLink(stringResource(R.string.one_page_now), h.ink, MaterialTheme.typography.bodyMedium, Modifier.weight(1f).testTag("one-page")) { onOnePage?.invoke(khatma.nextPage) }
             Box(Modifier.width(1.dp).height(24.dp).background(h.track))
         }
-        // Read today from a paper Mushaf (at the masjid, say): one tap, and the day is counted.
-        CardLink(stringResource(R.string.paper_read), h.ink, MaterialTheme.typography.bodyMedium, Modifier.weight(1f).testTag("paper"), onPaper)
+        // Read today from a paper Mushaf (at the masjid, say): one tap, and the day is counted. Only
+        // the last page left, it is turned in Rattil to seal the Khatma, and the card says so
+        // (tester, build 218: the button then did nothing, without a word).
+        if (khatma.pagesDone >= TOTAL_PAGES - 1) {
+            Text(
+                stringResource(R.string.paper_last_page),
+                style = MaterialTheme.typography.bodyMedium,
+                color = h.muted,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f).padding(vertical = 8.dp).testTag("paper-last-page"),
+            )
+        } else {
+            CardLink(stringResource(R.string.paper_read), h.ink, MaterialTheme.typography.bodyMedium, Modifier.weight(1f).testTag("paper"), onPaper)
+        }
     }
     // A reader who is behind can take a break from here, not only from the plan (owner, 11 Dec
     // 2026, a kinder monthly break): the same quiet voice, under a hairline, its own whole row.
@@ -1075,10 +1188,11 @@ private fun RecoveryNotice(recovery: AppStore.Recovery, onRecovery: (restore: Bo
             AppStore.Recovery.Partial -> R.string.recovery_partial
             AppStore.Recovery.Yesterday -> R.string.recovery_yesterday
             AppStore.Recovery.Lost -> R.string.recovery_lost
+            AppStore.Recovery.Unsaved -> R.string.recovery_unsaved
         },
     )
     val ok = stringResource(R.string.recovery_ok) to { onRecovery(false) }
-    val answers = if (recovery == AppStore.Recovery.Partial) {
+    val answers = if (recovery == AppStore.Recovery.Partial || recovery == AppStore.Recovery.Unsaved) {
         listOf(ok)
     } else {
         listOf(stringResource(R.string.recovery_restore) to { onRecovery(true) }, ok)
@@ -1112,7 +1226,10 @@ private fun GapNotice(gap: Gaps.Gap, onGap: (extend: Boolean) -> Unit) {
     } else {
         pluralStringResource(R.plurals.gap_title, gap.days, gap.days)
     }
-    val body = if (gap.long) pluralStringResource(R.plurals.gap_long_body, gap.days, gap.days) else stringResource(R.string.gap_body)
+    val asked = if (gap.long) pluralStringResource(R.plurals.gap_long_body, gap.days, gap.days) else stringResource(R.string.gap_body)
+    // Spread over the days left, a day faster than a Khatma in seven gets the plan's gentle word
+    // (tester, build 218: about seventy quarters a day were offered with no remark).
+    val body = if (gap.spreadPace > (TOTAL_PAGES + 6) / 7) asked + "\n\n" + stringResource(R.string.gap_faster_than_seven) else asked
     val extend = stringResource(R.string.gap_extend, formatDay(gap.extendTo)) to { onGap(true) }
     // The rise in the day's reading, not the whole day (owner, 14 Dec 2026): «نوزّعها؟ يزيد مقدار
     // القراءة ربعين يوميًا». When rounding leaves the day as it was, the day's share instead.
@@ -1257,8 +1374,9 @@ private fun ImamCard(juz: Int, index: QuranIndex, lastPage: Int, ready: Boolean,
             color = p.ink,
             modifier = Modifier.semantics { heading() },
         )
-        Text(
+        SurahText(
             stringResource(R.string.imam_from, surahName(index, first), digits(first), digits(last)),
+            index.surahOfPage(first),
             style = MaterialTheme.typography.bodyMedium,
             color = p.muted,
         )
@@ -1405,7 +1523,9 @@ private fun KhatmaSection(khatma: Khatma, index: QuranIndex, day: Long, onPlan: 
     // One rhythm under the card (owner, 8 Dec 2026): which juz' first, beside the plan's button;
     // the line with its star; then when it ends. A Ramadan series names itself above.
     Column(Modifier.padding(horizontal = 4.dp)) {
-        if (khatma.series != null) {
+        // A series names itself while its days last: an unsealed Ramadan Khatma read on after
+        // Ramadan is simply the Khatma (tester, build 218: "Ramadan Khatma" in Muharram).
+        if (khatma.series != null && day <= khatma.series.endDay) {
             Text(seriesTitle(khatma.series), style = MaterialTheme.typography.titleSmall, color = p.muted)
         }
         TitleBesideButton(
@@ -1478,7 +1598,7 @@ private fun juzTitle(juz: Int, digits: (Int) -> String): String {
 private fun beadsDescription(juz: Int, fractions: FloatArray, digits: (Int) -> String): String {
     val arabic = isArabicUi()
     val read = fractions.count { it >= 1f }
-    val which = (if (arabic) Ordinals.arabicMasculine(juz) else Ordinals.englishWord(juz)) ?: digits(juz)
+    val which = (if (arabic) Ordinals.arabicMasculineGenitive(juz) else Ordinals.englishWord(juz)) ?: digits(juz)
     return if (read == 0) stringResource(R.string.juz_beads_first, which, digits(fractions.size))
     else pluralStringResource(R.plurals.juz_beads, read, digits(read), which, digits(fractions.size))
 }
@@ -1513,38 +1633,15 @@ private fun HeroCard(modifier: Modifier = Modifier, content: @Composable () -> U
     ) { content() }
 }
 
-/** In place of «تابع القراءة» until the Mushaf is downloaded: not a button, a promise. */
-@Composable
-private fun ReadingAfterDownload() {
-    val h = LocalPalette.current.hero
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(h.gold.copy(alpha = 0.14f))
-            .border(1.dp, h.gold.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-            .testTag("reading-after-download"),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            stringResource(R.string.reading_after_download),
-            color = h.gold.copy(alpha = 0.9f),
-            style = MaterialTheme.typography.titleSmall,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
 @Composable
 private fun GoldButton(text: String, onClick: () -> Unit) {
     val h = LocalPalette.current.hero
     Button(
         onClick = onClick,
+        // Grows with large text rather than cutting its letters (tester, build 218, 200 %).
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp),
+            .heightIn(min = 52.dp),
         shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.buttonColors(containerColor = h.gold, contentColor = h.card),
     ) {
@@ -1572,8 +1669,10 @@ private fun Bar(fraction: Float, h: Hero) {
 
 /** A plain row: a Naskh title, a line under it, and a chevron. */
 @Composable
-private fun PlaceRow(index: QuranIndex, page: Int, onClick: () -> Unit) {
+private fun PlaceRow(index: QuranIndex, page: Int, surah: Int?, onClick: () -> Unit) {
     val p = LocalPalette.current
+    val named = surah?.let(index::surah) ?: index.surahOfPage(page)
+    val arabic = LocalConfiguration.current.locales[0]?.language == "ar"
     Column(Modifier.clickable(onClick = onClick).testTag("place-row")) {
         Row(
             Modifier
@@ -1583,10 +1682,11 @@ private fun PlaceRow(index: QuranIndex, page: Int, onClick: () -> Unit) {
         ) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.place_label), style = MaterialTheme.typography.titleSmall, color = p.muted)
-                Text(surahName(index, page), style = MaterialTheme.typography.headlineSmall, color = p.ink)
+                SurahText(if (surah == null) surahName(index, page) else if (arabic) named.ar else named.en, named, style = MaterialTheme.typography.headlineSmall, color = p.ink)
                 Text(
+                    // The juz' named as the Khatma's title above names it (tester, build 218: «الجزء ٢» beside «الجزء الثاني»).
                     stringResource(R.string.page_n, page) + stringResource(R.string.list_separator) +
-                        stringResource(R.string.juz_n, juzOf(index.juz, page)),
+                        juzTitle(juzOf(index.juz, page), rememberNumberFormat()),
                     style = MaterialTheme.typography.bodyMedium,
                     color = p.muted,
                 )
@@ -1670,4 +1770,24 @@ private class EaseHeightNode(var millis: Int) : Modifier.Node(), LayoutModifierN
     }
 
     override fun onDetach() { height = null; target = -1 }
+}
+
+/** The introduction's question about reminders, for a reader who began with "Read now": its own words and answers. */
+@Composable
+private fun RemindNotice(onAnswer: (Boolean) -> Unit) {
+    val context = LocalContext.current
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted -> onAnswer(granted) }
+    Notice(
+        stringResource(R.string.intro_remind_title),
+        stringResource(R.string.intro_remind_body),
+        listOf<Pair<String, () -> Unit>>(
+            stringResource(R.string.intro_remind_yes) to {
+                val needsAsking = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+                    androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                if (needsAsking) ask.launch(android.Manifest.permission.POST_NOTIFICATIONS) else onAnswer(true)
+            },
+            stringResource(R.string.intro_remind_no) to { onAnswer(false) },
+        ),
+        Modifier.testTag("remind-ask"),
+    )
 }

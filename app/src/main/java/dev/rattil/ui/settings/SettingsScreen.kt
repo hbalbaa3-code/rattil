@@ -1,5 +1,8 @@
 package dev.rattil.ui.settings
 
+import androidx.compose.material3.LocalTextStyle
+import dev.rattil.ui.ReaderTyping
+import dev.rattil.ui.isolated
 import dev.rattil.ui.FitText
 import dev.rattil.ui.DaySplit
 import dev.rattil.ui.PrayerChips
@@ -26,6 +29,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
@@ -104,7 +108,9 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.Icons
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
@@ -121,9 +127,10 @@ fun SettingsScreen(
     part: SettingsPart? = null,
     onPart: (SettingsPart) -> Unit = {},
     settings: Settings,
-    mushafStatus: MushafData.Status,
-    /** The Mushaf came inside the app (a Play install's pack), not downloaded. */
-    mushafBundled: Boolean = false,
+    /** Installed from Google Play: a few words can be written there. */
+    playInstall: Boolean = false,
+    onTextStep: (Int) -> Unit = {},
+    onMushafView: (dev.rattil.model.MushafView) -> Unit = {},
     onLook: (Look) -> Unit,
     onVolumeKeys: (Boolean) -> Unit,
     onReadingMode: (ReadingMode) -> Unit,
@@ -141,7 +148,8 @@ fun SettingsScreen(
     /** During Ramadan (and on its eve): the imam's card can be turned on. */
     imamSeason: Boolean = false,
     onExport: (Uri, (Boolean) -> Unit) -> Unit,
-    onImport: (Uri, (Int) -> Unit) -> Unit,
+    onCheckRestore: (Uri, (dev.rattil.RestorePreview?, Int?) -> Unit) -> Unit,
+    onRestore: (dev.rattil.RestorePreview, (Int) -> Unit) -> Unit,
     onLicences: () -> Unit,
     onBack: () -> Unit,
     lastBackup: Long? = null,
@@ -151,7 +159,7 @@ fun SettingsScreen(
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
     DisposableEffect(Unit) { onDispose { keyboard?.hide() } }
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().imePadding()) {
         // One short first page, each row opening a calm page of its own (owner, 19 Dec 2026: the
         // single long page "looks too busy and defies the whole cohesiveness of the app"). Every
         // control and note is the one the long page had, in the same order; nothing added or removed.
@@ -166,7 +174,7 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             when (part) {
-                null -> FirstPage(settings, lastBackup, onPart)
+                null -> FirstPage(settings, lastBackup, playInstall, onPart)
                 SettingsPart.Day -> {
                     Spacer(Modifier.height(8.dp))
                     // How the day's portion is read: after the prayers, once a day, or at set times.
@@ -190,11 +198,34 @@ fun SettingsScreen(
                         }
                         HorizontalDivider(Modifier.padding(top = 8.dp, bottom = 8.dp), thickness = 1.dp, color = p.line)
                         CityRow(settings.city, onCity)
-                        RemindersRow(settings.reminders, onReminders)
-                        if (settings.reminders && settings.mode == ReadingMode.Once) ReminderTimeRow(settings.reminderMinute, onReminderMinute)
+                        // Once a day, one reminder, its time right under its switch (tester, build 218).
+                        val once = settings.mode == ReadingMode.Once
+                        RemindersRow(settings.reminders, onReminders, once) {
+                            if (settings.reminders && once) ReminderTimeRow(settings.reminderMinute, onReminderMinute)
+                        }
                     }
                 }
                 SettingsPart.Reading -> Column {
+                    // The printed page or the flowing words (owner, 27 Dec 2026: both, the reader's choice).
+                    Text(stringResource(R.string.mushaf_view), style = MaterialTheme.typography.bodyLarge, color = p.ink, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
+                    dev.rattil.ui.MushafViewChoice(settings.mushafViewNow, onMushafView)
+                    Text(
+                        stringResource(if (settings.mushafViewNow == dev.rattil.model.MushafView.Printed) R.string.mushaf_view_printed_hint else R.string.mushaf_view_flowing_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = p.muted,
+                        modifier = Modifier.padding(top = 6.dp, bottom = 8.dp),
+                    )
+                    // The size of the words is the flowing text's: the printed page is the print's own.
+                    if (settings.mushafViewNow == dev.rattil.model.MushafView.Flowing) {
+                        Text(stringResource(R.string.text_size), style = MaterialTheme.typography.bodyLarge, color = p.ink, modifier = Modifier.padding(top = 8.dp))
+                        dev.rattil.ui.TextSizeRow(settings.textStep, onTextStep)
+                        Text(
+                            stringResource(R.string.text_size_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = p.muted,
+                            modifier = Modifier.padding(bottom = 8.dp),
+                        )
+                    }
                     // Ramadan with the imam (owner, 7 Dec 2026): offered only in the month, as Ramadan is.
                     if (imamSeason) {
                         ToggleRow(stringResource(R.string.settings_imam), settings.imam, onImam)
@@ -269,6 +300,8 @@ fun SettingsScreen(
                                 onReaderName(name)
                             },
                             singleLine = true,
+                            // A name written in either language reads in its own direction.
+                            textStyle = LocalTextStyle.current.copy(textDirection = ReaderTyping),
                             shape = RoundedCornerShape(12.dp),
                             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
                             keyboardActions = KeyboardActions(onDone = {
@@ -296,23 +329,14 @@ fun SettingsScreen(
                         LanguagePicker()
                     }
                 }
-                SettingsPart.Backup -> BackupPanel(onExport, onImport, lastBackup)
+                SettingsPart.Backup -> BackupPanel(onExport, onCheckRestore, onRestore, lastBackup)
                 SettingsPart.About -> {
                     Column(Modifier.padding(top = 8.dp)) {
-                        // A Play install has the Mushaf inside: nothing to say about downloading it.
                         Text(
-                            stringResource(if (mushafBundled) R.string.about_body_inside else R.string.about_body),
+                            stringResource(R.string.about_body),
                             style = MaterialTheme.typography.bodyMedium,
                             color = p.muted,
                         )
-                        if (!mushafBundled) {
-                            Text(
-                                stringResource(if (mushafStatus == MushafData.Status.Ready) R.string.mushaf_ready else R.string.download_body),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = p.muted,
-                                modifier = Modifier.padding(top = 8.dp),
-                            )
-                        }
                         Text(
                             versionLine(),
                             style = MaterialTheme.typography.bodySmall,
@@ -335,16 +359,9 @@ fun SettingsScreen(
                             }
                         }
                         ActionRow(stringResource(R.string.licences_title), onLicences)
-                        HorizontalDivider(Modifier.padding(top = 24.dp), thickness = 1.dp, color = p.line)
                     }
-                    // For someone you love (owner, 18 Dec 2026), under Muslim 1893. The share itself is
-                    // a row on the first page (owner, 19 Dec 2026: a share button you can see); here the
-                    // hadith, and on a Play install a few words there.
-                    Section(stringResource(R.string.invite_settings_title), last = true) {
-                        val context = LocalContext.current
-                        HadithView(Hadith.Guide, p.ink, p.muted, Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag("invite-hadith"))
-                        if (mushafBundled) ActionRow(stringResource(R.string.invite_settings_rate)) { InviteActions.rate(context) }
-                    }
+                    // The hadith for sharing and the Google Play row are on the first page, with the
+                    // share (owner, 22 Dec 2026: they had been left here, away from it).
                 }
             }
         }
@@ -372,10 +389,11 @@ private fun versionLine(): String {
 
 /**
  * The first page: the hadith the name comes from, then one row for each page with what it is set
- * to now, and the share. Two groups: what is yours to set, then the app.
+ * to now. Then for someone you love: the share, a few words on Google Play (the Play copy only),
+ * and the hadith they are for; last, About.
  */
 @Composable
-private fun FirstPage(settings: Settings, lastBackup: Long?, onPart: (SettingsPart) -> Unit) {
+private fun FirstPage(settings: Settings, lastBackup: Long?, playCopy: Boolean, onPart: (SettingsPart) -> Unit) {
     val p = LocalPalette.current
     // The first thing seen (owner, 14 Dec 2026): where the name comes from, «اقرأ، وارتق،
     // ورتّل» (Abu Dawud 1464), at full length, with a rule under it.
@@ -383,7 +401,7 @@ private fun FirstPage(settings: Settings, lastBackup: Long?, onPart: (SettingsPa
     HorizontalDivider(Modifier.padding(top = 16.dp), thickness = 1.dp, color = p.line)
     Column {
         PageRow(stringResource(R.string.settings_day), daySummary(settings), "settings-row-day") { onPart(SettingsPart.Day) }
-        PageRow(stringResource(R.string.settings_reading), readingSummary(settings), "settings-row-reading") { onPart(SettingsPart.Reading) }
+        PageRow(stringResource(R.string.settings_reading), stringResource(R.string.settings_reading_summary), "settings-row-reading") { onPart(SettingsPart.Reading) }
         PageRow(
             stringResource(R.string.settings_page_look),
             stringResource(R.string.settings_look_summary, stringResource(settings.look.label()), stringResource(settings.icon.current.label())),
@@ -403,7 +421,16 @@ private fun FirstPage(settings: Settings, lastBackup: Long?, onPart: (SettingsPa
         val context = LocalContext.current
         val message = stringResource(R.string.invite_message)
         val shareTitle = stringResource(R.string.invite_settings_share)
-        ShareRow(shareTitle) { InviteActions.share(context, message, shareTitle) }
+        IconRow(shareTitle, Icons.Filled.Share, "settings-share") { InviteActions.share(context, message, shareTitle) }
+        // Google Play, easy to find (owner, 22 Dec 2026), right under the share; only where Play
+        // installed Rattil. Never stars, never Play's in-app review sheet (InviteActions.rate).
+        if (playCopy) {
+            IconRow(stringResource(R.string.invite_settings_rate), Icons.Filled.Edit, "settings-rate") { InviteActions.rate(context) }
+        }
+        // For someone you love, Muslim 1893 (owner, 18 Dec 2026), under the share it is for (owner,
+        // 22 Dec 2026: it had ended up on About, beside the rate row).
+        HadithView(Hadith.Guide, p.ink, p.muted, Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("invite-hadith"))
+        HorizontalDivider(Modifier.padding(vertical = 8.dp), thickness = 1.dp, color = p.line)
         PageRow(stringResource(R.string.about_title), versionLine(), "settings-row-about") { onPart(SettingsPart.About) }
     }
 }
@@ -438,20 +465,11 @@ private fun listed(names: List<String>): String {
     return stringResource(R.string.list_join_last, joined, names.last())
 }
 
-@Composable
-private fun readingSummary(settings: Settings): String = stringResource(
-    when {
-        settings.volumeKeys && settings.pageSound -> R.string.settings_reading_keys_sound
-        settings.volumeKeys -> R.string.settings_reading_keys
-        settings.pageSound -> R.string.settings_reading_sound
-        else -> R.string.settings_reading_plain
-    },
-)
-
 /** «حسين · العربية»: the name for the letter, if any, and the app's language. */
 @Composable
 private fun youSummary(settings: Settings): String {
-    val tag = remember { AppCompatDelegate.getApplicationLocales().toLanguageTags().substringBefore('-') }
+    val context = LocalContext.current
+    val tag = remember { AppCompatDelegate.getApplicationLocales().toLanguageTags().ifEmpty { UiLanguage.picked(context) ?: "" }.substringBefore('-') }
     val language = stringResource(
         when (tag) {
             "ar" -> R.string.lang_ar
@@ -460,7 +478,7 @@ private fun youSummary(settings: Settings): String {
         },
     )
     val name = settings.readerName.trim()
-    return if (name.isEmpty()) language else stringResource(R.string.settings_summary_two, name, language)
+    return if (name.isEmpty()) language else stringResource(R.string.settings_summary_two, name.isolated(), language)
 }
 
 /** A row that opens a page: its name, what it is set to now, and a chevron. */
@@ -492,9 +510,12 @@ private fun PageRow(title: String, summary: String?, tag: String, trailing: (@Co
     }
 }
 
-/** The share, said in words (owner, 19 Dec 2026: a share button you can see): one tap opens the phone's share sheet. */
+/**
+ * A row that does something at once, said in words with its icon at the end: the share (owner,
+ * 19 Dec 2026: a share button you can see; one tap opens the phone's share sheet) and Google Play.
+ */
 @Composable
-private fun ShareRow(title: String, onClick: () -> Unit) {
+private fun IconRow(title: String, icon: ImageVector, tag: String, onClick: () -> Unit) {
     val p = LocalPalette.current
     Row(
         Modifier
@@ -502,12 +523,12 @@ private fun ShareRow(title: String, onClick: () -> Unit) {
             .heightIn(min = 72.dp)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(vertical = 10.dp)
-            .testTag("settings-share"),
+            .testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, style = MaterialTheme.typography.bodyLarge, color = p.ink, modifier = Modifier.weight(1f))
         Spacer(Modifier.size(12.dp))
-        Icon(Icons.Filled.Share, contentDescription = null, tint = p.accent, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = null, tint = p.accent, modifier = Modifier.size(22.dp))
     }
 }
 
@@ -541,7 +562,7 @@ private fun LookThumbs(settings: Settings) {
  * 13+); if it is refused, they stay off and the row says where to allow it.
  */
 @Composable
-private fun RemindersRow(on: Boolean, onReminders: (Boolean) -> Unit) {
+private fun RemindersRow(on: Boolean, onReminders: (Boolean) -> Unit, once: Boolean = false, under: @Composable () -> Unit = {}) {
     val p = LocalPalette.current
     var refused by remember { mutableStateOf(false) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -549,21 +570,43 @@ private fun RemindersRow(on: Boolean, onReminders: (Boolean) -> Unit) {
         onReminders(granted)
     }
     val context = LocalContext.current
+    // Notifications switched off for Rattil in the phone's settings: the reminders cannot come.
+    // Looked at again whenever the page comes back and whenever the switch moves (tester, build
+    // 218: allowed in the phone's settings, the page still said they could not arrive).
+    var shown by remember { mutableStateOf(dev.rattil.notify.SittingReminders.allowed(context)) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        shown = dev.rattil.notify.SittingReminders.allowed(context)
+        if (shown) refused = false
+        onPauseOrDispose { }
+    }
+    androidx.compose.runtime.LaunchedEffect(on) {
+        shown = dev.rattil.notify.SittingReminders.allowed(context)
+        if (shown) refused = false
+    }
+    val notices = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        shown = dev.rattil.notify.SittingReminders.allowed(context)
+        if (shown) refused = false
+    }
+    fun openNotices() = runCatching {
+        notices.launch(
+            Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName),
+        )
+    }
     Spacer(Modifier.height(4.dp))
-    ToggleRow(stringResource(R.string.settings_reminders), on) { wanted ->
+    // Once a day there is one reminder, not one for each sitting (tester, build 218).
+    ToggleRow(stringResource(if (once) R.string.settings_reminders_once else R.string.settings_reminders), on) { wanted ->
         val needsAsking = wanted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         if (needsAsking) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else onReminders(wanted)
     }
-    if (refused) {
+    under()
+    if (refused && !shown) {
         Text(stringResource(R.string.settings_reminders_refused), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+        // The way to the phone's own switch, as when they are off there (tester, build 218).
+        ActionRow(stringResource(R.string.settings_reminders_blocked_open)) { openNotices() }
     }
 
-    // Notifications switched off for Rattil in the phone's settings: the reminders cannot come.
-    var shown by remember { mutableStateOf(dev.rattil.notify.SittingReminders.allowed(context)) }
-    val notices = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        shown = dev.rattil.notify.SittingReminders.allowed(context)
-    }
     if (on && !shown) {
         Text(
             stringResource(R.string.settings_reminders_blocked),
@@ -571,14 +614,7 @@ private fun RemindersRow(on: Boolean, onReminders: (Boolean) -> Unit) {
             color = p.muted,
             modifier = Modifier.padding(top = 8.dp).testTag("reminders-blocked"),
         )
-        ActionRow(stringResource(R.string.settings_reminders_blocked_open)) {
-            runCatching {
-                notices.launch(
-                    Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName),
-                )
-            }
-        }
+        ActionRow(stringResource(R.string.settings_reminders_blocked_open)) { openNotices() }
     }
 
     // One UI puts apps it thinks idle to sleep, and their reminders with them. While the
@@ -607,16 +643,40 @@ private fun RemindersRow(on: Boolean, onReminders: (Boolean) -> Unit) {
 @Composable
 private fun BackupPanel(
     onExport: (Uri, (Boolean) -> Unit) -> Unit,
-    onImport: (Uri, (Int) -> Unit) -> Unit,
+    onCheckRestore: (Uri, (dev.rattil.RestorePreview?, Int?) -> Unit) -> Unit,
+    onRestore: (dev.rattil.RestorePreview, (Int) -> Unit) -> Unit,
     lastBackup: Long?,
 ) {
     val p = LocalPalette.current
     var message by remember { mutableStateOf<Int?>(null) }
-    var pending by remember { mutableStateOf<Uri?>(null) }
+    // A copy read and checked, waiting for the reader's choice (tester, build 218: the restore
+    // erased a sealed Khatma with no word of it). Saving this phone's copy first comes back here.
+    var pending by remember { mutableStateOf<dev.rattil.RestorePreview?>(null) }
+    var savingFirst by remember { mutableStateOf<dev.rattil.RestorePreview?>(null) }
+    var savedFirst by remember { mutableStateOf(false) }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) onExport(uri) { ok -> message = if (ok) R.string.backup_saved else R.string.backup_failed }
+        val waiting = savingFirst
+        savingFirst = null
+        if (uri != null) {
+            onExport(uri) { ok ->
+                message = if (ok) R.string.backup_saved else R.string.backup_failed
+                if (waiting != null) {
+                    savedFirst = ok
+                    pending = waiting
+                }
+            }
+        } else if (waiting != null) {
+            pending = waiting
+        }
     }
-    val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> pending = uri }
+    val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            savedFirst = false
+            onCheckRestore(uri) { preview, error ->
+                if (preview != null) pending = preview else message = error
+            }
+        }
+    }
 
     // Its own page now (owner, 19 Dec 2026): the page's title names it, so no heading here.
     Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
@@ -638,23 +698,88 @@ private fun BackupPanel(
         }
     }
 
-    pending?.let { uri ->
-        AlertDialog(
-            onDismissRequest = { pending = null },
-            title = { Text(stringResource(R.string.backup_confirm_title)) },
-            text = { Text(stringResource(R.string.backup_confirm_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    pending = null
-                    onImport(uri) { result -> message = result }
-                }) { Text(stringResource(R.string.backup_confirm)) }
+    pending?.let { preview ->
+        RestoreDialog(
+            preview = preview,
+            savedFirst = savedFirst,
+            onSaveFirst = {
+                pending = null
+                savingFirst = preview
+                save.launch(KhatmaFile.name(LocalDate.now()))
             },
-            dismissButton = { TextButton(onClick = { pending = null }) { Text(stringResource(R.string.cancel)) } },
-            containerColor = p.surface,
-            titleContentColor = p.ink,
-            textContentColor = p.ink,
+            onRestore = {
+                pending = null
+                onRestore(preview) { result -> message = result }
+            },
+            onCancel = { pending = null },
         )
     }
+}
+
+/**
+ * What restoring the copy would do, said before it is done: the day it was saved, and what on this
+ * phone it does not hold (sealed Khatmas and their letters, the place, days read), with this
+ * phone's own copy offered first (tester, build 218).
+ */
+@Composable
+internal fun RestoreDialog(
+    preview: dev.rattil.RestorePreview,
+    savedFirst: Boolean,
+    onSaveFirst: () -> Unit,
+    onRestore: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    val p = LocalPalette.current
+    val loss = preview.loss
+    val dayFormat = rememberDayFormat()
+    val resources = androidx.compose.ui.platform.LocalContext.current.resources
+    val lines = buildList {
+        add(preview.savedOn?.let { stringResource(R.string.restore_saved_on, dayFormat(it)) } ?: stringResource(R.string.restore_saved_unknown))
+        if (loss.none) {
+            add(stringResource(R.string.restore_nothing_lost))
+        } else {
+            add(stringResource(R.string.restore_replaces))
+            if (loss.lostKhatmas > 0) add(resources.getQuantityString(R.plurals.restore_lost_khatmas, loss.lostKhatmas, loss.lostKhatmas))
+            if (loss.placeDiffers) {
+                val here = loss.herePage
+                val copy = loss.copyPage
+                add(
+                    when {
+                        here != null && copy != null -> stringResource(R.string.restore_place, copy, here)
+                        here != null -> stringResource(R.string.restore_place_gone, here)
+                        else -> stringResource(R.string.restore_place_new, copy ?: 1)
+                    },
+                )
+            }
+            if (loss.lostDays > 0) add(resources.getQuantityString(R.plurals.restore_lost_days, loss.lostDays, loss.lostDays))
+        }
+        if (savedFirst) add(stringResource(R.string.restore_saved_first))
+    }
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(stringResource(R.string.backup_confirm_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()).testTag("restore-dialog")) {
+                lines.forEachIndexed { i, line ->
+                    Text(line, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = if (i == 0) 0.dp else 8.dp))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onRestore, modifier = Modifier.testTag("restore-confirm")) { Text(stringResource(R.string.backup_confirm)) }
+        },
+        dismissButton = {
+            Column(horizontalAlignment = Alignment.End) {
+                if (!loss.none && !savedFirst) {
+                    TextButton(onClick = onSaveFirst, modifier = Modifier.testTag("restore-save-first")) { Text(stringResource(R.string.restore_save_first)) }
+                }
+                TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
+            }
+        },
+        containerColor = p.surface,
+        titleContentColor = p.ink,
+        textContentColor = p.ink,
+    )
 }
 
 /** A group of settings: its name, its rows, and a thin rule under it (none after the last). */
@@ -808,7 +933,7 @@ fun Look.label(): Int = when (this) {
 @Composable
 private fun LanguagePicker() {
     val context = LocalContext.current
-    var current by remember { mutableStateOf(AppCompatDelegate.getApplicationLocales().toLanguageTags()) }
+    var current by remember { mutableStateOf(AppCompatDelegate.getApplicationLocales().toLanguageTags().ifEmpty { UiLanguage.picked(context) ?: "" }) }
     val options = listOf(
         "" to stringResource(R.string.lang_system),
         "ar" to stringResource(R.string.lang_ar),
@@ -863,23 +988,53 @@ internal fun CityPicker(chosen: String?, onCity: (String?) -> Unit, onDismiss: (
     val arabic = LocalConfiguration.current.locales[0]?.language == "ar"
     val zone = remember { ZoneId.systemDefault().id }
     val auto = Cities.defaultFor(zone)
+    val p = LocalPalette.current
+    // A search above the list (tester 218 #50), by any word of the name, in either language.
+    var query by rememberSaveable { mutableStateOf("") }
+    val found = remember(query) { Cities.matching(query) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.settings_city)) },
         text = {
-            LazyColumn(Modifier.heightIn(max = 420.dp)) {
-                item {
+            Column {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text(stringResource(R.string.city_search_hint)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    shape = RoundedCornerShape(if (p.eink) 4.dp else 12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = p.ink,
+                        unfocusedTextColor = p.ink,
+                        focusedBorderColor = p.accent,
+                        unfocusedBorderColor = p.line,
+                        cursorColor = p.accent,
+                    ),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag("city-search"),
+                )
+            LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                if (query.isBlank()) item {
                     CityChoice(stringResource(R.string.settings_city_auto, if (arabic) auto.ar else auto.en), chosen == null) {
                         onCity(null)
                         onDismiss()
                     }
                 }
-                items(Cities.all, key = { it.id }) { c ->
+                if (found.isEmpty()) item {
+                    Text(
+                        stringResource(R.string.city_none),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = p.muted,
+                        modifier = Modifier.padding(vertical = 12.dp).testTag("city-none"),
+                    )
+                }
+                items(found, key = { it.id }) { c ->
                     CityChoice(if (arabic) c.ar else c.en, c.id == chosen) {
                         onCity(c.id)
                         onDismiss()
                     }
                 }
+            }
             }
         },
         confirmButton = {

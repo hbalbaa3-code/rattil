@@ -2,6 +2,7 @@ package dev.rattil.model
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -94,11 +95,45 @@ class KhatmaTest {
     }
 
     @Test
-    fun movingForwardCountsAsReadToday() {
+    fun movingForwardIsNotReading() {
+        // Tester, build 218: moving the place 300 pages on read as a day done and "228 quarters ahead".
         val k = Plans.finishBy(day0, day0 + 29).moveTo(31, day0)
         assertEquals(30, k.pagesDone)
         assertEquals(31, k.nextPage)
-        assertEquals(30, k.portion(day0).read)
+        assertEquals(0, k.portion(day0).read)
+        assertFalse(k.portion(day0).done)
+        assertTrue(k.log.isEmpty())
+        assertFalse(day0 in k.daysDone)
+        assertEquals(31, k.portion(day0).firstPage)
+        assertNull(Ahead.question(k, day0))
+
+        // What was read today before the move stays today's, and no more.
+        val day1 = day0 + 1
+        val read = Plans.finishBy(day0, day0 + 29).readPages(5, day1)
+        val far = read.moveTo(300, day1)
+        assertEquals(5, far.portion(day1).read)
+        assertEquals(mapOf(day1 to 5), far.log)
+        assertNull(Ahead.question(far, day1))
+        // The plan goes on from the new place: what is left over the days left, nothing "caught up".
+        assertFalse(far.portion(day1).catchUp)
+        assertEquals(day1, far.planStart)
+    }
+
+    @Test
+    fun undoingPaperTakesBackOnlyThePaperPages() {
+        val day = 20_000L
+        val before = Plans.dailyPortion(day, pace = 20).readPages(2, day)
+        val paper = before.readOnPaper(day)
+        assertEquals(20, paper.pagesDone)
+        // Nothing read since: all as it was.
+        assertEquals(before, paper.undoPaper(before, paper, day))
+        // Four pages read in the app since (tester, build 218: Undo dropped them): they stay read.
+        val more = paper.readPages(4, day)
+        val undone = more.undoPaper(before, paper, day)
+        assertEquals(24, undone.pagesDone)
+        assertEquals(6, undone.portion(day).read) // 2 before the tap, 4 after it
+        assertEquals(6, undone.log[day])
+        assertFalse(day in undone.daysDone)
     }
 
     @Test

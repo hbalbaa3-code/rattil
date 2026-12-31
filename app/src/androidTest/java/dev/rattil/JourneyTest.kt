@@ -19,6 +19,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -44,7 +45,7 @@ import dev.rattil.model.AppIcon
 import dev.rattil.model.CompletedKhatma
 import dev.rattil.ui.today
 import dev.rattil.model.Look
-import dev.rattil.ui.download.TAG_PANEL
+import dev.rattil.ui.TAG_CLOSED
 import dev.rattil.ui.settings.label
 import dev.rattil.widget.WidgetModel
 import kotlinx.coroutines.flow.first
@@ -78,9 +79,12 @@ class JourneyTest {
 
     @Test
     fun firstLaunchToReading() {
+        // The bot's clock stands at a fixed time of day (ci/ui-test.sh): after Fajr and before Dhuhr,
+        // so one sitting is due. By the hour of the run, Fajr's unread share joined the next (9 pages).
+        val hour = java.time.ZonedDateTime.now(java.time.ZoneId.of("Africa/Cairo")).hour
+        assertTrue("the emulator's clock reads $hour o'clock in Cairo, not the bot's morning", hour in 8..10)
         // 0. The introduction, once: the name written in with its verse and what Rattil is, over
-        // the language; then the Mushaf's first page (drawn from the pages shipped inside while
-        // the rest comes down) with «أتجعلها ختمة؟» under it; yes leads into the questions.
+        // the language; then the Mushaf's first page with «أتجعلها ختمة؟» under it; yes leads into the questions.
         waitFor(30_000) { has("intro-lang-en") }
         // Its pauses are coroutine delays on the test's clock, which idling does not move.
         compose.mainClock.advanceTimeBy(6_000)
@@ -120,15 +124,13 @@ class JourneyTest {
         shot("00e-intro-letter")
         compose.onNodeWithTag("intro-begin").performClick()
 
-        // 1. Home, the Khatma made, while the Mushaf comes down.
-        waitFor { has(TAG_PANEL) || shown(R.string.continue_reading) }
+        // 1. Home, the Khatma made, the Mushaf inside from the first moment.
+        waitFor { readShown() }
         compose.mainClock.advanceTimeBy(1_000)
         compose.waitForIdle()
         shot("01-first-launch")
-        val status = waitForMushaf()
-        shot("03-mushaf-ready")
-        assertTrue("the Mushaf download ended as $status", status == MushafData.Status.Ready)
-        assertFalse(has(TAG_PANEL))
+        assertTrue("the Mushaf is closed", (compose.activity.application as RattilApp).container.mushaf.status.value == MushafData.Status.Ready)
+        assertFalse(has(TAG_CLOSED))
         // 21 pages a day over five sittings: the first sitting is 5 pages.
         compose.onAllNodesWithText(compose.activity.resources.getQuantityString(R.plurals.pages_in_portion, 5, 5), substring = true).onFirst().performScrollTo().assertIsDisplayed()
         shot("05-khatma-started")
@@ -140,7 +142,7 @@ class JourneyTest {
         }
 
         // 4. Read: page 1, then the volume key, then a tap on the left edge.
-        compose.onNodeWithText(text(R.string.continue_reading)).performClick()
+        readButton().performClick()
         waitForPage(1)
         shot("06-page-1")
         pressKey(KeyEvent.KEYCODE_VOLUME_DOWN)
@@ -153,7 +155,28 @@ class JourneyTest {
         tapMiddle(3)
         waitFor { has("reader-bar") }
         shot("07a-controls")
-        tapMiddle(3)
+        // The printed page first; the flowing words from the controls, the bar still open for their
+        // size (owner, 28 Dec 2026).
+        assertFalse("the printed page has a size of words", has("text-larger"))
+        compose.onNodeWithTag("view-flowing").performClick()
+        waitFor { has("text-larger") }
+        waitForPage(3)
+        assertTrue("choosing the flowing words closed the reader's bar", has("reader-bar"))
+        // Larger words, from the controls: the same page, taller than the screen, and back.
+        compose.onNodeWithTag("text-larger").performClick()
+        waitFor { has("large-page-3") }
+        waitForPage(3)
+        shot("07a2-larger")
+        // The bar stays open, so the next size is one more tap (owner, 27 Dec 2026).
+        assertTrue("the first larger size closed the reader's bar", has("reader-bar"))
+        compose.onNodeWithTag("text-smaller").performClick()
+        waitFor { !has("large-page-3") }
+        waitForPage(3)
+        compose.onNodeWithTag("view-printed").performClick()
+        waitFor { !has("text-larger") }
+        waitForPage(3)
+        assertTrue("choosing the printed page closed the reader's bar", has("reader-bar"))
+        if (has("reader-bar")) tapMiddle(3)
         waitFor { !has("reader-bar") }
         // Two fingers enlarge the page; enlarged, its edge does not turn; a double tap gives it back.
         compose.onNodeWithTag("reader-page-3").performTouchInput {
@@ -219,7 +242,7 @@ class JourneyTest {
 
         // 8. The rest of the first sitting (pages 3 to 5): the star marks where it ends, and
         // turning past it closes the sitting with a card.
-        compose.onNodeWithText(text(R.string.continue_reading)).performClick()
+        readButton().performClick()
         waitForPage(3)
         pressKey(KeyEvent.KEYCODE_VOLUME_DOWN)
         waitForPage(4)
@@ -239,7 +262,7 @@ class JourneyTest {
         // The volume key reads down the page before it turns, and coming back finds the place
         // where reading stopped.
         turn(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
-        waitFor { shown(R.string.continue_reading) }
+        waitFor { readShown() }
         val sideVm = ViewModelProvider(compose.activity)[MainViewModel::class.java]
         val sidePage = 6
         compose.runOnUiThread { sideVm.openReader(sidePage) }
@@ -254,7 +277,7 @@ class JourneyTest {
         // Home first, the reader gone: reopened while it was still fading out, the same reader
         // came back (the same screen), with nothing left behind to find (the stall of builds
         // 163-174: its controls were still showing in the failure's shot).
-        waitFor { shown(R.string.continue_reading) && !has("reader-bar") && !has("large-page-$sidePage") }
+        waitFor { readShown() && !has("reader-bar") && !has("large-page-$sidePage") }
         compose.waitForIdle()
         // The wash lasts 1.6 s of the test's own clock, which runs ahead whenever the test waits
         // for Compose to settle: waited for that way, it had come and gone unseen (builds 163-174).
@@ -276,8 +299,35 @@ class JourneyTest {
         }
         waitForPage(sidePage)
         goHome(sidePage)
+        waitFor { readShown() && !has("reader-bar") && !has("large-page-$sidePage") }
+        // On its side, the ribbon on the page's last ayah: going on comes down to it (owner, 31 Dec 2026).
+        if (dev.rattil.BuildConfig.MEANING) {
+            val last = sideVm.ayat.range(sidePage)!!.second
+            for (view in listOf(dev.rattil.model.MushafView.Flowing, dev.rattil.model.MushafView.Printed)) {
+                compose.runOnUiThread { sideVm.setMushafView(view) }
+                waitFor { sideVm.state.value?.settings?.mushafViewNow == view }
+                compose.runOnUiThread {
+                    sideVm.toggleRibbon(sidePage, last.first, last.second)
+                    sideVm.openReader(1, goingOn = true)
+                }
+                waitForPage(sidePage)
+                waitFor { has("large-page-$sidePage") }
+                fun at() = compose.onNodeWithTag("large-page-$sidePage").fetchSemanticsNode().config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.value?.invoke() ?: 0f
+                waitFor { at() > 0f }
+                compose.waitForIdle()
+                shot("09f4-ribbon-sideways-${view.name.lowercase()}")
+                compose.onNodeWithTag("reader-page-$sidePage").performTouchInput { longClick(center) }
+                waitFor { has("meaning-sheet") }
+                shot("09f5-ribbon-sheet-sideways-${view.name.lowercase()}")
+                compose.onNodeWithTag("meaning-close").performClick()
+                waitFor { !has("meaning-sheet") }
+                goHome(sidePage)
+                waitFor { readShown() && !has("reader-bar") && !has("large-page-$sidePage") }
+                compose.runOnUiThread { sideVm.dropRibbon() }
+            }
+        }
         turn(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
-        waitFor { shown(R.string.continue_reading) }
+        waitFor { readShown() }
 
         // Settings: the app icon (a seal in five waxes; chosen here, applied on leaving),
         // then further down reminders, backup, and the licences and credits.
@@ -317,7 +367,7 @@ class JourneyTest {
         // 9. Index, from inside the Mushaf (the controls' index button): An-Nisa, then one page
         // back to the surah frame at the foot of page 76.
         val index = QuranIndex.load(compose.activity.assets)
-        compose.onNodeWithText(text(R.string.continue_reading)).performScrollTo().performClick()
+        readButton().performScrollTo().performClick()
         val anyPage = SemanticsMatcher("a reader page") { it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("reader-page-") == true }
         compose.waitUntil(30_000) { compose.onAllNodes(anyPage).fetchSemanticsNodes().isNotEmpty() }
         compose.onNode(anyPage).performTouchInput { click(center) }
@@ -562,9 +612,12 @@ class JourneyTest {
             largeText(2.0f, "17b-text200-ar", vm)
             setLanguage("")
             largeText(2.0f, "17c-text200-en", vm)
-        } finally {
-            fontScale(1.0f)
+        } catch (t: Throwable) {
+            // What went wrong is what the run says, not what putting the text size back then ran into.
+            runCatching { fontScale(1.0f) }
+            throw t
         }
+        fontScale(1.0f)
         setLanguage("")
     }
 
@@ -673,6 +726,12 @@ class JourneyTest {
     }
 
     /** The top bar's back arrow, once the screen before it has gone. */
+    /** Home's gold button: "Start reading" before anything is read of the Khatma, "Keep reading" after. */
+    private fun readShown() = shown(R.string.continue_reading) || shown(R.string.start_reading)
+
+    private fun readButton() =
+        if (shown(R.string.continue_reading)) compose.onNodeWithText(text(R.string.continue_reading)) else compose.onNodeWithText(text(R.string.start_reading))
+
     private fun back() {
         compose.waitForIdle()
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()
@@ -680,24 +739,6 @@ class JourneyTest {
     }
 
     private fun shown(id: Int) = compose.onAllNodesWithText(text(id)).fetchSemanticsNodes().isNotEmpty()
-
-    /**
-     * Waits for the download by reading its status directly. Polling the screen instead would
-     * query Compose many times a second while the progress bar redraws.
-     */
-    private fun waitForMushaf(): MushafData.Status {
-        val mushaf = (compose.activity.application as RattilApp).container.mushaf
-        val deadline = System.currentTimeMillis() + 10 * 60_000
-        while (System.currentTimeMillis() < deadline) {
-            val status = mushaf.status.value
-            if (status == MushafData.Status.Ready || status is MushafData.Status.Failed) {
-                compose.waitForIdle()
-                return status
-            }
-            Thread.sleep(1_000)
-        }
-        return mushaf.status.value
-    }
 
     private fun waitFor(timeout: Long = 15_000, condition: () -> Boolean) = compose.waitUntil(timeout, condition)
 
@@ -753,7 +794,7 @@ class JourneyTest {
     }
 
     private fun setLanguage(tag: String) {
-        compose.runOnUiThread { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag)) }
+        reopening(instrumentation) { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag)) }
         settle(instrumentation, "after switching the language to \"$tag\"") { compose.waitForIdle() }
     }
 

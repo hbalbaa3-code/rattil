@@ -8,6 +8,7 @@ import dev.rattil.model.Invite
 import dev.rattil.model.KeptDay
 import dev.rattil.model.Khatma
 import dev.rattil.model.Look
+import dev.rattil.model.MushafView
 import dev.rattil.model.PaceUnit
 import dev.rattil.model.Pause
 import dev.rattil.model.PlanMode
@@ -123,6 +124,12 @@ class SavedFilesTest {
     /** Build 210 (20 Dec 2026): reading past the day's portion, the day kept and the answer (model/Ahead.kt). */
     private val b210 = b207.copy(khatma = b207.khatma!!.copy(kept = KeptDay(20405, 5, 2), aheadAnswered = DayMark(20405, 75)))
 
+    /** Build 221 (25 Dec 2026): the size of the Mushaf's words (Settings.textStep). */
+    private val b221 = b210.copy(settings = b210.settings.copy(textStep = 2))
+
+    /** Build 222 (27 Dec 2026): the printed page or the flowing words (Settings.mushafView). */
+    private val b222 = b221.copy(settings = b221.settings.copy(mushafView = MushafView.Flowing))
+
     /** Build 100 (29 Nov 2026): before the large page and the weekly copy. */
     private val b100 = b133.copy(settings = b133.settings.copy(sideways = Sideways.TwoPages, autoBackupFolder = null))
 
@@ -135,6 +142,21 @@ class SavedFilesTest {
         assertFalse("$name read only in part", read!!.lost)
         assertEquals(name, expected, read.state)
     }
+
+    /** Larger words chosen before build 222 stay on the screen after the update; all others open the printed page. */
+    @Test
+    fun largerWordsStayAfterTheUpdate() {
+        fun shown(name: String) = StateCodec.decode(text(name))!!.state.settings.mushafViewNow
+        assertEquals(MushafView.Flowing, shown("state-b221.json"))
+        assertEquals(MushafView.Printed, shown("state-b210.json"))
+        assertEquals(MushafView.Printed, Settings().mushafViewNow)
+        assertEquals(MushafView.Printed, Settings(textStep = 2, mushafView = MushafView.Printed).mushafViewNow)
+        assertEquals(MushafView.Flowing, Settings(textStep = 0, mushafView = MushafView.Flowing).mushafViewNow)
+    }
+
+    @Test fun build222() = readsWhole("state-b222.json", b222)
+
+    @Test fun build221() = readsWhole("state-b221.json", b221)
 
     @Test fun build210() = readsWhole("state-b210.json", b210)
 
@@ -172,6 +194,12 @@ class SavedFilesTest {
     }
 
     @Test
+    fun backupFromBuild222() = assertEquals(b222, KhatmaFile.read(text("backup-b222.json")))
+
+    @Test
+    fun backupFromBuild221() = assertEquals(b221, KhatmaFile.read(text("backup-b221.json")))
+
+    @Test
     fun backupFromBuild210() = assertEquals(b210, KhatmaFile.read(text("backup-b210.json")))
 
     @Test
@@ -201,8 +229,8 @@ class SavedFilesTest {
     /** Written and read again by this build, nothing changes. */
     @Test
     fun thisBuildReadsWhatItWrites() {
-        assertEquals(b210, StateCodec.decode(StateCodec.encode(b210))!!.state)
-        assertEquals(b210, KhatmaFile.read(KhatmaFile.write(b210)))
+        assertEquals(b222, StateCodec.decode(StateCodec.encode(b222))!!.state)
+        assertEquals(b222, KhatmaFile.read(KhatmaFile.write(b222)))
     }
 
     /**
@@ -211,8 +239,8 @@ class SavedFilesTest {
      */
     @Test
     fun theNewestSavedFileHasEveryFieldThisBuildWrites() {
-        val written = paths(Json.parseToJsonElement(StateCodec.encode(b210)))
-        val newest = paths(Json.parseToJsonElement(text("state-b210.json")))
+        val written = paths(Json.parseToJsonElement(StateCodec.encode(b222)))
+        val newest = paths(Json.parseToJsonElement(text("state-b222.json")))
         assertEquals(
             "The saved format changed: add saved/state-b<build>.json of the new format (keep the old ones) and its test",
             newest.sorted(),

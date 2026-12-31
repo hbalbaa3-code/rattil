@@ -1,5 +1,6 @@
 package dev.rattil.notify
 
+import dev.rattil.ui.aboutTime
 import dev.rattil.ui.uiResources
 import dev.rattil.model.behind
 import dev.rattil.ui.shareSize
@@ -31,6 +32,10 @@ import dev.rattil.model.Hadith
 import dev.rattil.model.Pace
 import dev.rattil.model.Reminders
 import dev.rattil.model.nextPage
+import dev.rattil.model.resumePage
+import dev.rattil.model.resumeSurah
+import dev.rattil.model.Ribbon
+import dev.rattil.data.RibbonNote
 import dev.rattil.model.nextShare
 import dev.rattil.model.portion
 import dev.rattil.model.prayerAt
@@ -69,6 +74,36 @@ object SittingReminders {
     private const val CHANNEL = "sittings"
     internal const val NOTIFICATION = 1
     private const val KEY_HADITH = "dev.rattil.hadith"
+    private const val KEY_DAY = "dev.rattil.day"
+    private const val KEY_UNTIL = "dev.rattil.until"
+
+    /**
+     * The reminder showing goes once what it asked for is read, or its reading day is over
+     * (tester, build 218: read from Rattil's own icon, the reminder stayed, even into the next days).
+     */
+    suspend fun clearRead(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        val shown = runCatching { manager.activeNotifications.firstOrNull { it.id == NOTIFICATION } }.getOrNull() ?: return
+        val state = (context.applicationContext as RattilApp).container.store.state.first()
+        val clock = dayClockAt(state.settings.city, settings = state.settings)
+        val extras = shown.notification.extras
+        val day = extras.getLong(KEY_DAY, Long.MIN_VALUE)
+        val until = extras.getInt(KEY_UNTIL, 0)
+        val khatma = state.khatma
+        val read = khatma == null || (until > 0 && khatma.pagesDone >= until) || khatma.portion(clock.day).done
+        if (read || (day != Long.MIN_VALUE && day != clock.day)) {
+            manager.cancel(NOTIFICATION)
+            return
+        }
+        // Still due, but reading goes on elsewhere now (the ribbon): it names that page, without a sound.
+        val named = extras.getInt(KEY_PAGE, 0)
+        if (named > 0 && named != shownPage(khatma!!, Ribbon.leading(RibbonNote.read(context), khatma))) sayAgain(context, state, shown)
+    }
+
+    /** The page the reminder names, as the reader opens it: the ribbon's, or where the Khatma goes on. */
+    private fun shownPage(khatma: dev.rattil.model.Khatma, stop: Ribbon?): Int = stop?.page ?: khatma.resumePage
+
+    private const val KEY_PAGE = "dev.rattil.page"
     private const val KEY_AT = "at"
     private const val PREFS = "reminders"
     private const val KEY_LATER = "later"
@@ -239,14 +274,17 @@ object SittingReminders {
             val left = portion.goal - portion.read
             res.getString(R.string.reminder_today, res.shareSize(left, if (portion.read == 0) portion.quarters else 0))
         }
-        val page = khatma.nextPage
+        val stop = Ribbon.leading(RibbonNote.read(context), khatma)
+        val page = stop?.page ?: khatma.nextPage
         val index = (context.applicationContext as RattilApp).container.index
-        val surah = index.surahOfPage(page).let { if (res.configuration.locales[0]?.language == "ar") it.ar else it.en }
+        // Named as the reader opens it: read in quarters, the page where the next quarter begins.
+        val shown = shownPage(khatma, stop)
+        val surah = ((if (stop != null) stop.surahIn(khatma) else khatma.resumeSurah)?.let(index::surah) ?: index.surahOfPage(shown)).let { if (res.configuration.locales[0]?.language == "ar") it.ar else it.en }
         // How long it takes, in this reader's own minutes: knowing it is short helps to begin.
         val left = share?.let { it.sitting.pages - it.sitting.read } ?: (portion.goal - portion.read)
         val minutes = Pace.minutes(left, state.secondsPerPage)
-        val body = res.getString(R.string.page_n, page) + res.getString(R.string.list_separator) + surah +
-            if (minutes > 0) res.getString(R.string.list_separator) + res.getQuantityString(R.plurals.minutes_about, minutes, minutes) else ""
+        val body = res.getString(R.string.page_n, shown) + res.getString(R.string.list_separator) + surah +
+            if (minutes > 0) res.getString(R.string.list_separator) + res.aboutTime(minutes) else ""
         // A hadith about the Quran under it, when the notification is opened out.
         val behind = portion.catchUp || portion.overdue || (share != null && share.behind)
         // Behind, at most two a day: one more would be a nag.
@@ -296,6 +334,10 @@ object SittingReminders {
             .addExtras(android.os.Bundle().apply {
                 putString(KEY_HADITH, hadith.name)
                 putString(Notices.KEY_LANGUAGE, Notices.languageOf(res))
+                // Its day and where its reading ends, so it goes once that is read ([clearRead]).
+                putLong(KEY_DAY, today)
+                putInt(KEY_PAGE, shown)
+                putInt(KEY_UNTIL, share?.sitting?.lastPage ?: portion.lastPage)
             })
             .apply { if (again != null) setWhen(again.notification.`when`).setShowWhen(true).setOnlyAlertOnce(true).setSilent(true) }
             .build()

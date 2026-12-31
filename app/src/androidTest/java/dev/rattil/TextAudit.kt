@@ -8,12 +8,18 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.style.ResolvedTextDirection
 import java.io.File
 
 /**
  * The words on a screen, checked as the bot shoots it, at any text size: a line cut short
  * (ellipsis or lines dropped) or clipped by its box, and words lying over other words. Written
  * to text.txt beside the screenshots, one line each: screen, what, the words, where.
+ * A line laid out against its own words is a fault too ("reads right to left"): Compose lays a
+ * Text out in the direction around it, so an English line inside a block that is right to left in
+ * both languages put its number at the wrong end (owner, build 216: "pages · the Isha sitting is
+ * next 7"). Only lines whose order can show it are looked at ([misread]).
  * Every word drawn under 14 sp goes to small.txt as well, to look at, never as a fault.
  * The Mushaf's own glyphs are drawn, not Text, so they are not looked at here.
  */
@@ -47,6 +53,7 @@ object TextAudit {
                 // beside it. Text sized by Compose is never wider than its box, so only these.
                 layout.size.width > node.size.width + 2 -> found += line(screen, "too wide", words, node.boundsInRoot)
             }
+            misread(words, (drawn(node) ?: layout).getParagraphDirection(0) == ResolvedTextDirection.Rtl)?.let { found += line(screen, it, words, node.boundsInRoot) }
         }
         for (i in texts.indices) {
             for (j in i + 1 until texts.size) {
@@ -72,7 +79,59 @@ object TextAudit {
         if (small.isNotEmpty()) File(dir.apply { mkdirs() }, "small.txt").appendText(small.joinToString("") { "$it\n" })
     }
 
-    private fun layoutOf(node: SemanticsNode): TextLayoutResult? {
+    /**
+     * What is wrong with a line of [words] laid out right to left ([rtl]) or left to right, or null.
+     * Words in a Unicode isolate keep their own direction and are left out (a name, an intention:
+     * ui/Direction.kt). A line all in one script with nothing but letters and spaces reads the same
+     * either way; one with letters of both scripts is the author's to set. Otherwise English
+     * letters must be laid out left to right and Arabic ones right to left, as a figure or a full
+     * stop goes to the line's other end when they are not.
+     */
+    internal fun misread(words: String, rtl: Boolean): String? {
+        val own = words.replace(Regex("\u2068[^\u2069]*\u2069"), "")
+        val arabic = own.any { Character.UnicodeScript.of(it.code) == Character.UnicodeScript.ARABIC && Character.isLetter(it) }
+        val latin = own.any { Character.UnicodeScript.of(it.code) == Character.UnicodeScript.LATIN && Character.isLetter(it) }
+        if (arabic == latin) return null
+        val shows = own.any { c ->
+            when (Character.getType(c).toByte()) {
+                Character.NON_SPACING_MARK, Character.FORMAT, Character.SPACE_SEPARATOR, Character.LINE_SEPARATOR,
+                Character.PARAGRAPH_SEPARATOR, Character.CONTROL -> false
+                else -> !Character.isLetter(c)
+            }
+        }
+        return when {
+            !shows -> null
+            latin && rtl -> "reads right to left"
+            arabic && !rtl -> "reads left to right"
+            else -> null
+        }
+    }
+
+    /**
+     * The words of [node] laid out as they are drawn. A Text's layout as TalkBack and tests get it
+     * is laid out again without the layout's direction (a Text with no direction of its own came
+     * back left to right while drawn right to left: the build 216 greeting passed), so it is laid
+     * out here once more from the same input, in the direction it was drawn in.
+     */
+    fun drawn(node: SemanticsNode): TextLayoutResult? {
+        val input = layoutOf(node)?.layoutInput ?: return null
+        return runCatching {
+            TextMeasurer(input.fontFamilyResolver, input.density, input.layoutDirection, 1).measure(
+                text = input.text,
+                style = input.style,
+                overflow = input.overflow,
+                softWrap = input.softWrap,
+                maxLines = input.maxLines,
+                placeholders = input.placeholders,
+                constraints = input.constraints,
+                layoutDirection = input.layoutDirection,
+                density = input.density,
+                fontFamilyResolver = input.fontFamilyResolver,
+            )
+        }.getOrNull()
+    }
+
+    fun layoutOf(node: SemanticsNode): TextLayoutResult? {
         val results = mutableListOf<TextLayoutResult>()
         runCatching { node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results) }
         return results.firstOrNull()

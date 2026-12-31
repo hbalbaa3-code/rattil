@@ -71,6 +71,16 @@ fun SplitChoice(quarters: Boolean, onQuarters: (Boolean) -> Unit, centered: Bool
         onSelect = { onQuarters(it == 0) },
         tags = listOf("split-quarters", "split-pages"),
     )
+    // What a quarter is, for a reader of the English (tester, build 218); the Arabic reader knows the rub'.
+    if (!isArabicUi()) {
+        Text(
+            stringResource(R.string.split_quarters_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = p.muted,
+            textAlign = if (centered) TextAlign.Center else TextAlign.Start,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        )
+    }
 }
 
 /** The five prayers to read after, one to five, each name whole. */
@@ -178,7 +188,7 @@ fun DaySplit(
 internal fun pickTime(context: android.content.Context, dark: Boolean, start: Int, onPick: (Int) -> Unit) {
     android.app.TimePickerDialog(
         context,
-        if (dark) android.R.style.Theme_Material_Dialog else android.R.style.Theme_Material_Light_Dialog,
+        if (dark) dev.rattil.R.style.Rattil_TimePicker_Dark else dev.rattil.R.style.Rattil_TimePicker_Light,
         { _, h, m -> onPick(h * 60 + m) },
         start / 60,
         start % 60,

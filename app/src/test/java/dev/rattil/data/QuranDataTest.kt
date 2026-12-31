@@ -51,16 +51,4 @@ class QuranDataTest {
         assertTrue(SurahSearch.filter(index.surahs, "ال عمران").any { it.n == 3 })
         assertEquals(114, SurahSearch.filter(index.surahs, " ").size)
     }
-
-    @Test
-    fun parsesPackPages() {
-        val page = MushafPageParser.parse(
-            2,
-            """{"lines":[{"t":"h","s":2},{"t":"b","g":"ﭑﭒﭓ"},{"t":"x","g":["ﱁ","ﱂ ﱃ"],"v":"2:1-2:2"}]}""",
-        )
-        assertEquals(3, page.lines.size)
-        assertEquals(MushafLine.SurahHeader(2), page.lines[0])
-        assertEquals(MushafLine.Basmala("ﭑﭒﭓ"), page.lines[1])
-        assertEquals(MushafLine.Text(listOf("ﱁ", "ﱂ ﱃ"), "2:1-2:2"), page.lines[2])
-    }
 }

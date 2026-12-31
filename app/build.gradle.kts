@@ -5,24 +5,12 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
-// CI passes the build number (the Actions run number plus 100: this repository began after
-// build 76 of the private one, and Android installs only a higher versionCode over the last).
+// CI passes the build number: one above the highest build-N tag (ci/next-build-number.sh), since
+// Android and Play take only a higher versionCode over the last.
 val buildNumber = (project.findProperty("buildNumber") as String?)?.toIntOrNull() ?: 1
-val mushafData = providers.gradleProperty("rattil.mushafData").get().toInt()
 // The ayah meaning (al-Tafsir al-Muyassar, King Fahd Complex, used with its permission): one
 // switch in gradle.properties. Off, the build has no tafsir text, no "hold on an ayah" and no credit.
 val meaning = providers.gradleProperty("rattil.meaning").orNull == "true"
-val mushafSha256 = providers.gradleProperty("rattil.mushafSha256").get().trim().lowercase()
-require(Regex("[0-9a-f]{64}").matches(mushafSha256)) { "rattil.mushafSha256 must be a SHA-256 in hex" }
-val mushafFilesSha256 = providers.gradleProperty("rattil.mushafFilesSha256").orElse("").get().trim().lowercase()
-require(mushafFilesSha256.isEmpty() || Regex("[0-9a-f]{64}").matches(mushafFilesSha256)) {
-    "rattil.mushafFilesSha256 must be a SHA-256 in hex (or empty for data version 1)"
-}
-// Phones that already have an older Mushaf reach newer data only through its file manifest: without
-// the pin they would keep the old one for ever, quietly.
-require(mushafData == 1 || mushafFilesSha256.isNotEmpty()) {
-    "rattil.mushafFilesSha256 is required from data version 2 on (the publish run's summary lists it)"
-}
 
 android {
     // Every language in every install. Play splits a bundle by language and gives a phone only
@@ -32,27 +20,16 @@ android {
         language { enableSplit = false }
     }
 
-    // The Mushaf for Play installs, in the base module's own assets (owner, 9 Dec 2026, build 177):
-    // whole on the phone when Play's install ends, in the APK Play has long patched file by file,
-    // so an update that changes only code should send only the code. In a separate install-time
-    // pack (builds 173-176) Play sent all of it, about 114 MB, with every update, though not a byte
-    // had changed. CI fills mushaf-bundle/ from the pinned release (ci/fill-mushaf-pack.sh) and
-    // builds the bundle alone with -Prattil.mushafInBundle=true; the APK on GitHub is built without
-    // it, stays small and downloads in the app. Never committed.
-    if (providers.gradleProperty("rattil.mushafInBundle").orNull == "true") {
-        sourceSets.getByName("main").assets.srcDir(rootProject.file("mushaf-bundle/assets"))
-    }
-
     // The tafsir's text, kept in its own folder (meaning/assets/) so turning the switch off leaves
     // nothing of it in the app. See meaning/README.md.
     if (meaning) {
         sourceSets.getByName("main").assets.srcDir(rootProject.file("meaning/assets"))
     }
 
-    // Page fonts and layouts stored uncompressed (in the APK and in the bundle's config), so an
+    // The Mushaf's two files stored as they are (in the APK and in the bundle's config), so an
     // unchanged file is the same bytes in every build and Play's patch has nothing to send for it.
     androidResources {
-        noCompress += listOf("ttf", "json")
+        noCompress += listOf("ttf", "docx", "json")
     }
 
     namespace = "dev.rattil"
@@ -65,15 +42,7 @@ android {
         versionCode = buildNumber
         versionName = "1.0.$buildNumber"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("int", "MUSHAF_DATA_VERSION", "$mushafData")
         buildConfigField("boolean", "MEANING", "$meaning")
-        buildConfigField("String", "MUSHAF_DATA_SHA256", "\"$mushafSha256\"")
-        buildConfigField("String", "MUSHAF_FILES_SHA256", "\"$mushafFilesSha256\"")
-        buildConfigField(
-            "String",
-            "MUSHAF_DATA_URL",
-            "\"https://github.com/hbalbaa3-code/rattil-data/releases/download/mushaf-v$mushafData/\"",
-        )
     }
 
     signingConfigs {
@@ -127,6 +96,11 @@ android {
     }
     testOptions {
         unitTests.isReturnDefaultValues = true
+        // The classes side by side; the Mushaf's are the long ones (every page at every width).
+        unitTests.all {
+            it.maxParallelForks = 4
+            it.testLogging.showStandardStreams = true
+        }
     }
 }
 

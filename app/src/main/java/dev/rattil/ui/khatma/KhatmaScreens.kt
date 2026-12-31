@@ -1,5 +1,6 @@
 package dev.rattil.ui.khatma
 
+import dev.rattil.ui.isolated
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.LayoutDirection
@@ -159,6 +160,9 @@ fun CompletionScreen(
     ready: Boolean,
     onNext: () -> Unit,
     onHome: () -> Unit,
+    /** The next Khatma of a series, begun as this one was sealed: said here, and no new one offered. */
+    next: dev.rattil.model.Khatma? = null,
+    day: Long = 0,
 ) {
     val p = LocalPalette.current
     val record = completed.lastOrNull() ?: return
@@ -267,7 +271,7 @@ fun CompletionScreen(
                 Text(stringResource(R.string.completion_blessing), style = MaterialTheme.typography.bodyLarge, color = p.ink, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    stringResource(R.string.completion_dates, dayFormat(record.startedOn), dayFormat(record.finishedOn)),
+                    khatmaDates(record.startedOn, record.finishedOn),
                     style = MaterialTheme.typography.bodyMedium,
                     color = p.muted,
                     textAlign = TextAlign.Center,
@@ -279,9 +283,6 @@ fun CompletionScreen(
                     color = p.muted,
                     textAlign = TextAlign.Center,
                 )
-                TextButton(onClick = { open = true }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.letter_read), color = p.accent, textDecoration = linkDecoration())
-                }
             }
         }
         }
@@ -292,9 +293,33 @@ fun CompletionScreen(
                 .graphicsLayer { alpha = after.value },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            PrimaryButton(stringResource(R.string.completion_next), onClick = onNext, modifier = Modifier.fillMaxWidth())
-            TextButton(onClick = onHome, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.home), color = p.muted)
+            // With the buttons, always in sight, however long the letter (tester, build 218: with an
+            // intention written it fell below the screen's edge).
+            TextButton(onClick = { open = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("letter-read")) {
+                Text(stringResource(R.string.letter_read), color = p.accent, textDecoration = linkDecoration())
+            }
+            // The first of two Khatmas (or of Ramadan's) sealed: the next is already set and named,
+            // and Home is the way on (tester 218 #73: only a new Khatma was offered).
+            val following = next?.takeIf { it.series != null }
+            if (following != null) {
+                val series = following.series!!
+                Text(
+                    stringResource(
+                        if (following.planStart > day) R.string.completion_next_tomorrow else R.string.completion_next_today,
+                        digits(series.number),
+                        digits(series.total),
+                    ),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = p.ink,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(bottom = 12.dp).testTag("completion-next-series"),
+                )
+                PrimaryButton(stringResource(R.string.home), onClick = onHome, modifier = Modifier.fillMaxWidth())
+            } else {
+                PrimaryButton(stringResource(R.string.completion_next), onClick = onNext, modifier = Modifier.fillMaxWidth())
+                TextButton(onClick = onHome, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.home), color = p.muted)
+                }
             }
         }
         }
@@ -593,7 +618,7 @@ private fun LetterSheet(
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.weight(1f))
         Text(
-            if (record.name.isNotBlank()) stringResource(R.string.letter_blessing_named, record.name) else stringResource(R.string.letter_blessing),
+            if (record.name.isNotBlank()) stringResource(R.string.letter_blessing_named, record.name.isolated()) else stringResource(R.string.letter_blessing),
             // The English blessing is twice as long as the Arabic: a size down, so the sheet holds it.
             style = if (isArabicUi()) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
             color = p.ink,
@@ -608,7 +633,7 @@ private fun LetterSheet(
             Spacer(Modifier.height(16.dp))
             Text(stringResource(R.string.letter_intention), style = MaterialTheme.typography.bodySmall, color = p.muted, textAlign = TextAlign.Center)
             Text(
-                stringResource(R.string.letter_intention_quote, record.intention),
+                stringResource(R.string.letter_intention_quote, record.intention.isolated()),
                 style = MaterialTheme.typography.titleMedium.copy(fontFamily = Naskh),
                 color = if (p.eink) p.ink else p.accent,
                 textAlign = TextAlign.Center,
@@ -616,8 +641,7 @@ private fun LetterSheet(
             )
         }
         Spacer(Modifier.weight(1f))
-        // Page 455's font ships with the app: the verse is there before the download too.
-        if (ready || mushaf.canDraw(QuranLines.blessed.page)) {
+        if (ready) {
             QuranLineView(mushaf, QuranLines.blessed, p.ink, Modifier.fillMaxWidth().height(44.dp), textSize = 22.dp)
             Text(
                 stringResource(R.string.letter_verse_ref),
@@ -627,7 +651,7 @@ private fun LetterSheet(
         }
         Spacer(Modifier.weight(1f))
         Text(
-            stringResource(R.string.completion_dates, dayFormat(record.startedOn), dayFormat(record.finishedOn)) + stringResource(R.string.list_separator) +
+            khatmaDates(record.startedOn, record.finishedOn) + stringResource(R.string.list_separator) +
                 pluralStringResource(R.plurals.completion_days, record.days, digits(record.days)),
             style = MaterialTheme.typography.bodySmall,
             color = p.muted,
@@ -654,7 +678,7 @@ private fun LetterSheet(
             if (isArabicUi()) {
                 // Signed in the letter's own hand (owner, 1 Dec 2026): «تمّ بحمد الله» as large as the
                 // blessing, the Hijri date under it; the Gregorian dates are in the line above.
-                Text(stringResource(R.string.letter_colophon), style = MaterialTheme.typography.headlineSmall, color = p.ink)
+                Text(stringResource(R.string.letter_colophon), style = MaterialTheme.typography.headlineSmall, color = p.ink, textAlign = TextAlign.Center)
                 Text(
                     hijri(record.finishedOn),
                     style = MaterialTheme.typography.bodyLarge.copy(fontFamily = Naskh, fontWeight = FontWeight.Normal),
@@ -663,8 +687,9 @@ private fun LetterSheet(
             } else {
                 // As in Arabic, the Hijri date alone: the Gregorian one is already in the line above,
                 // and a third line ran off the paper's foot (bot, en, the letter signed).
-                Text(stringResource(R.string.letter_colophon), style = MaterialTheme.typography.titleLarge.copy(fontFamily = Naskh), color = p.ink)
-                Text(hijri(record.finishedOn), style = MaterialTheme.typography.labelMedium, color = p.muted)
+                // Centred when it wraps, as all else on the letter (tester, build 218: "Allah" alone on the left).
+                Text(stringResource(R.string.letter_colophon), style = MaterialTheme.typography.titleLarge.copy(fontFamily = Naskh), color = p.ink, textAlign = TextAlign.Center)
+                Text(hijri(record.finishedOn), style = MaterialTheme.typography.labelMedium, color = p.muted, textAlign = TextAlign.Center)
             }
         }
     }
@@ -848,7 +873,7 @@ fun YearLetterScreen(year: YearLetters.Year?, hijriYear: Int, name: String, onBa
                 )
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    if (name.isNotBlank()) stringResource(R.string.year_letter_named, name) else stringResource(R.string.year_letter_unnamed),
+                    if (name.isNotBlank()) stringResource(R.string.year_letter_named, name.isolated()) else stringResource(R.string.year_letter_unnamed),
                     style = MaterialTheme.typography.titleMedium.copy(fontFamily = Naskh),
                     color = p.ink,
                     textAlign = TextAlign.Center,
@@ -891,7 +916,8 @@ fun YearLetterScreen(year: YearLetters.Year?, hijriYear: Int, name: String, onBa
                 Spacer(Modifier.height(24.dp))
                 HorizontalDivider(Modifier.width(64.dp), color = p.line)
                 Spacer(Modifier.height(10.dp))
-                Text(stringResource(R.string.letter_colophon), style = MaterialTheme.typography.titleLarge.copy(fontFamily = Naskh), color = p.ink)
+                // A year's own closing: a year may hold no sealed Khatma (tester, build 218).
+                Text(stringResource(R.string.year_letter_colophon), style = MaterialTheme.typography.titleLarge.copy(fontFamily = Naskh), color = p.ink, textAlign = TextAlign.Center)
             }
         }
     }
@@ -1046,10 +1072,11 @@ private fun RecordPanel(r: ReadingRecord) {
 private fun ReadingPanel(stats: Stats.View, titled: Boolean, byClock: Boolean = false) {
     val p = LocalPalette.current
     val digits = rememberNumberFormat()
+    // Each label agrees with its number (tester, build 218: «٥ دقيقة» for «٥ دقائق»).
     val figures = listOfNotNull(
-        stats.daysThisMonth to R.string.reading_fig_days,
-        stats.usualPages?.let { it to R.string.reading_fig_pages },
-        stats.juzMinutes?.let { it to R.string.reading_fig_juz },
+        stats.daysThisMonth to stringResource(R.string.reading_fig_days),
+        stats.usualPages?.let { it to pluralStringResource(R.plurals.reading_fig_pages_n, it) },
+        stats.juzMinutes?.let { it to pluralStringResource(R.plurals.reading_fig_juz_n, it) },
     )
     Column(
         Modifier
@@ -1079,7 +1106,7 @@ private fun ReadingPanel(stats: Stats.View, titled: Boolean, byClock: Boolean = 
                 Column(Modifier.weight(1f).padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     FitText(digits(n), MaterialTheme.typography.titleLarge.copy(fontFamily = Naskh), p.ink)
                     Text(
-                        stringResource(label),
+                        label,
                         style = MaterialTheme.typography.labelMedium,
                         color = p.muted,
                         textAlign = TextAlign.Center,
@@ -1153,3 +1180,18 @@ internal fun LetterPreview(name: String, icon: AppIcon, startDay: Long, finishDa
  * ever split (A56, 7 Dec 2026: a date kept whole on one line broke as "144 / 8 AH").
  */
 internal fun String.breakable(): String = replace('\u00A0', ' ').replace(Regex("(?<=[0-9\u0660-\u0669]) (?=\\p{L})"), "\u00A0")
+
+/**
+ * The days a Khatma took, as its letter keeps them: each date whole with its year, never broken
+ * across two lines, and one date when it was begun and sealed on the same day (tester, build 218:
+ * "Thursday 24 December to Thursday 24 December", the year left off the end).
+ */
+@Composable
+private fun khatmaDates(start: Long, end: Long): String {
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0] ?: java.util.Locale.getDefault()
+    val format = remember(locale) {
+        java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", locale).withDecimalStyle(java.time.format.DecimalStyle.of(locale))
+    }
+    fun whole(day: Long) = format.format(java.time.LocalDate.ofEpochDay(day)).replace(' ', '\u00A0')
+    return if (start == end) whole(end) else stringResource(R.string.completion_dates, whole(start), whole(end))
+}

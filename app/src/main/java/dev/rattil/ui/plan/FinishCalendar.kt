@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -177,7 +178,10 @@ internal fun FinishDateDialog(
             val lead = Math.floorMod(month.atDay(1).dayOfWeek.value - firstDay.value, 7)
             val cells = List(lead) { null } + (1..month.lengthOfMonth()).map { month.atDay(it) }
             val band = p.accent.copy(alpha = if (p.dark) 0.18f else 0.12f)
-            cells.chunked(7).forEach { week ->
+            // Always six weeks, so the buttons under it keep their place from month to month
+            // (tester, build 218: Cancel and OK moved as the months changed).
+            val weeks = cells.chunked(7).let { w -> w + List((6 - w.size).coerceAtLeast(0)) { emptyList<LocalDate?>() } }
+            weeks.forEach { week ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                     for (i in 0 until 7) {
                         val date = week.getOrNull(i)
@@ -260,12 +264,14 @@ private fun DayCell(
             if (h != null) {
                 // The first of a Hijri month carries the month's name.
                 val first = h.day == 1
-                Text(
-                    if (first) Hijri.arabicMonths[h.month - 1] else number(h.day),
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 12.sp, fontWeight = if (first) FontWeight.Bold else FontWeight.Normal),
-                    color = if (picked) ink else if (first) p.accent else p.muted,
-                    maxLines = 1,
-                )
+                val style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 12.sp, fontWeight = if (first) FontWeight.Bold else FontWeight.Normal)
+                val color = if (picked) ink else if (first) p.accent else p.muted
+                if (first) {
+                    // A month's name steps down to fit its day, never cut (tester, build 218: «رمضان»).
+                    FitText(Hijri.arabicMonths[h.month - 1], style, color, Modifier.wrapContentHeight(unbounded = true).padding(horizontal = 1.dp), textAlign = TextAlign.Center, min = 6.sp, wrap = false)
+                } else {
+                    Text(number(h.day), style = style, color = color, maxLines = 1)
+                }
             }
         }
     }

@@ -1,5 +1,7 @@
 package dev.rattil.ui.settings
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -33,7 +35,6 @@ private class Credit(val title: Int, val body: Int, val licenceFile: String? = n
 
 private val credits = listOf(
     Credit(R.string.credit_fonts_title, R.string.credit_fonts_body),
-    Credit(R.string.credit_layout_title, R.string.credit_layout_body, "licences/ISC.txt"),
     Credit(R.string.credit_search_title, R.string.credit_search_body, "licences/Tanzil.txt"),
     Credit(R.string.credit_quarters_title, R.string.credit_quarters_body, "licences/MIT-quran-meta.txt"),
     Credit(R.string.credit_hadith_title, R.string.credit_hadith_body),
@@ -92,7 +93,11 @@ private fun CreditItem(credit: Credit) {
                 val text = remember(credit.licenceFile) {
                     runCatching { context.assets.open(credit.licenceFile).bufferedReader().readText() }.getOrDefault("")
                 }
-                Text(text, style = MaterialTheme.typography.bodySmall, color = p.ink, modifier = Modifier.padding(top = 8.dp))
+                // Quoted as written (in English): in its own direction in the Arabic app too, its
+                // brackets, full stops and numbers where they belong (owner, build 216). Left to
+                // right throughout: its rules and numbered lines, which have no letter to go by,
+                // went to the right in the Arabic app (tester 218 #64).
+                Text(text, style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr, textAlign = TextAlign.Left), color = p.ink, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("licence-text"))
             }
         }
     }

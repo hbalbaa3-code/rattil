@@ -4,4 +4,18 @@
     <style name="Theme.Rattil" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="android:windowBackground">@color/window</item>
     </style>
+
+    <!-- Android's clock for picking a reminder's time, in Rattil's own gold rather than the
+         platform's teal (tester, build 218). Whole Material dialog themes underneath (build 177). -->
+    <style name="Rattil.TimePicker.Light" parent="android:Theme.Material.Light.Dialog">
+        <item name="android:colorAccent">#FF866530</item>
+        <item name="android:colorPrimary">#FF866530</item>
+        <item name="android:colorControlActivated">#FF866530</item>
+    </style>
+
+    <style name="Rattil.TimePicker.Dark" parent="android:Theme.Material.Dialog">
+        <item name="android:colorAccent">#FFCDAA6B</item>
+        <item name="android:colorPrimary">#FFCDAA6B</item>
+        <item name="android:colorControlActivated">#FFCDAA6B</item>
+    </style>
 </resources>

@@ -1,5 +1,6 @@
 package dev.rattil.meaning
 
+import dev.rattil.data.Hafs
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -8,17 +9,16 @@ import org.junit.Test
 /**
  * The tafsir's own file, as it ships: every one of the 6,236 ayat the Mushaf has, each once, none
  * empty, none that is not an ayah (audit of build 205). Ayat are as the reader knows them, from
- * assets/ayat.txt. The text itself is never checked against anything but itself: it is kept as
+ * the Complex's document. The text itself is never checked against anything but itself: it is kept as
  * the Tanzil Project publishes it (meaning/README.md).
  */
 class MeaningFileTest {
     private val file = listOf("../meaning/assets/meaning/muyassar.txt", "meaning/assets/meaning/muyassar.txt")
         .map(::File).firstOrNull { it.exists() }
 
-    private val ayat: Set<Pair<Int, Int>> = File("src/main/assets/ayat.txt").readLines()
-        .filter { it.isNotBlank() }
-        .map { line -> line.split('|').let { it[0].toInt() to it[1].toInt() } }
-        .toSet()
+    private val ayat: Set<Pair<Int, Int>> = (1..114).flatMap { s ->
+        generateSequence(1) { it + 1 }.takeWhile { Hafs.ayat.of(s, it).isNotEmpty() }.map { s to it }
+    }.toSet()
 
     @Test fun theSwitchHasItsFile() {
         val on = File("../gradle.properties").readLines().any { it.trim() == "rattil.meaning=true" }

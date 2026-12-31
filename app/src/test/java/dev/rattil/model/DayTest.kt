@@ -97,6 +97,38 @@ class DayTest {
     }
 
     @Test
+    fun fajrLineEndsAtSunrise() {
+        // Owner, 22 Dec 2026: the Fajr line still showed after shurooq. The sky keeps dawn's glow
+        // for an hour after sunrise; the line does not.
+        assertEquals(Moment.Night, day.momentAt(day.fajr - 1))
+        assertEquals(Moment.Fajr, day.momentAt(day.fajr))
+        assertEquals(Moment.Fajr, day.momentAt(day.sunrise - 1))
+        assertEquals(Moment.Day, day.momentAt(day.sunrise))
+        assertEquals(Moment.Day, day.momentAt(day.sunrise + 1))
+        assertEquals(Moment.Day, day.momentAt(day.sunrise + 59))
+        assertEquals(SkyPhase.Dawn, day.skyAt(day.sunrise + 30)) // the sky still glows
+        // The other lines keep their hours: dusk from 40 minutes before Maghrib until Isha.
+        assertEquals(Moment.Day, day.momentAt(day.maghrib - 41))
+        assertEquals(Moment.Dusk, day.momentAt(day.maghrib - 40))
+        assertEquals(Moment.Dusk, day.momentAt(day.isha - 1))
+        assertEquals(Moment.Night, day.momentAt(day.isha))
+    }
+
+    @Test
+    fun fajrLineInCairoToday() {
+        // Cairo, 22 December 2026 (the morning it was reported), Alexandria a minute or two off.
+        val t = PrayerTimes.forDay(LocalDate.of(2026, 12, 22).toEpochDay(), 30.0444, 31.2357, 2.0)
+        assertEquals(Moment.Fajr, t.momentAt(t.sunrise - 1))
+        assertEquals(Moment.Day, t.momentAt(t.sunrise))
+        assertEquals(Moment.Day, t.momentAt(t.sunrise + 45))
+        // Every minute of the day: the Fajr line only between Fajr and sunrise.
+        for (minute in 0 until 24 * 60) {
+            val fajrTime = minute >= t.fajr && minute < t.sunrise
+            assertEquals("minute $minute", fajrTime, t.momentAt(minute) == Moment.Fajr)
+        }
+    }
+
+    @Test
     fun splittingPortions() {
         assertArrayEquals(intArrayOf(5, 4, 4, 4, 4), splitIntoSittings(21))
         assertArrayEquals(intArrayOf(4, 4, 4, 4, 4), splitIntoSittings(20))
@@ -128,6 +160,15 @@ class DayTest {
         assertEquals(Slot.After(Prayer.Isha), s.nextShare(Prayer.Isha)!!.nameAfter) // behind: named for now
         assertTrue(s.nextShare(Prayer.Isha)!!.behind)
         assertEquals(5, s.nextShare(Prayer.Isha)!!.sitting.firstPage)
+        // Behind, the shares due by now are one sitting (tester, build 218): Isha's, pages 5 to 20.
+        assertEquals(20, s.nextShare(Prayer.Isha)!!.sitting.lastPage)
+        assertEquals(8, s.nextShare(Prayer.Dhuhr)!!.sitting.lastPage)
+        assertEquals(12, s.nextShare(Prayer.Asr)!!.sitting.lastPage)
+        // Read half of it: still the one Isha sitting, never "Isha" again after it.
+        val half = portion.copy(read = 12).sittings()!!.nextShare(Prayer.Isha)!!
+        assertEquals(13, half.sitting.firstPage)
+        assertEquals(20, half.sitting.lastPage)
+        assertEquals(0, half.sitting.read)
         val done = portion.copy(read = 20).sittings()!!
         assertNull(done.nextShare(Prayer.Isha))
     }
@@ -141,6 +182,25 @@ class DayTest {
         assertEquals(0.5f, day.sunAt(hm(22, 56)), 0.01f)
         assertTrue(day.sunAt(hm(2, 0)) in 0.7f..0.9f)
         assertEquals(0f, day.sunAt(hm(5, 30)), 0.001f) // after Fajr, before sunrise
+    }
+
+    @Test
+    fun theWindowShowsTheSunByDayAndTheStarsByNight() {
+        // Owner, 30 Dec 2026: stars in the window when there are stars outside.
+        for (minute in 0 until 24 * 60) {
+            val w = day.windowAt(minute)
+            assertEquals("minute $minute", minute in day.sunrise until day.maghrib, w.sunUp)
+            if (w.sunUp) assertEquals(0f, w.stars, 0f)
+            assertTrue(w.stars in 0f..1f && w.light in 0f..1f && w.position in 0f..1f)
+            if (minute >= day.isha || minute < day.fajr) assertEquals("minute $minute", 1f, w.stars, 0f)
+        }
+        // They come out from Maghrib to Isha, never going back in, and go from Fajr to sunrise.
+        for (minute in day.maghrib + 1 until day.isha) assertTrue(day.windowAt(minute).stars >= day.windowAt(minute - 1).stars)
+        for (minute in day.fajr + 1 until day.sunrise) assertTrue(day.windowAt(minute).stars <= day.windowAt(minute - 1).stars)
+        assertEquals(0f, day.windowAt(day.maghrib).stars, 0f)
+        // The moon does not jump back to the east at Fajr.
+        assertTrue(day.windowAt(day.fajr - 1).position > 0.99f)
+        assertEquals(1f, day.windowAt(day.fajr).position, 0f)
     }
 
     @Test

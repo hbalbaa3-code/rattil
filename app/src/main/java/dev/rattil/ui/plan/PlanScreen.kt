@@ -2,6 +2,9 @@
 
 package dev.rattil.ui.plan
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.material3.LocalTextStyle
+import dev.rattil.ui.ReaderTyping
 import dev.rattil.model.isNow
 import androidx.compose.foundation.background
 import androidx.compose.ui.semantics.Role
@@ -32,6 +35,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
@@ -76,6 +80,7 @@ import dev.rattil.model.Khatma
 import dev.rattil.model.PlanMode
 import dev.rattil.model.Plans
 import dev.rattil.model.TOTAL_PAGES
+import dev.rattil.model.portion
 import dev.rattil.model.basePace
 import dev.rattil.model.doneAtStartOf
 import dev.rattil.model.nextPage
@@ -88,6 +93,7 @@ import dev.rattil.model.pausedOn
 import dev.rattil.ui.OptionChip
 import dev.rattil.ui.ChipGrid
 import dev.rattil.ui.intro.yearWithMonth
+import dev.rattil.ui.intro.wholeDate
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -98,6 +104,7 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import dev.rattil.ui.Segmented
+import dev.rattil.ui.SurahText
 import dev.rattil.ui.chosenTint
 import dev.rattil.ui.linkDecoration
 import dev.rattil.ui.Panel
@@ -175,6 +182,14 @@ fun PlanScreen(
     var quarters by rememberSaveable { mutableStateOf(ramadanAhead?.takeIf { goesOn }?.quarters ?: khatma?.quarters ?: true) }
     var intention by rememberSaveable { mutableStateOf(khatma?.intention ?: "") }
 
+    // Leaving with changes not saved asks first, by the top bar's arrow and by the phone's Back
+    // alike (tester 218 #48); untouched, it leaves at once.
+    val asWritten = listOf(mode.name, ramadan, total, count, otherCount, target, pace, startPage, quarters, intention.trim()).joinToString("|")
+    val opened = rememberSaveable { asWritten }
+    var confirmLeave by remember { mutableStateOf(false) }
+    val leave: () -> Unit = { if (asWritten != opened) confirmLeave = true else onBack() }
+    BackHandler(enabled = asWritten != opened) { confirmLeave = true }
+
     val done = if (khatma != null && startPage == khatma.nextPage) khatma.doneAtStartOf(day) else startPage - 1
     // The plan as it would be saved, to know whether it comes to half a juz' a day or more.
     val days = (target - day + 1).toInt()
@@ -197,8 +212,9 @@ fun PlanScreen(
     }
     val quartersPossible = preview.quartersPossible
 
-    Column(Modifier.fillMaxSize()) {
-        TopBar(stringResource(R.string.plan_title), onBack)
+    // The keyboard takes room from the page, so the intention being written stays above it (tester, build 218).
+    Column(Modifier.fillMaxSize().imePadding()) {
+        TopBar(stringResource(R.string.plan_title), leave)
         Column(
             Modifier
                 .fillMaxSize()
@@ -212,14 +228,16 @@ fun PlanScreen(
             if (!ramadan) {
                 val quarterLine = if (quartersPossible && quarters) preview.baseQuarters else null
                 if (mode == PlanMode.FinishBy) {
-                    val perDay = if (preview.series != null) preview.basePace else Plans.paceFor(day, target, done)
+                    // As the plan will be saved: a few pages left never spread over the month (tester,
+                    // build 218: four pages left read "1 page a day", finishing a month on).
+                    val perDay = preview.basePace
                     // Two Khatmas or more by the date (audit round 2: the answer says how many and
                     // when this one ends, so nobody works out what the pages a day are for).
                     val series = preview.series?.takeIf { it.span && it.total > 1 }
                     PlanAnswer(
                         pluralStringResource(R.plurals.pages_a_day, perDay, perDay),
                         if (series == null) {
-                            stringResource(R.string.finish_on, formatDay(target).yearWithMonth())
+                            stringResource(R.string.finish_on, formatDay(preview.targetDay).wholeDate())
                         } else {
                             val digits = rememberNumberFormat()
                             stringResource(
@@ -237,10 +255,12 @@ fun PlanScreen(
                         },
                     )
                 } else {
-                    val finish = Plans.finishDayFor(day, pace, done)
+                    // The day Home will name: read in quarters, a pace of pages is a whole number of
+                    // quarters a day (tester, build 218: the plan said 21 January, Home 22 January).
+                    val finish = preview.copy(quarters = quarters).portion(day).finishDay
                     val days = (finish - day + 1).toInt()
                     PlanAnswer(
-                        stringResource(R.string.finish_on, formatDay(finish).yearWithMonth()),
+                        stringResource(R.string.finish_on, formatDay(finish).wholeDate()),
                         pluralStringResource(R.plurals.days, days, days),
                         quarterLine,
                     )
@@ -399,6 +419,16 @@ fun PlanScreen(
                     Text(stringResource(R.string.plan_end), color = p.muted)
                 }
             }
+            // A pace faster than a Khatma in seven days gets one gentle word beside the hadith that
+            // gives seven, never a block (owner, 25 Dec 2026, on the tester's finding 19).
+            if (!ramadan && preview.basePace > SEVEN_DAY_PACE) {
+                Text(
+                    stringResource(R.string.plan_faster_than_seven),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = p.muted,
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp).testTag("plan-faster"),
+                )
+            }
             // How long a Khatma should take, as the Prophet ﷺ told Abdullah ibn Amr; under
             // Ramadan, whose nights are a season of their own, take on only what you can bear
             // (al-Bukhari 1970) in its place.
@@ -419,6 +449,27 @@ fun PlanScreen(
             onPick = { target = it },
             onDismiss = { pickDate = false },
             share = { t -> Plans.finishBy(day, t, done + 1).copy(quarters = quarters).dailyShare() },
+        )
+    }
+    if (confirmLeave) {
+        AlertDialog(
+            onDismissRequest = { confirmLeave = false },
+            title = { Text(stringResource(R.string.plan_leave_title)) },
+            text = { Text(stringResource(R.string.plan_leave_body)) },
+            confirmButton = {
+                Button(
+                    onClick = { confirmLeave = false },
+                    shape = RoundedCornerShape(if (p.eink) 4.dp else 14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = p.accent, contentColor = p.background),
+                    modifier = Modifier.testTag("plan-leave-keep"),
+                ) { Text(stringResource(R.string.plan_leave_keep)) }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    confirmLeave = false
+                    onBack()
+                }, modifier = Modifier.testTag("plan-leave-go")) { Text(stringResource(R.string.plan_leave_go), color = p.muted) }
+            },
         )
     }
     if (confirmEnd) {
@@ -468,8 +519,9 @@ internal fun WherePanel(index: QuranIndex, startPage: Int, editing: Boolean, tit
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     SectionLabel(stringResource(R.string.plan_where))
-                    Text(
+                    SurahText(
                         stringResource(R.string.plan_continues_at, digits(index.juzOfPage(startPage)), if (arabic) surah.ar else surah.en, digits(startPage)),
+                        surah,
                         style = MaterialTheme.typography.bodyLarge,
                         color = p.ink,
                         modifier = Modifier.testTag("plan-starts-at"),
@@ -512,9 +564,10 @@ internal fun WherePanel(index: QuranIndex, startPage: Int, editing: Boolean, tit
             })
         }
         when (where) {
+            // Centred, the last row too (tester 218 #65: off-centre in the introduction).
             Where.Juz -> FlowRow(
-                Modifier.padding(top = 16.dp).testTag("plan-juz"),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                Modifier.fillMaxWidth().padding(top = 16.dp).testTag("plan-juz"),
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 index.juz.forEachIndexed { i, first ->
@@ -523,14 +576,15 @@ internal fun WherePanel(index: QuranIndex, startPage: Int, editing: Boolean, tit
             }
             Where.Surah -> TextButton(onClick = { pickSurah = true }, modifier = Modifier.padding(top = 6.dp)) {
                 val surah = index.surahOfPage(startPage)
-                Text(if (arabic) "سورة ${surah.ar}" else surah.en, color = p.accent, style = MaterialTheme.typography.titleMedium)
+                SurahText(if (arabic) "سورة ${surah.ar}" else surah.en, surah, color = p.accent, style = MaterialTheme.typography.titleMedium)
             }
             Where.Page -> PageField(value = startPage, onChange = onChange, modifier = Modifier.padding(top = 16.dp), label = stringResource(R.string.plan_by_page))
             Where.Start -> Unit
         }
         val surah = index.surahOfPage(startPage)
-        Text(
+        SurahText(
             stringResource(if (editing) R.string.plan_continues_at else R.string.plan_starts_at, digits(index.juzOfPage(startPage)), if (arabic) surah.ar else surah.en, digits(startPage)),
+            surah,
             style = MaterialTheme.typography.titleSmall,
             color = p.ink,
             modifier = Modifier.padding(top = 16.dp).testTag("plan-starts-at"),
@@ -580,7 +634,7 @@ private fun SurahDialog(index: QuranIndex, onPick: (Surah) -> Unit, onDismiss: (
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(digits(surah.n), color = p.muted, modifier = Modifier.width(36.dp))
-                        Text(if (arabic) surah.ar else surah.en, color = p.ink, modifier = Modifier.weight(1f))
+                        SurahText(if (arabic) surah.ar else surah.en, surah, color = p.ink, modifier = Modifier.weight(1f))
                         Text(digits(surah.page), color = p.muted, style = MaterialTheme.typography.bodySmall)
                     }
                 }
@@ -601,6 +655,10 @@ private fun PageField(value: Int, onChange: (Int) -> Unit, modifier: Modifier = 
     val p = LocalPalette.current
     val arabic = isArabicUi()
     var text by remember(value) { mutableStateOf(value.toString()) }
+    // A page past the last one isn't taken quietly as the one before it (tester 218 #56): the field
+    // says how many pages there are, and the plan keeps the last page that was valid.
+    val outside = text.toIntOrNull()?.let { it !in 1..TOTAL_PAGES } ?: false
+    val digitsOf = rememberNumberFormat()
     OutlinedTextField(
         value = text,
         onValueChange = { input ->
@@ -609,6 +667,10 @@ private fun PageField(value: Int, onChange: (Int) -> Unit, modifier: Modifier = 
             digits.toIntOrNull()?.takeIf { it in 1..TOTAL_PAGES }?.let(onChange)
         },
         label = label?.let { name -> @Composable { Text(name) } },
+        isError = outside,
+        supportingText = if (outside) {
+            @Composable { Text(stringResource(R.string.page_out_of_range, digitsOf(TOTAL_PAGES)), modifier = Modifier.testTag("plan-page-range")) }
+        } else null,
         singleLine = true,
         shape = RoundedCornerShape(if (p.eink) 4.dp else 12.dp),
         visualTransformation = if (arabic) ArabicDigits else VisualTransformation.None,
@@ -665,6 +727,8 @@ private fun IntentionField(value: String, onChange: (String) -> Unit) {
         OutlinedTextField(
             value = value,
             onValueChange = { onChange(it.take(dev.rattil.model.StateRepair.MAX_INTENTION)) },
+            // Written in either language, the intention reads in its own direction.
+            textStyle = LocalTextStyle.current.copy(textDirection = ReaderTyping),
             minLines = 2,
             maxLines = 3,
             shape = RoundedCornerShape(if (p.eink) 4.dp else 12.dp),
@@ -800,13 +864,28 @@ private fun SpanChoice(
         }
     }
     if (khatmas > 1) {
-        val each = (plan.targetDay - plan.planStart + 1).toInt()
+        val all = ((plan.series?.endDay ?: plan.targetDay) - plan.planStart + 1).toInt()
         Text(
-            pluralStringResource(R.plurals.ramadan_each, each, digits(each)),
+            eachIn(all, khatmas, digits),
             style = MaterialTheme.typography.bodyMedium,
             color = p.muted,
             modifier = Modifier.padding(top = 8.dp),
         )
+    }
+}
+
+/**
+ * How long each of [khatmas] Khatmas has in [days]: one number when they share the days evenly,
+ * else the shortest and the longest (tester, build 218: two in seven days read "each in 3 days").
+ */
+@Composable
+private fun eachIn(days: Int, khatmas: Int, digits: (Int) -> String): String {
+    val short = days / khatmas.coerceAtLeast(1)
+    val long = (days + khatmas - 1) / khatmas.coerceAtLeast(1)
+    return if (short == long || short < 1) {
+        pluralStringResource(R.plurals.ramadan_each, long, digits(long))
+    } else {
+        pluralStringResource(R.plurals.ramadan_each_range, long, digits(short), digits(long))
     }
 }
 
@@ -844,11 +923,11 @@ private fun RamadanChoice(
     val running = khatma?.series?.takeIf { !it.span && it.number > 1 }
     val plan = if (running != null) Ramadan.resize(khatma, total, day) else Ramadan.first(month, total, day, startPage)
     val perDay = plan.basePace
-    val each = (plan.targetDay - plan.planStart + 1).toInt()
+    val left = plan.series?.let { it.total - it.number + 1 } ?: total
     Text(
         pluralStringResource(R.plurals.pages_a_day, perDay, perDay) + stringResource(R.string.list_separator) +
             // One a night: only a series begun before that choice was taken away (builds 51 to 56).
-            if (total >= month.days) stringResource(R.string.ramadan_each_night) else pluralStringResource(R.plurals.ramadan_each, each, digits(each)),
+            if (total >= month.days) stringResource(R.string.ramadan_each_night) else eachIn(((plan.series?.endDay ?: plan.targetDay) - plan.planStart + 1).toInt(), left, digits),
         style = MaterialTheme.typography.titleMedium,
         color = p.ink,
     )
@@ -872,6 +951,8 @@ private fun RamadanChoice(
             style = MaterialTheme.typography.bodyMedium,
             color = p.ink,
         )
+        // What the three choices are (tester, build 218: "A day earlier / Umm al-Qura / A day later" unexplained).
+        Text(stringResource(R.string.ramadan_shift_hint), style = MaterialTheme.typography.bodyMedium, color = p.muted, modifier = Modifier.padding(top = 4.dp))
         Spacer(Modifier.height(8.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(-1 to R.string.ramadan_shift_earlier, 0 to R.string.ramadan_shift_none, 1 to R.string.ramadan_shift_later).forEach { (s, label) ->
@@ -880,3 +961,6 @@ private fun RamadanChoice(
         }
     }
 }
+
+/** Pages a day of a Khatma in seven days: a plan faster than this gets its gentle word. */
+private const val SEVEN_DAY_PACE = (TOTAL_PAGES + 6) / 7

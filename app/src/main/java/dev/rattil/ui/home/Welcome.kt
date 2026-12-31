@@ -1,5 +1,6 @@
 package dev.rattil.ui.home
 
+import dev.rattil.ui.isolated
 import dev.rattil.ui.slotName
 import dev.rattil.ui.LocalDayClock
 import androidx.compose.runtime.Composable
@@ -44,7 +45,10 @@ fun readingWords(state: AppState, day: Long, note: ReadingNote, now: dev.rattil.
     val left = when {
         portion == null || portion.waiting -> null
         portion.done -> stringResource(R.string.after_reading_day_done)
-        sittings != null -> sittings.nextShare(now, LocalDayClock.current?.dayMinute ?: 0)?.let { stringResource(R.string.after_reading_sitting_left, slotName(it.nameAfter)) }
+        // Partway through a sitting, it is the rest of it that is left, not the next one (tester, build 218).
+        sittings != null -> sittings.nextShare(now, LocalDayClock.current?.dayMinute ?: 0)?.let {
+            stringResource(if (it.sitting.read > 0) R.string.after_reading_sitting_rest else R.string.after_reading_sitting_left, slotName(it.nameAfter))
+        }
         else -> stringResource(R.string.after_reading_pages_left, pluralStringResource(R.plurals.pages_in_portion, portion.goal - portion.read, portion.goal - portion.read))
     }
     return stringResource(R.string.after_reading) to (if (left != null) read + stringResource(R.string.list_separator) + left else read)
@@ -56,7 +60,7 @@ fun welcomeWords(state: AppState, day: Long, lastDay: Long?): Pair<String, Strin
     val digits = rememberNumberFormat()
     val formatDay = rememberDayFormat()
     val name = state.settings.readerName.trim()
-    val hello = if (name.isNotEmpty()) stringResource(R.string.welcome_hello_named, name) else stringResource(R.string.welcome_hello)
+    val hello = if (name.isNotEmpty()) stringResource(R.string.welcome_hello_named, name.isolated()) else stringResource(R.string.welcome_hello)
     val khatma = state.khatma
     val portion = khatma?.portion(day)
     val sittings = state.settings.sittingsOf(portion)

@@ -1,5 +1,7 @@
 package dev.rattil.ui.index
 
+import androidx.compose.material3.LocalTextStyle
+import dev.rattil.ui.ReaderTyping
 import androidx.compose.foundation.background
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.border
@@ -45,6 +47,7 @@ import dev.rattil.data.QuranIndex
 import dev.rattil.data.Surah
 import dev.rattil.data.SurahSearch
 import dev.rattil.ui.Segmented
+import dev.rattil.ui.SurahText
 import dev.rattil.ui.chosenTint
 import dev.rattil.ui.TopBar
 import dev.rattil.ui.rememberNumberFormat
@@ -72,6 +75,7 @@ fun IndexScreen(index: QuranIndex, currentPage: Int, onOpen: (page: Int) -> Unit
                 value = query,
                 onValueChange = { query = it },
                 singleLine = true,
+                textStyle = LocalTextStyle.current.copy(textDirection = ReaderTyping),
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                 placeholder = { Text(stringResource(R.string.search_surah)) },
                 shape = RoundedCornerShape(12.dp),
@@ -95,6 +99,7 @@ fun IndexScreen(index: QuranIndex, currentPage: Int, onOpen: (page: Int) -> Unit
                     // The title already says «الجزء ٥»: no circle repeating the number beside it.
                     IndexRow(
                         number = null,
+                        surah = surah,
                         title = stringResource(R.string.juz_n, juz),
                         subtitle = if (arabic) surah.ar else surah.en,
                         page = page,
@@ -103,9 +108,21 @@ fun IndexScreen(index: QuranIndex, currentPage: Int, onOpen: (page: Int) -> Unit
                     )
                 }
             } else {
+                // Nothing matches: said so, not a blank list (tester, build 218).
+                if (surahs.isEmpty() && query.isNotBlank()) {
+                    item {
+                        Text(
+                            stringResource(R.string.index_none),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = LocalPalette.current.muted,
+                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp).testTag("index-none"),
+                        )
+                    }
+                }
                 items(surahs, key = Surah::n) { surah ->
                     IndexRow(
                         number = surah.n,
+                        surah = surah,
                         title = if (arabic) surah.ar else surah.en,
                         // In Arabic no Latin name (design rules §6), only the count; in English the
                         // Arabic name too, isolated (FSI…PDI) so it does not pull the count across.
@@ -122,7 +139,7 @@ fun IndexScreen(index: QuranIndex, currentPage: Int, onOpen: (page: Int) -> Unit
 }
 
 @Composable
-private fun IndexRow(number: Int?, title: String, subtitle: String, page: Int, current: Boolean, onClick: () -> Unit) {
+private fun IndexRow(number: Int?, surah: Surah, title: String, subtitle: String, page: Int, current: Boolean, onClick: () -> Unit) {
     val p = LocalPalette.current
     val formatNumber = rememberNumberFormat()
     Column(Modifier.clickable(onClick = onClick).then(if (current && number == null) Modifier.testTag("index-current") else Modifier)) {
@@ -154,8 +171,8 @@ private fun IndexRow(number: Int?, title: String, subtitle: String, page: Int, c
                     .weight(1f)
                     .padding(start = if (number != null) 16.dp else 0.dp, end = 16.dp),
             ) {
-                Text(title, style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 34.sp), color = p.ink)
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                SurahText(title, surah, style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 34.sp), color = p.ink)
+                SurahText(subtitle, surah, style = MaterialTheme.typography.bodyMedium, color = p.muted)
             }
             Text(formatNumber(page), style = MaterialTheme.typography.labelLarge, color = p.muted)
             Box(Modifier.width(4.dp))

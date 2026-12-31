@@ -27,6 +27,8 @@ jobs:
     permissions:
       contents: read
       actions: write
+    outputs:
+      number: ${{ steps.number.outputs.number }}
     steps:
       # A newer push is already queued: its run builds, checks and publishes; this one stops.
       - name: Still the latest push?
@@ -50,6 +52,21 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
 
+      # The next number: one above the highest build-N tag, and never under 225 (222 to 224 went to
+      # Play from the printed-mushaf branch). Every build that may go to Play leaves its tag, so no
+      # number is ever given twice (owner, 31 Dec 2026).
+      - name: This build's number
+        id: number
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(bash ci/next-build-number.sh)
+          echo "$n"
+          echo "$n" >> "$GITHUB_OUTPUT"
+
+      # The Complex's QCF4 page fonts for the printed page, byte for byte (never committed).
+      - uses: ./.github/actions/complex-fonts
+
       - name: Signing key
         env:
           KEYSTORE: ${{ secrets.RATTIL_KEYSTORE }}
@@ -66,21 +83,13 @@ jobs:
             exit 1
           fi
 
-      # The Mushaf goes into the Play bundle's base module (owner, 9 Dec 2026, build 177), from the
-      # pinned release; the APK on GitHub is built without it.
-      - name: Mushaf for the app bundle
-        run: ci/fill-mushaf-pack.sh
-
       - name: Build
         run: |
           chmod +x gradlew
           set -o pipefail
           ./gradlew --no-daemon \
-            :app:testReleaseUnitTest :app:lintRelease :app:assembleRelease \
-            -PbuildNumber=$((${{ github.run_number }} + 100)) 2>&1 | tee build.log
-          # The bundle alone with the Mushaf in its base module; the APK above stays without it.
-          ./gradlew --no-daemon :app:bundleRelease -Prattil.mushafInBundle=true \
-            -PbuildNumber=$((${{ github.run_number }} + 100)) 2>&1 | tee -a build.log
+            :app:testReleaseUnitTest :app:lintRelease :app:assembleRelease :app:bundleRelease \
+            -PbuildNumber=${{ steps.number.outputs.number }} 2>&1 | tee build.log
 
       # Compiler, test and lint errors as one annotation, readable without the raw log.
       - name: Report build errors
@@ -115,17 +124,16 @@ jobs:
           print(f"::notice title=Unit tests::{t} run, {f} failed, {e} errors")
           PY
 
-      # The APK (GitHub) stays small and downloads the Mushaf in the app; the bundle (Play) carries
-      # it in its base module (owner, 9 Dec 2026).
       - name: Check the APK and the Play bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           APK=app/build/outputs/apk/release/app-release.apk
           AAB=app/build/outputs/bundle/release/app-release.aab
           apk=$(stat -c%s "$APK"); aab=$(stat -c%s "$AAB")
-          echo "::notice title=Sizes::APK $((apk/1048576)) MB (downloads the Mushaf); Play bundle $((aab/1048576)) MB with the Mushaf in its base module"
-          [ "$apk" -lt 40000000 ] || { echo "::error::the APK carries the Mushaf"; exit 1; }
-          unzip -l "$APK" | grep -q "assets/mushaf/v" && { echo "::error::the APK has the Mushaf"; exit 1; }
-          unzip -l "$AAB" | grep -q " asset_pack\| mushaf/" && { echo "::error::the bundle still has a separate Mushaf pack"; exit 1; }
+          echo "::notice title=Sizes::APK $((apk/1048576)) MB, Play bundle $((aab/1048576)) MB, the Mushaf inside both"
+          # Signed with the key Play knows, and every file of the Complex's byte for byte as published.
+          bash ci/check-signed.sh "$APK" "$AAB"
           # Play must give every phone both languages, or choosing Arabic on an English phone
           # changes nothing (build 146). The bundle's own config says whether it splits them.
           curl -fsSL https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar -o /tmp/bundletool.jar
@@ -141,66 +149,8 @@ jobs:
           PY
           true
 
-      # Play sends an update without the Mushaf only if its pack is the same bytes as before (build
-      # 143's deflated pack came down whole, over 100 MB, with every update). So: every file of the
-      # release in the pack, byte for byte; stored uncompressed in what Play would install on a
-      # phone; and the same as the previous release's pack unless the pinned data changed.
-      - name: Check the Mushaf pack
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          AAB=app/build/outputs/bundle/release/app-release.aab
-          V=$(grep '^rattil.mushafData=' gradle.properties | cut -d= -f2)
-          printf '{"supportedAbis":["arm64-v8a"],"supportedLocales":["ar","en"],"screenDensity":420,"sdkVersion":35}' > /tmp/a56.json
-          java -jar /tmp/bundletool.jar build-apks --bundle="$AAB" --output=/tmp/a56.apks --device-spec=/tmp/a56.json --overwrite
-          # The previous release's bundle, to compare its pack with this one's.
-          prev=$(gh release list -R "$GITHUB_REPOSITORY" --limit 20 --json tagName,isPrerelease --jq '[.[] | select(.isPrerelease | not) | .tagName | select(startswith("build-"))][0]' || true)
-          if [ -n "$prev" ]; then gh release download "$prev" -R "$GITHUB_REPOSITORY" -p rattil.aab -O /tmp/prev.aab || true; fi
-          V="$V" PREV="$prev" python3 - <<'PY'
-          import hashlib, io, json, os, sys, zipfile
-          v = os.environ["V"]; prev_tag = os.environ.get("PREV", "")
-          release = zipfile.ZipFile("/tmp/mushaf.zip")
-          want = {n: hashlib.sha256(release.read(n)).hexdigest() for n in release.namelist() if not n.endswith("/")}
-          def pack_of(aab):
-              z = zipfile.ZipFile(aab)
-              pre = f"base/assets/mushaf/v{v}/"
-              return {n[len(pre):]: hashlib.sha256(z.read(n)).hexdigest() for n in z.namelist() if n.startswith(pre) and not n.endswith("/")}
-          ours = pack_of("app/build/outputs/bundle/release/app-release.aab")
-          if ours != want:
-              missing = sorted(set(want) - set(ours))[:5]; odd = sorted(k for k in ours if want.get(k) != ours[k])[:5]
-              print(f"::error title=Mushaf pack::the bundle's base module is not the release: missing {missing}, different {odd}"); sys.exit(1)
-          # What Play would install on a phone like the A56: the Mushaf's files stored, not deflated,
-          # in the base APK.
-          apks = zipfile.ZipFile("/tmp/a56.apks")
-          splits = [n for n in apks.namelist() if n.endswith(".apk") and "base-master" in n]
-          if not splits:
-              print(f"::error title=Mushaf pack::no base APK for the A56 in the APK set: {apks.namelist()}"); sys.exit(1)
-          stored = deflated = 0
-          for s in splits:
-              inner = zipfile.ZipFile(io.BytesIO(apks.read(s)))
-              for i in inner.infolist():
-                  if i.filename.startswith(f"assets/mushaf/v{v}/"):
-                      if i.compress_type == zipfile.ZIP_STORED: stored += 1
-                      else: deflated += 1
-          if deflated or stored != len(want):
-              print(f"::error title=Mushaf pack::in the A56's base APK {stored} files are stored and {deflated} deflated (want all {len(want)} stored)"); sys.exit(1)
-          # The same bytes as the previous release, unless this build pins newer data.
-          if os.path.exists("/tmp/prev.aab"):
-              before = pack_of("/tmp/prev.aab")
-              if not before:
-                  note = f"{prev_tag} had it elsewhere (a pack): the first release with it in the base module, so this update is whole"
-              elif before == ours:
-                  note = f"the same {len(ours)} files, byte for byte, as {prev_tag}: Play can send the update without them"
-              else:
-                  changed = sum(1 for k in ours if before.get(k) != ours[k]) + len(set(before) - set(ours))
-                  print(f"::error title=Mushaf pack::{changed} files differ from {prev_tag} while the pinned data is v{v}: an update would carry them"); sys.exit(1)
-          else:
-              note = "no earlier release to compare with"
-          print(f"::notice title=Mushaf pack::{len(ours)} files of v{v} in the base module, all stored uncompressed in the A56's base APK; {note}")
-          PY
-
       # Play's rules: native code aligned for 16 KB pages (Android 15+), and no permission
-      # beyond the two Rattil asks for (INTERNET, POST_NOTIFICATIONS) slipping in with a library.
+      # beyond the one Rattil asks for (POST_NOTIFICATIONS) slipping in with a library.
       - name: Check alignment and permissions
         run: |
           APK=app/build/outputs/apk/release/app-release.apk
@@ -211,65 +161,11 @@ jobs:
           echo "::notice title=Permissions::$perms($align, $libs native libraries)"
           for x in $perms; do
             case "$x" in
-              android.permission.INTERNET|android.permission.POST_NOTIFICATIONS|android.permission.ACCESS_NETWORK_STATE|android.permission.WAKE_LOCK|android.permission.RECEIVE_BOOT_COMPLETED|dev.rattil.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION) ;;
+              android.permission.POST_NOTIFICATIONS|android.permission.WAKE_LOCK|android.permission.RECEIVE_BOOT_COMPLETED|dev.rattil.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION) ;;
+              android.permission.INTERNET) echo "::error title=Permissions::the internet permission is back: Rattil needs none"; exit 1 ;;
               *) echo "::warning title=Permissions::$x is in the merged manifest" ;;
             esac
           done
-
-      # The index bundled in the app must match the Mushaf data the app downloads.
-      - name: Check the bundled Quran index
-        run: |
-          V=$(grep '^rattil.mushafData=' gradle.properties | cut -d= -f2)
-          curl -fsSL "https://github.com/hbalbaa3-code/rattil-data/releases/download/mushaf-v$V/quran-index.json" -o /tmp/index.json
-          cmp /tmp/index.json app/src/main/assets/quran-index.json
-
-      # From data v2 on, a phone that has an older Mushaf updates from the release's per-file manifest,
-      # trusted only as the pinned hash. It must be the release's own, and agree with the bundled index.
-      - name: Check the pinned file manifest
-        run: |
-          V=$(grep '^rattil.mushafData=' gradle.properties | cut -d= -f2)
-          PIN=$(grep '^rattil.mushafFilesSha256=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
-          if [ -z "$PIN" ]; then
-            [ "$V" = 1 ] || { echo "::error::data v$V needs rattil.mushafFilesSha256"; exit 1; }
-            echo "::notice title=File manifest::none pinned (data v1: a phone updates by the zip only)"
-            exit 0
-          fi
-          curl -fsSL "https://github.com/hbalbaa3-code/rattil-data/releases/download/mushaf-v$V/mushaf-v$V.files.json" -o /tmp/files.json
-          GOT=$(sha256sum /tmp/files.json | cut -d' ' -f1)
-          [ "$GOT" = "$PIN" ] || { echo "::error::mushaf-v$V.files.json is $GOT, the pin says $PIN"; exit 1; }
-          python3 - <<'PY'
-          import hashlib, json
-          m = json.load(open("/tmp/files.json"))
-          zip_pin = [l.split("=", 1)[1].strip() for l in open("gradle.properties") if l.startswith("rattil.mushafSha256=")][0]
-          assert m["zip"]["sha256"] == zip_pin, "the manifest's zip is not the pinned zip"
-          index = hashlib.sha256(open("app/src/main/assets/quran-index.json", "rb").read()).hexdigest()
-          assert m["index"]["sha256"] == index, "the bundled index is not the manifest's index"
-          print("file manifest ok:", len(m["files"]), "files, format", m["format"])
-          PY
-
-      # The first pages ship inside the app so a new reader reads at once (owner, 7 Dec 2026). They
-      # must be the pinned release's own bytes, as must the letter's page 455.
-      - name: Check the pages shipped inside
-        run: |
-          V=$(grep '^rattil.mushafData=' gradle.properties | cut -d= -f2)
-          PIN=$(grep '^rattil.mushafSha256=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
-          [ -f /tmp/mushaf.zip ] || curl -fsSL "https://github.com/hbalbaa3-code/rattil-data/releases/download/mushaf-v$V/mushaf-v$V.zip" -o /tmp/mushaf.zip
-          GOT=$(sha256sum /tmp/mushaf.zip | cut -d' ' -f1)
-          [ "$GOT" = "$PIN" ] || { echo "::error::mushaf-v$V.zip is $GOT, the pin says $PIN"; exit 1; }
-          python3 - <<'PY'
-          import os, zipfile
-          z = zipfile.ZipFile("/tmp/mushaf.zip")
-          pairs = [("app/src/main/assets/start/" + n, n) for n in
-                   ("fonts/p001.ttf", "fonts/p002.ttf", "pages/001.json", "pages/002.json", "fonts/bsml.ttf")]
-          pairs.append(("app/src/main/assets/fonts/p455.ttf", "fonts/p455.ttf"))
-          pairs.append(("app/src/main/assets/fonts/p574.ttf", "fonts/p574.ttf"))
-          for local, entry in pairs:
-              assert open(local, "rb").read() == z.read(entry), f"{local} is not the release's {entry}"
-          extra = set(os.listdir("app/src/main/assets/start/fonts")) | set(os.listdir("app/src/main/assets/start/pages"))
-          assert len(extra) == 5, f"unexpected files in assets/start: {sorted(extra)}"
-          print("pages shipped inside: the release's own bytes")
-          PY
-          echo "::notice title=First pages::pages 1-2, the basmala and pages 455 and 574 ship inside, the release's own bytes"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -277,7 +173,7 @@ jobs:
           path: |
             app/build/outputs/apk/release/app-release.apk
             app/build/outputs/bundle/release/app-release.aab
-          retention-days: 7
+          retention-days: ${{ github.ref == 'refs/heads/main' && 7 || 1 }}
 
   # The test bot, every part on its own emulator, in parallel with the build. Only when asked
   # (owner, build 158): Run workflow with "bot" (before a tester build), or the Test bot workflow
@@ -311,7 +207,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           mkdir -p apks && cp apk/release/app-release.apk apks/rattil.apk
 
-      # What a Play install gets (the base and the Mushaf pack), as one APK to install by hand:
+      # What a Play install gets as one APK to install by hand:
       # signed with a throwaway key, since only the reading is checked (the app is removed first).
       - name: The Play install as one APK
         run: |
@@ -324,7 +220,6 @@ jobs:
           java -jar /tmp/bundletool.jar build-apks --bundle=bundle/release/app-release.aab --output=/tmp/play.apks --mode=universal \
             --ks="$RUNNER_TEMP/throwaway.jks" --ks-key-alias=t --ks-pass="file:$RUNNER_TEMP/throwaway.pass" --key-pass="file:$RUNNER_TEMP/throwaway.pass"
           unzip -p /tmp/play.apks universal.apk > apks/play.apk
-          unzip -l apks/play.apk | grep -q "assets/mushaf/v" || { echo "::error::the Play install has no Mushaf pack"; exit 1; }
           echo "Play install: $(( $(stat -c%s apks/play.apk) / 1048576 )) MB"
 
       - name: Smoke-test the release APK
@@ -350,11 +245,12 @@ jobs:
           retention-days: 7
 
   # Released only when the build (unit tests, lint) and the release smoke test pass, and the
-  # test bot when it ran.
+  # test bot when it ran. From main only: run by hand on another branch, everything is checked and
+  # nothing is published.
   publish:
     needs: [build, release-smoke, ui-test]
     if: >-
-      always() && needs.build.result == 'success' && needs.release-smoke.result == 'success' &&
+      always() && github.ref == 'refs/heads/main' && needs.build.result == 'success' && needs.release-smoke.result == 'success' &&
       (needs.ui-test.result == 'success' || needs.ui-test.result == 'skipped')
     runs-on: ubuntu-latest
     steps:
@@ -371,8 +267,9 @@ jobs:
           cp apk/release/app-release.apk rattil.apk
           # The bundle is what Google Play takes; the APK is for installing directly.
           cp bundle/release/app-release.aab rattil.aab
-          n=$((${{ github.run_number }} + 100))
+          n=${{ needs.build.outputs.number }}
           gh release create "build-$n" rattil.apk rattil.aab \
             --title "Rattil 1.0.$n" \
             --notes "$(git log -1 --pretty=%s)" \
+            --target "$GITHUB_SHA" \
             --latest

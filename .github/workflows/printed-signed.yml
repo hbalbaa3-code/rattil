@@ -1,0 +1,82 @@
+# A signed build of the printed-mushaf branch for the owner to test (owner, 27 Dec 2026): the APK
+# and the Play bundle, signed with the upload key from the repository's secrets, its certificate
+# held to the one Google Play already took (build 221's). Runs on a push whose message says
+# [signed], and only goes to a draft release of its own (build-N, its tag on the commit it was built
+# from): nothing public, nothing a phone could pick up. Builds for Play come from main (build.yml) from
+# 225 on; this stays for a signed build of the branch alone.
+name: Printed page, signed build
+
+on:
+  push:
+    branches: [printed-mushaf]
+
+permissions:
+  contents: write
+
+# In one line with build.yml, so the two never take the same number.
+concurrency:
+  group: ${{ contains(github.event.head_commit.message, '[signed]') && 'build' || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  signed:
+    if: contains(github.event.head_commit.message, '[signed]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          cache-read-only: true
+      - name: This build's number
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(bash ci/next-build-number.sh)
+          echo "BUILD=${n#number=}" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/complex-fonts
+      - name: Signing key
+        env:
+          KEYSTORE: ${{ secrets.RATTIL_KEYSTORE }}
+          KEY_PASSWORD: ${{ secrets.RATTIL_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$KEY_PASSWORD" ]; then echo "::error::the signing secrets are not set"; exit 1; fi
+          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/rattil.jks"
+          echo "RATTIL_KEYSTORE_FILE=$RUNNER_TEMP/rattil.jks" >> "$GITHUB_ENV"
+          echo "RATTIL_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+      - name: Build
+        run: |
+          chmod +x gradlew
+          set -o pipefail
+          ./gradlew --no-daemon :app:testReleaseUnitTest :app:lintRelease :app:assembleRelease :app:bundleRelease -PbuildNumber=$BUILD 2>&1 | tee build.log
+          rm -f "$RUNNER_TEMP/rattil.jks"
+      - name: Report build errors
+        if: failure()
+        run: |
+          msg=$(grep -E '^e: |error:|What went wrong|FAILED|expected:' build.log 2>/dev/null | head -40 | python3 -c "import sys;print(sys.stdin.read().replace('%','%25').replace('\r','%0D').replace('\n','%0A'))")
+          echo "::error title=Build errors::${msg:-no build log}"
+      - name: The upload key Play already took, and the Complex's files inside
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/release/app-release.apk
+          AAB=app/build/outputs/bundle/release/app-release.aab
+          bash ci/check-signed.sh "$APK" "$AAB"
+          apk=$(stat -c%s "$APK"); aab=$(stat -c%s "$AAB")
+          echo "::notice title=Sizes::APK $((apk/1048576)) MB, Play bundle $((aab/1048576)) MB"
+          mkdir -p out
+          cp "$APK" "out/rattil-1.0.$BUILD.apk"; cp "$AAB" "out/rattil-1.0.$BUILD.aab"
+          sha256sum out/* > out/SHA256SUMS
+      - name: Draft release (not public)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git tag "build-$BUILD" "$GITHUB_SHA"
+          git push origin "build-$BUILD"
+          gh release create "build-$BUILD" --draft --verify-tag --title "Rattil 1.0.$BUILD (draft, private)" \
+            --notes "Signed with the upload key of build 221. Not published." -R "$GITHUB_REPOSITORY" out/*

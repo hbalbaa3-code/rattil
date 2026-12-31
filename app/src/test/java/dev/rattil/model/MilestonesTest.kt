@@ -77,7 +77,13 @@ class MilestonesTest {
         k = k.read(7, day).read(7, day + 1)
         val before = k.read(6, day + 2)
         val after = before.read(1, day + 2)
-        assertEquals(Milestone.Streak(3), Milestones.reached(before, after, day + 2, starts))
+        // The juz' finished with it is said on the same card (tester, build 218).
+        assertEquals(Milestone.Streak(3, juz = 1), Milestones.reached(before, after, day + 2, starts))
+    }
+
+    @Test
+    fun theStreakHadithComesAtTheFirstStreakAndEveryFourWeeks() {
+        assertEquals(listOf(3, 28), (1..30).filter { Milestones.isStreakMoment(it) && Milestones.streakHadith(it) })
     }
 
     @Test
@@ -119,11 +125,9 @@ class MilestonesTest {
             "11:6", "12:53", "15:1", "17:1", "18:75", "21:1", "23:1", "25:21", "27:56", "29:46",
             "33:31", "36:28", "39:32", "41:47", "46:1", "51:31", "58:1", "67:1", "78:1",
         )
-        // ayat.txt: surah|ayah|page:line:words;page:line:words...
-        val ayat = java.io.File("src/main/assets/ayat.txt").readLines().filter { it.isNotBlank() }.map { line ->
-            val (s, a, rest) = line.split('|', limit = 3)
-            "$s:$a" to rest.split(';').map { it.substringBefore(':').toInt() }
-        }
+        val ayat = (1..114).flatMap { s ->
+            generateSequence(1) { it + 1 }.map { a -> Triple(s, a, dev.rattil.data.Hafs.ayat.of(s, a)) }.takeWhile { it.third.isNotEmpty() }
+        }.map { (s, a, spans) -> "$s:$a" to spans.map { it.page } }
         val at = ayat.withIndex().associate { (i, v) -> v.first to i }
         val shared = firsts.mapNotNull { key ->
             val i = at.getValue(key)

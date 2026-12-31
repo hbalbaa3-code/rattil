@@ -49,6 +49,20 @@ object UiLanguage {
         if (prefs.getString(KEY, null) != tags) prefs.edit().putString(KEY, tags).apply()
     }
 
+    /** The phone's own language tapped in the introduction: named in Settings while the phone keeps it. */
+    fun notePicked(context: Context, language: String) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(PICKED, language).apply()
+
+    /** [notePicked]'s language, while Rattil follows the phone and the phone's language is still it. */
+    fun picked(context: Context): String? {
+        if (!androidx.appcompat.app.AppCompatDelegate.getApplicationLocales().isEmpty) return null
+        val language = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(PICKED, null) ?: return null
+        val phone = android.os.LocaleList.getDefault()
+        return language.takeIf { phone.size() > 0 && phone[0].language == it }
+    }
+
+    private const val PICKED = "picked"
+
     fun kept(context: Context): String? =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)?.takeIf { it.isNotBlank() }
 
@@ -261,4 +275,21 @@ fun slotName(context: android.content.Context, slot: dev.rattil.model.Slot): Str
     is dev.rattil.model.Slot.At -> android.text.format.DateFormat.getTimeFormat(context.uiContext()).format(
         java.util.Date(LocalDate.now().atTime(slot.minute / 60, slot.minute % 60).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()),
     )
+}
+
+/**
+ * About how long [minutes] of reading take, in this reader's own minutes: under an hour in
+ * minutes, an hour or more in hours and minutes, to the five minutes (tester, build 218:
+ * "about 104 minutes").
+ */
+fun android.content.res.Resources.aboutTime(minutes: Int): String {
+    if (minutes < 60) return getQuantityString(dev.rattil.R.plurals.minutes_about, minutes, minutes)
+    val total = (minutes + 2) / 5 * 5
+    val h = total / 60
+    val m = total % 60
+    return if (m == 0) {
+        getQuantityString(dev.rattil.R.plurals.hours_about, h, h)
+    } else {
+        getString(dev.rattil.R.string.time_about, getQuantityString(dev.rattil.R.plurals.hours, h, h), getQuantityString(dev.rattil.R.plurals.minutes, m, m))
+    }
 }

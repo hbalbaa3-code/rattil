@@ -2,10 +2,11 @@ package dev.rattil.model
 
 /**
  * The 240 quarters of a hizb (أرباع) in the Madinah Mushaf: where each begins, by page and line
- * (1-based, as printed) and by its first ayah. From quran-meta's Hafs list (MIT), placed on the
- * QPC V2 layout of the Mushaf data; the 199 that carry the ۞ sign match the reader's quarter
- * marks line for line (QuartersTest), and the 41 that open a surah begin at its header (or at
- * the top of the page when the header ends the page before).
+ * (1-based, as printed) and by its first ayah. From quran-meta's Hafs list (MIT), held to the
+ * Complex's document by QuartersTest: the 199 that carry the ۞ sign stand at it, ayah by ayah,
+ * (quran-meta has the 106th at 15:50, one ayah after the sign),
+ * and the 41 that open a surah begin at its name (or at the top of the page when the name ends
+ * the page before).
  */
 object Quarters {
     const val COUNT = 240
@@ -61,7 +62,7 @@ object Quarters {
         135, 148, 163, 1, 12, 27, 41, 51, 67, 82, 97, 109, 13, 36, 59, 74, 95, 111, 127, 141,
         151, 1, 31, 47, 65, 88, 117, 142, 156, 171, 189, 1, 22, 41, 61, 1, 19, 34, 46, 60, 75,
         93, 111, 122, 11, 26, 53, 71, 90, 6, 24, 41, 61, 84, 108, 7, 30, 53, 77, 101, 5, 19, 35,
-        10, 28, 1, 50, 1, 30, 51, 75, 90, 111, 1, 23, 50, 70, 99, 17, 32, 51, 75, 99, 22, 59, 1,
+        10, 28, 1, 49, 1, 30, 51, 75, 90, 111, 1, 23, 50, 70, 99, 17, 32, 51, 75, 99, 22, 59, 1,
         55, 83, 111, 1, 29, 51, 83, 1, 19, 38, 60, 1, 36, 75, 1, 21, 35, 53, 1, 21, 53, 1, 52,
         111, 181, 1, 27, 56, 82, 12, 29, 51, 76, 1, 26, 46, 1, 31, 54, 22, 11, 1, 18, 31, 51,
         60, 10, 24, 46, 15, 41, 28, 60, 22, 83, 145, 21, 52, 8, 32, 53, 1, 21, 41, 66, 9, 25,
@@ -79,18 +80,10 @@ object Quarters {
     fun firstAyah(q: Int): Pair<Int, Int> = (q.coerceIn(1, COUNT) - 1).let { surahs[it] to ayat[it] }
 
     /**
-     * The quarter that begins on [page] at [line] (1-based, as printed), if one does: where the
-     * reader's margin star stands. A star opens quarter q and closes q - 1.
+     * The quarters whose sign (۞) stands on [page], in order. One that opens a surah has none.
+     * A sign opens quarter q and closes q - 1.
      */
-    fun at(page: Int, line: Int): Int? {
-        val q = pages.indexOfFirst { it == page }.takeIf { it >= 0 } ?: return null
-        var k = q
-        while (k < COUNT && pages[k] == page) {
-            if (lines[k] == line) return k + 1
-            k++
-        }
-        return null
-    }
+    fun signsOn(page: Int): List<Int> = (1..COUNT).filter { pages[it - 1] == page && ayat[it - 1] != 1 }
 
     /** Whether quarter [q] begins partway down its page, after the end of the one before. */
     fun beginsMidPage(q: Int): Boolean = startLine(q) > 1

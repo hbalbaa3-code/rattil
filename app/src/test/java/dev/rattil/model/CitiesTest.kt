@@ -39,4 +39,15 @@ class CitiesTest {
         assertEquals(nov30 + 1, Cities.dayOf(null, at, cairo))
         assertEquals(nov30 + 1, Cities.dayOf("no-such-city", at, cairo))
     }
+
+    @Test
+    fun citiesAreFoundByAnyWordOfTheirName() {
+        assertEquals(listOf("alexandria"), Cities.matching("alex").map { it.id })
+        assertEquals(listOf("alexandria"), Cities.matching("الاسكندرية").map { it.id })
+        assertEquals(listOf("alexandria"), Cities.matching("اسكندر").map { it.id })
+        assertEquals("makkah", Cities.matching("مكه").first().id)
+        assertEquals("port-said", Cities.matching("said").first().id)
+        assertEquals(Cities.all.size, Cities.matching("  ").size)
+        assertEquals(0, Cities.matching("zzz").size)
+    }
 }

@@ -62,7 +62,9 @@ object Spans {
             return if (fromPage != moved.nextPage) moved.moveTo(fromPage, today) else moved
         }
         val count = fit(total, days)
-        val target = if (count == 1) end else Ramadan.targetFor(today, end, count)
+        // One Khatma: never more days than pages left, as a new plan (Plans.finishBy).
+        val left = TOTAL_PAGES - (current?.doneAtStartOf(today) ?: (fromPage - 1).coerceIn(0, TOTAL_PAGES - 1))
+        val target = if (count == 1) max(min(end, today + left - 1), today) else Ramadan.targetFor(today, end, count)
         val plan = current?.replan(PlanMode.FinishBy, target, pace, today)
             ?: Plans.finishBy(today, target, fromPage)
         return plan.copy(series = if (count == 1) null else Series(count, 1, end, span = true))

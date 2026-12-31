@@ -1,6 +1,8 @@
 package dev.rattil.widget
 
 import dev.rattil.model.Slot
+import dev.rattil.data.SurahSpan
+import dev.rattil.ui.SurahName
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -10,7 +12,9 @@ import androidx.compose.ui.graphics.toArgb
 import dev.rattil.model.Prayer
 import dev.rattil.model.Sitting
 import dev.rattil.model.SkyPhase
+import dev.rattil.model.WindowSky
 import dev.rattil.model.arcAngle
+import dev.rattil.ui.home.InkWindow
 import dev.rattil.ui.home.glowOf
 import dev.rattil.ui.home.skyColors
 import dev.rattil.ui.home.skyIsDark
@@ -155,13 +159,9 @@ object WidgetArt {
             intArrayOf(top.toArgb(), middle.toArgb(), low.toArgb()), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP,
         )
         canvas.drawRect(0f, 0f, size.toFloat(), size.toFloat(), paint)
-        val glow = glowOf(phase, palette.dark)
-        val angle = arcAngle(sun)
-        val x = size * (ARC_X + ARC_R * cos(angle).toFloat())
-        val y = size * (ARC_HORIZON - ARC_R * sin(angle).toFloat())
-        val r = size * glow.radius * 1.4f
-        paint.shader = RadialGradient(x, y, r, glow.color.toArgb(), glow.color.copy(alpha = 0f).toArgb(), Shader.TileMode.CLAMP)
-        canvas.drawCircle(x, y, r, paint)
+        // The glow is drawn on the face, with the sun or the moon it surrounds: the back is cropped
+        // to the widget's shape and the face fitted inside it, so on a wide widget a glow drawn here
+        // stood away from the moon (tester, build 218).
         return bitmap
     }
 
@@ -184,6 +184,12 @@ object WidgetArt {
         density: Float,
         sp: (Float) -> Float,
         separator: String = "",
+        /** Between sunrise and Maghrib: the sun; else the crescent, as on Home (tester, build 218). */
+        sunUp: Boolean = phase == SkyPhase.Day,
+        /** The surah [line] names in Arabic, as typed there and as the Mushaf draws it. */
+        surah: Pair<String, SurahName>? = null,
+        /** What the E-Ink window shows, as on Home. */
+        window: WindowSky,
     ): Bitmap {
         val size = (SKY_DP * density).toInt()
         val s = size.toFloat()
@@ -192,48 +198,57 @@ object WidgetArt {
         val c = skyInk(palette, phase)
         val fill = Paint(Paint.ANTI_ALIAS_FLAG)
         val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-
-        // The arc of the day, a hairline horizon under it, and the sun where it is now.
         val cx = s * ARC_X
         val horizon = s * ARC_HORIZON
         val radius = s * ARC_R
-        stroke.color = c.line
-        stroke.strokeWidth = density
-        canvas.drawLine(cx - radius * 1.3f, horizon, cx + radius * 1.3f, horizon, stroke)
-        stroke.pathEffect = DashPathEffect(floatArrayOf(1.5f * density, 4.5f * density), 0f)
-        canvas.drawArc(RectF(cx - radius, horizon - radius, cx + radius, horizon + radius), 180f, 180f, false, stroke)
-        stroke.pathEffect = null
+        val r = 7.5f * density
         // Rising on the right, the east, and setting on the left in both languages ([arcAngle]).
-        val angle = arcAngle(sun)
+        // The moon stays above the horizon, resting on it at Maghrib and at Fajr: it hung below the
+        // line and wiped its end (owner, 30 Dec 2026).
+        val low = if (sunUp) 0.0 else kotlin.math.asin(((r + 2 * density) / radius).toDouble())
+        val angle = low + (Math.PI - 2 * low) / Math.PI * arcAngle(sun)
         val bx = cx + radius * cos(angle).toFloat()
         val by = horizon - radius * sin(angle).toFloat()
-        val r = 7.5f * density
-        val body = when {
-            palette.eink -> c.ink
-            phase == SkyPhase.Night -> 0xFFECE8D6.toInt()
-            phase == SkyPhase.Day -> 0xFFFFF6DF.toInt()
-            else -> 0xFFFFD49C.toInt()
-        }
-        when (phase) {
-            SkyPhase.Night -> {
-                fill.color = body
-                canvas.drawCircle(bx, by, r, fill)
-                // The crescent: a disc of the sky's own colour bites into the moon.
-                fill.xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
-                canvas.drawCircle(bx + r * 0.42f, by - r * 0.18f, r * 0.86f, fill) // opening right, both languages
-                fill.xfermode = null
-            }
-            else -> {
-                fill.color = body
-                canvas.drawCircle(bx, by, r, fill)
-                if (!palette.eink) {
-                    stroke.color = c.gold
-                    stroke.strokeWidth = 1.2f * density
-                    canvas.drawCircle(bx, by, r, stroke)
-                }
-            }
+        if (!palette.eink) {
+            // The sky's glow around the sun or the moon, fading out before the face's edge.
+            val glow = glowOf(if (sunUp) phase else SkyPhase.Night, palette.dark)
+            val edge = minOf(bx, s - bx, by, s - by)
+            val gr = minOf(s * glow.radius * 1.4f, edge).coerceAtLeast(s * 0.08f)
+            val gp = Paint(Paint.ANTI_ALIAS_FLAG)
+            gp.shader = RadialGradient(bx, by, gr, glow.color.toArgb(), glow.color.copy(alpha = 0f).toArgb(), Shader.TileMode.CLAMP)
+            canvas.drawCircle(bx, by, gr, gp)
         }
 
+        if (palette.eink) {
+            // Home's window, over the words.
+            val box = RectF(0f, 10 * density, 0f, horizon + r)
+            val half = box.height() * InkWindow.WIDTH / 2f
+            box.left = cx - half
+            box.right = cx + half
+            InkWindow.draw(canvas, box, window, c.ink, palette.background.toArgb(), 1.5f * density)
+        } else {
+            // The arc of the day, a hairline horizon under it, and the sun where it is now.
+            stroke.color = c.line
+            stroke.strokeWidth = density
+            canvas.drawLine(cx - radius * 1.3f, horizon, cx + radius * 1.3f, horizon, stroke)
+            canvas.save()
+            // No dots through the moon's opening.
+            if (!sunUp) canvas.clipOutPath(android.graphics.Path().apply { addCircle(bx, by, r + 2 * density, android.graphics.Path.Direction.CW) })
+            stroke.pathEffect = DashPathEffect(floatArrayOf(1.5f * density, 4.5f * density), 0f)
+            canvas.drawArc(RectF(cx - radius, horizon - radius, cx + radius, horizon + radius), 180f, 180f, false, stroke)
+            stroke.pathEffect = null
+            canvas.restore()
+            if (sunUp) {
+                fill.color = if (phase == SkyPhase.Day) 0xFFFFF6DF.toInt() else 0xFFFFD49C.toInt()
+                canvas.drawCircle(bx, by, r, fill)
+                stroke.color = c.gold
+                stroke.strokeWidth = 1.2f * density
+                canvas.drawCircle(bx, by, r, stroke)
+            } else {
+                fill.color = 0xFFECE8D6.toInt()
+                canvas.drawPath(InkWindow.crescent(bx, by, r), fill)
+            }
+        }
         // The words, in the band between the sun's lowest place and the beads: the title in Amiri,
         // then the line in the system font, both at the phone's text size (polish, 13 Dec 2026:
         // fixed 21 and 12 px before). The line keeps its size; the title steps down to fit.
@@ -246,7 +261,9 @@ object WidgetArt {
             textSize = sp(LINE_SP).coerceAtMost((bandBottom - bandTop) * 0.36f)
         }
         val lineMetrics = small.fontMetrics
-        val lineH = if (line.isEmpty()) 0f else lineMetrics.descent - lineMetrics.ascent
+        // A drawn surah name, with all its marks, reaches higher than typed words.
+        val lineUp = maxOf(-lineMetrics.ascent, (surah?.second?.ascent(false) ?: 0f) * small.textSize)
+        val lineH = if (line.isEmpty()) 0f else lineMetrics.descent + lineUp
         val gap = if (line.isEmpty()) 0f else 3 * density
         val head = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = amiri ?: Typeface.DEFAULT_BOLD
@@ -267,11 +284,28 @@ object WidgetArt {
         val titleBase = top - ink.top
         canvas.drawText(title, cx, titleBase, head)
         if (line.isNotEmpty()) {
-            val lineBase = titleBase + ink.bottom + gap - lineMetrics.ascent
+            val lineBase = titleBase + ink.bottom + gap + lineUp
             // Whole words only: the line steps down to fit; still too wide, it keeps its first parts
             // (the share before the surah); else it is left out rather than cut (13 Dec 2026).
-            val fitted = fitWhole(line, small, s * 0.9f, LINE_FLOOR_DP * density, separator)
-            if (fitted != null) canvas.drawText(fitted, cx, lineBase, small)
+            // The surah ends the line: its name there takes the drawing's width.
+            fun words(text: String) = surah?.let { (typed, _) -> SurahSpan.of(text, typed)?.takeIf { it.end == text.length }?.let { text.substring(0, it.start) } }
+            fun widthOf(text: String): Float {
+                val before = words(text) ?: return small.measureText(text)
+                return small.measureText(before) + surah!!.second.width(false) * small.textSize
+            }
+            val fitted = fitWhole(line, small, s * 0.9f, LINE_FLOOR_DP * density, separator, ::widthOf)
+            val before = fitted?.let(::words)
+            if (before != null) {
+                // Right to left: the words from the right, then the name.
+                val left = cx - widthOf(fitted) / 2f
+                val name = surah!!.second
+                name.draw(canvas, SurahName.ink(small.color), left, lineBase, small.textSize, false)
+                val space = small.measureText(before) - small.measureText(before.trimEnd())
+                small.textAlign = Paint.Align.LEFT
+                canvas.drawText(WidgetModel.inOrder(before.trimEnd(), true), left + name.width(false) * small.textSize + space, lineBase, small)
+            } else if (fitted != null) {
+                canvas.drawText(fitted, cx, lineBase, small)
+            }
         }
 
         // The day: five beads in reading order, or a line of today's progress.
@@ -337,14 +371,14 @@ object WidgetArt {
      * [line] as drawn whole in [width]: [paint] stepped down to [floor] at the most, then the line's
      * last parts (split at [separator]) let go one by one; null when not even its first part fits.
      */
-    internal fun fitWhole(line: String, paint: TextPaint, width: Float, floor: Float, separator: String): String? {
+    internal fun fitWhole(line: String, paint: TextPaint, width: Float, floor: Float, separator: String, widthOf: (String) -> Float = paint::measureText): String? {
         val start = paint.textSize
         var parts = if (separator.isEmpty()) listOf(line) else line.split(separator)
         while (parts.isNotEmpty()) {
             val candidate = parts.joinToString(separator)
             paint.textSize = start
-            while (paint.measureText(candidate) > width && paint.textSize > floor) paint.textSize -= 0.5f
-            if (paint.measureText(candidate) <= width) return candidate
+            while (widthOf(candidate) > width && paint.textSize > floor) paint.textSize -= 0.5f
+            if (widthOf(candidate) <= width) return candidate
             parts = parts.dropLast(1)
         }
         paint.textSize = start

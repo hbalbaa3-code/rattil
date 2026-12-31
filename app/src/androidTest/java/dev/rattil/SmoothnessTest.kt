@@ -16,7 +16,7 @@ import java.util.Locale
 
 /**
  * How smoothly pages turn: sixteen turns with the volume keys (eight on, eight back) while the
- * window reports how long each frame took. Runs after the journey (the Mushaf is downloaded),
+ * window reports how long each frame took. Runs after the journey,
  * outside the Compose test rule so frames come from the real clock, with animations switched
  * on for it. The emulator draws in software, so the numbers are for comparing builds, not a
  * verdict on a phone. Writes `frames.txt` next to the screenshots; never fails the build.

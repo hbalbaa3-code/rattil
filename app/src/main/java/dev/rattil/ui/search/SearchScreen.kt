@@ -1,7 +1,9 @@
 package dev.rattil.ui.search
 
+import dev.rattil.ui.MushafPen
+import dev.rattil.ui.ReaderTyping
+import dev.rattil.ui.SurahText
 import android.graphics.Paint
-import android.graphics.Typeface
 import android.text.TextPaint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -23,6 +25,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -67,10 +70,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.rattil.R
 import dev.rattil.data.MushafData
+import dev.rattil.data.MushafDocument
 import dev.rattil.data.QuranIndex
 import dev.rattil.model.AyahIndex
 import dev.rattil.model.QuranSearch
 import dev.rattil.ui.TopBar
+import dev.rattil.ui.reader.PageFlow
 import dev.rattil.ui.theme.LocalPalette
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -79,7 +84,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * Search the Quran: what the reader types is matched against Tanzil's plain text, and each
- * ayah found is shown from the Mushaf, in its own page's glyphs (never typed Arabic). A tap
+ * ayah found is shown from the Mushaf itself (never from that text). A tap
  * opens its page with the ayah lit.
  */
 @Composable
@@ -116,7 +121,8 @@ fun SearchScreen(
             value = query,
             onValueChange = { query = it },
             singleLine = true,
-            textStyle = MaterialTheme.typography.bodyLarge.copy(color = p.ink),
+            // Arabic words searched from the English app (or English from the Arabic) read in their own direction.
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = p.ink, textDirection = ReaderTyping),
             cursorBrush = SolidColor(p.accent),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
@@ -142,6 +148,20 @@ fun SearchScreen(
                         if (query.isEmpty()) Text(hint, style = MaterialTheme.typography.bodyLarge, color = p.muted)
                         field()
                     }
+                    // A way to clear what is typed (tester, build 218).
+                    if (query.isNotEmpty()) {
+                        val clear = stringResource(R.string.search_clear)
+                        Icon(
+                            Icons.Filled.Close,
+                            contentDescription = clear,
+                            tint = p.muted,
+                            modifier = Modifier
+                                .padding(start = 8.dp)
+                                .size(22.dp)
+                                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = clear) { query = ""; focus.requestFocus() }
+                                .testTag("search-clear"),
+                        )
+                    }
                 }
             },
         )
@@ -149,10 +169,12 @@ fun SearchScreen(
         val found = results
         val note = when {
             query.isBlank() || found == null -> null
+            // Words in another script: the Mushaf's text is searched in Arabic letters, said so
+            // rather than "no ayah has these words" (tester, build 218: "mercy").
+            found.isEmpty() && query.none { it in '\u0600'..'\u06FF' } && query.any { it.isLetter() } -> stringResource(R.string.search_needs_arabic)
             found.isEmpty() -> stringResource(R.string.search_none)
             else -> pluralStringResource(R.plurals.search_found, found.size, found.size) +
-                (if (found.size > MAX_SHOWN) stringResource(R.string.list_separator) + stringResource(R.string.search_first, MAX_SHOWN) else "") +
-                if (!ready) "\n" + stringResource(R.string.search_needs_mushaf) else ""
+                (if (found.size > MAX_SHOWN) stringResource(R.string.list_separator) + stringResource(R.string.search_first, MAX_SHOWN) else "")
         }
         if (note != null) {
             Text(
@@ -201,74 +223,68 @@ private fun ResultRow(
             .testTag("search-result"),
     ) {
         Column(Modifier.padding(horizontal = 24.dp, vertical = 12.dp)) {
-            Text(label, style = MaterialTheme.typography.labelLarge, color = p.accent, modifier = Modifier.clearAndSetSemantics {})
+            SurahText(label, surah, style = MaterialTheme.typography.labelLarge, color = p.accent, modifier = Modifier.clearAndSetSemantics {})
             if (ready) {
-                val runs by produceState<List<Pair<Typeface, List<String>>>?>(null, result) {
+                val run by produceState<AyahWords?>(null, result) {
                     value = try {
-                        mushaf.ayah(spans)
+                        AyahWords(mushaf.ayah(spans), mushaf.typeface())
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: Exception) {
-                        emptyList()
+                        null
                     }
                 }
                 Spacer(Modifier.height(6.dp))
-                AyahGlyphs(runs.orEmpty(), p.ink, 24.dp, maxLines = 3, lines = (spans.size).coerceIn(1, 3))
+                AyahGlyphs(run, p.ink, 24.dp, maxLines = 3, lines = (spans.size).coerceIn(1, 3))
             }
         }
         HorizontalDivider(color = p.line, modifier = Modifier.padding(horizontal = 16.dp))
     }
 }
 
+/** An ayah's words and the Mushaf's font. */
+class AyahWords(val words: List<String>, val font: android.graphics.Typeface)
+
 /**
- * An ayah's glyphs, each word in its own page's font, wrapped right to left onto at most
+ * An ayah's words in the Mushaf's font, wrapped right to left onto at most
  * [maxLines] lines (an ellipsis if it runs on). Keeps the room of [lines] lines until loaded.
  */
 @Composable
-fun AyahGlyphs(runs: List<Pair<Typeface, List<String>>>, color: Color, textSize: Dp, maxLines: Int, lines: Int = 1) {
+fun AyahGlyphs(run: AyahWords?, color: Color, textSize: Dp, maxLines: Int, lines: Int = 1) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val density = LocalDensity.current
         val width = constraints.maxWidth.toFloat()
         val textPx = with(density) { textSize.toPx() }
-        val lineHeight = textPx * 1.75f
+        // Room for every mark of the font, above and below.
+        val lineHeight = textPx * PageFlow.READING_PITCH
         val argb = color.toArgb()
-        val layout = remember(runs, width, textPx, argb) { GlyphWrap(runs, width, textPx, maxLines, argb) }
-        val shown = if (runs.isEmpty()) lines else layout.lines.size.coerceAtLeast(1)
+        val layout = remember(run, width, textPx, argb) { run?.let { GlyphWrap(it, width, textPx, maxLines, argb) } }
+        val shown = layout?.lines?.size?.coerceAtLeast(1) ?: lines
         Canvas(
             Modifier
                 .fillMaxWidth()
                 .height(with(density) { (lineHeight * shown).toDp() }),
         ) {
-            drawIntoCanvas { layout.draw(it.nativeCanvas, size.width, lineHeight) }
+            drawIntoCanvas { layout?.draw(it.nativeCanvas, size.width, lineHeight) }
         }
     }
 }
 
 /** The words laid into lines: greedy, right to left, the first word on the right. */
-private class GlyphWrap(runs: List<Pair<Typeface, List<String>>>, width: Float, textSize: Float, maxLines: Int, color: Int) {
-    class Word(val text: String, val paint: TextPaint, val width: Float)
+private class GlyphWrap(run: AyahWords, width: Float, textSize: Float, maxLines: Int, color: Int) {
+    class Word(val text: String, val width: Float)
 
-    private val paints = HashMap<Typeface, TextPaint>()
+    private val pen = MushafPen(run.font, color).also { it.textSize = textSize }
     private val ellipsis = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         this.textSize = textSize * 0.8f
         this.color = (((color ushr 24) * 3 / 5) shl 24) or (color and 0xFFFFFF)
     }
-    private val gap = textSize * 0.14f
+    private val gap = pen.space
     val lines = mutableListOf<MutableList<Word>>()
     private var cut = false
 
     init {
-        val words = runs.flatMap { (face, glyphs) ->
-            val paint = paints.getOrPut(face) {
-                TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-                    typeface = face
-                    this.textSize = textSize
-                    this.color = color
-                    hinting = Paint.HINTING_OFF
-                }
-            }
-            glyphs.map { Word(it, paint, paint.measureText(it)) }
-        }
+        val words = MushafDocument.units(run.words).map { Word(it, pen.width(it)) }
         var line = mutableListOf<Word>()
         var used = 0f
         for (w in words) {
@@ -296,13 +312,11 @@ private class GlyphWrap(runs: List<Pair<Typeface, List<String>>>, width: Float, 
 
     fun draw(canvas: android.graphics.Canvas, width: Float, lineHeight: Float) {
         lines.forEachIndexed { i, line ->
-            val any = line.firstOrNull() ?: return@forEachIndexed
-            val m = any.paint.fontMetrics
-            val baseline = lineHeight * (i + 0.5f) - (m.ascent + m.descent) / 2f
+            val baseline = pen.baseline(lineHeight * (i + 0.5f))
             var x = width
             for (w in line) {
                 x -= w.width
-                canvas.drawTextRun(w.text, 0, w.text.length, 0, w.text.length, x, baseline, true, w.paint)
+                pen.draw(canvas, w.text, x, baseline)
                 x -= gap
             }
             if (cut && i == lines.lastIndex) {

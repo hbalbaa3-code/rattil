@@ -1,5 +1,7 @@
 package dev.rattil.ui.reader
 
+import dev.rattil.ui.isolated
+import dev.rattil.ui.wordsDirection
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.TextLayoutResult
@@ -142,6 +144,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
@@ -183,6 +186,10 @@ import dev.rattil.model.Look
 import dev.rattil.model.count
 import dev.rattil.model.Prayer
 import dev.rattil.model.Settings
+import dev.rattil.model.MushafView
+import dev.rattil.model.TextSteps
+import dev.rattil.ui.MushafViewChoice
+import dev.rattil.ui.TextSizeRow
 import dev.rattil.model.TOTAL_PAGES
 import dev.rattil.model.Quarters
 import dev.rattil.model.inQuarters
@@ -191,6 +198,7 @@ import dev.rattil.model.portion
 import dev.rattil.model.Hadith
 import dev.rattil.model.Milestone
 import dev.rattil.model.Milestones
+import dev.rattil.model.Ribbon
 import dev.rattil.model.prayerAt
 import dev.rattil.model.sittings
 import dev.rattil.model.skyAt
@@ -199,6 +207,8 @@ import dev.rattil.ui.GlyphRun
 import dev.rattil.ui.HizbStar
 import dev.rattil.ui.InkBar
 import dev.rattil.ui.MushafText
+import dev.rattil.ui.SurahText
+import dev.rattil.data.Surah
 import dev.rattil.ui.QuranLineView
 import dev.rattil.ui.QuranLines
 import dev.rattil.ui.HadithView
@@ -285,7 +295,8 @@ private sealed interface Closing {
         override val ticks get() = 2
     }
 
-    data class Streak(override val page: Int, val days: Int, val more: Boolean = false) : Closing {
+    /** [juz]: a juz' finished with the streak, said on its card. */
+    data class Streak(override val page: Int, val days: Int, val more: Boolean = false, val juz: Int? = null) : Closing {
         override val ticks get() = 3
     }
 
@@ -321,6 +332,12 @@ fun ReaderScreen(
     onePage: Boolean = false,
     /** Opened from a reminder: a word of welcome at the first page's foot, for a few seconds. */
     greet: Greeting? = null,
+    /** Where the reader stopped, if marked: an ayah's ribbon lies softly under its words. */
+    ribbon: Ribbon? = null,
+    /** Opened to go on at that ayah: a page that scrolls comes to it, once. */
+    toRibbon: Boolean = false,
+    /** «توقفتُ هنا» on an ayah, on the page it is held on: sets the ribbon there, or takes it off. */
+    onRibbon: (page: Int, surah: Int, ayah: Int) -> Unit = { _, _, _ -> },
     index: QuranIndex,
     mushaf: MushafData,
     settings: Settings,
@@ -335,10 +352,10 @@ fun ReaderScreen(
     onSearch: () -> Unit = {},
     onBack: () -> Unit,
     ayat: (() -> AyahIndex)? = null,
-    /** The last page that can be read now: all 604, or the first pages before the download. */
-    readable: Int = TOTAL_PAGES,
-    /** At the foot of the last readable page while the rest comes down (its progress). */
-    restNote: String? = null,
+    /** A size for the words, chosen from the controls (TextSteps). */
+    onTextStep: (Int) -> Unit = {},
+    /** The printed page or the flowing words, chosen from the controls. */
+    onMushafView: (MushafView) -> Unit = {},
 ) {
     val clock = currentDayClock(settings)
     // Which ayat each page holds, for TalkBack (read off the main thread, once).
@@ -366,6 +383,8 @@ fun ReaderScreen(
             delay(MarkHoldMillis)
             lit.animateTo(0f, tween(1800))
         }
+        // Let go, so the ribbon's light, which gave way to it, comes back.
+        marked = null
     }
     // Said once: not again when the screen turns or the reader is rebuilt.
     var greeting by rememberSaveable { mutableStateOf(greet) }
@@ -375,9 +394,10 @@ fun ReaderScreen(
         LocalOnePage provides onePage,
         LocalGreeting provides GreetingRequest(greeting) { greeting = null },
         LocalAyahIndex provides ayahIndex,
-        LocalRest provides Rest(readable.coerceIn(1, TOTAL_PAGES), restNote),
+        LocalRibbon provides RibbonHold(ribbon, onRibbon),
+        LocalToRibbon provides rememberSaveable { mutableStateOf(toRibbon) },
     ) {
-        Reader(startPage, index, mushaf, settings, khatma, day, now, turns, onPageSettled, onCompleteKhatma, onLook, onDim, onIndex, onSearch, onBack) { spans ->
+        Reader(startPage, index, mushaf, settings, khatma, day, now, turns, onPageSettled, onCompleteKhatma, onLook, onDim, onTextStep, onMushafView, onIndex, onSearch, onBack) { spans ->
             marked = spans?.takeIf { it.isNotEmpty() }?.let { MarkRequest(it) }
         }
     }
@@ -385,11 +405,6 @@ fun ReaderScreen(
 
 /** One request to light an ayah: a new one lights it again even if it is the same ayah. */
 private class MarkRequest(val spans: List<AyahSpan>)
-
-/** How far the reader can go now, and what its last page says at its foot while the rest comes. */
-private data class Rest(val readable: Int, val note: String?)
-
-private val LocalRest = androidx.compose.runtime.compositionLocalOf { Rest(TOTAL_PAGES, null) }
 
 @Composable
 private fun Reader(
@@ -405,6 +420,8 @@ private fun Reader(
     onCompleteKhatma: (passed: Int) -> Unit,
     onLook: (Look) -> Unit,
     onDim: (Float) -> Unit,
+    onTextStep: (Int) -> Unit,
+    onMushafView: (MushafView) -> Unit,
     onIndex: () -> Unit,
     onSearch: () -> Unit,
     onBack: () -> Unit,
@@ -415,24 +432,42 @@ private fun Reader(
     // the two-page spread and its setting are gone). The place is kept when the screen turns.
     val configuration = LocalConfiguration.current
     val large = configuration.screenWidthDp > configuration.screenHeightDp
+    // The same page, scrolled down, holds words larger than a whole page has room for. The
+    // printed page is the print's own: whole on the screen, or across a screen on its side.
+    val printed = settings.mushafViewNow == MushafView.Printed
+    val scrolling = large || (!printed && settings.textStep > 0)
     val place = rememberSaveable { mutableIntStateOf(startPage) }
-    key(large) {
+    // A choice in the controls' bar that rebuilds the reader (the first step past the whole page, or
+    // the printed page and the flowing words) leaves the bar open for the next one (owner, 27 Dec 2026).
+    val barStays = remember { booleanArrayOf(false) }
+    LaunchedEffect(large, scrolling, printed) { barStays[0] = false }
+    val chooseSize: (Int) -> Unit = { step ->
+        barStays[0] = !large && (step > 0) != scrolling
+        onTextStep(step)
+    }
+    val chooseView: (MushafView) -> Unit = { view ->
+        barStays[0] = view != settings.mushafViewNow
+        onMushafView(view)
+    }
+    key(large, scrolling, printed) {
         ReaderBody(
-            startPage, place, 1, large, index, mushaf, settings, khatma, day, now, turns,
-            onPageSettled, onCompleteKhatma, onLook, onDim, onIndex, onSearch, onBack, onMark,
+            startPage, place, barStays[0], 1, large, scrolling, index, mushaf, settings, khatma, day, now, turns,
+            onPageSettled, onCompleteKhatma, onLook, onDim, chooseSize, chooseView, onIndex, onSearch, onBack, onMark,
         )
     }
 }
 
 /**
  * The reader for one layout: [leaves] pages per pager item (1, or 2 for an open Mushaf);
- * [scrolling]: one large page across the width, scrolled down.
+ * [scrolling]: one large page across the width, scrolled down ([sideways], or the words larger).
  */
 @Composable
 private fun ReaderBody(
     startPage: Int,
     place: MutableIntState,
+    barOpen: Boolean,
     leaves: Int,
+    sideways: Boolean,
     scrolling: Boolean,
     index: QuranIndex,
     mushaf: MushafData,
@@ -445,6 +480,8 @@ private fun ReaderBody(
     onCompleteKhatma: (passed: Int) -> Unit,
     onLook: (Look) -> Unit,
     onDim: (Float) -> Unit,
+    onTextStep: (Int) -> Unit,
+    onMushafView: (MushafView) -> Unit,
     onIndex: () -> Unit,
     onSearch: () -> Unit,
     onBack: () -> Unit,
@@ -454,16 +491,14 @@ private fun ReaderBody(
     val p = LocalPalette.current
     val view = LocalView.current
     val context = LocalContext.current
-    // Before the download only the first pages are there; the pager grows when the rest comes.
-    val rest = LocalRest.current
-    val count = (rest.readable / leaves).coerceAtLeast(1)
+    val count = TOTAL_PAGES / leaves
     // The first (right-hand) page of pager item [i]; an open Mushaf starts on an odd page.
     fun firstOf(i: Int) = i * leaves + 1
     val pager = rememberPagerState(initialPage = (place.intValue - 1) / leaves) { count }
     val scope = rememberCoroutineScope()
     val settled by rememberUpdatedState(onPageSettled)
     val instant by rememberUpdatedState(p.eink)
-    var controls by remember { mutableStateOf(false) }
+    var controls by remember { mutableStateOf(barOpen) }
     var closing by remember { mutableStateOf<Closing?>(null) }
     // The last card shown, kept while it slides away after `closing` is cleared.
     var lastClosing by remember { mutableStateOf<Closing?>(null) }
@@ -474,8 +509,7 @@ private fun ReaderBody(
     // The last page with all the others read: turning past it brings the seal card. Nothing is
     // ever laid over the page's words to ask for it (build 38 had a button over An-Nas).
     val passed = arrivedFrom ?: TOTAL_PAGES
-    val sealable = khatma != null && khatma.pagesDone < TOTAL_PAGES && khatma.pagesDone + 1 >= passed &&
-        rest.readable == TOTAL_PAGES
+    val sealable = khatma != null && khatma.pagesDone < TOTAL_PAGES && khatma.pagesDone + 1 >= passed
     val sealNow by rememberUpdatedState(sealable)
 
     // The Khatma's end has its own entrance, not a card (design pass, 11 Dec 2026): turned past
@@ -560,12 +594,16 @@ private fun ReaderBody(
     LaunchedEffect(anyZoom) {
         if (anyZoom) session.edit().putInt(ZOOMS, session.getInt(ZOOMS, 0) + 1).apply()
     }
-    if (scrolling) {
+    if (sideways) {
         LaunchedEffect(Unit) { if (!session.getBoolean(SIDEWAYS, false)) session.edit().putBoolean(SIDEWAYS, true).apply() }
     }
+    // Opened to go on at the ribbon: this large page comes to its ayah instead (once, then as ever).
+    val hold = LocalRibbon.current
+    val toRibbon = LocalToRibbon.current
+    val seek = remember { hold.ribbon?.takeIf { scrolling && toRibbon.value && it.byHand } }
     val stopped = remember {
         // Stopped at the very top is no place to show again: the page opens there anyway.
-        if (!scrolling) null else session.getInt(STOP_PAGE, 0).takeIf { it == startPage }?.let { it to session.getFloat(STOP_AT, 0f) }?.takeIf { it.second > 0.02f }
+        if (!scrolling || seek?.page == startPage) null else session.getInt(STOP_PAGE, 0).takeIf { it == startPage }?.let { it to session.getFloat(STOP_AT, 0f) }?.takeIf { it.second > 0.02f }
     }
     var stopMark by remember { mutableStateOf(false) }
     // The one-time hint about the controls is still to be said (read once, as this reader opened).
@@ -577,12 +615,17 @@ private fun ReaderBody(
         value = withContext(Dispatchers.IO) { if (Meaning.enabled(context.assets)) Meaning.load(context.assets) else null }
     }
     val meaningOn = meaningText != null && ayahs != null
-    var meaningAt by remember { mutableStateOf<MeaningAt?>(null) }
+    // Kept when the phone turns (tester 218 #61: turning it sideways closed the open meaning).
+    var meaningAt by rememberSaveable(stateSaver = MeaningAtSaver) { mutableStateOf<MeaningAt?>(null) }
     val outerMark = LocalMark.current
     // The ayah whose meaning is open stays lit for as long as it is open.
     val held = remember { Animatable(0f) }
     LaunchedEffect(meaningAt?.surah, meaningAt?.ayah) {
         if (meaningAt == null) held.snapTo(0f) else if (instant) held.snapTo(1f) else held.animateTo(1f, tween(220))
+    }
+    // The ribbon lies under its ayah's words in the same light, and steps aside while another ayah is lit.
+    val ribbonMark = remember(hold.ribbon, ayahs) {
+        hold.ribbon?.takeIf { it.byHand }?.let { ayahs?.of(it.surah, it.ayah) }?.takeIf { it.isNotEmpty() }?.let { Mark(it) { 1f } }
     }
     val heldMark = meaningAt?.let { at -> ayahs?.of(at.surah, at.ayah)?.let { spans -> Mark(spans) { held.value } } }
     val pageHits = remember { PageHits() }
@@ -823,7 +866,7 @@ private fun ReaderBody(
         val milestone = if (khatma != null && seenKhatma != null) Milestones.reached(seenKhatma!!, khatma, day, index.juz) else null
         val firstPage = !onePageSaid && khatma != null && openedAt != null && khatma.pagesDone > openedAt
         val finished = when {
-            milestone is Milestone.Streak -> Closing.Streak(page, milestone.days, more = portion?.done == false)
+            milestone is Milestone.Streak -> Closing.Streak(page, milestone.days, more = portion?.done == false, juz = milestone.juz)
             milestone is Milestone.JuzDone -> Closing.Juz(page, milestone.juz, index.juz.size, more = portion?.done == false)
             dayDone && !seenDay -> Closing.Day(page, backTo(portion?.lastPage))
             doneSittings > seenSittings && sittings != null ->
@@ -908,6 +951,13 @@ private fun ReaderBody(
     val previousLabel = stringResource(R.string.a11y_previous_page)
     val controlsLabel = stringResource(R.string.a11y_controls)
     val meaningLabel = stringResource(R.string.a11y_meaning)
+    // The page frame is laid out right to left in both languages, as the Mushaf is; the words at
+    // its foot still read in the app's own direction (ui/Direction.kt; owner, build 216).
+    val words = wordsDirection(LocalLayoutDirection.current)
+    // While the controls show, the page draws a little smaller from its top, so its last line and
+    // its number stay in sight above the bar (tester 218 #68). Drawn only: nothing is laid out again.
+    var barHeight by remember { mutableIntStateOf(0) }
+    val lift by animateFloatAsState(if (controls && !scrolling && barHeight > 0) 1f else 0f, tween(if (p.eink) 0 else 240), label = "lift")
     Box(
         Modifier
             .fillMaxSize()
@@ -934,7 +984,7 @@ private fun ReaderBody(
     ) {
         CompositionLocalProvider(
             LocalLayoutDirection provides LayoutDirection.Rtl,
-            LocalMark provides (heldMark ?: outerMark),
+            LocalMark provides (heldMark ?: outerMark ?: ribbonMark),
             LocalPageHits provides if (meaningOn) pageHits else null,
         ) {
             HorizontalPager(
@@ -942,7 +992,15 @@ private fun ReaderBody(
                 modifier = Modifier
                     .fillMaxSize()
                     .nestedScroll(pullPastEnd)
-                    .graphicsLayer { alpha = ((arrival.value - 0.3f) / 0.7f).coerceIn(0f, 1f) * endWords.value },
+                    .graphicsLayer {
+                        alpha = ((arrival.value - 0.3f) / 0.7f).coerceIn(0f, 1f) * endWords.value
+                        if (lift > 0f && size.height > 0f) {
+                            val scale = 1f - lift * barHeight / size.height
+                            scaleX = scale
+                            scaleY = scale
+                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
+                        }
+                    },
                 beyondViewportPageCount = 2,
                 userScrollEnabled = !anyZoom && closing == null && !ending && meaningAt == null,
                 flingBehavior = PagerDefaults.flingBehavior(state = pager, snapAnimationSpec = Settle),
@@ -978,18 +1036,19 @@ private fun ReaderBody(
                         }
                         .then(if (dimmer != null) Modifier.dimGesture(dimmer) else Modifier),
                 ) {
-                    val leaf: @Composable (Int, Modifier, Boolean) -> Unit = { number, modifier, tall ->
+                    val leaf: @Composable (Int, Modifier, Float?) -> Unit = { number, modifier, textSize ->
                         PageFrame(
-                            tall = tall,
+                            textSize = textSize,
+                            printed = settings.mushafViewNow == MushafView.Printed,
                             number = number,
                             index = index,
                             mushaf = mushaf,
                             endsHere = when {
                                 sealable && number == TOTAL_PAGES -> sealLabel
                                 number == endPage -> endLabel
-                                rest.note != null && number == rest.readable -> rest.note
                                 else -> null
                             },
+                            endsSurah = if (number == endPage) nextSurah?.let(index::surah) else null,
                             modifier = modifier,
                             onFirstLine = if (carry != null && number == startPage) { bounds, size -> target = bounds to size } else null,
                             onLastLine = if (sealable && number == TOTAL_PAGES) { bounds -> endLine = bounds } else null,
@@ -997,6 +1056,7 @@ private fun ReaderBody(
                             step = if (stepFrom != null && endPage != null && number in stepFrom..endPage) Step(stepFill, stepSaid) else null,
                             quartersDone = quartersDone,
                             greeting = greetSaid?.takeIf { number == startPage }?.let { FootWord(it, when { controlsHint -> "reader-hint"; meaningHint -> "meaning-hint"; else -> "reader-greeting" }) { greetAlpha.value } },
+                            words = words,
                         )
                     }
                     if (scrolling) {
@@ -1012,7 +1072,27 @@ private fun ReaderBody(
                                 if (scrolls[i] === vs) scrolls.remove(i)
                             }
                         }
-                        if (stopped != null && firstOf(i) == stopped.first) {
+                        // Going on at the ribbon: the page comes to its ayah, once it is drawn.
+                        if (seek != null && seek.page == firstOf(i) && ayahs != null) {
+                            LaunchedEffect(Unit) {
+                                snapshotFlow { vs.maxValue }.first { it in 1 until Int.MAX_VALUE }
+                                val span = ayahs.of(seek.surah, seek.ayah).firstOrNull { it.page == seek.page }
+                                // The page registers itself as it is laid out (PageHits): looked for a few times, then let be.
+                                var top: Float? = null
+                                var tries = 0
+                                while (top == null && span != null && tries++ < 60) {
+                                    val item = itemCoordinates[i]?.takeIf { it.isAttached }
+                                    val hit = pageHits.pages[seek.page]?.takeIf { it.coordinates.isAttached }
+                                    if (item != null && hit != null) {
+                                        top = topOf(hit, span)?.let { y -> item.localPositionOf(hit.coordinates, Offset(0f, y)).y + vs.value }
+                                    }
+                                    if (top == null) delay(50)
+                                }
+                                // Its line a little down the screen, the words before it in sight.
+                                top?.let { vs.scrollTo((it - vs.viewportSize * 0.2f).roundToInt().coerceIn(0, vs.maxValue)) }
+                                toRibbon.value = false
+                            }
+                        } else if (stopped != null && firstOf(i) == stopped.first) {
                             LaunchedEffect(Unit) {
                                 snapshotFlow { vs.maxValue }.first { it > 0 }
                                 vs.scrollTo((stopped.second * vs.maxValue).toInt())
@@ -1021,18 +1101,32 @@ private fun ReaderBody(
                                 stopMark = false
                             }
                         }
+                        // A page turned away from opens again at its top.
+                        LaunchedEffect(pager.settledPage) { if (i != pager.settledPage) vs.scrollTo(0) }
                         BoxWithConstraints(Modifier.fillMaxSize()) {
-                            // About one line's height, for the mark of where reading stopped.
-                            val pageHeight = with(LocalDensity.current) { mushafPageHeight((maxWidth - 32.dp).toPx()).toDp() }
+                            val words = with(LocalDensity.current) {
+                                val width = (maxWidth - THIN_MARGIN * 2).toPx()
+                                // What the page's furniture leaves of the height, where a whole page is the measure.
+                                val height = (maxHeight - 10.dp - 12.dp - PAGE_MARGIN_Y * 2).toPx() - 52.sp.toPx()
+                                TextSteps.size(if (sideways) PageFlow.widestSize(width) else PageFlow.usualSize(width, height), settings.textStep, width, PAGE_MARGIN.toPx())
+                            }
+                            // Another size: the page keeps its place, the same words at the top.
+                            var laidAt by remember { mutableStateOf<Pair<Float, Int>?>(null) }
+                            LaunchedEffect(words) {
+                                val before = laidAt
+                                val tall = snapshotFlow { vs.maxValue + vs.viewportSize }.first { it > 0 && it != before?.second && vs.maxValue < Int.MAX_VALUE }
+                                if (before != null && before.first != words) vs.scrollTo((vs.value.toFloat() * tall / before.second).roundToInt())
+                                laidAt = words to tall
+                            }
                             Box(Modifier.fillMaxSize().verticalScroll(vs).testTag("large-page-${firstOf(i)}")) {
-                                leaf(firstOf(i), Modifier.fillMaxWidth(), true)
+                                leaf(firstOf(i), Modifier.fillMaxWidth(), words)
                             }
                             // Where reading stopped: a soft wash across the top of the view.
                             if (stopMark && firstOf(i) == stopped?.first) {
                                 Box(
                                     Modifier
                                         .fillMaxWidth()
-                                        .height(pageHeight / 15)
+                                        .height(with(LocalDensity.current) { (words * PageFlow.READING_PITCH).toDp() })
                                         .background((if (p.eink) p.ink else p.accent).copy(alpha = if (p.eink) 0.10f else 0.14f))
                                         .testTag("stopped-here"),
                                 )
@@ -1053,15 +1147,15 @@ private fun ReaderBody(
                                     Modifier
                                 },
                             ),
-                            false,
+                            null,
                         )
                     } else {
                         // As printed: the odd page on the right, the even one on the left.
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                             Row(Modifier.fillMaxSize().then(if (p.eink) Modifier else Modifier.spine(p))) {
                                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                                    leaf(firstOf(i) + 1, Modifier.weight(1f).fillMaxHeight(), false)
-                                    leaf(firstOf(i), Modifier.weight(1f).fillMaxHeight(), false)
+                                    leaf(firstOf(i) + 1, Modifier.weight(1f).fillMaxHeight(), null)
+                                    leaf(firstOf(i), Modifier.weight(1f).fillMaxHeight(), null)
                                 }
                             }
                         }
@@ -1160,6 +1254,19 @@ private fun ReaderBody(
                 index = index,
                 onMove = { meaningAt = it },
                 onClose = { meaningAt = null },
+                ribbonOn = hold.ribbon?.on(meaningShown.surah, meaningShown.ayah) == true,
+                onRibbon = {
+                    val spans = ayahs?.of(meaningShown.surah, meaningShown.ayah).orEmpty()
+                    // An ayah over two pages is marked on the one it is held on.
+                    val on = (spans.firstOrNull { it.page == page } ?: spans.firstOrNull())?.page
+                    if (on != null) {
+                        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                        val setting = hold.ribbon?.on(meaningShown.surah, meaningShown.ayah) != true
+                        hold.toggle(on, meaningShown.surah, meaningShown.ayah)
+                        // Set, the sheet goes and the ayah stays lit; taken off, the button says so.
+                        if (setting) meaningAt = null
+                    }
+                },
             )
         }
         AnimatedVisibility(
@@ -1168,7 +1275,9 @@ private fun ReaderBody(
             enter = if (p.eink) EnterTransition.None else slideInVertically(tween(260)) { it } + fadeIn(tween(200)),
             exit = if (p.eink) ExitTransition.None else slideOutVertically(tween(220)) { it } + fadeOut(tween(180)),
         ) {
-            ReaderBar(khatma = khatma, day = day, look = settings.look, now = now, onLook = onLook, onSearch = onSearch, onIndex = onIndex, onHome = onBack)
+            Box(Modifier.onSizeChanged { if (it.height > 0) barHeight = it.height }) {
+                ReaderBar(khatma = khatma, day = day, look = settings.look, now = now, textStep = settings.textStep, onTextStep = onTextStep, view = settings.mushafViewNow, onView = onMushafView, onLook = onLook, onSearch = onSearch, onIndex = onIndex, onHome = onBack)
+            }
         }
     }
 }
@@ -1258,11 +1367,16 @@ private fun Modifier.spine(p: Palette): Modifier = drawWithContent {
 /** One page with its printed furniture: surah and juz' above, page number below. */
 @Composable
 private fun PageFrame(
-    tall: Boolean = false,
+    /** The words' size on a page that scrolls, in pixels; null: the whole page within the screen. */
+    textSize: Float? = null,
+    /** As the Complex's print sets it, in its page fonts; else the words in lines of the screen's width. */
+    printed: Boolean = false,
     number: Int,
     index: QuranIndex,
     mushaf: MushafData,
     endsHere: String?,
+    /** The surah [endsHere] names, if it names one. */
+    endsSurah: Surah? = null,
     modifier: Modifier,
     onFirstLine: ((Rect, Float) -> Unit)?,
     onLastLine: ((Rect) -> Unit)? = null,
@@ -1272,12 +1386,14 @@ private fun PageFrame(
     quartersDone: Int? = null,
     /** The word of welcome (or the one-time hint) and how far it has come in, in place of the foot for a while. */
     greeting: FootWord? = null,
+    /** The direction the words at the foot are read in: the app's, though the frame is right to left. */
+    words: TextDirection = TextDirection.Rtl,
 ) {
     val p = LocalPalette.current
     val mark = LocalMark.current?.takeIf { m -> m.spans.any { it.page == number } }
-    val loaded by produceState<Result<LoadedPage>?>(null, number) {
+    val loaded by produceState<Result<LoadedPage>?>(null, number, printed) {
         value = try {
-            Result.success(mushaf.load(number))
+            Result.success(mushaf.load(number, printed))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -1285,6 +1401,11 @@ private fun PageFrame(
         }
     }
 
+    // How tall the page is at a width, once it is loaded: worked out once for each.
+    val heights = remember(loaded, textSize) { HashMap<Int, Int>() }
+    // Thin sides: the words a little larger, or more of them on a line. A printed page scrolled
+    // sideways keeps the wider ones.
+    val side = if (printed && textSize != null) PAGE_MARGIN else THIN_MARGIN
     Column(
         modifier
             // Only the camera cut-out: the system bars come and go over the page, and the page
@@ -1299,16 +1420,18 @@ private fun PageFrame(
                 .padding(horizontal = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(MushafText.surahTitle(index.surahOfPage(number).ar), style = Furniture, color = p.muted)
+            index.surahOfPage(number).let { SurahText(MushafText.surahTitle(it.ar), it, style = Furniture, color = p.muted) }
             Text(MushafText.juzTitle(index.juzOfPage(number)), style = Furniture, color = p.muted)
         }
         Box(
             Modifier
                 // One large page: as tall as its lines need at the full width, not the screen's height.
                 .then(
-                    if (tall) {
+                    if (textSize != null) {
                         Modifier.layout { measurable, constraints ->
-                            val h = mushafPageHeight(constraints.maxWidth.toFloat()).roundToInt() + 12.dp.roundToPx()
+                            val h = heights.getOrPut(constraints.maxWidth) {
+                                loaded?.getOrNull()?.let { mushafPageHeight(it, (constraints.maxWidth + 2 * PAGE_MARGIN.roundToPx()).toFloat(), side.toPx(), textSize).roundToInt() } ?: 0
+                            } + (PAGE_MARGIN_Y * 2).roundToPx()
                             val placeable = measurable.measure(constraints.copy(minHeight = h, maxHeight = h))
                             layout(placeable.width, h) { placeable.place(0, 0) }
                         }
@@ -1330,19 +1453,26 @@ private fun PageFrame(
             val name: (Int) -> String = { n -> index.surah(n).let { if (arabic) it.ar else it.en } }
             val spoken = stringResource(R.string.a11y_page, number, if (arabic) surah.ar else surah.en) + when {
                 range == null -> ""
+                // One ayah alone on its page (2:282): "ayah 282", not "ayat 282 to 282" (tester, build 218).
+                range.first == range.second ->
+                    stringResource(R.string.list_separator) + stringResource(R.string.a11y_ayah, range.first.second)
                 range.first.first == range.second.first ->
                     stringResource(R.string.list_separator) + stringResource(R.string.a11y_ayat, range.first.second, range.second.second)
                 else -> stringResource(R.string.list_separator) +
                     stringResource(R.string.a11y_ayat_across, name(range.first.first), range.first.second, name(range.second.first), range.second.second)
-            }
+            } + (
+                // The ribbon on this page is heard as well as seen.
+                LocalRibbon.current.ribbon?.takeIf { it.byHand && LocalAyahIndex.current?.of(it.surah, it.ayah)?.any { s -> s.page == number } == true }
+                    ?.let { stringResource(R.string.list_separator) + stringResource(R.string.a11y_ribbon, stringResource(R.string.meaning_where, name(it.surah), it.ayah)) }
+                    ?: ""
+                )
             when {
                 page != null -> MushafCanvas(
                     loaded = page,
                     palette = p,
                     mark = mark,
-                    surahTitle = { MushafText.surahTitle(index.surah(it).ar) },
                     // The canvas reaches over the page's margins and keeps them inside itself.
-                    margin = PAGE_MARGIN,
+                    margin = side,
                     marginY = PAGE_MARGIN_Y,
                     modifier = Modifier
                         .fillMaxSize()
@@ -1352,6 +1482,7 @@ private fun PageFrame(
                     onFirstLine = onFirstLine,
                     onLastLine = onLastLine,
                     quartersDone = quartersDone,
+                    textSize = textSize,
                 )
                 result != null -> Text(stringResource(R.string.reader_page_error), color = p.muted)
             }
@@ -1376,7 +1507,7 @@ private fun PageFrame(
                 Text(MushafText.digits(number), style = Furniture, color = p.muted, modifier = Modifier.padding(horizontal = 8.dp))
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                     if (moment != null) {
-                        MarginMoment(moment)
+                        MarginMoment(moment, words)
                     } else if (endsHere == null && step != null) {
                         StepStar(step)
                     } else if (endsHere != null) {
@@ -1385,11 +1516,17 @@ private fun PageFrame(
                             horizontalArrangement = Arrangement.End,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(
+                            // One line beside the number at the usual text sizes (tester 218 #57,
+                            // #58: two or three lines, in English throughout); at a large text
+                            // size it may still take two rather than shrink past reading.
+                            FitText(
                                 endsHere,
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MaterialTheme.typography.bodySmall.copy(textDirection = words),
                                 color = p.accent,
                                 textAlign = TextAlign.End,
+                                min = 9.sp,
+                                wrap = LocalDensity.current.fontScale > 1.15f,
+                                surah = endsSurah,
                                 modifier = Modifier.weight(1f, fill = false),
                             )
                             Spacer(Modifier.width(6.dp))
@@ -1401,6 +1538,7 @@ private fun PageFrame(
             if (greeting != null) {
                 GreetingText(
                     greeting.lines,
+                    words,
                     modifier = Modifier
                         .matchParentSize()
                         .wrapContentHeight()
@@ -1451,8 +1589,9 @@ private fun greetingLine(greet: Greeting, name: String, share: NextShare?, porti
     // shows the first that fits on one line at a size that can be read.
     val who = name.trim().takeIf { it.isNotEmpty() }
     if (greet == Greeting.Away) {
-        return listOfNotNull(who?.let { stringResource(R.string.greet_away_name, it) }, stringResource(R.string.greet_away))
+        return listOfNotNull(who?.let { stringResource(R.string.greet_away_name, it.isolated()) }, stringResource(R.string.greet_away))
     }
+    if (greet == Greeting.Stopped) return listOf(stringResource(R.string.ribbon_page), stringResource(R.string.ribbon_page_short))
     if (portion == null || portion.done || portion.waiting) return null
     val count = share?.sitting?.count ?: portion.count
     val left = count.goal - count.read
@@ -1464,7 +1603,7 @@ private fun greetingLine(greet: Greeting, name: String, share: NextShare?, porti
         count.read == 0 -> stringResource(R.string.greet_portion, amount)
         else -> stringResource(R.string.greet_portion_left, amount)
     }
-    return listOfNotNull(who?.let { stringResource(R.string.greet_name, it, what) }, stringResource(R.string.greet_plain, what), what)
+    return listOfNotNull(who?.let { stringResource(R.string.greet_name, it.isolated(), what) }, stringResource(R.string.greet_plain, what), what)
 }
 
 /**
@@ -1474,11 +1613,12 @@ private fun greetingLine(greet: Greeting, name: String, share: NextShare?, porti
  * whole width, so a line that fits is never broken by its own measuring.
  */
 @Composable
-private fun GreetingText(lines: List<String>, modifier: Modifier = Modifier) {
+private fun GreetingText(lines: List<String>, words: TextDirection, modifier: Modifier = Modifier) {
     val p = LocalPalette.current
     val measurer = rememberTextMeasurer()
-    // Its own direction (the page frame is right to left): an English line keeps its full stop at the end.
-    val style = MaterialTheme.typography.bodySmall.copy(color = p.accent, textAlign = TextAlign.Center, textDirection = TextDirection.Content)
+    // The app's direction (the page frame is right to left): an English line keeps its full stop at
+    // the end. Not Content, which would follow a name written in the other language.
+    val style = MaterialTheme.typography.bodySmall.copy(color = p.accent, textAlign = TextAlign.Center, textDirection = words)
     val drawn = remember { GreetingDrawn() }
     val policy = remember(lines, style) {
         MeasurePolicy { _, constraints ->
@@ -1537,13 +1677,13 @@ private class GreetingDrawn {
  * one line under the page's words, and nothing over them. Read aloud once by TalkBack.
  */
 @Composable
-private fun MarginMoment(moment: Closing.Sitting) {
+private fun MarginMoment(moment: Closing.Sitting, words: TextDirection) {
     val p = LocalPalette.current
     // From where the share's star stood on this page (all but its last page read) to full.
     val from = if (moment.pages > 0) (moment.pages - 1f) / moment.pages else 0f
     val fill = remember { Animatable(if (p.eink) 1f else from) }
     LaunchedEffect(Unit) { if (!p.eink) fill.animateTo(1f, tween(500, easing = FastOutSlowInEasing)) }
-    val words = stringResource(R.string.margin_sitting_done, moment.done, moment.of)
+    val said = stringResource(R.string.margin_sitting_done, moment.done, moment.of)
     Row(
         Modifier
             .testTag("margin-moment")
@@ -1554,8 +1694,8 @@ private fun MarginMoment(moment: Closing.Sitting) {
         // One line, stepping its size down rather than wrapping: the foot keeps its height, so the
         // page above never moves when the word comes.
         FitText(
-            words,
-            style = MaterialTheme.typography.bodySmall,
+            said,
+            style = MaterialTheme.typography.bodySmall.copy(textDirection = words),
             color = p.accent,
             textAlign = TextAlign.End,
             min = 10.sp,
@@ -1579,7 +1719,7 @@ private fun MarginMoment(moment: Closing.Sitting) {
 private fun Carrying(carry: Opening.Carry, target: Pair<Rect, Float>?, t: Float, mushaf: MushafData, page: Int, p: Palette) {
     val prepared by produceState<Pair<GlyphRun, List<String>>?>(null, page) {
         value = try {
-            GlyphRun(mushaf.typeface(page), carry.ink.toArgb()) to mushaf.firstLine(page)
+            GlyphRun(mushaf.typeface(), carry.ink.toArgb()) to mushaf.firstLine(page)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -1676,6 +1816,17 @@ private fun ClosingCard(closing: Closing, mushaf: MushafData, onContinue: () -> 
                     style = MaterialTheme.typography.bodyMedium,
                     color = h.muted,
                 )
+                // The day's portion ended with the juz': said here too, as the day's own card
+                // does not come (tester, build 218).
+                if (!closing.more) {
+                    Text(
+                        stringResource(R.string.moment_day_done_too),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = h.muted,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.testTag("juz-day-done"),
+                    )
+                }
                 QuranLineView(mushaf, QuranLines.easy, h.gold, Modifier.fillMaxWidth().height(48.dp), textSize = 24.dp)
             }
             is Closing.Streak -> {
@@ -1685,8 +1836,22 @@ private fun ClosingCard(closing: Closing, mushaf: MushafData, onContinue: () -> 
                     color = h.ink,
                     textAlign = TextAlign.Center,
                 )
+                closing.juz?.let { juz ->
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        juzDoneTitle(juz),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = h.muted,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.testTag("streak-juz"),
+                    )
+                }
                 Spacer(Modifier.height(10.dp))
-                HadithView(Hadith.Consistency, h.ink, h.muted)
+                if (dev.rattil.model.Milestones.streakHadith(closing.days)) {
+                    HadithView(Hadith.Consistency, h.ink, h.muted)
+                } else {
+                    QuranLineView(mushaf, QuranLines.seal, h.gold, Modifier.fillMaxWidth().height(48.dp), textSize = 26.dp)
+                }
             }
             is Closing.OnePage -> {
                 Text(stringResource(R.string.one_page_title), style = MaterialTheme.typography.titleLarge, color = h.ink, textAlign = TextAlign.Center)
@@ -1729,6 +1894,8 @@ private fun ClosingCard(closing: Closing, mushaf: MushafData, onContinue: () -> 
             }
         }
         Spacer(Modifier.height(14.dp))
+        // The buttons keep their places in both languages; their words read in the app's direction.
+        val words = wordsDirection(LocalLayoutDirection.current)
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             // The main choice is always the filled button on the physical right, within the thumb's
             // reach, and the other a quiet one on the left: mid-portion (a juz' or a streak reached
@@ -1751,10 +1918,10 @@ private fun ClosingCard(closing: Closing, mushaf: MushafData, onContinue: () -> 
                     else -> R.string.home
                 }
                 TextButton(onClick = if (readOn) onHome else onContinue, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("closing-quiet")) {
-                    Text(stringResource(quiet), color = h.muted, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+                    Text(stringResource(quiet), color = h.muted, style = MaterialTheme.typography.titleSmall.copy(textDirection = words), textAlign = TextAlign.Center)
                 }
                 Button(onClick = if (readOn) onContinue else onHome, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("closing-main"), shape = shape, colors = filled) {
-                    Text(stringResource(main), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+                    Text(stringResource(main), style = MaterialTheme.typography.titleSmall.copy(textDirection = words), textAlign = TextAlign.Center)
                 }
             }
         }
@@ -1809,7 +1976,7 @@ private fun JuzClosing(juz: Int, of: Int) {
  * the thumb's reach, hairlines between. One height in every look and language ([BAR_HEIGHT]).
  */
 @Composable
-private fun ReaderBar(khatma: Khatma?, day: Long, look: Look, now: Prayer, onLook: (Look) -> Unit, onSearch: () -> Unit, onIndex: () -> Unit, onHome: () -> Unit) {
+private fun ReaderBar(khatma: Khatma?, day: Long, look: Look, now: Prayer, textStep: Int, onTextStep: (Int) -> Unit, view: MushafView, onView: (MushafView) -> Unit, onLook: (Look) -> Unit, onSearch: () -> Unit, onIndex: () -> Unit, onHome: () -> Unit) {
     val p = LocalPalette.current
     // The bar's parts keep their places in both languages, but the count reads in the UI's own
     // direction: «وِرد اليوم» to the right of its figure in Arabic, its track filling from there.
@@ -1823,14 +1990,22 @@ private fun ReaderBar(khatma: Khatma?, day: Long, look: Look, now: Prayer, onLoo
             .padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
             .testTag("reader-bar"),
     ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .then(if (p.eink) Modifier else Modifier.shadow(10.dp, shape, spotColor = Color.Black.copy(alpha = 0.25f)))
+                .clip(shape)
+                .background(p.surface)
+                .border(1.dp, p.line, shape),
+        ) {
+        // The printed page or the flowing words; the flowing words' size under them.
+        MushafViewChoice(view, onView, Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = if (view == MushafView.Flowing) 0.dp else 8.dp))
+        if (view == MushafView.Flowing) TextSizeRow(textStep, onTextStep, Modifier.padding(horizontal = 4.dp))
+        HorizontalDivider(color = p.line)
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .then(if (p.eink) Modifier else Modifier.shadow(10.dp, shape, spotColor = Color.Black.copy(alpha = 0.25f)))
-                    .clip(shape)
-                    .background(p.surface)
-                    .border(1.dp, p.line, shape)
                     .padding(horizontal = 4.dp, vertical = 4.dp)
                     .height(BAR_HEIGHT)
                     .testTag("reader-bar-row"),
@@ -1851,7 +2026,8 @@ private fun ReaderBar(khatma: Khatma?, day: Long, look: Look, now: Prayer, onLoo
                         // The same unit as Home's card: quarters when read in them, else pages.
                         val count = today.count
                         val label = stringResource(R.string.today_title)
-                        val figure = stringResource(R.string.reader_today_short, count.read, count.goal)
+                        // Of what: pages or quarters (tester, build 218: «٢ من ٣٥» said nothing of what).
+                        val figure = pluralStringResource(if (count.quarters) R.plurals.reader_count_quarters else R.plurals.reader_count_pages, count.goal, count.read, count.goal)
                         val labelStyle = MaterialTheme.typography.bodySmall
                         val figureStyle = MaterialTheme.typography.titleSmall
                         val gap = with(LocalDensity.current) { 8.dp.roundToPx() }
@@ -1870,8 +2046,8 @@ private fun ReaderBar(khatma: Khatma?, day: Long, look: Look, now: Prayer, onLoo
                                 }
                             } else {
                                 val forms = listOf(
-                                    stringResource(R.string.reader_today, count.read, count.goal),
                                     figure,
+                                    stringResource(R.string.reader_today_short, count.read, count.goal),
                                     stringResource(R.string.reader_today_min, count.read, count.goal),
                                 )
                                 val fits = { form: String ->
@@ -1938,6 +2114,7 @@ private fun ReaderBar(khatma: Khatma?, day: Long, look: Look, now: Prayer, onLoo
                     }
                 }
             }
+        }
         }
     }
 }
@@ -2043,12 +2220,43 @@ enum class Greeting {
 
     /** The reminder after days away: one page is enough. */
     Away,
+
+    /** Going on, on the page left partway through a sitting (model/Ribbon.kt). */
+    Stopped,
 }
 
 /** The welcome still to be said, if any, and how to let it go. */
 private class GreetingRequest(val greet: Greeting?, val end: () -> Unit)
 
 private val LocalGreeting = compositionLocalOf { GreetingRequest(null) {} }
+
+/** The ribbon, and what sets it on an ayah or takes it off. */
+private class RibbonHold(val ribbon: Ribbon?, val toggle: (page: Int, surah: Int, ayah: Int) -> Unit)
+
+private val LocalRibbon = compositionLocalOf { RibbonHold(null) { _, _, _ -> } }
+
+/** The reader was opened on the ribbon's ayah and has still to come to it (a page that scrolls). */
+private val LocalToRibbon = compositionLocalOf<androidx.compose.runtime.MutableState<Boolean>> { mutableStateOf(false) }
+
+/**
+ * How far down its page the first line of [span] is drawn. Asked of the page as a press asks it
+ * (tokenAt), a little further down each time; nothing is drawn or changed.
+ */
+private fun topOf(hit: PageHits.Hit, span: AyahSpan): Float? {
+    val w = hit.coordinates.size.width.toFloat()
+    val h = hit.coordinates.size.height.toFloat()
+    if (w <= 0f || h <= 0f) return null
+    val step = w / 60f
+    var y = 0f
+    while (y < h) {
+        for (k in 1 until 60) {
+            val (line, token) = hit.painter.tokenAt(w, h, k * step, y) ?: continue
+            if (line == span.line && token in span.first..span.last) return y
+        }
+        y += step
+    }
+    return null
+}
 
 /** How long the welcome stays at the page's foot unless the page is turned first. */
 private const val GREETING_MILLIS = 6_000L
@@ -2118,8 +2326,13 @@ private fun Modifier.pinchZoom(zoom: PageZoom): Modifier = pointerInput(zoom) {
     }
 }
 
-/** The page's margin on either side, as in print, and the room above and below its lines. */
+/** The margin on either side of the words over and under a page, and the most its lines have. */
 internal val PAGE_MARGIN = 16.dp
+
+/** The least margin beside a page's lines. */
+internal val THIN_MARGIN = 10.dp
+
+/** The room above and below a page's lines. */
 internal val PAGE_MARGIN_Y = 6.dp
 
 /** The layout's room plus [margin] on either side and [marginY] above and below: over the margins. */
@@ -2132,3 +2345,9 @@ internal fun Modifier.overMargins(margin: androidx.compose.ui.unit.Dp, marginY: 
         val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width, minHeight = height, maxHeight = height))
         layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(-x, -y) }
     }
+
+/** An open meaning, kept across the screen turning: surah, ayah and which half it takes. */
+private val MeaningAtSaver = androidx.compose.runtime.saveable.Saver<MeaningAt?, List<Int>>(
+    save = { at -> at?.let { listOf(it.surah, it.ayah, if (it.atTop) 1 else 0) } ?: emptyList() },
+    restore = { list -> if (list.size == 3) MeaningAt(list[0], list[1], list[2] == 1) else null },
+)

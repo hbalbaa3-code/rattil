@@ -57,11 +57,18 @@ fun DayTimes.skyAt(minute: Int): SkyPhase = when {
     else -> SkyPhase.Dusk
 }
 
-fun DayTimes.momentAt(minute: Int): Moment = when (skyAt(minute)) {
-    SkyPhase.Dawn -> Moment.Fajr
-    SkyPhase.Day -> Moment.Day
-    SkyPhase.Dusk -> Moment.Dusk
-    SkyPhase.Night -> Moment.Night
+/**
+ * The moment Home's Quran line is chosen for, on the prayer times themselves and not on the sky:
+ * the sky keeps dawn's glow for an hour after sunrise, but the Fajr line (Al-Isra 17:78) is for
+ * Fajr's own time, which ends at sunrise (owner, 22 Dec 2026: it still showed after shurooq).
+ * From sunrise the day's line; the dusk line from [DUSK_LEAD] before Maghrib until Isha, and the
+ * night's from Isha until Fajr, as the sky.
+ */
+fun DayTimes.momentAt(minute: Int): Moment = when {
+    minute < fajr || minute >= isha -> Moment.Night
+    minute < sunrise -> Moment.Fajr
+    minute < maghrib - DUSK_LEAD -> Moment.Day
+    else -> Moment.Dusk
 }
 
 /**
@@ -122,6 +129,25 @@ fun DayTimes.sunAt(minute: Int): Float {
         minute < fajr -> (minute + 24 * 60 - maghrib) / night.toFloat()
         else -> 0f // between Fajr and sunrise: still at the horizon
     }.coerceIn(0f, 1f)
+}
+
+/**
+ * What stands in the E-Ink window: the sun while it is up, else the moon, at [position] along its
+ * way (0 rising in the east, 1 setting in the west); how many of the [stars] are out, 0 to 1; and
+ * how much of the day's [light] is left, or already come, at the horizon.
+ */
+data class WindowSky(val sunUp: Boolean, val position: Float, val stars: Float, val light: Float)
+
+/**
+ * The window follows the sky outside (owner, 30 Dec 2026): the stars come out one by one from
+ * Maghrib, all are out from Isha until Fajr, and they go as the light comes until sunrise. The moon
+ * crosses from Maghrib to Fajr and stays low in the west until the sun is up.
+ */
+fun DayTimes.windowAt(minute: Int): WindowSky = when {
+    minute in sunrise until maghrib -> WindowSky(true, sunAt(minute), 0f, 0f)
+    minute in maghrib until isha -> ((minute - maghrib) / (isha - maghrib).coerceAtLeast(1).toFloat()).let { WindowSky(false, sunAt(minute), it, 1f - it) }
+    minute in fajr until sunrise -> ((minute - fajr) / (sunrise - fajr).coerceAtLeast(1).toFloat()).let { WindowSky(false, 1f, 1f - it, it) }
+    else -> WindowSky(false, sunAt(minute), 1f, 0f)
 }
 
 /**
@@ -206,14 +232,29 @@ fun List<Sitting>.slotNow(now: Prayer, minute: Int): Slot? = when (firstOrNull()
  * The first unread sitting. When reading has fallen behind the day it is named after the
  * slot of this moment ("Isha sitting" at night, even if it is the Fajr share; the 9 pm sitting
  * at night, even if it is the morning's), and after its own slot when reading is ahead.
+ * Behind, every share due by now is read together as this moment's one sitting (tester, build
+ * 218: three shares read late each said "Isha sitting ends here", and "Next: Isha sitting" came
+ * after the Isha sitting itself).
  */
 fun List<Sitting>.nextShare(now: Prayer, minute: Int = 0): NextShare? {
-    val next = firstOrNull { !it.done } ?: return null
+    val i = indexOfFirst { !it.done }
+    if (i < 0) return null
+    val next = this[i]
     val name = when (val own = next.slot) {
         is Slot.After -> Slot.After(if (own.prayer.ordinal < now.ordinal) now else own.prayer)
         is Slot.At -> (slotNow(now, minute) as? Slot.At)?.takeIf { it.minute > own.minute } ?: own
     }
-    return NextShare(next, name)
+    if (name == next.slot) return NextShare(next, name)
+    val due = drop(i).takeWhile { it.dueBy(name) }
+    val last = due.last()
+    val together = next.copy(lastPage = last.lastPage, read = due.sumOf { it.read }, quarters = due.sumOf { it.quarters })
+    return NextShare(together, name)
+}
+
+/** Whether this sitting's own time has come by [slot]'s. */
+private fun Sitting.dueBy(slot: Slot): Boolean = when (val own = this.slot) {
+    is Slot.After -> (slot as? Slot.After)?.let { own.prayer.ordinal <= it.prayer.ordinal } ?: true
+    is Slot.At -> (slot as? Slot.At)?.let { own.minute <= it.minute } ?: true
 }
 
 /** Whether the next share is behind the day (named after this moment, not its own slot). */
