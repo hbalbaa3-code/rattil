@@ -20,7 +20,7 @@ mkdir -p "$OUT"
 adb root > /dev/null 2>&1; adb wait-for-device; sleep 2
 adb shell settings put global auto_time 0
 adb shell settings put global auto_time_zone 0
-adb shell date "@$(TZ=Africa/Cairo date -d '08:00' +%s)" > /dev/null
+adb shell date "@$(TZ=Africa/Cairo date -d "${CLOCK:-08:00}" +%s)" > /dev/null
 echo "The emulator's clock: $(adb shell date)"
 
 # The phone's log as it happens, so a run that is cut short still says why.

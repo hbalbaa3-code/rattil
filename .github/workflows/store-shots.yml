@@ -101,7 +101,7 @@ jobs:
             ( i=0; while true; do adb shell screenrecord --bit-rate 16000000 "/sdcard/rec-$(printf %02d $i).mp4" || break; i=$((i+1)); done ) &
             RECPID=$!
           fi
-          MODE=tour PASS=$PASS bash ci/ui-test.sh; code=$?
+          CLOCK=21:30 MODE=tour PASS=$PASS bash ci/ui-test.sh; code=$?
           if [ "$REC" = "1" ]; then
             kill $RECPID 2>/dev/null; adb shell pkill -INT screenrecord || true; sleep 4
             adb shell ls /sdcard/ | grep rec- | while read f; do adb pull "/sdcard/$(echo $f | tr -d '\r')" ui-shots/rec/; done
