@@ -133,6 +133,7 @@ import dev.rattil.ui.plan.FinishDateDialog
 import dev.rattil.ui.plan.dailyShare
 import dev.rattil.ui.plan.Stepper
 import dev.rattil.ui.plan.WherePanel
+import dev.rattil.ui.DateText
 import dev.rattil.ui.rememberDayFormat
 import dev.rattil.ui.rememberGrain
 import dev.rattil.ui.rememberNumberFormat
@@ -604,7 +605,7 @@ private fun FinishFrame(
     val days = (finishDay - day + 1).toInt().coerceAtLeast(1)
     val first = if (finish == Finish.Pages) pluralStringResource(R.plurals.days, days, days) else pluralStringResource(R.plurals.intro_pages_daily, goal, digits(goal))
     // The date picked is in its field above: the answer says the pages only.
-    Text(
+    DateText(
         if (finish == Finish.Date) {
             first
         } else {
