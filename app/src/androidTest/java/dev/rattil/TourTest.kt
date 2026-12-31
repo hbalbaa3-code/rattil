@@ -124,14 +124,14 @@ class TourTest {
                 val config = compose.activity.resources.configuration
                 if (kotlin.math.abs(config.fontScale - scale) > 0.01f) fontScale(scale)
                 if (config.locales[0]?.language != tag) {
-                    compose.runOnUiThread { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag)) }
+                    reopening(InstrumentationRegistry.getInstrumentation()) { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag)) }
                     compose.waitForIdle()
                 }
                 tour()
             }
         } finally {
             fontScale(1f)
-            compose.runOnUiThread { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("")) }
+            reopening(InstrumentationRegistry.getInstrumentation()) { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("")) }
         }
     }
 

@@ -14,6 +14,15 @@ APP=dev.rattil.app
 OUT=ui-shots
 mkdir -p "$OUT"
 
+# A fixed time of day, whatever the hour of the run: eight in the morning in Cairo, after Fajr and
+# before Dhuhr, so the first sitting alone is due (after Dhuhr its share joined the next: 9 pages, not 5).
+# Before the log below is opened: adb root starts adb afresh and would cut it off.
+adb root > /dev/null 2>&1; adb wait-for-device; sleep 2
+adb shell settings put global auto_time 0
+adb shell settings put global auto_time_zone 0
+adb shell date "@$(TZ=Africa/Cairo date -d '08:00' +%s)" > /dev/null
+echo "The emulator's clock: $(adb shell date)"
+
 # The phone's log as it happens, so a run that is cut short still says why.
 adb logcat -c || true
 adb logcat -v time > "$OUT/logcat.txt" 2>&1 &
@@ -50,14 +59,6 @@ fresh() { # a cleared phone, ready for the bot
 pull() { adb pull "/sdcard/Android/data/$APP/files/$1/." "$OUT/$2" > /dev/null 2>&1 || true; }
 
 MODE=${MODE:-journey}; PASS=${PASS:-all}
-
-# A fixed time of day, whatever the hour of the run: eight in the morning in Cairo, after Fajr and
-# before Dhuhr, so the first sitting alone is due (after Dhuhr its share joined the next: 9 pages, not 5).
-adb root > /dev/null 2>&1; adb wait-for-device; sleep 2
-adb shell settings put global auto_time 0
-adb shell settings put global auto_time_zone 0
-adb shell date "@$(TZ=Africa/Cairo date -d '08:00' +%s)" > /dev/null
-echo "The emulator's clock: $(adb shell date)"
 
 adb install -r apks/app-debug.apk
 adb install -r apks/app-debug-androidTest.apk

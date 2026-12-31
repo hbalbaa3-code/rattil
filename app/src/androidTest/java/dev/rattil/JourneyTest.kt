@@ -612,9 +612,12 @@ class JourneyTest {
             largeText(2.0f, "17b-text200-ar", vm)
             setLanguage("")
             largeText(2.0f, "17c-text200-en", vm)
-        } finally {
-            fontScale(1.0f)
+        } catch (t: Throwable) {
+            // What went wrong is what the run says, not what putting the text size back then ran into.
+            runCatching { fontScale(1.0f) }
+            throw t
         }
+        fontScale(1.0f)
         setLanguage("")
     }
 
@@ -791,7 +794,7 @@ class JourneyTest {
     }
 
     private fun setLanguage(tag: String) {
-        compose.runOnUiThread { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag)) }
+        reopening(instrumentation) { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag)) }
         settle(instrumentation, "after switching the language to \"$tag\"") { compose.waitForIdle() }
     }
 

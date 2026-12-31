@@ -205,15 +205,16 @@ def places(folder):
         if not l: continue
         k, _, v = l.partition(" ")
         if k == "page":
-            n, size, pitch, top = v.split(" ")
-            cur = (int(n), float(size), float(pitch), float(top), []); pages.append(cur)
+            n, size, pitch, top, side = v.split(" ")
+            cur = (int(n), float(size), float(pitch), float(top), [], float(side)); pages.append(cur)
         elif k == "t": cur[4].append(("t", [(float(p.split(";", 1)[0]), p.split(";", 1)[1]) for p in v.split("|")]))
         else: cur[4].append((k, v))
     return pages
 
 
 def page(job):
-    folder, (n, size, pitch, top, rows), plant, screen, margin, marginY = job
+    # The margin beside the lines is the one the page was drawn with, as the phone wrote it down.
+    folder, (n, size, pitch, top, rows, margin), plant, screen, marginY = job
     if screen:
         x0, y0, w, h, part = screen
         file = folder / f"s{n:03d}{part}.png"
@@ -284,20 +285,22 @@ def page(job):
 def main():
     what, folder = sys.argv[1], Path(sys.argv[2])
     plant = int(sys.argv[sys.argv.index("--plant") + 1]) if "--plant" in sys.argv else 0
+    failed = False
     with Pool(4, start) as pool:
         if what == "words":
             total, wrong, stray, bad, missed = 0, [], 0, 0, []
             for a, b, c, d, e in pool.imap(sheet, words(folder, plant)):
                 total += a; wrong += b; stray += c; bad += d; missed += e
             print(f"{total} words, {len(wrong)} drawn otherwise, {stray} stray points", wrong[:10])
+            failed = bool(wrong or stray)
         elif what == "screens":
-            # The reader's own margins: 16 dp and 6 dp; --density as the phone gives it (450 dots to the inch: 2.8125).
+            # The reader's own margin above and below: 6 dp; --density as the phone gives it (450 dots to the inch: 2.8125).
             density = float(sys.argv[sys.argv.index("--density") + 1]) if "--density" in sys.argv else 2.8125
             P = {p[0]: p for p in places(Path(sys.argv[3]))}
             jobs = []
             for a in (l.split() for l in (folder / "bounds.txt").read_text().splitlines()):
                 n, x, y, w, h = (int(float(v)) for v in a[:5])
-                jobs.append((folder, P[n], math.ceil(plant / 604), (x, y, w, h, f"-{a[5]}" if (folder / f"s{n:03d}-0.png").exists() else ""), 16 * density, 6 * density))
+                jobs.append((folder, P[n], math.ceil(plant / 604), (x, y, w, h, f"-{a[5]}" if (folder / f"s{n:03d}-0.png").exists() else ""), 6 * density))
             wrong, bad, missed, judged = [], 0, [], {}
             for n, c, b, m in pool.imap(page, jobs, 8):
                 if c: wrong.append((n, c))
@@ -305,6 +308,7 @@ def main():
                 if plant: missed += m
                 else: judged.setdefault(n, set()).update(m)
             print(f"{len(jobs)} photographs of {len({j[1][0] for j in jobs})} pages, {len(wrong)} otherwise", wrong[:20])
+            failed = bool(wrong)
             if not plant:
                 want = {n: sum(len(v) for k, v in P[n][4] if k == "t") for n in judged}
                 short = {n: want[n] - len(judged[n]) for n in judged if want[n] != len(judged[n])}
@@ -325,11 +329,14 @@ def main():
             assert headers == list(range(1, 115)), "the surahs' names are not in order"
             each = math.ceil(plant / 604)
             wrong, bad, missed = [], 0, []
-            for n, c, b, m in pool.imap(page, [(folder, p, each, None, 16 * density, 6 * density) for p in P], 8):
+            for n, c, b, m in pool.imap(page, [(folder, p, each, None, 6 * density) for p in P], 8):
                 if c: wrong.append((n, c))
                 bad += b; missed += m
             print(f"604 pages, words all the document's in order, {len(wrong)} pages drawn otherwise", wrong[:20])
+            failed = bool(wrong)
         if plant: print(f"planted {bad}, missed {len(missed)}", missed[:10])
+    # A difference is a failure of the run, not a line in its report.
+    if failed or (plant and missed): sys.exit(1)
 
 
 if __name__ == "__main__":

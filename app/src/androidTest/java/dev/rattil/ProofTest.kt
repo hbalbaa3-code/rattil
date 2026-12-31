@@ -201,7 +201,7 @@ class ProofTest {
             save(bitmap, File(dir, "p%03d.png".format(Locale.ROOT, number)))
             bitmap.recycle()
             val flow = painter.flow(width.toFloat(), height.toFloat())
-            places.append("page $number ${flow.textSize} ${flow.pitch} ${flow.top}\n")
+            places.append("page $number ${flow.textSize} ${flow.pitch} ${flow.top} ${painter.inset}\n")
             flow.rows.forEach { r ->
                 when (r) {
                     is PageFlow.Row.Header -> places.append("h ${r.surah}\n")
