@@ -789,7 +789,7 @@ private fun PlanAnswer(big: String, small: String, quarters: Int?, ends: String?
     val p = LocalPalette.current
     Panel(Modifier.testTag("plan-answer")) {
         // The answer in the Figure style (rules §1: 34 sp Naskh), the way the record shows its numbers.
-        Text(big, style = MaterialTheme.typography.headlineLarge, color = p.ink)
+        DateText(big, style = MaterialTheme.typography.headlineLarge, color = p.ink)
         DateText(small, style = MaterialTheme.typography.bodyLarge, color = p.ink, modifier = Modifier.padding(top = 4.dp))
         // Of several Khatmas by a date: the day the one being planned ends.
         if (ends != null) {
