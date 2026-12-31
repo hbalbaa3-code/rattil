@@ -67,8 +67,12 @@ import java.io.File
  */
 @RunWith(AndroidJUnit4::class)
 class JourneyTest {
+    private val effects = MainEffects()
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
     @get:Rule(order = 0)
-    val compose = createAndroidComposeRule<MainActivity>()
+    val compose = createAndroidComposeRule<MainActivity>(effects.dispatcher)
+    @get:Rule(order = 2)
+    val effectsOnMain = effects.rule(compose)
 
     @get:Rule(order = 1)
     val screenshotOnFailure = object : TestWatcher() {

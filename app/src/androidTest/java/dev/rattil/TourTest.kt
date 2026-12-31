@@ -76,8 +76,12 @@ import java.time.LocalDate
  */
 @RunWith(AndroidJUnit4::class)
 class TourTest {
-    @get:Rule
-    val compose = createAndroidComposeRule<MainActivity>()
+    private val effects = MainEffects()
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    @get:Rule(order = 0)
+    val compose = createAndroidComposeRule<MainActivity>(effects.dispatcher)
+    @get:Rule(order = 2)
+    val effectsOnMain = effects.rule(compose)
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val app get() = compose.activity.application as RattilApp
