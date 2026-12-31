@@ -39,7 +39,8 @@ it (owner, 7 Dec 2026). No shortcut that has to be redone, no "good enough for n
   4. **publish**: after **build** and **release-smoke** pass (and **ui-test**, when it ran), GitHub Release `build-N` with
      `rattil.apk` (to install directly) and `rattil.aab` (for Google Play). A failing bot means
      no release (owner's choice since build 14).
-- The bot runs on Android 15 (API 35, as on the A56), notifications granted up front.
+- The bot runs on Android 15 (API 35, as on the A56), notifications granted up front, its clock set to
+  eight in the morning in Cairo (`ci/ui-test.sh`): by the hour of the run, the sittings due differed.
 - The repository is public, so Actions cost nothing (owner, 1 Dec 2026): every push checks
   everything; the only cost is waiting, hence the parallel parts. Pushes touching only
   `*.md`/`store/` build nothing; a run overtaken by a newer push stops itself.
@@ -86,8 +87,12 @@ it (owner, 7 Dec 2026). No shortcut that has to be redone, no "good enough for n
   step; without them the build fails rather than publish an APK that cannot update. The owner
   keeps the file. Updates install over the previous version and keep the Khatma. Never change
   the key, the `applicationId` (`dev.rattil.app`) or its password.
-- `versionCode` is the Actions run number plus 100 (above the private repo's builds); don't
-  hard-code it. Releases are `build-N` with that number.
+- `versionCode` is one above the highest `build-N` tag, never under 225 (`ci/next-build-number.sh`,
+  asked by build.yml and printed-signed.yml; owner, 31 Dec 2026: builds 222 to 224 went to Play from
+  the `printed-mushaf` branch). Never hard-code it. Every build that may go to Play has its own tag
+  and its own release; a published one is never overwritten. Only `main` publishes: Run workflow on
+  another branch checks everything (with "bot", the whole bot) and publishes nothing, its screenshots
+  in the draft `branch-shots`.
 
 ## The Mushaf
 
@@ -116,6 +121,18 @@ the app has no internet permission, and the Mushaf changes only with an app rele
   phone: `ProofTest` draws every word and page and photographs the reader, and `tools/check_proof.py`
   holds each picture to the font itself. After any change to how pages are drawn, on any Android not yet
   proved, or if the Complex publishes newer files: the whole proof again.
+- **The printed page** (owner, 27 Dec 2026; from build 222, the default; `Settings.mushafView`): the
+  Complex's 1441H print, line for line, with its own page fonts (QCF4, 48 files, byte for byte as
+  published, held to their SHA-256 like the text above; fetched by `.github/actions/complex-fonts`,
+  never committed). `ui/reader/PrintedPainter.kt` places the words by measurements from the print
+  (`assets/printed/pages.bin`); the lines spread to fill the screen (build 224). Its proof:
+  a push to `printed-mushaf` with [device] draws all 604 pages on every Android from 10 to 16 and
+  lays them over the print (`printed-device.yml`). After any change near the reader, that proof again.
+- **The ribbon** (owner, 31 Dec 2026; build 225; `model/Ribbon.kt`, pure, RibbonTest): «توقفتُ هنا» on a
+  held ayah, or the page left partway through a sitting, marked by itself. One only; going on (Home's
+  card, the place row, a widget, a reminder, the launcher) opens on it, the index, a search and "one
+  page now" never. It never counts as reading, and lives in the "session" preferences
+  (`data/RibbonNote.kt`), not in the saved state or a backup.
 - `Quarters.ayat`: the quarter that begins at 15:49 follows the Complex's sign (quran-meta says 15:50).
 - **Surah names are the print's own drawings** (owner, 25 Dec 2026, an exception to the feature
   freeze): `assets/surah/NNN.txt`, the exact curves of each heading from the print files of the Complex's 1441H Mushaf
@@ -742,9 +759,7 @@ a release with `rattil.apk` exists for it.
   2.0, ISC, Tanzil's block with the CC BY 3.0 link). Credits say only what is true. The Complex
   gave written permission on 6 Dec 2026 (comm@qurancomplex.gov.sa): its electronic releases from
   its official site, its usage policy, no change to the version used, its rights kept and the
-  font credited to it, no commercial use or income of any kind. The credit says the Complex's
-  release, used with its permission, every glyph unchanged and only the file format converted, the surah names its drawings from its
+  font credited to it, no commercial use or income of any kind. The credit says the files
+  are the Complex's own, carried exactly as published and used with its permission, the layout on screen Rattil's work, the surah names drawn from its
   print (that permission names its electronic releases, not the print), all rights the Complex's, Rattil independent,
-  free, earning nothing (also on the Play listing). Still to check: that our 604 fonts are the
-  ones the Complex publishes (only inside its Windows program, nashr.qurancomplex.gov.sa); if
-  not, ship the Complex's own (owner, 6 Dec 2026). A backup from a newer Rattil says so (`KhatmaFile.isNewer`).
+  free, earning nothing (also on the Play listing). A backup from a newer Rattil says so (`KhatmaFile.isNewer`).

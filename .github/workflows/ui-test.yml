@@ -269,6 +269,13 @@ jobs:
             exit 0
           fi
           (cd ui-shots && zip -qr ../ui-shots.zip .)
+          # Another branch's screens are not out yet: a draft, seen only by those who can push here.
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            gh release delete branch-shots -y -R "${{ github.repository }}" > /dev/null 2>&1 || true
+            gh release create branch-shots ui-shots.zip --draft -R "${{ github.repository }}" \
+              --title "Test bot screenshots, $GITHUB_REF_NAME (draft, private)" --notes "What the test bot saw. Never published."
+            exit 0
+          fi
           gh release delete ui-shots --cleanup-tag -y -R "${{ github.repository }}" > /dev/null 2>&1 || true
           # The tag can take a moment to go after a delete: try again rather than lose the shots.
           for i in 1 2 3 4; do

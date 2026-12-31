@@ -41,7 +41,7 @@
       https://qurancomplex.gov.sa/fonts/hafs, both byte for byte as published: the app checks
       their SHA-256 at every start, and CI checks them in the APK and the Play bundle. (Up to build
       220: the QPC V2 page fonts, converted from Quran.com's WOFF2 copies.)
-- [ ] A hafiz with no part in the work reads the whole Mushaf in the app before production.
+- [ ] The owner reads the whole Mushaf in the app against their own paper Mushaf before production.
 
 ## Quality
 - [x] Look through the 604-page proof once (Actions → Test bot → Run workflow → "proof";

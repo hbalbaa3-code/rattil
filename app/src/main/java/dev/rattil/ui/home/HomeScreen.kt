@@ -141,6 +141,7 @@ import dev.rattil.model.juzOf
 import dev.rattil.model.momentAt
 import dev.rattil.model.nextPage
 import dev.rattil.model.resumeSurah
+import dev.rattil.model.Ribbon
 import dev.rattil.model.nextShare
 import dev.rattil.model.portion
 import dev.rattil.model.pausedOn
@@ -208,6 +209,7 @@ fun HomeScreen(
     mushaf: MushafData,
     day: Long,
     mushafStatus: MushafData.Status,
+    /** Opens exactly this page (the imam's juz'). */
     onRead: (page: Int) -> Unit,
     onIndex: () -> Unit,
     onPlan: () -> Unit,
@@ -247,6 +249,10 @@ fun HomeScreen(
     playInstall: Boolean = false,
     /** The invitation after a sealed Khatma: answered with a button (true) or put off with "Not now". */
     onInvite: (answered: Boolean) -> Unit = {},
+    /** Where the reader stopped, if marked (model/Ribbon.kt). */
+    ribbon: Ribbon? = null,
+    /** Goes on reading: on the ribbon when there is one, else at this page. */
+    onGoOn: (page: Int) -> Unit = onRead,
 ) {
     val p = LocalPalette.current
     val clock = currentDayClock(state.settings)
@@ -473,7 +479,7 @@ fun HomeScreen(
                         onPlan = onPlan,
                     )
                 } else if (khatma.pausedOn(day)) {
-                    PausedCard(khatma, mushaf, ready, onRead, onResume)
+                    PausedCard(khatma, mushaf, ready, { onGoOn(khatma.nextPage) }, onResume)
                     KhatmaSection(khatma, index, day, onPlan, ramadanFrom)
                 } else if (khatma.portion(day).waiting) {
                     WaitingCard(khatma, day, mushaf, ready)
@@ -494,7 +500,8 @@ fun HomeScreen(
                         mushaf = mushaf,
                         ready = ready,
                         secondsPerPage = state.secondsPerPage,
-                        onRead = onRead,
+                        onGoOn = { onGoOn(khatma.nextPage) },
+                        ribbon = Ribbon.leading(ribbon, khatma),
                         onOnePage = if (onePage) onOnePage else null,
                         onPaper = onPaper,
                         onUndoPaper = onUndoPaper,
@@ -548,7 +555,8 @@ fun HomeScreen(
                 // index lives in the reader (design pass: two list rows read like Settings).
                 Column {
                     HorizontalDivider(color = p.line)
-                    PlaceRow(index, state.lastPage) { onRead(state.lastPage) }
+                    val stop = Ribbon.leading(ribbon, khatma)
+                    PlaceRow(index, stop?.page ?: state.lastPage, stop?.surahIn(khatma)) { onGoOn(state.lastPage) }
                 }
 
                 if (state.completed.isNotEmpty()) {
@@ -882,7 +890,7 @@ private fun WaitingCard(khatma: Khatma, day: Long, mushaf: MushafData, ready: Bo
  * the plan before the break is over.
  */
 @Composable
-private fun PausedCard(khatma: Khatma, mushaf: MushafData, ready: Boolean, onRead: (Int) -> Unit, onResume: () -> Unit) {
+private fun PausedCard(khatma: Khatma, mushaf: MushafData, ready: Boolean, onGoOn: () -> Unit, onResume: () -> Unit) {
     val h = LocalPalette.current.hero
     val formatDay = rememberDayFormat()
     HeroCard(Modifier.testTag("paused-card")) {
@@ -896,7 +904,7 @@ private fun PausedCard(khatma: Khatma, mushaf: MushafData, ready: Boolean, onRea
         // (al-Bukhari 2996).
         HadithView(Hadith.Excused, h.ink, h.muted, Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag("paused-hadith"))
         if (ready) OutlinedButton(
-            onClick = { onRead(khatma.nextPage) },
+            onClick = onGoOn,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp),
@@ -935,7 +943,8 @@ private fun TodayCard(
     mushaf: MushafData,
     ready: Boolean,
     secondsPerPage: Float?,
-    onRead: (Int) -> Unit,
+    onGoOn: () -> Unit,
+    ribbon: Ribbon?,
     onOnePage: ((Int) -> Unit)?,
     onPaper: () -> Unit = {},
     onUndoPaper: (() -> Unit)? = null,
@@ -959,7 +968,7 @@ private fun TodayCard(
                 if (sittings != null) sittingsDone(sittings.size, pages) else stringResource(R.string.khatma_done_body),
             )
             OutlinedButton(
-                onClick = { onRead(khatma.nextPage) },
+                onClick = onGoOn,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 52.dp),
@@ -976,7 +985,7 @@ private fun TodayCard(
                 }
             }
         } else {
-            ReadingContent(khatma, portion, sittings, now, index, mushaf, ready, h, secondsPerPage, onRead, onOnePage, onPaper, asking, onBreak, onPlan, ramadanFrom)
+            ReadingContent(khatma, portion, sittings, now, index, mushaf, ready, h, secondsPerPage, onGoOn, ribbon, onOnePage, onPaper, asking, onBreak, onPlan, ramadanFrom)
         }
     }
 }
@@ -992,7 +1001,8 @@ private fun ReadingContent(
     ready: Boolean,
     h: Hero,
     secondsPerPage: Float?,
-    onRead: (Int) -> Unit,
+    onGoOn: () -> Unit,
+    ribbon: Ribbon?,
     onOnePage: ((Int) -> Unit)?,
     onPaper: () -> Unit,
     asking: Boolean,
@@ -1001,6 +1011,8 @@ private fun ReadingContent(
     ramadanFrom: Long? = null,
 ) {
     val p = LocalPalette.current
+    // The page the button opens, whose words and surah the card shows: the ribbon's, if there is one.
+    val opens = ribbon?.page ?: khatma.nextPage
     val share = sittings?.nextShare(now, LocalDayClock.current?.dayMinute ?: 0)
     val next = share?.sitting
     val read = next?.read ?: portion.read
@@ -1022,7 +1034,7 @@ private fun ReadingContent(
         )
         // The surah where reading goes on, over the words of its page (tester, build 218: «الفاتحة»
         // above an ayah of al-Baqarah, the share's first page already read).
-        val resumes = khatma.resumeSurah?.let(index::surah) ?: index.surahOfPage(khatma.nextPage)
+        val resumes = (if (ribbon != null) ribbon.surahIn(khatma) else khatma.resumeSurah)?.let(index::surah) ?: index.surahOfPage(opens)
         SurahText(
             if (LocalConfiguration.current.locales[0]?.language == "ar") resumes.ar else resumes.en,
             resumes,
@@ -1032,9 +1044,9 @@ private fun ReadingContent(
     }
 
     if (ready) {
-        val words by produceState(emptyList<String>(), khatma.nextPage) {
+        val words by produceState(emptyList<String>(), opens) {
             value = try {
-                mushaf.firstLine(khatma.nextPage)
+                mushaf.firstLine(opens)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -1052,7 +1064,7 @@ private fun ReadingContent(
                 .fillMaxWidth()
                 .height(64.dp)
                 // Opening the reader carries these words to their line on the page.
-                .onGloballyPositioned { opening.words(khatma.nextPage, it.boundsInRoot(), wordSize, h.ink) },
+                .onGloballyPositioned { opening.words(opens, it.boundsInRoot(), wordSize, h.ink) },
             fit = GlyphFit.Truncate,
         )
     }
@@ -1088,7 +1100,7 @@ private fun ReadingContent(
     }
     // Nothing read of this Khatma yet: reading starts, it does not go on (tester, build 218).
     val begun = khatma.log.isNotEmpty() || khatma.pagesDone > khatma.planStartDone
-    if (ready) GoldButton(stringResource(if (begun) R.string.continue_reading else R.string.start_reading)) { onRead(khatma.nextPage) }
+    if (ready) GoldButton(stringResource(if (begun) R.string.continue_reading else R.string.start_reading), onClick = onGoOn)
     // The two quiet ways under the button, side by side in one voice, split by a hairline (owner,
     // 8 Dec 2026: two styles stacked read as clutter). One page only on a day behind or late, and
     // not while Home asks about the missed days; alone, the paper takes the whole row.
@@ -1657,8 +1669,10 @@ private fun Bar(fraction: Float, h: Hero) {
 
 /** A plain row: a Naskh title, a line under it, and a chevron. */
 @Composable
-private fun PlaceRow(index: QuranIndex, page: Int, onClick: () -> Unit) {
+private fun PlaceRow(index: QuranIndex, page: Int, surah: Int?, onClick: () -> Unit) {
     val p = LocalPalette.current
+    val named = surah?.let(index::surah) ?: index.surahOfPage(page)
+    val arabic = LocalConfiguration.current.locales[0]?.language == "ar"
     Column(Modifier.clickable(onClick = onClick).testTag("place-row")) {
         Row(
             Modifier
@@ -1668,7 +1682,7 @@ private fun PlaceRow(index: QuranIndex, page: Int, onClick: () -> Unit) {
         ) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.place_label), style = MaterialTheme.typography.titleSmall, color = p.muted)
-                SurahText(surahName(index, page), index.surahOfPage(page), style = MaterialTheme.typography.headlineSmall, color = p.ink)
+                SurahText(if (surah == null) surahName(index, page) else if (arabic) named.ar else named.en, named, style = MaterialTheme.typography.headlineSmall, color = p.ink)
                 Text(
                     // The juz' named as the Khatma's title above names it (tester, build 218: «الجزء ٢» beside «الجزء الثاني»).
                     stringResource(R.string.page_n, page) + stringResource(R.string.list_separator) +

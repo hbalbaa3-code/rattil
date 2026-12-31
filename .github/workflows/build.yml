@@ -27,6 +27,8 @@ jobs:
     permissions:
       contents: read
       actions: write
+    outputs:
+      number: ${{ steps.number.outputs.number }}
     steps:
       # A newer push is already queued: its run builds, checks and publishes; this one stops.
       - name: Still the latest push?
@@ -49,6 +51,18 @@ jobs:
           java-version: 17
 
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+
+      # The next number: one above the highest build-N tag, and never under 225 (222 to 224 went to
+      # Play from the printed-mushaf branch). Every build that may go to Play leaves its tag, so no
+      # number is ever given twice (owner, 31 Dec 2026).
+      - name: This build's number
+        id: number
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(bash ci/next-build-number.sh)
+          echo "$n"
+          echo "$n" >> "$GITHUB_OUTPUT"
 
       # The Complex's QCF4 page fonts for the printed page, byte for byte (never committed).
       - uses: ./.github/actions/complex-fonts
@@ -73,10 +87,9 @@ jobs:
         run: |
           chmod +x gradlew
           set -o pipefail
-          # + 102 from 30 Dec 2026: builds 222 and 223 were the printed-mushaf branch's own signed builds.
           ./gradlew --no-daemon \
             :app:testReleaseUnitTest :app:lintRelease :app:assembleRelease :app:bundleRelease \
-            -PbuildNumber=$((${{ github.run_number }} + 102)) 2>&1 | tee build.log
+            -PbuildNumber=${{ steps.number.outputs.number }} 2>&1 | tee build.log
 
       # Compiler, test and lint errors as one annotation, readable without the raw log.
       - name: Report build errors
@@ -112,23 +125,15 @@ jobs:
           PY
 
       - name: Check the APK and the Play bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           APK=app/build/outputs/apk/release/app-release.apk
           AAB=app/build/outputs/bundle/release/app-release.aab
           apk=$(stat -c%s "$APK"); aab=$(stat -c%s "$AAB")
           echo "::notice title=Sizes::APK $((apk/1048576)) MB, Play bundle $((aab/1048576)) MB, the Mushaf inside both"
-          # The Complex's two files, byte for byte as published, in what is installed and in what Play takes.
-          python3 - "$APK" assets/ "$AAB" base/assets/ <<'PY'
-          import hashlib, sys, zipfile
-          want = {"hafs/KFGQPC Hafs V30.ttf": "c9dd7e71a454565b13d89e5e6f2663a918acb0a20a23eea31eccb32a3aeec47a",
-                  "hafs/KFGQPC Hafs V30.docx": "6e54d8811c82d586fadc1558fede6170954508ec2456db52fe545646d6515676"}
-          for archive, pre in zip(sys.argv[1::2], sys.argv[2::2]):
-              z = zipfile.ZipFile(archive)
-              for name, sha in want.items():
-                  got = hashlib.sha256(z.read(pre + name)).hexdigest()
-                  if got != sha: print(f"::error title=Mushaf::{name} in {archive} is not the Complex's file"); sys.exit(1)
-          print("::notice title=Mushaf::the Complex's text and font are in the APK and the bundle, byte for byte as published")
-          PY
+          # Signed with the key Play knows, and every file of the Complex's byte for byte as published.
+          bash ci/check-signed.sh "$APK" "$AAB"
           # Play must give every phone both languages, or choosing Arabic on an English phone
           # changes nothing (build 146). The bundle's own config says whether it splits them.
           curl -fsSL https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar -o /tmp/bundletool.jar
@@ -168,7 +173,7 @@ jobs:
           path: |
             app/build/outputs/apk/release/app-release.apk
             app/build/outputs/bundle/release/app-release.aab
-          retention-days: 7
+          retention-days: ${{ github.ref == 'refs/heads/main' && 7 || 1 }}
 
   # The test bot, every part on its own emulator, in parallel with the build. Only when asked
   # (owner, build 158): Run workflow with "bot" (before a tester build), or the Test bot workflow
@@ -240,11 +245,12 @@ jobs:
           retention-days: 7
 
   # Released only when the build (unit tests, lint) and the release smoke test pass, and the
-  # test bot when it ran.
+  # test bot when it ran. From main only: run by hand on another branch, everything is checked and
+  # nothing is published.
   publish:
     needs: [build, release-smoke, ui-test]
     if: >-
-      always() && needs.build.result == 'success' && needs.release-smoke.result == 'success' &&
+      always() && github.ref == 'refs/heads/main' && needs.build.result == 'success' && needs.release-smoke.result == 'success' &&
       (needs.ui-test.result == 'success' || needs.ui-test.result == 'skipped')
     runs-on: ubuntu-latest
     steps:
@@ -261,8 +267,9 @@ jobs:
           cp apk/release/app-release.apk rattil.apk
           # The bundle is what Google Play takes; the APK is for installing directly.
           cp bundle/release/app-release.aab rattil.aab
-          n=$((${{ github.run_number }} + 102))
+          n=${{ needs.build.outputs.number }}
           gh release create "build-$n" rattil.apk rattil.aab \
             --title "Rattil 1.0.$n" \
             --notes "$(git log -1 --pretty=%s)" \
+            --target "$GITHUB_SHA" \
             --latest

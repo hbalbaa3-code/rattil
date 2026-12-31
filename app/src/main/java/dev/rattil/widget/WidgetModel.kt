@@ -22,6 +22,8 @@ import dev.rattil.model.sunAt
 import dev.rattil.model.windowAt
 import dev.rattil.model.nextPage
 import dev.rattil.model.resumeSurah
+import dev.rattil.model.Ribbon
+import dev.rattil.data.RibbonNote
 import dev.rattil.model.nextShare
 import dev.rattil.model.portion
 import dev.rattil.model.pausedOn
@@ -112,6 +114,10 @@ class WidgetModel(
                     front(res.getString(R.string.start_title), res.getString(R.string.tagline), null, 0f), null, rtl = arabic,
                 )
 
+            // The page a tap opens and the card names: the ribbon's, if there is one (model/Ribbon.kt).
+            val stop = Ribbon.leading(RibbonNote.read(context), khatma)
+            val opens = stop?.page ?: khatma.nextPage
+
             // The reading day: until Fajr, still the day before (model/ReadingDay.kt).
             val day = clock.day
             val portion = khatma.portion(day)
@@ -130,11 +136,11 @@ class WidgetModel(
                     .withDecimalStyle(java.time.format.DecimalStyle.of(locale))
                     .format(java.time.LocalDate.ofEpochDay(khatma.pause!!.until))
                 val line = res.getString(R.string.paused_until, until)
-                val goesOn = res.getString(R.string.widget_paused_goes_on, digits(khatma.nextPage))
+                val goesOn = res.getString(R.string.widget_paused_goes_on, digits(opens))
                 val progress = (khatma.pagesDone.toFloat() / dev.rattil.model.TOTAL_PAGES).coerceIn(0f, 1f)
                 return WidgetModel(
                     hero, Kind.Start, title, line, goesOn, "", progress, null, null, back,
-                    front(title, line, null, progress), khatma.nextPage, rtl = arabic,
+                    front(title, line, null, progress), opens, rtl = arabic,
                 )
             }
 
@@ -150,7 +156,7 @@ class WidgetModel(
                 val line = if (until == 1) res.getString(R.string.waiting_tomorrow_short) else res.getQuantityString(R.plurals.waiting_in, until, until)
                 return WidgetModel(
                     hero, Kind.Start, title, line, "", "", 0f, null, null, back,
-                    front(title, line, null, 0f), khatma.nextPage, rtl = arabic,
+                    front(title, line, null, 0f), opens, rtl = arabic,
                 )
             }
 
@@ -170,7 +176,7 @@ class WidgetModel(
                 return WidgetModel(
                     hero, Kind.Done, res.getString(R.string.today_done), subtitle,
                     "", res.getString(R.string.widget_count, portion.goal, portion.goal), 1f,
-                    seal, thread, back, front(res.getString(R.string.today_done), subtitle, sittings, 1f), khatma.nextPage, rtl = arabic,
+                    seal, thread, back, front(res.getString(R.string.today_done), subtitle, sittings, 1f), opens, rtl = arabic,
                 )
             }
 
@@ -187,12 +193,12 @@ class WidgetModel(
                 res.getString(R.string.today_title)
             }
             // Where reading goes on, as Home's card names it (tester, build 218).
-            val resumes = khatma.resumeSurah?.let(container.index::surah) ?: container.index.surahOfPage(khatma.nextPage)
+            val resumes = (if (stop != null) stop.surahIn(khatma) else khatma.resumeSurah)?.let(container.index::surah) ?: container.index.surahOfPage(opens)
             val surah = if (arabic) resumes.ar else resumes.en
             val words = if (ready) runCatching {
                 GlyphRun(container.mushaf.typeface(), hero.ink.toArgb())
                     // Room above and below for the ayah's marks (tester, build 218: their tops were cut).
-                    .bitmap(container.mushaf.firstLine(khatma.nextPage), px(WIDTH_DP, density), px(52, density), 26 * density, GlyphFit.Truncate)
+                    .bitmap(container.mushaf.firstLine(opens), px(WIDTH_DP, density), px(52, density), 26 * density, GlyphFit.Truncate)
             }.getOrNull() else {
                 null
             }
@@ -217,7 +223,7 @@ class WidgetModel(
                 hero, Kind.Reading, title, surah, detail,
                 res.getString(R.string.widget_count, read, goal),
                 read / goal.toFloat(), words, thread, back, small,
-                khatma.nextPage, rtl = arabic, detailShort = res.readOfCount(count),
+                opens, rtl = arabic, detailShort = res.readOfCount(count),
                 surah = if (arabic) SurahName.of(context.assets, resumes.n).bitmap(sp(TEXT_SP), hero.muted.toArgb()) else null,
             )
         }

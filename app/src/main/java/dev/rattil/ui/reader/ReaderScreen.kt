@@ -198,6 +198,7 @@ import dev.rattil.model.portion
 import dev.rattil.model.Hadith
 import dev.rattil.model.Milestone
 import dev.rattil.model.Milestones
+import dev.rattil.model.Ribbon
 import dev.rattil.model.prayerAt
 import dev.rattil.model.sittings
 import dev.rattil.model.skyAt
@@ -331,6 +332,12 @@ fun ReaderScreen(
     onePage: Boolean = false,
     /** Opened from a reminder: a word of welcome at the first page's foot, for a few seconds. */
     greet: Greeting? = null,
+    /** Where the reader stopped, if marked: an ayah's ribbon lies softly under its words. */
+    ribbon: Ribbon? = null,
+    /** Opened to go on at that ayah: a page that scrolls comes to it, once. */
+    toRibbon: Boolean = false,
+    /** «توقفتُ هنا» on an ayah, on the page it is held on: sets the ribbon there, or takes it off. */
+    onRibbon: (page: Int, surah: Int, ayah: Int) -> Unit = { _, _, _ -> },
     index: QuranIndex,
     mushaf: MushafData,
     settings: Settings,
@@ -376,6 +383,8 @@ fun ReaderScreen(
             delay(MarkHoldMillis)
             lit.animateTo(0f, tween(1800))
         }
+        // Let go, so the ribbon's light, which gave way to it, comes back.
+        marked = null
     }
     // Said once: not again when the screen turns or the reader is rebuilt.
     var greeting by rememberSaveable { mutableStateOf(greet) }
@@ -385,6 +394,8 @@ fun ReaderScreen(
         LocalOnePage provides onePage,
         LocalGreeting provides GreetingRequest(greeting) { greeting = null },
         LocalAyahIndex provides ayahIndex,
+        LocalRibbon provides RibbonHold(ribbon, onRibbon),
+        LocalToRibbon provides rememberSaveable { mutableStateOf(toRibbon) },
     ) {
         Reader(startPage, index, mushaf, settings, khatma, day, now, turns, onPageSettled, onCompleteKhatma, onLook, onDim, onTextStep, onMushafView, onIndex, onSearch, onBack) { spans ->
             marked = spans?.takeIf { it.isNotEmpty() }?.let { MarkRequest(it) }
@@ -586,9 +597,13 @@ private fun ReaderBody(
     if (sideways) {
         LaunchedEffect(Unit) { if (!session.getBoolean(SIDEWAYS, false)) session.edit().putBoolean(SIDEWAYS, true).apply() }
     }
+    // Opened to go on at the ribbon: this large page comes to its ayah instead (once, then as ever).
+    val hold = LocalRibbon.current
+    val toRibbon = LocalToRibbon.current
+    val seek = remember { hold.ribbon?.takeIf { scrolling && toRibbon.value && it.byHand } }
     val stopped = remember {
         // Stopped at the very top is no place to show again: the page opens there anyway.
-        if (!scrolling) null else session.getInt(STOP_PAGE, 0).takeIf { it == startPage }?.let { it to session.getFloat(STOP_AT, 0f) }?.takeIf { it.second > 0.02f }
+        if (!scrolling || seek?.page == startPage) null else session.getInt(STOP_PAGE, 0).takeIf { it == startPage }?.let { it to session.getFloat(STOP_AT, 0f) }?.takeIf { it.second > 0.02f }
     }
     var stopMark by remember { mutableStateOf(false) }
     // The one-time hint about the controls is still to be said (read once, as this reader opened).
@@ -607,6 +622,10 @@ private fun ReaderBody(
     val held = remember { Animatable(0f) }
     LaunchedEffect(meaningAt?.surah, meaningAt?.ayah) {
         if (meaningAt == null) held.snapTo(0f) else if (instant) held.snapTo(1f) else held.animateTo(1f, tween(220))
+    }
+    // The ribbon lies under its ayah's words in the same light, and steps aside while another ayah is lit.
+    val ribbonMark = remember(hold.ribbon, ayahs) {
+        hold.ribbon?.takeIf { it.byHand }?.let { ayahs?.of(it.surah, it.ayah) }?.takeIf { it.isNotEmpty() }?.let { Mark(it) { 1f } }
     }
     val heldMark = meaningAt?.let { at -> ayahs?.of(at.surah, at.ayah)?.let { spans -> Mark(spans) { held.value } } }
     val pageHits = remember { PageHits() }
@@ -965,7 +984,7 @@ private fun ReaderBody(
     ) {
         CompositionLocalProvider(
             LocalLayoutDirection provides LayoutDirection.Rtl,
-            LocalMark provides (heldMark ?: outerMark),
+            LocalMark provides (heldMark ?: outerMark ?: ribbonMark),
             LocalPageHits provides if (meaningOn) pageHits else null,
         ) {
             HorizontalPager(
@@ -1053,7 +1072,27 @@ private fun ReaderBody(
                                 if (scrolls[i] === vs) scrolls.remove(i)
                             }
                         }
-                        if (stopped != null && firstOf(i) == stopped.first) {
+                        // Going on at the ribbon: the page comes to its ayah, once it is drawn.
+                        if (seek != null && seek.page == firstOf(i) && ayahs != null) {
+                            LaunchedEffect(Unit) {
+                                snapshotFlow { vs.maxValue }.first { it in 1 until Int.MAX_VALUE }
+                                val span = ayahs.of(seek.surah, seek.ayah).firstOrNull { it.page == seek.page }
+                                // The page registers itself as it is laid out (PageHits): looked for a few times, then let be.
+                                var top: Float? = null
+                                var tries = 0
+                                while (top == null && span != null && tries++ < 60) {
+                                    val item = itemCoordinates[i]?.takeIf { it.isAttached }
+                                    val hit = pageHits.pages[seek.page]?.takeIf { it.coordinates.isAttached }
+                                    if (item != null && hit != null) {
+                                        top = topOf(hit, span)?.let { y -> item.localPositionOf(hit.coordinates, Offset(0f, y)).y + vs.value }
+                                    }
+                                    if (top == null) delay(50)
+                                }
+                                // Its line a little down the screen, the words before it in sight.
+                                top?.let { vs.scrollTo((it - vs.viewportSize * 0.2f).roundToInt().coerceIn(0, vs.maxValue)) }
+                                toRibbon.value = false
+                            }
+                        } else if (stopped != null && firstOf(i) == stopped.first) {
                             LaunchedEffect(Unit) {
                                 snapshotFlow { vs.maxValue }.first { it > 0 }
                                 vs.scrollTo((stopped.second * vs.maxValue).toInt())
@@ -1215,6 +1254,19 @@ private fun ReaderBody(
                 index = index,
                 onMove = { meaningAt = it },
                 onClose = { meaningAt = null },
+                ribbonOn = hold.ribbon?.on(meaningShown.surah, meaningShown.ayah) == true,
+                onRibbon = {
+                    val spans = ayahs?.of(meaningShown.surah, meaningShown.ayah).orEmpty()
+                    // An ayah over two pages is marked on the one it is held on.
+                    val on = (spans.firstOrNull { it.page == page } ?: spans.firstOrNull())?.page
+                    if (on != null) {
+                        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                        val setting = hold.ribbon?.on(meaningShown.surah, meaningShown.ayah) != true
+                        hold.toggle(on, meaningShown.surah, meaningShown.ayah)
+                        // Set, the sheet goes and the ayah stays lit; taken off, the button says so.
+                        if (setting) meaningAt = null
+                    }
+                },
             )
         }
         AnimatedVisibility(
@@ -1408,7 +1460,12 @@ private fun PageFrame(
                     stringResource(R.string.list_separator) + stringResource(R.string.a11y_ayat, range.first.second, range.second.second)
                 else -> stringResource(R.string.list_separator) +
                     stringResource(R.string.a11y_ayat_across, name(range.first.first), range.first.second, name(range.second.first), range.second.second)
-            }
+            } + (
+                // The ribbon on this page is heard as well as seen.
+                LocalRibbon.current.ribbon?.takeIf { it.byHand && LocalAyahIndex.current?.of(it.surah, it.ayah)?.any { s -> s.page == number } == true }
+                    ?.let { stringResource(R.string.list_separator) + stringResource(R.string.a11y_ribbon, stringResource(R.string.meaning_where, name(it.surah), it.ayah)) }
+                    ?: ""
+                )
             when {
                 page != null -> MushafCanvas(
                     loaded = page,
@@ -1534,6 +1591,7 @@ private fun greetingLine(greet: Greeting, name: String, share: NextShare?, porti
     if (greet == Greeting.Away) {
         return listOfNotNull(who?.let { stringResource(R.string.greet_away_name, it.isolated()) }, stringResource(R.string.greet_away))
     }
+    if (greet == Greeting.Stopped) return listOf(stringResource(R.string.ribbon_page), stringResource(R.string.ribbon_page_short))
     if (portion == null || portion.done || portion.waiting) return null
     val count = share?.sitting?.count ?: portion.count
     val left = count.goal - count.read
@@ -2162,12 +2220,43 @@ enum class Greeting {
 
     /** The reminder after days away: one page is enough. */
     Away,
+
+    /** Going on, on the page left partway through a sitting (model/Ribbon.kt). */
+    Stopped,
 }
 
 /** The welcome still to be said, if any, and how to let it go. */
 private class GreetingRequest(val greet: Greeting?, val end: () -> Unit)
 
 private val LocalGreeting = compositionLocalOf { GreetingRequest(null) {} }
+
+/** The ribbon, and what sets it on an ayah or takes it off. */
+private class RibbonHold(val ribbon: Ribbon?, val toggle: (page: Int, surah: Int, ayah: Int) -> Unit)
+
+private val LocalRibbon = compositionLocalOf { RibbonHold(null) { _, _, _ -> } }
+
+/** The reader was opened on the ribbon's ayah and has still to come to it (a page that scrolls). */
+private val LocalToRibbon = compositionLocalOf<androidx.compose.runtime.MutableState<Boolean>> { mutableStateOf(false) }
+
+/**
+ * How far down its page the first line of [span] is drawn. Asked of the page as a press asks it
+ * (tokenAt), a little further down each time; nothing is drawn or changed.
+ */
+private fun topOf(hit: PageHits.Hit, span: AyahSpan): Float? {
+    val w = hit.coordinates.size.width.toFloat()
+    val h = hit.coordinates.size.height.toFloat()
+    if (w <= 0f || h <= 0f) return null
+    val step = w / 60f
+    var y = 0f
+    while (y < h) {
+        for (k in 1 until 60) {
+            val (line, token) = hit.painter.tokenAt(w, h, k * step, y) ?: continue
+            if (line == span.line && token in span.first..span.last) return y
+        }
+        y += step
+    }
+    return null
+}
 
 /** How long the welcome stays at the page's foot unless the page is turned first. */
 private const val GREETING_MILLIS = 6_000L

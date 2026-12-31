@@ -5,8 +5,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
-// CI passes the build number (the Actions run number plus 100: this repository began after
-// build 76 of the private one, and Android installs only a higher versionCode over the last).
+// CI passes the build number: one above the highest build-N tag (ci/next-build-number.sh), since
+// Android and Play take only a higher versionCode over the last.
 val buildNumber = (project.findProperty("buildNumber") as String?)?.toIntOrNull() ?: 1
 // The ayah meaning (al-Tafsir al-Muyassar, King Fahd Complex, used with its permission): one
 // switch in gradle.properties. Off, the build has no tafsir text, no "hold on an ayah" and no credit.

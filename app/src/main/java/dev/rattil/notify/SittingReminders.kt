@@ -34,6 +34,8 @@ import dev.rattil.model.Reminders
 import dev.rattil.model.nextPage
 import dev.rattil.model.resumePage
 import dev.rattil.model.resumeSurah
+import dev.rattil.model.Ribbon
+import dev.rattil.data.RibbonNote
 import dev.rattil.model.nextShare
 import dev.rattil.model.portion
 import dev.rattil.model.prayerAt
@@ -89,8 +91,19 @@ object SittingReminders {
         val until = extras.getInt(KEY_UNTIL, 0)
         val khatma = state.khatma
         val read = khatma == null || (until > 0 && khatma.pagesDone >= until) || khatma.portion(clock.day).done
-        if (read || (day != Long.MIN_VALUE && day != clock.day)) manager.cancel(NOTIFICATION)
+        if (read || (day != Long.MIN_VALUE && day != clock.day)) {
+            manager.cancel(NOTIFICATION)
+            return
+        }
+        // Still due, but reading goes on elsewhere now (the ribbon): it names that page, without a sound.
+        val named = extras.getInt(KEY_PAGE, 0)
+        if (named > 0 && named != shownPage(khatma!!, Ribbon.leading(RibbonNote.read(context), khatma))) sayAgain(context, state, shown)
     }
+
+    /** The page the reminder names, as the reader opens it: the ribbon's, or where the Khatma goes on. */
+    private fun shownPage(khatma: dev.rattil.model.Khatma, stop: Ribbon?): Int = stop?.page ?: khatma.resumePage
+
+    private const val KEY_PAGE = "dev.rattil.page"
     private const val KEY_AT = "at"
     private const val PREFS = "reminders"
     private const val KEY_LATER = "later"
@@ -261,11 +274,12 @@ object SittingReminders {
             val left = portion.goal - portion.read
             res.getString(R.string.reminder_today, res.shareSize(left, if (portion.read == 0) portion.quarters else 0))
         }
-        val page = khatma.nextPage
+        val stop = Ribbon.leading(RibbonNote.read(context), khatma)
+        val page = stop?.page ?: khatma.nextPage
         val index = (context.applicationContext as RattilApp).container.index
         // Named as the reader opens it: read in quarters, the page where the next quarter begins.
-        val shown = khatma.resumePage
-        val surah = (khatma.resumeSurah?.let(index::surah) ?: index.surahOfPage(shown)).let { if (res.configuration.locales[0]?.language == "ar") it.ar else it.en }
+        val shown = shownPage(khatma, stop)
+        val surah = ((if (stop != null) stop.surahIn(khatma) else khatma.resumeSurah)?.let(index::surah) ?: index.surahOfPage(shown)).let { if (res.configuration.locales[0]?.language == "ar") it.ar else it.en }
         // How long it takes, in this reader's own minutes: knowing it is short helps to begin.
         val left = share?.let { it.sitting.pages - it.sitting.read } ?: (portion.goal - portion.read)
         val minutes = Pace.minutes(left, state.secondsPerPage)
@@ -322,6 +336,7 @@ object SittingReminders {
                 putString(Notices.KEY_LANGUAGE, Notices.languageOf(res))
                 // Its day and where its reading ends, so it goes once that is read ([clearRead]).
                 putLong(KEY_DAY, today)
+                putInt(KEY_PAGE, shown)
                 putInt(KEY_UNTIL, share?.sitting?.lastPage ?: portion.lastPage)
             })
             .apply { if (again != null) setWhen(again.notification.`when`).setShowWhen(true).setOnlyAlertOnce(true).setSilent(true) }

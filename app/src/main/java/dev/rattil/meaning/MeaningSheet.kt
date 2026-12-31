@@ -1,7 +1,9 @@
 package dev.rattil.meaning
 
 import dev.rattil.ui.wordsDirection
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -45,6 +47,11 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
@@ -76,6 +83,10 @@ fun MeaningSheet(
     index: QuranIndex,
     onMove: (MeaningAt) -> Unit,
     onClose: () -> Unit,
+    /** Whether the ribbon of where the reader stopped is on this ayah (model/Ribbon.kt). */
+    ribbonOn: Boolean = false,
+    /** «توقفتُ هنا»: puts the ribbon on this ayah, or takes it off. */
+    onRibbon: () -> Unit = {},
 ) {
     val p = LocalPalette.current
     val arabic = LocalConfiguration.current.locales[0]?.language == "ar"
@@ -101,12 +112,16 @@ fun MeaningSheet(
     LaunchedEffect(at.surah, at.ayah) { scroll.scrollTo(0) }
 
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        // On its side the sheet is short: the ribbon's button goes beside the ayah's name, so the
+        // tafsir keeps its lines. At large text it may take the whole half of the page.
+        val low = maxWidth > maxHeight
+        val share = if (!low && LocalDensity.current.fontScale > 1.3f) 0.5f else 0.46f
         Column(
             Modifier
                 .align(if (at.atTop) Alignment.TopCenter else Alignment.BottomCenter)
                 .padding(12.dp)
                 .fillMaxWidth()
-                .heightIn(max = maxHeight * 0.46f)
+                .heightIn(max = maxHeight * share)
                 .then(if (p.eink) Modifier else Modifier.shadow(10.dp, shape, spotColor = Color.Black.copy(alpha = 0.25f)))
                 .clip(shape)
                 .background(p.surface)
@@ -161,6 +176,7 @@ fun MeaningSheet(
                     color = p.accent,
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
+                if (low) RibbonButton(ribbonOn, onRibbon)
                 IconButton(onClick = onClose, modifier = Modifier.testTag("meaning-close")) {
                     Icon(Icons.Filled.Close, contentDescription = closeLabel, tint = p.muted, modifier = Modifier.size(22.dp))
                 }
@@ -189,7 +205,7 @@ fun MeaningSheet(
                         .testTag("meaning-text"),
                 )
             }
-            Spacer(Modifier.height(8.dp))
+            if (low) Spacer(Modifier.height(8.dp)) else RibbonButton(ribbonOn, onRibbon, Modifier.padding(horizontal = 8.dp))
             Row(
                 Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -204,5 +220,44 @@ fun MeaningSheet(
                 )
             }
         }
+    }
+}
+
+/**
+ * «توقفتُ هنا»: a small ribbon and its words. Outlined until this ayah has the ribbon; then filled,
+ * and the button takes it off.
+ */
+@Composable
+private fun RibbonButton(on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val p = LocalPalette.current
+    Row(
+        modifier
+            .clip(RoundedCornerShape(if (p.eink) 4.dp else 12.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 12.dp)
+            .testTag(if (on) "ribbon-remove" else "ribbon-set"),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Canvas(Modifier.size(width = 11.dp, height = 16.dp)) {
+            val line = 1.5.dp.toPx()
+            val i = line / 2f
+            val ribbon = Path().apply {
+                moveTo(i, i)
+                lineTo(size.width - i, i)
+                lineTo(size.width - i, size.height - i)
+                lineTo(size.width / 2f, size.height * 0.72f)
+                lineTo(i, size.height - i)
+                close()
+            }
+            if (on) drawPath(ribbon, p.accent, style = Fill)
+            drawPath(ribbon, p.accent, style = Stroke(line))
+        }
+        Text(
+            stringResource(if (on) R.string.ribbon_remove else R.string.ribbon_set),
+            style = MaterialTheme.typography.titleSmall,
+            color = p.accent,
+        )
     }
 }

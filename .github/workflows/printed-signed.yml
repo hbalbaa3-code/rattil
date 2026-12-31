@@ -1,7 +1,9 @@
 # A signed build of the printed-mushaf branch for the owner to test (owner, 27 Dec 2026): the APK
 # and the Play bundle, signed with the upload key from the repository's secrets, its certificate
 # held to the one Google Play already took (build 221's). Runs on a push whose message says
-# [signed], and only goes to a draft release: nothing public, nothing a phone could pick up.
+# [signed], and only goes to a draft release of its own (build-N, its tag on the commit it was built
+# from): nothing public, nothing a phone could pick up. Builds for Play come from main (build.yml) from
+# 225 on; this stays for a signed build of the branch alone.
 name: Printed page, signed build
 
 on:
@@ -11,13 +13,16 @@ on:
 permissions:
   contents: write
 
+# In one line with build.yml, so the two never take the same number.
+concurrency:
+  group: ${{ contains(github.event.head_commit.message, '[signed]') && 'build' || github.run_id }}
+  cancel-in-progress: false
+
 jobs:
   signed:
     if: contains(github.event.head_commit.message, '[signed]')
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    env:
-      BUILD: "224"
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
@@ -27,6 +32,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
         with:
           cache-read-only: true
+      - name: This build's number
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(bash ci/next-build-number.sh)
+          echo "BUILD=${n#number=}" >> "$GITHUB_ENV"
       - uses: ./.github/actions/complex-fonts
       - name: Signing key
         env:
@@ -55,30 +66,7 @@ jobs:
           set -euo pipefail
           APK=app/build/outputs/apk/release/app-release.apk
           AAB=app/build/outputs/bundle/release/app-release.aab
-          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          gh release download build-221 -p rattil.apk -O /tmp/b221.apk -R "$GITHUB_REPOSITORY"
-          new=$("$BT/apksigner" verify --print-certs "$APK" | grep -m1 'SHA-256 digest' | awk '{print $NF}')
-          old=$("$BT/apksigner" verify --print-certs /tmp/b221.apk | grep -m1 'SHA-256 digest' | awk '{print $NF}')
-          bundle=$(keytool -printcert -jarfile "$AAB" | grep -m1 'SHA256:' | awk '{print $NF}' | tr -d ':' | tr 'A-F' 'a-f')
-          echo "APK $new, bundle $bundle, build 221 $old"
-          [ "$new" = "$old" ] || { echo "::error::the APK is not signed with the key of build 221"; exit 1; }
-          [ "$bundle" = "$old" ] || { echo "::error::the bundle is not signed with the key of build 221"; exit 1; }
-          echo "::notice title=Signing::APK and bundle signed with the upload key of build 221 (certificate SHA-256 $old)"
-          python3 - "$APK" assets/ "$AAB" base/assets/ <<'PY'
-          import hashlib, struct, sys, zipfile
-          want = {"hafs/KFGQPC Hafs V30.ttf": "c9dd7e71a454565b13d89e5e6f2663a918acb0a20a23eea31eccb32a3aeec47a",
-                  "hafs/KFGQPC Hafs V30.docx": "6e54d8811c82d586fadc1558fede6170954508ec2456db52fe545646d6515676"}
-          b = open("app/src/main/assets/printed/pages.bin", "rb").read()
-          i = 8
-          for _ in range(struct.unpack(">H", b[6:8])[0]):
-              n = b[i]; name = b[i + 1:i + 1 + n].decode(); want[f"printed/fonts/{name}.ttf"] = b[i + 1 + n:i + 33 + n].hex(); i += 33 + n
-          for archive, pre in zip(sys.argv[1::2], sys.argv[2::2]):
-              z = zipfile.ZipFile(archive)
-              for name, sha in want.items():
-                  if hashlib.sha256(z.read(pre + name)).hexdigest() != sha:
-                      print(f"::error::{name} in {archive} is not the Complex's file"); sys.exit(1)
-          print(f"::notice title=Mushaf::all {len(want)} of the Complex's files in the APK and the bundle, byte for byte")
-          PY
+          bash ci/check-signed.sh "$APK" "$AAB"
           apk=$(stat -c%s "$APK"); aab=$(stat -c%s "$AAB")
           echo "::notice title=Sizes::APK $((apk/1048576)) MB, Play bundle $((aab/1048576)) MB"
           mkdir -p out
@@ -88,6 +76,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete printed-signed -y -R "$GITHUB_REPOSITORY" 2>/dev/null || true
-          gh release create printed-signed --draft --title "Rattil 1.0.$BUILD, printed page (draft, private)" \
-            --notes "Signed with the upload key of build 221. Never published." -R "$GITHUB_REPOSITORY" out/*
+          git tag "build-$BUILD" "$GITHUB_SHA"
+          git push origin "build-$BUILD"
+          gh release create "build-$BUILD" --draft --verify-tag --title "Rattil 1.0.$BUILD (draft, private)" \
+            --notes "Signed with the upload key of build 221. Not published." -R "$GITHUB_REPOSITORY" out/*

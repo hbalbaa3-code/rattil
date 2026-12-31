@@ -142,7 +142,7 @@
     <string name="settings_reading">Reading</string>
     <string name="settings_volume_keys">Turn pages with the volume keys</string>
     <string name="about_title">About</string>
-    <string name="about_body">Rattil reads from the Madinah Mushaf, in the text and font published by the King Fahd Glorious Quran Printing Complex (KFGQPC Hafs 3.0), kept inside the app unaltered. No ads, nothing tracked, and no internet needed.</string>
+    <string name="about_body">Read the Madinah Mushaf as the printed page, line for line, or as resizable text in the word size you like. Both use the King Fahd Glorious Quran Printing Complex\'s own fonts, kept inside the app unaltered. No ads, nothing tracked, and no internet needed.</string>
 
 
     <string name="home">Home</string>
@@ -284,7 +284,7 @@
     <string name="licence_show">Show the licence</string>
     <string name="licence_hide">Hide the licence</string>
     <string name="credit_fonts_title">The Mushaf</string>
-    <string name="credit_fonts_body">The Madinah Mushaf as the King Fahd Glorious Quran Printing Complex in Madinah publishes it, used with the Complex\'s permission. The Complex holds all rights to it. The printed page is drawn in the Complex\'s own QCF4 page fonts of its 1441H print, word by word as the Complex\'s Mushaf Publisher 3.16 sets each page, every line where the print has it. The resizable text is the Complex\'s text and font, KFGQPC Hafs 3.0, its lines set to the width of your screen. The surah names and their band are the Complex\'s own drawings, from the same print. Rattil carries all of these files exactly as the Complex published them and checks them each time it opens. Rattil is independent of the Complex, free, and earns nothing.</string>
+    <string name="credit_fonts_body">The Madinah Mushaf is published by the King Fahd Glorious Quran Printing Complex in Madinah, which holds all rights to it. Rattil uses it with the Complex\'s permission. These files are the Complex\'s own, carried exactly as published: the text and font of the resizable text (KFGQPC Hafs 3.0), and the page fonts of the 1441H print (QCF4). Rattil checks them before it shows a page. The layout on screen is Rattil\'s work. On the printed page, each line holds the words the Complex gives it, placed by measurements from the print, and the lines spread to fill your screen. The surah names, and the band behind them on the printed page, are drawn from the print\'s own outlines. In resizable text, the lines are set to the width of your screen. Rattil is independent of the Complex, free, and earns nothing.</string>
     <string name="credit_amiri_title">Amiri</string>
     <string name="credit_amiri_body">The typeface of the headings and numbers, by the Amiri Project Authors, under the SIL Open Font License 1.1.</string>
     <string name="credit_icon_title">The app icon</string>
@@ -503,6 +503,12 @@
     <string name="meaning_next">Next ayah</string>
     <string name="meaning_previous">Previous ayah</string>
     <string name="meaning_close">Close the meaning</string>
+    <!-- The ribbon of where the reader stopped (build 225): in the sheet of a held ayah, at the foot of its page, and for TalkBack. -->
+    <string name="ribbon_set">I stopped here</string>
+    <string name="ribbon_remove">Remove the ribbon</string>
+    <string name="ribbon_page">You stopped on this page last time.</string>
+    <string name="ribbon_page_short">You stopped on this page.</string>
+    <string name="a11y_ribbon">your ribbon is on %1$s</string>
     <!-- Once, ever: the first page's foot (polish, 13 Dec 2026). Best first; the shorter when the longer will not fit. -->
     <string name="reader_controls_hint">Tap the middle of the page for the reading controls</string>
     <string name="reader_controls_hint_short">Tap mid-page for the controls</string>
@@ -593,7 +599,7 @@
     <string name="feedback_subject">Rattil %1$s: a note</string>
     <string name="feedback_email" translatable="false">h.balbaa3.dev@gmail.com</string>
     <string name="whats_new_title">What\'s new</string>
-    <string name="whats_new_body">You can now read the Mushaf as the printed page, line for line as the Madinah Mushaf is printed, or as resizable text with the word size you like. If you had already made the words larger, they stay that way. To switch, tap the middle of the page as you read, or open Settings, then Reading. Your Khatma carries on from where you stopped.</string>
+    <string name="whats_new_body">Stopped partway down a page? Hold the ayah and choose “I stopped here”. It stays softly lit, and Rattil opens there when you go on. Leave in the middle of a sitting and Rattil keeps your page by itself. Your Khatma counts only what you read, as before.</string>
     <string name="plan_end_keep">Keep it</string>
     <string name="reading_fig_days">Reading days\nthis month</string>
     <string name="pause_title">Take a break</string>

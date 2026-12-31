@@ -51,6 +51,8 @@ import dev.rattil.model.DayMark
 import dev.rattil.model.Khatma
 import dev.rattil.model.Look
 import dev.rattil.model.PlanMode
+import dev.rattil.model.Settings
+import dev.rattil.model.nextPage
 import dev.rattil.model.isNow
 import dev.rattil.ui.nameRes
 import dev.rattil.notify.SittingReminders
@@ -895,6 +897,111 @@ class TourTest {
             home()
         }
 
+        // «توقفتُ هنا»: the ribbon of where the reader stopped (owner, 31 Dec 2026), in both readers.
+        if (dev.rattil.BuildConfig.MEANING) step("section 8b", "ribbon") {
+            fun saved() = runBlocking { store().state.first() }
+            // Set straight in the store: the bot's own set() starts with no ribbon.
+            fun change(f: (Settings) -> Settings) {
+                runBlocking { store().update { s -> s.copy(settings = f(s.settings)) } }
+                val want = saved().settings
+                waitFor { vm.state.value?.settings == want }
+                compose.waitForIdle()
+                Thread.sleep(400)
+                compose.waitForIdle()
+            }
+            val before = saved().settings
+            try {
+                set { it.copy(khatma = fresh().copy(mode = PlanMode.DailyPortion, pace = 20, quarters = false, planStartDone = 41, pagesDone = 41)) }
+                val place = saved().khatma!!.nextPage
+                val done = saved().khatma!!.pagesDone
+                check(place != 50) { "$prefix: the ribbon step needs a Khatma whose place is not page 50" }
+                for ((view, step) in listOf(dev.rattil.model.MushafView.Printed to 0) + (0 until dev.rattil.model.TextSteps.COUNT).map { dev.rattil.model.MushafView.Flowing to it }) {
+                    val name = if (view == dev.rattil.model.MushafView.Printed) "printed" else "size-$step"
+                    change { it.copy(mushafView = view, textStep = step, look = Look.Paper) }
+                    reader(50)
+                    compose.onNodeWithTag("reader-page-50").performTouchInput { longClick(center) }
+                    waitFor { has("meaning-sheet") && has("ribbon-set") }
+                    compose.waitForIdle()
+                    shot("ribbon-$name-sheet")
+                    compose.onNodeWithTag("ribbon-set").performClick()
+                    waitFor { !has("meaning-sheet") }
+                    val set = vm.ribbon
+                    check(set != null && set.byHand && set.page == 50) { "$prefix $name: «I stopped here» put no ribbon on page 50 ($set)" }
+                    // TalkBack hears it on its page.
+                    val spoken = compose.onNodeWithTag("mushaf-page-50").fetchSemanticsNode().config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString().orEmpty()
+                    check(text(R.string.a11y_ribbon).substringBefore("%").trim() in spoken) { "$prefix $name: the page does not say its ribbon: $spoken" }
+                    shot("ribbon-$name")
+                    home()
+                    check(vm.ribbon == set) { "$prefix $name: leaving the page moved the ribbon (${vm.ribbon})" }
+                    if (step == 0) shot("ribbon-$name-home")
+                    // Home's card opens the page it names: the ribbon's, not the Khatma's next one.
+                    compose.runOnUiThread { vm.openReader(place, goingOn = true) }
+                    waitFor(30_000) { has("reader-page-50") && has("mushaf-page-50") }
+                    Thread.sleep(600)
+                    compose.waitForIdle()
+                    shot("ribbon-$name-opened")
+                    if (view == dev.rattil.model.MushafView.Printed || step == 2) {
+                        for (look in listOf(Look.Sepia, Look.Night, Look.EInk, Look.Auto)) {
+                            change { it.copy(look = look) }
+                            shot("ribbon-$name-${look.name.lowercase()}")
+                        }
+                        change { it.copy(look = Look.Paper) }
+                    }
+                    // The index and "one page now" open what they were asked for.
+                    home()
+                    compose.runOnUiThread { vm.openReader(place) }
+                    waitFor(30_000) { has("reader-page-$place") && has("mushaf-page-$place") }
+                    home()
+                    compose.runOnUiThread { vm.openReader(place, onePage = true, goingOn = true) }
+                    waitFor(30_000) { has("reader-page-$place") && has("mushaf-page-$place") }
+                    home()
+                    // The same ayah's button takes it off.
+                    check(vm.ribbon == set) { "$prefix $name: opening elsewhere lost the ribbon" }
+                    compose.runOnUiThread { vm.open(Screen.Search) }
+                    waitFor { has("search-field") }
+                    compose.runOnUiThread { vm.openAyah(set!!.surah, set.ayah) }
+                    waitFor(30_000) { has("mushaf-page-50") }
+                    home()
+                    compose.runOnUiThread { vm.toggleRibbon(50, set!!.surah, set.ayah) }
+                    compose.waitForIdle()
+                    check(vm.ribbon == null) { "$prefix $name: the ribbon did not come off" }
+                }
+                // Taken off by hand, from the sheet.
+                change { it.copy(mushafView = dev.rattil.model.MushafView.Printed, textStep = 0) }
+                reader(50)
+                compose.onNodeWithTag("reader-page-50").performTouchInput { longClick(center) }
+                waitFor { has("ribbon-set") }
+                compose.onNodeWithTag("ribbon-set").performClick()
+                waitFor { !has("meaning-sheet") }
+                compose.onNodeWithTag("reader-page-50").performTouchInput { longClick(center) }
+                waitFor { has("ribbon-remove") }
+                compose.waitForIdle()
+                shot("ribbon-remove")
+                compose.onNodeWithTag("ribbon-remove").performClick()
+                waitFor { has("ribbon-set") }
+                check(vm.ribbon == null) { "$prefix: the sheet did not take the ribbon off (${vm.ribbon})" }
+                compose.onNodeWithTag("meaning-close").performClick()
+                waitFor { !has("meaning-sheet") }
+                home()
+                check(saved().khatma?.pagesDone == done) { "$prefix: the ribbon counted as reading (${saved().khatma?.pagesDone}, was $done)" }
+                // Read past, it goes.
+                compose.runOnUiThread { vm.toggleRibbon(50, 2, 285) }
+                compose.runOnUiThread { vm.openReader(place, goingOn = true) }
+                waitFor(30_000) { has("mushaf-page-50") && has("reader-page-50") }
+                turn(50)
+                waitFor(20_000) { has("reader-page-51") }
+                check(vm.ribbon == null) { "$prefix: read past, the ribbon stayed (${vm.ribbon})" }
+                home()
+                // The Khatma's place moved: it goes.
+                compose.runOnUiThread { vm.toggleRibbon(50, 2, 285) }
+                compose.runOnUiThread { vm.moveKhatma(100) }
+                waitFor { vm.ribbon == null }
+            } finally {
+                home()
+                set { it.copy(settings = before) }
+            }
+        }
+
         // The quiet cards, each set up to land on one turn.
         step("section 9", "reader") {
             // A sitting done is a word in the margin, its star filling, not a card (design pass, 11 Dec 2026).
@@ -951,6 +1058,27 @@ class TourTest {
             waitFor(30_000) { has("mushaf-page-46") && has("step-star") }
             compose.mainClock.advanceTimeBy(900)
             shot("reader-sitting-step")
+            home()
+            // Left partway through that sitting: its page is marked by itself, and going on opens
+            // there with a word at the foot (owner, 31 Dec 2026).
+            check(vm.ribbon == dev.rattil.model.Ribbon(46)) { "$prefix: leaving mid-sitting did not mark page 46 (${vm.ribbon})" }
+            compose.mainClock.autoAdvance = false
+            try {
+                compose.runOnUiThread { vm.openReader(46, goingOn = true) }
+                var tries = 0
+                while (!(has("mushaf-page-46") && has("reader-greeting")) && tries++ < 300) {
+                    compose.mainClock.advanceTimeBy(50)
+                    Thread.sleep(20)
+                }
+                check(has("reader-greeting")) { "$prefix: no word at the foot of the page marked by itself" }
+                compose.mainClock.advanceTimeBy(900)
+                shot("ribbon-page-marked")
+                compose.mainClock.advanceTimeBy(8_000)
+                check(!has("reader-greeting")) { "$prefix: the word at the marked page's foot stayed" }
+            } finally {
+                compose.mainClock.autoAdvance = true
+                compose.waitForIdle()
+            }
             home()
             // A reminder's tap: a word of welcome at the foot of the page it opens, for a while.
             greeting("reader-greeting", 46, dev.rattil.ui.reader.Greeting.Sitting)
@@ -1339,6 +1467,8 @@ class TourTest {
 
     private fun set(change: (AppState) -> AppState) {
         runBlocking { store().update(change) }
+        // A state set by hand starts with no ribbon, as a moved place does in the app.
+        compose.runOnUiThread { vm.dropRibbon() }
         compose.waitForIdle()
     }
 

@@ -29,6 +29,7 @@ import androidx.lifecycle.viewModelScope
 import dev.rattil.data.KhatmaFile
 import dev.rattil.data.MushafData
 import dev.rattil.data.QuranIndex
+import dev.rattil.data.RibbonNote
 import dev.rattil.model.AppIcon
 import dev.rattil.model.AppState
 import dev.rattil.model.CompletedKhatma
@@ -49,6 +50,8 @@ import dev.rattil.model.moveTo
 import dev.rattil.model.nextPage
 import dev.rattil.model.resumeAyah
 import dev.rattil.model.resumePage
+import dev.rattil.model.Ribbon
+import dev.rattil.model.portion
 import dev.rattil.model.replan
 import dev.rattil.model.isComplete
 import dev.rattil.notify.SittingReminders
@@ -80,6 +83,8 @@ sealed interface Screen {
         val onePage: Boolean = false,
         /** Opened from a reminder: a word of welcome at the first page's foot. */
         val greet: dev.rattil.ui.reader.Greeting? = null,
+        /** Opened on the ribbon's ayah: a page that scrolls comes to it. */
+        val toRibbon: Boolean = false,
     ) : Screen
     data object Index : Screen
     data object Search : Screen
@@ -125,7 +130,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (screens.size <= 1) return
         // The page counted on the way out is saved a moment later (update), so the session's
         // line takes its count from here, not from the stored state (audit of build 205).
-        val counted = if (current is Screen.Reader) countLastPage() else null
+        val counted = if (current is Screen.Reader) countLastPage().also(::leftOn)?.pagesDone else null
         val leaving = screens.removeAt(screens.lastIndex)
         // A search result opened only to look at: "Where you stopped" stays where it was (tester, build 218).
         if (leaving is Screen.Reader) lookBack?.let { page -> update { it.copy(lastPage = page) } }
@@ -142,7 +147,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val top = current
         val page = shownPage
         if (top is Screen.Reader && page != null && page != top.page) {
-            screens[screens.lastIndex] = top.copy(page = page, mark = null, greet = null)
+            screens[screens.lastIndex] = top.copy(page = page, mark = null, greet = null, toRibbon = false)
         }
         open(screen)
     }
@@ -158,16 +163,33 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (screens.size > 1) screens.removeAt(screens.lastIndex)
     }
 
-    fun openReader(page: Int, onePage: Boolean = false, greet: dev.rattil.ui.reader.Greeting? = null) {
+    /**
+     * [goingOn]: opened to go on reading (Home's card and place row, a widget, a reminder, the
+     * launcher), so on the ribbon when there is one, the page all of them name (model/Ribbon.kt).
+     * Without it, [page] as asked: the index, a search, "one page now", the imam's juz'.
+     */
+    fun openReader(page: Int, onePage: Boolean = false, greet: dev.rattil.ui.reader.Greeting? = null, goingOn: Boolean = false) {
         arrival = null // a widget or a reminder went straight to the page: Home's greeting is not behind it
+        lookBack = null
+        val khatma = state.value?.khatma
+        val stop = if (goingOn && !onePage) Ribbon.leading(ribbon, khatma) else null
         // Read in quarters, going on where a quarter begins partway down the page last read
         // opens that page, the quarter's first ayah lit (Khatma.resumeAyah).
-        val khatma = state.value?.khatma?.takeIf { page == it.nextPage }
-        val resume = khatma?.resumeAyah()
-        val at = if (khatma != null && resume != null) khatma.pagesDone else page
+        val quarter = khatma?.takeIf { if (stop == null) page == it.nextPage else !stop.byHand && stop.page == it.resumePage }
+        val resume = quarter?.resumeAyah()
+        val at = stop?.page ?: if (quarter != null && resume != null) quarter.pagesDone else page
         update { it.copy(lastPage = at) }
         startReading()
-        open(Screen.Reader(at, resume?.let { AyahRef(it.first, it.second) }, onePage = onePage, greet = greet))
+        open(
+            Screen.Reader(
+                at,
+                resume?.let { AyahRef(it.first, it.second) },
+                onePage = onePage,
+                // A page marked by itself says so at its foot; an ayah's ribbon is seen under its words.
+                greet = greet ?: dev.rattil.ui.reader.Greeting.Stopped.takeIf { stop?.byHand == false },
+                toRibbon = stop?.byHand == true,
+            ),
+        )
     }
 
     // ---- A reading session: how long a page takes, when the reader reads, and one line on
@@ -187,9 +209,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * Leaving the reader without turning: the page on screen counts as read if the reader
      * stayed on it long enough (Pace.lastPageRead), as one does who stops at the star and goes
      * Home. The Khatma's last page is never counted so: it is sealed on its turn.
-     * Returns the Khatma's pages done with them counted, or null when none were.
+     * Returns the Khatma with them counted, or null when none were.
      */
-    private fun countLastPage(now: Long = System.currentTimeMillis()): Int? {
+    private fun countLastPage(now: Long = System.currentTimeMillis()): Khatma? {
         val since = settledAt ?: return null
         settledAt = null
         val s = state.value ?: return null
@@ -205,7 +227,34 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             for (p in page until page + count) k = k.markRead(p, today())
             st.copy(khatma = k)
         }
-        return counted.pagesDone
+        return counted
+    }
+
+    // ---- The ribbon of where the reader stopped (owner, 31 Dec 2026; model/Ribbon.kt).
+
+    private fun putRibbon(next: Ribbon?) {
+        if (next == ribbon) return
+        ribbon = next
+        RibbonNote.write(session, next)
+        // The widgets and the reminders name its page.
+        refreshWidgets()
+    }
+
+    /** «توقفتُ هنا» on ayah [surah]:[ayah], on [page]: the ribbon goes there, or comes off it. Reads nothing. */
+    fun toggleRibbon(page: Int, surah: Int, ayah: Int) = putRibbon(Ribbon.toggle(ribbon, page, surah, ayah))
+
+    /** No ribbon at all: its Khatma has moved, ended, or been replaced by a backup's. */
+    internal fun dropRibbon() = putRibbon(null)
+
+    /**
+     * The reader is being left: partway through a sitting, the page on screen is marked.
+     * [counted]: the Khatma once that page is counted, if it was; the saved state may not show it yet.
+     */
+    private fun leftOn(counted: Khatma?) {
+        val open = current as? Screen.Reader ?: return
+        val s = state.value ?: return
+        val portion = (counted ?: s.khatma)?.portion(today())
+        putRibbon(Ribbon.onLeave(ribbon, portion, s.settings.sittingsOf(portion), shownPage ?: open.page, looking = lookBack != null))
     }
 
     private fun startReading() {
@@ -234,7 +283,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val s = state.first { it != null }!!
             home()
-            if (mushaf.status.value == MushafData.Status.Ready) openReader(s.khatma?.nextPage ?: s.lastPage)
+            if (mushaf.status.value == MushafData.Status.Ready) openReader(s.khatma?.nextPage ?: s.lastPage, goingOn = true)
         }
     }
 
@@ -268,6 +317,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // ---- Coming back: Home greets after a while away (model/Welcome.kt).
 
     private val session = app.getSharedPreferences("session", android.content.Context.MODE_PRIVATE)
+
+    /** Where the reader stopped, one ribbon only: an ayah marked by hand, or a page left partway through a sitting. */
+    var ribbon by mutableStateOf(RibbonNote.read(session))
+        private set
 
     /** The greeting Home is to play, if the reader has just come back to it. */
     var arrival by mutableStateOf<dev.rattil.ui.home.Arrival?>(null)
@@ -382,6 +435,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { runCatching { dev.rattil.notify.AwayReminder.schedule(getApplication(), now) } }
         arrival = null
         pausedAt = now
+        // Left from the reader, partway through a sitting: its page is marked, nothing is counted.
+        leftOn(null)
         // Leaving the app from the reader: the widgets show where reading stopped.
         if (widgetsBehind) {
             widgetsBehind = false
@@ -429,7 +484,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** From a widget or a reminder: straight to the reader, with Home underneath. Home if the Mushaf is closed. */
     fun openFromWidget(page: Int, onePage: Boolean = false, greet: dev.rattil.ui.reader.Greeting? = null) {
         home()
-        if (mushaf.status.value == MushafData.Status.Ready) openReader(page, onePage, greet)
+        if (mushaf.status.value == MushafData.Status.Ready) openReader(page, onePage, greet, goingOn = true)
     }
 
     // ---- Page turns from the volume keys (see MainActivity).
@@ -465,6 +520,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // (Pace.turnCounts, owner 7 Dec 2026).
         val forward = to == from + leaves
         val reads = forward && Pace.turnCounts(shownSince?.let { now - it })
+        // Read past the ribbon, it has done its work.
+        putRibbon(Ribbon.afterTurn(ribbon, from, to, leaves, reads))
         update { s ->
             var khatma = s.khatma
             if (reads) for (p in from until to) khatma = khatma?.markRead(p, today())
@@ -572,12 +629,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      */
     private fun AppState.begin(before: Khatma?, next: Khatma?): AppState {
         val moved = next != null && next.nextPage != before?.nextPage
+        // The place has moved, so the ribbon goes (on the main thread: this runs as the state is saved).
+        if (moved) viewModelScope.launch { dropRibbon() }
         return copy(khatma = next, lastPage = if (moved) next!!.resumePage else lastPage)
     }
 
-    fun endKhatma() = update { it.copy(khatma = null) }
+    fun endKhatma() {
+        dropRibbon()
+        update { it.copy(khatma = null) }
+    }
 
-    fun completeKhatma() = update { sealKhatma(it, TOTAL_PAGES) }
+    fun completeKhatma() {
+        dropRibbon()
+        update { sealKhatma(it, TOTAL_PAGES) }
+    }
 
     /** Seals the Khatma, the pages from [passed] on counted with its last turn (Khatma.readToEnd). */
     private fun sealKhatma(s: AppState, passed: Int): AppState {
@@ -732,6 +797,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             container.store.update { sealKhatma(it, passed) }
             refreshWidgets()
             replace(Screen.Completed)
+            dropRibbon()
         }
     }
 
@@ -739,7 +805,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun planNext() = replace(Screen.Plan)
 
     fun home() {
-        if (current is Screen.Reader) countLastPage()
+        if (current is Screen.Reader) countLastPage().also(::leftOn)
         while (screens.size > 1) screens.removeAt(screens.lastIndex)
         readingFrom = null
         if (widgetsBehind) refreshWidgets()
@@ -848,6 +914,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             container.store.update { restored.copy(settings = restored.settings.copy(introSeen = true, autoBackupFolder = null)) }
             paperUndo = null
             paperAfter = null
+            dropRibbon()
             refreshWidgets()
             done(R.string.backup_restored)
         }
@@ -883,5 +950,5 @@ private const val HELD_QUIET_DAYS = 30
 private const val LARGE_PRINT_ANSWERED = "largePrintAnswered"
 
 /** Change with each release whose news should be told (and the whats_new strings with it). */
-private const val WHATS_NEW_ID = "r14"
+private const val WHATS_NEW_ID = "r15"
 

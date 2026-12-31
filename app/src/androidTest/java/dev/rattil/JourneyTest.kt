@@ -19,6 +19,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -78,6 +79,10 @@ class JourneyTest {
 
     @Test
     fun firstLaunchToReading() {
+        // The bot's clock stands at a fixed time of day (ci/ui-test.sh): after Fajr and before Dhuhr,
+        // so one sitting is due. By the hour of the run, Fajr's unread share joined the next (9 pages).
+        val hour = java.time.ZonedDateTime.now(java.time.ZoneId.of("Africa/Cairo")).hour
+        assertTrue("the emulator's clock reads $hour o'clock in Cairo, not the bot's morning", hour in 8..10)
         // 0. The introduction, once: the name written in with its verse and what Rattil is, over
         // the language; then the Mushaf's first page with «أتجعلها ختمة؟» under it; yes leads into the questions.
         waitFor(30_000) { has("intro-lang-en") }
@@ -294,6 +299,33 @@ class JourneyTest {
         }
         waitForPage(sidePage)
         goHome(sidePage)
+        waitFor { readShown() && !has("reader-bar") && !has("large-page-$sidePage") }
+        // On its side, the ribbon on the page's last ayah: going on comes down to it (owner, 31 Dec 2026).
+        if (dev.rattil.BuildConfig.MEANING) {
+            val last = sideVm.ayat.range(sidePage)!!.second
+            for (view in listOf(dev.rattil.model.MushafView.Flowing, dev.rattil.model.MushafView.Printed)) {
+                compose.runOnUiThread { sideVm.setMushafView(view) }
+                waitFor { sideVm.state.value?.settings?.mushafViewNow == view }
+                compose.runOnUiThread {
+                    sideVm.toggleRibbon(sidePage, last.first, last.second)
+                    sideVm.openReader(1, goingOn = true)
+                }
+                waitForPage(sidePage)
+                waitFor { has("large-page-$sidePage") }
+                fun at() = compose.onNodeWithTag("large-page-$sidePage").fetchSemanticsNode().config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.value?.invoke() ?: 0f
+                waitFor { at() > 0f }
+                compose.waitForIdle()
+                shot("09f4-ribbon-sideways-${view.name.lowercase()}")
+                compose.onNodeWithTag("reader-page-$sidePage").performTouchInput { longClick(center) }
+                waitFor { has("meaning-sheet") }
+                shot("09f5-ribbon-sheet-sideways-${view.name.lowercase()}")
+                compose.onNodeWithTag("meaning-close").performClick()
+                waitFor { !has("meaning-sheet") }
+                goHome(sidePage)
+                waitFor { readShown() && !has("reader-bar") && !has("large-page-$sidePage") }
+                compose.runOnUiThread { sideVm.dropRibbon() }
+            }
+        }
         turn(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
         waitFor { readShown() }
 
