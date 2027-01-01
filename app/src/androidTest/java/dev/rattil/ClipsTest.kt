@@ -38,6 +38,7 @@ import java.time.LocalDate
 @RunWith(AndroidJUnit4::class)
 class ClipsTest {
     private val effects = MainEffects()
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
     @get:Rule(order = 0)
     val compose = createAndroidComposeRule<MainActivity>(effects.dispatcher)
     @get:Rule(order = 2)
