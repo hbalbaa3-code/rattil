@@ -28,6 +28,9 @@ internal object InkWindow {
     // keep their sizes whatever its width.
     private const val UNIT = 0.28f
 
+    // The sun, from its middle to its points.
+    private const val SUN = 0.54f
+
     // How steep the arch's two sides are: their circles' radius, in half widths.
     private const val ARCH = 1.45f
 
@@ -60,7 +63,7 @@ internal object InkWindow {
             paint.color = paper
             canvas.drawPath(pane, paint)
         }
-        val r = 0.40f * u
+        val r = (if (sky.sunUp) SUN else 0.40f) * u
         val foot = box.bottom - line
         val angle = arcAngle(sky.position)
         val across = cx + (w - line - r - 0.13f * u) * cos(angle).toFloat()
@@ -78,7 +81,7 @@ internal object InkWindow {
             val at = horizon - (horizon - high) * sin(angle).toFloat()
             canvas.save()
             canvas.clipRect(box.left, box.top, box.right, horizon)
-            canvas.drawCircle(across, at, r, paint)
+            canvas.drawPath(sun(across, at, r), paint)
             canvas.restore()
             if (at + r > horizon) lines(canvas, paint, box, horizon + 0.045f * u, foot, gap, thin, Int.MAX_VALUE)
         } else {
@@ -129,6 +132,25 @@ internal object InkWindow {
             lineTo(box.right - inset, box.bottom - inset)
             close()
         }
+    }
+
+    /**
+     * The sun (owner, 1 Jan 2027: a plain disc before looked too simple): the eight-pointed star,
+     * two squares crossed, [r] from its middle to each point, with an open ring around its disc.
+     */
+    private fun sun(x: Float, y: Float, r: Float): Path = Path().apply {
+        // Where two neighbouring points' sides meet, between them.
+        val inner = r * cos(Math.PI / 4).toFloat() / cos(Math.PI / 8).toFloat()
+        for (i in 0 until 16) {
+            val a = Math.PI * i / 8
+            val d = if (i % 2 == 0) r else inner
+            val px = x + d * cos(a).toFloat()
+            val py = y + d * sin(a).toFloat()
+            if (i == 0) moveTo(px, py) else lineTo(px, py)
+        }
+        close()
+        op(Path().apply { addCircle(x, y, r * 0.575f, Path.Direction.CW) }, Path.Op.DIFFERENCE)
+        addCircle(x, y, r * 0.435f, Path.Direction.CW)
     }
 
     /** A star of four points, [size] from its middle to each. */
