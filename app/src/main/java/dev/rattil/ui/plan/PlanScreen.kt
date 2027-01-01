@@ -111,6 +111,7 @@ import dev.rattil.ui.Panel
 import dev.rattil.ui.PrimaryButton
 import dev.rattil.ui.SectionLabel
 import dev.rattil.ui.TopBar
+import dev.rattil.ui.DateText
 import dev.rattil.ui.rememberDayFormat
 import dev.rattil.ui.rememberNumberFormat
 import dev.rattil.ui.theme.LocalPalette
@@ -788,11 +789,11 @@ private fun PlanAnswer(big: String, small: String, quarters: Int?, ends: String?
     val p = LocalPalette.current
     Panel(Modifier.testTag("plan-answer")) {
         // The answer in the Figure style (rules §1: 34 sp Naskh), the way the record shows its numbers.
-        Text(big, style = MaterialTheme.typography.headlineLarge, color = p.ink)
-        Text(small, style = MaterialTheme.typography.bodyLarge, color = p.ink, modifier = Modifier.padding(top = 4.dp))
+        DateText(big, style = MaterialTheme.typography.headlineLarge, color = p.ink)
+        DateText(small, style = MaterialTheme.typography.bodyLarge, color = p.ink, modifier = Modifier.padding(top = 4.dp))
         // Of several Khatmas by a date: the day the one being planned ends.
         if (ends != null) {
-            Text(
+            DateText(
                 ends,
                 style = MaterialTheme.typography.bodyMedium,
                 color = p.muted,

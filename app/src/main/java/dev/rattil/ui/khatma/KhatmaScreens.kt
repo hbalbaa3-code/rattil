@@ -113,6 +113,7 @@ import dev.rattil.ui.QuranLines
 import dev.rattil.ui.TopBar
 import dev.rattil.ui.isArabicUi
 import dev.rattil.ui.paperGrain
+import dev.rattil.ui.DateText
 import dev.rattil.ui.rememberDayFormat
 import dev.rattil.ui.rememberGrain
 import dev.rattil.ui.rememberHijriFormat
@@ -296,7 +297,7 @@ fun CompletionScreen(
                 Text(stringResource(R.string.completion_title), style = MaterialTheme.typography.headlineMedium, color = p.ink, textAlign = TextAlign.Center)
                 Text(stringResource(R.string.completion_blessing), style = MaterialTheme.typography.bodyLarge, color = p.ink, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(6.dp))
-                Text(
+                DateText(
                     khatmaDates(record.startedOn, record.finishedOn),
                     style = MaterialTheme.typography.bodyMedium,
                     color = p.muted,
@@ -709,7 +710,7 @@ private fun LetterSheet(
             )
         }
         Spacer(Modifier.weight(1f))
-        Text(
+        DateText(
             khatmaDates(record.startedOn, record.finishedOn) + stringResource(R.string.list_separator) +
                 pluralStringResource(R.plurals.completion_days, record.days, digits(record.days)),
             style = MaterialTheme.typography.bodySmall,
@@ -1241,8 +1242,8 @@ internal fun LetterPreview(name: String, icon: AppIcon, startDay: Long, finishDa
 internal fun String.breakable(): String = replace('\u00A0', ' ').replace(Regex("(?<=[0-9\u0660-\u0669]) (?=\\p{L})"), "\u00A0")
 
 /**
- * The days a Khatma took, as its letter keeps them: each date whole with its year, never broken
- * across two lines, and one date when it was begun and sealed on the same day (tester, build 218:
+ * The days a Khatma took, as its letter keeps them: each date whole with its year on one
+ * line wherever it fits ([DateText]), and one date when it was begun and sealed on the same day (tester, build 218:
  * "Thursday 24 December to Thursday 24 December", the year left off the end).
  */
 @Composable

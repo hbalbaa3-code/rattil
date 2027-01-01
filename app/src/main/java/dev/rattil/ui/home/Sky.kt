@@ -212,19 +212,22 @@ class InkWords(val name: Rect, val foot: Float, val under: Float) {
 /**
  * The E-Ink sky: the window ([InkWindow]) across from the name and level with it: from the top of
  * its letters to the line the tagline is written on, and as far from the left edge as the name is
- * from the right. Where the words under the name reach the window (large text, a long greeting), it
- * ends with the name's own letters instead.
+ * from the right. Where the words under the name leave it less room (a narrow screen, large text, a
+ * long greeting) it is narrower, and where they would reach even the narrowest, it ends with the
+ * name's own letters instead.
  */
 private fun DrawScope.drawInkSky(sky: WindowSky, palette: Palette, words: InkWords) {
     val name = words.name
     val left = size.width - name.right
     val gap = 16.dp.toPx()
-    val clear = left + (words.foot - name.top) * InkWindow.WIDTH + gap <= words.under
+    val clear = left + (words.foot - name.top) * InkWindow.NARROW + gap <= words.under
     val foot = if (clear) words.foot else name.bottom
-    // Never into the name, on a narrow screen.
-    val width = minOf((foot - name.top) * InkWindow.WIDTH, name.left - left - gap)
+    // Never into the name or the words, on a narrow screen.
+    val room = (if (clear) minOf(name.left, words.under) else name.left) - left - gap
+    val width = minOf((foot - name.top) * InkWindow.WIDTH, room)
     if (width <= 0f || left < 0f) return
-    val box = android.graphics.RectF(left, foot - width / InkWindow.WIDTH, left + width, foot)
+    val height = minOf(foot - name.top, width / InkWindow.NARROW)
+    val box = android.graphics.RectF(left, foot - height, left + width, foot)
     InkWindow.draw(drawContext.canvas.nativeCanvas, box, sky, palette.ink.toArgb(), palette.background.toArgb(), 1.5.dp.toPx())
 }
 

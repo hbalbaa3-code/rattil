@@ -161,6 +161,7 @@ import dev.rattil.ui.SurahText
 import dev.rattil.ui.MushafClosedPanel
 import dev.rattil.ui.paperGrain
 import dev.rattil.ui.currentDayClock
+import dev.rattil.ui.DateText
 import dev.rattil.ui.rememberDayFormat
 import dev.rattil.ui.rememberGrain
 import dev.rattil.ui.rememberNumberFormat
@@ -896,7 +897,7 @@ private fun PausedCard(khatma: Khatma, mushaf: MushafData, ready: Boolean, onGoO
     HeroCard(Modifier.testTag("paused-card")) {
         Seal(
             h, mushaf, ready,
-            // The date whole on its line.
+            // The date whole on its line where it fits (Seal sets it with DateText).
             stringResource(R.string.paused_until, formatDay(khatma.pause!!.until).replace(' ', '\u00A0')),
             stringResource(R.string.paused_body),
         )
@@ -1490,7 +1491,7 @@ private fun Seal(h: Hero, mushaf: MushafData, ready: Boolean, title: String, bod
         } else {
             Spacer(Modifier.height(12.dp))
         }
-        Text(title, style = MaterialTheme.typography.headlineSmall, color = h.ink, textAlign = TextAlign.Center)
+        DateText(title, style = MaterialTheme.typography.headlineSmall, color = h.ink, textAlign = TextAlign.Center)
         Text(body, style = MaterialTheme.typography.bodyMedium, color = h.muted, textAlign = TextAlign.Center)
         Spacer(Modifier.height(6.dp))
     }

@@ -18,15 +18,22 @@ import kotlin.math.sqrt
  * small widget. The sun and the moon rise on the right, the east, in both languages.
  */
 internal object InkWindow {
-    /** The window's width, of its height. */
-    const val WIDTH = 0.56f
+    /** The window's width, of its height (owner, 1 Jan 2027: 0.56 before looked narrow beside the name). */
+    const val WIDTH = 0.78f
+
+    /** The narrowest it gets, where the words leave it less room. */
+    const val NARROW = 0.56f
+
+    // What the sun, the moon, the stars and the lines are measured by, of the window's height: they
+    // keep their sizes whatever its width.
+    private const val UNIT = 0.28f
 
     // How steep the arch's two sides are: their circles' radius, in half widths.
     private const val ARCH = 1.45f
 
     /**
-     * The stars, the brightest first, as they come out: across from the middle and down from the
-     * top in half widths, the size, and whether it shines in four points.
+     * The stars, the brightest first, as they come out: across from the middle in half widths, down
+     * from the top and the size in units ([UNIT]), and whether it shines in four points.
      */
     private class Star(val x: Float, val y: Float, val size: Float, val shines: Boolean = false)
 
@@ -40,11 +47,11 @@ internal object InkWindow {
     /** Draws the window filling [box]; [line] is the frame's thickness. */
     fun draw(canvas: Canvas, box: RectF, sky: WindowSky, ink: Int, paper: Int, line: Float) {
         val w = box.width() / 2f
-        val h = box.height()
+        val u = box.height() * UNIT
         val cx = box.centerX()
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         fun x(half: Float) = cx + half * w
-        fun y(half: Float) = box.top + half * w
+        fun y(units: Float) = box.top + units * u
 
         paint.color = ink
         canvas.drawPath(arch(box, 0f), paint)
@@ -53,14 +60,15 @@ internal object InkWindow {
             paint.color = paper
             canvas.drawPath(pane, paint)
         }
-        val r = 0.40f * w
+        val r = 0.40f * u
         val foot = box.bottom - line
         val angle = arcAngle(sky.position)
-        val across = cx + (w - line - r - 0.13f * w) * cos(angle).toFloat()
-        val high = y(1.05f)
-        val horizon = foot - 0.42f * w
-        val gap = 0.12f * w
-        val thin = 0.05f * w
+        val across = cx + (w - line - r - 0.13f * u) * cos(angle).toFloat()
+        // At the top of its way, clear of the arch: lower in a wide window, whose arch comes lower.
+        val high = box.top + maxOf(1.05f * u, 0.62f * w + r)
+        val horizon = foot - 0.42f * u
+        val gap = 0.12f * u
+        val thin = 0.05f * u
 
         canvas.save()
         canvas.clipPath(pane)
@@ -72,21 +80,21 @@ internal object InkWindow {
             canvas.clipRect(box.left, box.top, box.right, horizon)
             canvas.drawCircle(across, at, r, paint)
             canvas.restore()
-            if (at + r > horizon) lines(canvas, paint, box, horizon + 0.045f * w, foot, gap, thin, Int.MAX_VALUE)
+            if (at + r > horizon) lines(canvas, paint, box, horizon + 0.045f * u, foot, gap, thin, Int.MAX_VALUE)
         } else {
             paint.color = paper
             // The last light of the day, or the first of the next, low at the window's foot.
             val lit = (sky.light * 4).roundToInt()
-            val top = foot - 0.09f * w - gap * (lit - 1)
+            val top = foot - 0.09f * u - gap * (lit - 1)
             if (lit > 0) lines(canvas, paint, box, top, foot, gap, thin, lit)
             // Whole at every hour, above the light.
-            val low = foot - 0.09f * w - gap * 3 - 0.12f * w - r
+            val low = foot - 0.09f * u - gap * 3 - 0.12f * u - r
             val at = low - (low - high) * sin(angle).toFloat()
             for (star in stars.take((sky.stars * stars.size).roundToInt())) {
                 val sx = x(star.x)
                 val sy = y(star.y)
-                val size = star.size * w
-                if (hypot(sx - across, sy - at) < r + size + 0.06f * w || sy + size > foot - 0.12f * w - gap * lit) continue
+                val size = star.size * u
+                if (hypot(sx - across, sy - at) < r + size + 0.06f * u || sy + size > foot - 0.12f * u - gap * lit) continue
                 if (star.shines) canvas.drawPath(shine(sx, sy, size), paint) else canvas.drawCircle(sx, sy, size, paint)
             }
             canvas.drawPath(crescent(across, at, r), paint)

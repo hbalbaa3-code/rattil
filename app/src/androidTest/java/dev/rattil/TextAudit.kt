@@ -20,6 +20,7 @@ import java.io.File
  * Text out in the direction around it, so an English line inside a block that is right to left in
  * both languages put its number at the wrong end (owner, build 216: "pages · the Isha sitting is
  * next 7"). Only lines whose order can show it are looked at ([misread]).
+ * A word broken over two lines is a fault as well ([splitWord]).
  * Every word drawn under 14 sp goes to small.txt as well, to look at, never as a fault.
  * The Mushaf's own glyphs are drawn, not Text, so they are not looked at here.
  */
@@ -53,6 +54,9 @@ object TextAudit {
                 // beside it. Text sized by Compose is never wider than its box, so only these.
                 layout.size.width > node.size.width + 2 -> found += line(screen, "too wide", words, node.boundsInRoot)
             }
+            splitWord(layout.layoutInput.text.text, (0 until layout.lineCount - 1).map { layout.getLineEnd(it) })?.let {
+                found += line(screen, "word split", it, node.boundsInRoot)
+            }
             misread(words, (drawn(node) ?: layout).getParagraphDirection(0) == ResolvedTextDirection.Rtl)?.let { found += line(screen, it, words, node.boundsInRoot) }
         }
         for (i in texts.indices) {
@@ -77,6 +81,18 @@ object TextAudit {
             if (drawn >= 13.95f) null else "$screen\tsmall\t${words.replace('\n', ' ').take(60)}\t${"%.1f".format(java.util.Locale.ROOT, drawn)} sp"
         }
         if (small.isNotEmpty()) File(dir.apply { mkdirs() }, "small.txt").appendText(small.joinToString("") { "$it\n" })
+    }
+
+    /**
+     * The first word of [text] broken over two lines, its lines ending at [ends], or null: letters or
+     * figures on both sides of a line's end ("Septembe / r", the letter at 200 %, 31 Dec 2026).
+     */
+    internal fun splitWord(text: String, ends: List<Int>): String? {
+        fun word(i: Int) = text.getOrNull(i)?.let { it.isLetterOrDigit() || Character.getType(it) == Character.NON_SPACING_MARK.toInt() } == true
+        val at = ends.firstOrNull { word(it - 1) && word(it) } ?: return null
+        val from = (at - 1 downTo 0).takeWhile { word(it) }.last()
+        val to = (at until text.length).takeWhile { word(it) }.last() + 1
+        return text.substring(from, at) + " / " + text.substring(at, to)
     }
 
     /**
