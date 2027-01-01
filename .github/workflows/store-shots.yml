@@ -57,7 +57,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { part: tab7-en,   profile: "Nexus 7 2013", pass: en, size: "",          anim: true, rec: "" }
           - { part: tab7-ar,   profile: "Nexus 7 2013", pass: ar, size: "",          anim: true, rec: "" }
     name: capture (${{ matrix.part }})
     steps:

@@ -760,6 +760,13 @@ class TourTest {
                 compose.onNode(hasScrollAction() and SemanticsMatcher("holds the gap notice") { holdsGap(it) })
                     .fetchSemanticsNode().config[SemanticsActions.ScrollBy].action!!.let { by -> compose.runOnUiThread { by(0f, on) } }
                 compose.waitForIdle()
+                // The status bar's Wi-Fi without its "!": the connection checked, and the icon given time to follow.
+                for (i in 1..60) {
+                    val net = android.os.ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand("dumpsys connectivity")).bufferedReader().use { it.readText() }
+                    if (Regex("Transports: WIFI Capabilities: [^ ]*\\bVALIDATED\\b").containsMatchIn(net)) break
+                    Thread.sleep(2_000)
+                }
+                Thread.sleep(8_000)
             }
             shot("home-gap")
             // After a long absence, going on at the usual portion comes first.
