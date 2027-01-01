@@ -107,7 +107,7 @@ case "$MODE" in
       short=$(adb shell wm size | sed -n 's/.*: *\([0-9]*\)x\([0-9]*\).*/\1 \2/p' | tail -1 | awk '{print ($1<$2)?$1:$2}')
       [ -n "$short" ] && adb shell wm density $(( short * 160 / 320 )) && adb shell wm density
     fi
-    run tour 60 dev.rattil.TourTest "-e passes $PASS" || true
+    run tour 60 dev.rattil.TourTest "-e passes $PASS -e areas ${AREAS:-all}" || true
     mkdir -p "$OUT/tour"
     pull shots/tour tour/
     passed tour || ok=1

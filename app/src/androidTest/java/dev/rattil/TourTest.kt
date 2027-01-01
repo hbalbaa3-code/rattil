@@ -753,6 +753,14 @@ class TourTest {
             home()
             waitFor { has("gap-notice") }
             compose.onNodeWithTag("gap-notice").performScrollTo()
+            // For the store's art, on the 7-inch: on until the sky's words have left the screen and
+            // the card stands under the status bar.
+            if (compose.activity.resources.configuration.smallestScreenWidthDp in 560..700) {
+                val on = (if (lang == "ar") 146 else 106) * compose.activity.resources.displayMetrics.density
+                compose.onNode(hasScrollAction() and SemanticsMatcher("holds the gap notice") { n -> fun holds(x: SemanticsNode): Boolean = x.config.getOrNull(SemanticsProperties.TestTag) == "gap-notice" || x.children.any(::holds); holds(n) })
+                    .fetchSemanticsNode().config[SemanticsActions.ScrollBy].action!!.let { by -> compose.runOnUiThread { by(0f, on) } }
+                compose.waitForIdle()
+            }
             shot("home-gap")
             // After a long absence, going on at the usual portion comes first.
             set { it.copy(khatma = readOn(dev.rattil.model.Plans.finishBy(today - 10, today + 49, 41), 10, today - 10)) }

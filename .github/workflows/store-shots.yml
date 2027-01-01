@@ -57,12 +57,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { part: phone-en,  profile: pixel_6,        pass: en, size: "",          anim: true, rec: "" }
-          - { part: phone-ar,  profile: pixel_6,        pass: ar, size: "",          anim: true, rec: "" }
           - { part: tab7-en,   profile: "Nexus 7 2013", pass: en, size: "",          anim: true, rec: "" }
           - { part: tab7-ar,   profile: "Nexus 7 2013", pass: ar, size: "",          anim: true, rec: "" }
-          - { part: tab10p-en, profile: pixel_tablet,   pass: en, size: "1600x2560", anim: true, rec: "" }
-          - { part: tab10p-ar, profile: pixel_tablet,   pass: ar, size: "1600x2560", anim: true, rec: "" }
     name: capture (${{ matrix.part }})
     steps:
       - name: Free disk space
@@ -105,7 +101,7 @@ jobs:
           fi
           # The clock's change and adb's restart can bring mobile data back (the 7-inch showed 3G): held off for the first minutes.
           ( for i in $(seq 1 20); do sleep 6; adb shell svc data disable; adb shell svc wifi enable; done ) > /dev/null 2>&1 &
-          CLOCK=21:30 MODE=tour PASS=$PASS bash ci/ui-test.sh; code=$?
+          CLOCK="2026-12-31 21:30" AREAS=home MODE=tour PASS=$PASS bash ci/ui-test.sh; code=$?
           if [ "$REC" = "1" ]; then
             kill $RECPID 2>/dev/null; adb shell pkill -INT screenrecord || true; sleep 4
             adb shell ls /sdcard/ | grep rec- | while read f; do adb pull "/sdcard/$(echo $f | tr -d '\r')" ui-shots/rec/; done
@@ -114,7 +110,7 @@ jobs:
           adb shell dumpsys connectivity | grep -m1 -i 'active default network' || true
           # Red when a shot the listing needs is missing; what the tour found wrong is printed either way.
           cat ui-shots/tour/errors.txt 2>/dev/null || true
-          for s in home-reading plan-new home-times first-read-page-1 home-gap plan-ramadan letter-sealed home-eink home-night; do
+          for s in home-gap; do
             ls ui-shots/tour/$PASS-*-$s.jpg > /dev/null 2>&1 || { echo "MISSING: $s"; missing=1; }
           done
           exit ${missing:-0}
