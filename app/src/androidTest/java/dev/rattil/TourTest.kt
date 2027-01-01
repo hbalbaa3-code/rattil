@@ -757,7 +757,7 @@ class TourTest {
             // the card stands under the status bar.
             if (compose.activity.resources.configuration.smallestScreenWidthDp in 560..700) {
                 val on = (if (lang == "ar") 146 else 106) * compose.activity.resources.displayMetrics.density
-                compose.onNode(hasScrollAction() and SemanticsMatcher("holds the gap notice") { n -> fun holds(x: SemanticsNode): Boolean = x.config.getOrNull(SemanticsProperties.TestTag) == "gap-notice" || x.children.any(::holds); holds(n) })
+                compose.onNode(hasScrollAction() and SemanticsMatcher("holds the gap notice") { holdsGap(it) })
                     .fetchSemanticsNode().config[SemanticsActions.ScrollBy].action!!.let { by -> compose.runOnUiThread { by(0f, on) } }
                 compose.waitForIdle()
             }
@@ -1565,6 +1565,9 @@ class TourTest {
     }
 
     private fun text(id: Int): String = compose.activity.getString(id)
+
+    private fun holdsGap(x: SemanticsNode): Boolean =
+        x.config.getOrNull(SemanticsProperties.TestTag) == "gap-notice" || x.children.any { holdsGap(it) }
 
     private fun has(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
 
