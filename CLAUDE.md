@@ -697,6 +697,14 @@ a release with `rattil.apk` exists for it.
   channels Android's settings list for Rattil (only those already made) and says again, silently,
   with its time and hadith kept, any reminder still showing in another language. The journey posts
   an English reminder, switches to Arabic and fails on any Latin left in it or its channel.
+  Their colour follows the wax chosen for the icon (owner, 2 Jan 2027): `Notices.color`, one tone
+  per wax (`colors.xml` `notification_*`, each its seal's own; emerald the old #1E3A31), kept in
+  the notification (`Notices.KEY_WAX`); a new wax (`MainViewModel.setIcon`) runs `Notices.relabel`,
+  which says again, silently, any still showing in another wax. Android keeps the status bar's mark
+  white or black and may shift the colour for contrast; One UI's "Show app icon in notifications"
+  shows the manifest's emerald icon instead. `NotificationWaxShots` photographs the shade in every
+  wax, light and dark (`ci/ui-test.sh` `waxes`: after the en and ar tours, into `tour/waxes/`, and
+  on the oldest Android, `oldest/waxes/`), and fails if a reminder's colour or wax is not the chosen one.
 - The finish date is picked on Rattil's own calendar (`ui/plan/FinishCalendar.kt`, owner, 3 Dec
   2026: the Arabic better than the English): the week from Saturday in Arabic (the phone's first
   day in English), day names whole (`weekdays_short`), the Hijri date under each day and the
