@@ -712,7 +712,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setMushafView(view: dev.rattil.model.MushafView) = updateSettings { it.copy(mushafView = view) }
 
 
-    fun setIcon(icon: AppIcon) = updateSettings { it.copy(icon = icon, iconFramed = it.iconFramedNow) }
+    fun setIcon(icon: AppIcon) {
+        viewModelScope.launch {
+            container.store.update { it.copy(settings = it.settings.copy(icon = icon, iconFramed = it.settings.iconFramedNow)) }
+            refreshWidgets()
+            // A reminder still showing takes the new wax's colour at once (Notices), off the main
+            // thread, as it asks the system.
+            withContext(kotlinx.coroutines.Dispatchers.Default) { runCatching { dev.rattil.notify.Notices.relabel(getApplication()) } }
+        }
+    }
 
     fun setIconFramed(framed: Boolean) = updateSettings { it.copy(icon = it.icon.current, iconFramed = framed) }
 

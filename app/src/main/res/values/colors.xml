@@ -3,6 +3,14 @@
     <!-- The window and splash, before Compose draws: the Paper look, or Night in dark mode. -->
     <color name="window">#FBF8F1</color>
     <color name="icon_accent">#8C6A33</color>
-    <!-- Behind the hizb star in a reminder: the Mushaf-cover green of the home card, not the system's blue. -->
-    <color name="notification">#1E3A31</color>
+    <!-- A reminder's colour: the wax of the icon chosen in Settings (owner, 2 Jan 2027), each the
+         tone of its own seal (seal_letter_* and ic_seal_*_bg), not the system's blue. Android
+         colours the notification's small mark with it (on 12 and later, the circle behind it),
+         moving it a little where it needs more contrast in light or dark. Emerald is the
+         Mushaf-cover green reminders always had. -->
+    <color name="notification_emerald">#1E3A31</color>
+    <color name="notification_oxblood">#511B1B</color>
+    <color name="notification_sapphire">#202A44</color>
+    <color name="notification_gold">#795C3A</color>
+    <color name="notification_pearl">#B5AB95</color>
 </resources>

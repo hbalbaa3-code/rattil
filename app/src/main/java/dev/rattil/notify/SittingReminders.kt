@@ -314,7 +314,7 @@ object SittingReminders {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setColor(androidx.core.content.ContextCompat.getColor(context, R.color.notification))
+            .setColor(Notices.color(context, state))
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(expanded))
@@ -334,6 +334,7 @@ object SittingReminders {
             .addExtras(android.os.Bundle().apply {
                 putString(KEY_HADITH, hadith.name)
                 putString(Notices.KEY_LANGUAGE, Notices.languageOf(res))
+                putString(Notices.KEY_WAX, Notices.waxOf(state))
                 // Its day and where its reading ends, so it goes once that is read ([clearRead]).
                 putLong(KEY_DAY, today)
                 putInt(KEY_PAGE, shown)

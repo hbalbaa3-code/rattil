@@ -57,6 +57,15 @@ fresh() { # a cleared phone, ready for the bot
   adb shell pm grant "$APP" android.permission.POST_NOTIFICATIONS 2>/dev/null || true
 }
 pull() { adb pull "/sdcard/Android/data/$APP/files/$1/." "$OUT/$2" > /dev/null 2>&1 || true; }
+waxes() { # prefix: the reminders in every wax in the notification shade, light then dark (NotificationWaxShots)
+  local code=0
+  adb shell cmd uimode night no > /dev/null 2>&1 || true
+  run waxes-light 10 dev.rattil.NotificationWaxShots "-e look light -e prefix $1"; passed waxes-light || code=1
+  adb shell cmd uimode night yes > /dev/null 2>&1 || true; sleep 3
+  run waxes-dark 10 dev.rattil.NotificationWaxShots "-e look dark -e prefix $1"; passed waxes-dark || code=1
+  adb shell cmd uimode night no > /dev/null 2>&1 || true
+  return $code
+}
 
 MODE=${MODE:-journey}; PASS=${PASS:-all}
 
@@ -90,6 +99,8 @@ case "$MODE" in
     # Every word of the Mushaf as this Android measures and draws it, against the font itself.
     run words 10 "dev.rattil.ProofTest#everyWord"
     passed words || ok=1
+    # The oldest Android: the reminders in every wax, light and dark (shots/waxes, under oldest/).
+    if [ "$MODE" = journey-only ]; then waxes oldest || ok=1; fi
     if [ "$MODE" = journey ]; then
       # How smoothly pages turn (frames.txt), after a passing journey. Measured, never gating.
       [ "$ok" -eq 0 ] && { run smoothness 5 dev.rattil.SmoothnessTest || true; }
@@ -108,8 +119,11 @@ case "$MODE" in
       [ -n "$short" ] && adb shell wm density $(( short * 160 / 320 )) && adb shell wm density
     fi
     run tour 60 dev.rattil.TourTest "-e passes $PASS" || true
+    # In English and Arabic, the reminders in every wax, light and dark (into tour/waxes).
+    case "$PASS" in en|ar) waxes "$PASS" || ok=1 ;; esac
     mkdir -p "$OUT/tour"
     pull shots/tour tour/
+    case "$PASS" in en|ar) mkdir -p "$OUT/tour/waxes"; pull shots/waxes tour/waxes/ ;; esac
     passed tour || ok=1
     [ -s "$OUT/tour/errors.txt" ] && ok=1
     [ -f "$OUT/tour/a11y.txt" ] && cat "$OUT/tour/a11y.txt" >> "$OUT/a11y.txt"

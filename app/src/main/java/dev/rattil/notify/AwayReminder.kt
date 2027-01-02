@@ -116,7 +116,7 @@ object AwayReminder {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setColor(androidx.core.content.ContextCompat.getColor(context, R.color.notification))
+            .setColor(Notices.color(context, state))
             .setContentTitle(res.getString(R.string.away_title))
             .setContentText(res.getString(R.string.away_renew))
             .setStyle(NotificationCompat.BigTextStyle().bigText(expanded))
@@ -126,6 +126,7 @@ object AwayReminder {
             .addExtras(android.os.Bundle().apply {
                 putInt(KEY_STAGE, stage)
                 putString(Notices.KEY_LANGUAGE, Notices.languageOf(res))
+                putString(Notices.KEY_WAX, Notices.waxOf(state))
             })
             .apply { if (again != null) setWhen(again).setShowWhen(true).setOnlyAlertOnce(true).setSilent(true) }
             .build()
