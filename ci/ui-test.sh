@@ -59,11 +59,14 @@ fresh() { # a cleared phone, ready for the bot
 pull() { adb pull "/sdcard/Android/data/$APP/files/$1/." "$OUT/$2" > /dev/null 2>&1 || true; }
 waxes() { # prefix: the reminders in every wax in the notification shade, light then dark (NotificationWaxShots)
   local code=0
+  # The tour hands the app back in the phone's language: the Arabic pictures in Arabic again.
+  case "$1" in ar*) adb shell cmd locale set-app-locales "$APP" --locales ar || true ;; esac
   adb shell cmd uimode night no > /dev/null 2>&1 || true
   run waxes-light 10 dev.rattil.NotificationWaxShots "-e look light -e prefix $1"; passed waxes-light || code=1
   adb shell cmd uimode night yes > /dev/null 2>&1 || true; sleep 3
   run waxes-dark 10 dev.rattil.NotificationWaxShots "-e look dark -e prefix $1"; passed waxes-dark || code=1
   adb shell cmd uimode night no > /dev/null 2>&1 || true
+  case "$1" in ar*) adb shell cmd locale set-app-locales "$APP" --locales "" > /dev/null 2>&1 || true ;; esac
   return $code
 }
 
